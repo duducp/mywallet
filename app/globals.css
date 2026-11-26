@@ -192,6 +192,11 @@ tbody tr:hover { background:var(--surface-2); }
   display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--borda); border-radius:16px;
   box-shadow:0 24px 60px rgba(0,0,0,.35); overflow:hidden; }
 .chat.oculto { display:none; }
+.chat.pagina { position:fixed; inset:0; width:auto; height:auto; border:0; border-radius:0; box-shadow:none; }
+.chat.pagina .chat-topo,
+.chat.pagina .chat-msgs,
+.chat.pagina .anexo,
+.chat.pagina .chat-entrada { width:100%; max-width:900px; margin-left:auto; margin-right:auto; }
 .chat-topo { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--borda); }
 .chat-topo .titulo { display:flex; align-items:center; gap:10px; }
 .chat-topo .selo { width:32px; height:32px; border-radius:8px; display:grid; place-items:center; background:var(--primario); color:var(--primario-texto); }
