@@ -197,6 +197,21 @@ tbody tr:hover { background:var(--surface-2); }
 .chat.pagina .chat-msgs,
 .chat.pagina .anexo,
 .chat.pagina .chat-entrada { width:100%; max-width:900px; margin-left:auto; margin-right:auto; }
+.chat-bloco { align-self:stretch; background:var(--surface-2); border:1px solid var(--borda); border-radius:12px; padding:12px; font-size:13px; }
+.chat-bloco-topo { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+.chat-bloco-topo span { color:var(--suave); font-size:12px; }
+.chat-bloco .tabela { max-height:220px; overflow-y:auto; background:var(--surface); border-radius:8px; }
+.chat-bloco table { width:100%; border-collapse:collapse; font-size:12px; }
+.chat-bloco th, .chat-bloco td { padding:6px 8px; text-align:right; white-space:nowrap; }
+.chat-bloco th:first-child, .chat-bloco td:first-child { text-align:left; }
+.chat-bloco-acoes { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.chat-bloco-acoes button { height:34px; padding:0 12px; font-size:12px; }
+.chat-bloco-cards { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; }
+.chat-bloco-cards .card { padding:10px; }
+.chat-bloco-cards .card .valor { font-size:16px; margin:4px 0 8px; }
+.chat-bloco-linhas { display:grid; gap:4px; }
+.chat-bloco-linhas > div { display:flex; justify-content:space-between; gap:12px; }
+.chat-bloco-linhas span { color:var(--suave); }
 .chat-topo { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--borda); }
 .chat-topo .titulo { display:flex; align-items:center; gap:10px; }
 .chat-topo .selo { width:32px; height:32px; border-radius:8px; display:grid; place-items:center; background:var(--primario); color:var(--primario-texto); }
@@ -233,6 +248,7 @@ tbody tr:hover { background:var(--surface-2); }
   .fab-chat { width:56px; height:56px; padding:0; right:18px; bottom:84px; }
   .fab-chat .txt { display:none; }
   .chat { inset:0; width:auto; height:auto; border-radius:0; }
+  .chat-bloco-cards { grid-template-columns:1fr; }
   .passo .nome { display:none; }
   .campos.dois { grid-template-columns:minmax(0, 1fr); }
   .ordenar { margin-left:0; }
