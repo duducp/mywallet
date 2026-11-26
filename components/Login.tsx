@@ -3,6 +3,8 @@
 import { useRef, useState } from 'react';
 import { Bitcoin } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
 
 export default function Login() {
   const emailRef = useRef<HTMLInputElement>(null);
@@ -48,27 +50,43 @@ export default function Login() {
   }
 
   return (
-    <div className='login'>
-      <div className='marca'><div className='logo'><Bitcoin size={22} /></div><h1>MyWallet</h1></div>
-      <div className='sub'>Entre ou crie sua conta</div>
-      <div className='card'>
-        <div className='campo'>
-          <label>E-mail</label>
-          <input ref={emailRef} type='email' autoComplete='email' autoCapitalize='none' />
+    <div className='mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-sm flex-col justify-center gap-6'>
+      <div className='flex items-center gap-3'>
+        <div className='grid size-11 place-items-center rounded-xl bg-accent-600 text-white'>
+          <Bitcoin size={22} />
         </div>
-        <div className='campo'>
-          <label>Senha</label>
-          <input ref={senhaRef} type='password' autoComplete='current-password' />
+        <h1 className='text-title-2-semibold text-text-primary'>MyWallet</h1>
+      </div>
+      <p className='text-body-regular text-text-tertiary'>Entre ou crie sua conta</p>
+
+      <div className='rounded-3xl border border-border-button-default bg-background-primary-default p-6 shadow-card'>
+        <div className='flex flex-col gap-4'>
+          <Input
+            ref={emailRef}
+            label='E-mail'
+            type='email'
+            autoComplete='email'
+            placeholder='voce@exemplo.com'
+          />
+          <Input
+            ref={senhaRef}
+            label='Senha'
+            type='password'
+            autoComplete='current-password'
+            placeholder='Sua senha'
+          />
         </div>
-        <div className='aviso'>{aviso}</div>
-        {info && <div className='info'>{info}</div>}
-        <div className='linha-botoes'>
-          <button onClick={entrar}>Entrar</button>
-          <button className='sec' onClick={criarConta}>Criar conta</button>
+
+        {aviso && <p className='mt-4 text-body-2-regular text-text-error-primary'>{aviso}</p>}
+        {info && <p className='mt-4 text-body-2-regular text-text-secondary'>{info}</p>}
+
+        <div className='mt-6 flex gap-2'>
+          <Button onClick={entrar} className='flex-1'>Entrar</Button>
+          <Button variant='secondary' onClick={criarConta} className='flex-1'>Criar conta</Button>
         </div>
-        <div className='esqueci'>
-          <button className='link' onClick={esqueciSenha}>Esqueci minha senha</button>
-        </div>
+        <Button variant='ghost' size='small' onClick={esqueciSenha} className='mt-3'>
+          Esqueci minha senha
+        </Button>
       </div>
     </div>
   );

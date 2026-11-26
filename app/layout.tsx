@@ -1,3 +1,4 @@
+import '@/styles/globals.css';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 
@@ -13,7 +14,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang='pt-BR'>
+    <html lang='pt-BR' suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}",
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
