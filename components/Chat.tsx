@@ -2,13 +2,15 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ImagePlus, Mic, Send, Sparkles, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, Copy, ImagePlus, Mic, Send, Sparkles, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { hoje } from '@/lib/util';
 import ChatBlocos from '@/components/ChatBlocos';
 import type { Bloco } from '@/lib/chat-blocos';
 
-type Msg = { role: 'user' | 'assistant'; content: string; erro?: boolean; imagem?: string; ui?: Bloco[] };
+type Msg = { role: 'user' | 'assistant'; content: string; erro?: boolean; imagem?: string; ui?: Bloco[]; hora?: number };
+
+const horaCurta = (ms: number) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 const SUGESTOES = [
   'Comprei 0,01 BTC por R$ 3.000 na Binance hoje',
@@ -56,6 +58,7 @@ type ChatProps = {
 
 export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () => {}, pagina = false }: ChatProps) {
   const router = useRouter();
+  const [copiado, setCopiado] = useState<number | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState('');
   const [imagem, setImagem] = useState<string | null>(null);
@@ -63,10 +66,14 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
   const [ouvindo, setOuvindo] = useState(false);
   const [temVoz, setTemVoz] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
+  const msgsRef = useRef<HTMLDivElement>(null);
+  const [noFim, setNoFim] = useState(true);
   const arquivoRef = useRef<HTMLInputElement>(null);
   const reconhecimento = useRef<any>(null);
 
-  useEffect(() => { fim.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs, enviando, aberto]);
+  useEffect(() => {
+    if (noFim) fim.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [msgs, enviando, aberto]); // noFim de propósito fora: evita puxar a tela ao voltar
   useEffect(() => {
     const w = window as any;
     setTemVoz(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
@@ -87,7 +94,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
     const digitado = (t ?? texto).trim();
     const anexo = t ? null : imagem;
     if ((!digitado && !anexo) || enviando) return;
-    const nova: Msg = { role: 'user', content: digitado || 'Segue o comprovante.', imagem: anexo ?? undefined };
+    const nova: Msg = { role: 'user', content: digitado || 'Segue o comprovante.', imagem: anexo ?? undefined, hora: Date.now() };
     const novas: Msg[] = [...msgs, nova];
     setMsgs(novas);
     setTexto('');
@@ -109,7 +116,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
       });
       const j = await resp.json();
       if (!resp.ok) throw new Error(j.erro ?? 'Falha ao falar com o assistente.');
-      setMsgs((p) => [...p, { role: 'assistant', content: j.resposta, ui: j.ui }]);
+      setMsgs((p) => [...p, { role: 'assistant', content: j.resposta, ui: j.ui, hora: Date.now() }]);
       if (j.mudou) onMudou();
     } catch (e) {
       setMsgs((p) => [...p, { role: 'assistant', content: (e as Error).message, erro: true }]);
@@ -138,6 +145,16 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
     r.start();
   }
 
+  async function copiar(texto: string, i: number) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(i);
+      setTimeout(() => setCopiado((atual) => (atual === i ? null : atual)), 2000);
+    } catch {
+      // clipboard indisponível; não quebra a mensagem
+    }
+  }
+
   return (
     <div className={`chat${pagina ? ' pagina' : ''}${!pagina && !aberto ? ' oculto' : ''}`}>
       <div className='chat-topo'>
@@ -150,7 +167,14 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
         </button>
       </div>
 
-      <div className='chat-msgs'>
+      <div
+        className='chat-msgs'
+        ref={msgsRef}
+        onScroll={() => {
+          const el = msgsRef.current;
+          if (el) setNoFim(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
+        }}
+      >
         {msgs.length === 0 && (
           <>
             <div className='bolha ia'>Oi! Me conta o que você comprou ou vendeu, ou envie a foto de um comprovante, e eu faço o lançamento. Se faltar alguma informação, eu pergunto.</div>
@@ -164,6 +188,15 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
             <div className={`bolha ${m.role === 'user' ? 'eu' : 'ia'} ${m.erro ? 'erro' : ''}`}>
               {m.imagem && <img src={m.imagem} alt='Comprovante enviado' />}
               {m.content}
+            </div>
+            <div className={`msg-meta${m.role === 'user' ? ' direita' : ''}`}>
+              {m.hora ? <time>{horaCurta(m.hora)}</time> : null}
+              {m.role === 'assistant' && !m.erro ? (
+                <button className='copiar' onClick={() => copiar(m.content, i)} aria-label='Copiar resposta'>
+                  {copiado === i ? <Check size={13} /> : <Copy size={13} />}
+                  {copiado === i ? 'Copiado' : 'Copiar'}
+                </button>
+              ) : null}
             </div>
             {m.ui?.length ? (
               <ChatBlocos
@@ -185,6 +218,16 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
           <span>Comprovante anexado</span>
           <button className='sec' onClick={() => setImagem(null)} aria-label='Remover imagem'><X size={14} /></button>
         </div>
+      )}
+
+      {!noFim && (
+        <button
+          className='ir-fim'
+          onClick={() => fim.current?.scrollIntoView({ behavior: 'smooth' })}
+          aria-label='Ir para o fim'
+        >
+          <ArrowDown size={16} />
+        </button>
       )}
 
       <div className='chat-entrada'>
