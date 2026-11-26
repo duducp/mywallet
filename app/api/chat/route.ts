@@ -153,7 +153,22 @@ COMPROVANTES EM IMAGEM
 - Quando o usuário confirmar, use os valores que você escreveu na sua mensagem anterior.
 
 ESTILO
-Responda em português do Brasil, curto, sem markdown pesado (sem tabelas nem títulos).`;
+Responda em português do Brasil, curto, sem markdown pesado (sem tabelas nem títulos).
+Quando uma ferramenta gerar um card visual (carteira, cotações ou lançamento), use no máximo 2 frases, não repita números que já aparecem no card e não termine com uma pergunta cuja resposta seja um botão do card.`;
+}
+
+// Com card na tela, evita paredão de texto: mantém no máximo as 2 primeiras frases.
+function resumoCurto(texto: string): string {
+  const t = texto.trim();
+  if (t.length <= 280) return t;
+  const frases = t.match(/[^.!?]+[.!?]+/g) ?? [];
+  let saida = '';
+  for (const f of frases.slice(0, 2)) {
+    if ((saida + f).trim().length > 320) break;
+    saida += f;
+  }
+  const curto = saida.trim() || t.slice(0, 280).trim();
+  return curto === t ? curto : `${curto}…`;
 }
 
 async function passouDoLimite(sb: SupabaseClient, comImagem: boolean): Promise<string | null> {
@@ -337,7 +352,11 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
         { onConflict: 'user_id,simbolo' }
       );
       if (error) return { texto: 'Erro: ' + error.message };
-      return { texto: `Cotacao de ${simbolo} atualizada para R$ ${r2(cot)} em ${data}.`, mudou: true };
+      return {
+        texto: `Cotacao de ${simbolo} atualizada para R$ ${r2(cot)} em ${data}.`,
+        mudou: true,
+        ui: [{ tipo: 'cotacoes', itens: [{ simbolo, preco: cot }] }],
+      };
     }
 
     if (nome === 'atualizar_precos') {
@@ -367,7 +386,14 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (!linhas.length) return { texto: 'Nenhum preco encontrado.' };
       const { error } = await sb.from('cotacoes_atuais').upsert(linhas, { onConflict: 'user_id,simbolo' });
       if (error) return { texto: 'Erro: ' + error.message };
-      return { texto: 'Precos atualizados: ' + linhas.map((l) => `${l.simbolo} R$ ${l.cotacao}`).join(', '), mudou: true };
+      return {
+        texto: 'Precos atualizados: ' + linhas.map((l) => `${l.simbolo} R$ ${l.cotacao}`).join(', '),
+        mudou: true,
+        ui: [{
+          tipo: 'cotacoes',
+          itens: linhas.map((l) => ({ simbolo: l.simbolo, preco: l.cotacao })),
+        }],
+      };
     }
 
     return { texto: 'Ferramenta desconhecida: ' + nome };
@@ -452,7 +478,8 @@ export async function POST(req: Request) {
 
     const chamadas: Chamada[] = m.tool_calls ?? [];
     if (!chamadas.length) {
-      return Response.json({ resposta: String(m.content ?? '').trim() || 'Pronto.', mudou, ...(blocos.length ? { ui: blocos } : {}) });
+      const texto = String(m.content ?? '').trim() || 'Pronto.';
+      return Response.json({ resposta: blocos.length ? resumoCurto(texto) : texto, mudou, ...(blocos.length ? { ui: blocos } : {}) });
     }
 
     // pedido fora do escopo: resposta fixa, sem deixar a IA comentar o assunto
