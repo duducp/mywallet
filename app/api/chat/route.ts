@@ -199,6 +199,8 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
             valorAtual: p.valor_atual,
             lucro: p.lucro,
             lucroPct: p.lucro_pct,
+            precoMedio: p.preco_medio,
+            cotacao: p.cotacao_atual,
           })),
         }],
       };

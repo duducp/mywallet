@@ -5,6 +5,8 @@ export type PosicaoBloco = {
   valorAtual: number | null;
   lucro: number | null;
   lucroPct: number | null;
+  precoMedio: number;
+  cotacao: number | null;
 };
 
 export type Bloco =
