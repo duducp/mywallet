@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Bitcoin } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/base/buttons/button';
+import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
 
 export default function Login() {
@@ -50,43 +51,66 @@ export default function Login() {
   }
 
   return (
-    <div className='mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-sm flex-col justify-center gap-6'>
-      <div className='flex items-center gap-3'>
-        <div className='grid size-11 place-items-center rounded-xl bg-accent-600 text-white'>
-          <Bitcoin size={22} />
-        </div>
-        <h1 className='text-title-2-semibold text-text-primary'>MyWallet</h1>
-      </div>
-      <p className='text-body-regular text-text-tertiary'>Entre ou crie sua conta</p>
-
-      <div className='rounded-3xl border border-border-button-default bg-background-primary-default p-6 shadow-card'>
-        <div className='flex flex-col gap-4'>
-          <Input
-            ref={emailRef}
-            label='E-mail'
-            type='email'
-            autoComplete='email'
-            placeholder='voce@exemplo.com'
-          />
-          <Input
-            ref={senhaRef}
-            label='Senha'
-            type='password'
-            autoComplete='current-password'
-            placeholder='Sua senha'
-          />
+    <div className='flex min-h-[calc(100dvh-56px)] w-full items-center justify-center px-4 py-10'>
+      <div className='w-full max-w-[400px]'>
+        <div className='mb-8 flex flex-col items-center text-center'>
+          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-white shadow-sm'>
+            <Bitcoin size={24} />
+          </div>
+          <h1 className='text-title-2-semibold text-text-primary'>MyWallet</h1>
+          <p className='mt-1 text-body-regular text-text-tertiary'>Acompanhe sua carteira de criptomoedas</p>
         </div>
 
-        {aviso && <p className='mt-4 text-body-2-regular text-text-error-primary'>{aviso}</p>}
-        {info && <p className='mt-4 text-body-2-regular text-text-secondary'>{info}</p>}
+        <div className='rounded-3xl border border-border-button-default bg-background-secondary-default p-6 shadow-card sm:p-7'>
+          <h2 className='text-title-3-semibold text-text-primary'>Entrar na conta</h2>
+          <p className='mt-1 text-body-2-regular text-text-tertiary'>Use seu e-mail e senha para continuar.</p>
 
-        <div className='mt-6 flex gap-2'>
-          <Button onClick={entrar} className='flex-1'>Entrar</Button>
-          <Button variant='secondary' onClick={criarConta} className='flex-1'>Criar conta</Button>
+          <div className='mt-6 flex flex-col gap-4'>
+            <Input
+              ref={emailRef}
+              label='E-mail'
+              type='email'
+              autoComplete='email'
+              placeholder='voce@exemplo.com'
+            />
+            <Input
+              ref={senhaRef}
+              label='Senha'
+              type='password'
+              autoComplete='current-password'
+              placeholder='Sua senha'
+            />
+          </div>
+
+          {aviso && (
+            <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
+              {aviso}
+            </div>
+          )}
+          {info && (
+            <div className='mt-4 rounded-lg bg-background-tertiary-default px-3 py-2 text-body-2-regular text-text-secondary'>
+              {info}
+            </div>
+          )}
+
+          <Button onClick={entrar} className='mt-6 w-full'>Entrar</Button>
+
+          <div className='my-5 flex items-center gap-3'>
+            <span className='h-px flex-1 bg-separator-border' />
+            <span className='text-body-2-medium text-text-tertiary'>ou</span>
+            <span className='h-px flex-1 bg-separator-border' />
+          </div>
+
+          <Button variant='secondary' onClick={criarConta} className='w-full'>Criar conta</Button>
+
+          <div className='mt-5 text-center'>
+            <LinkButton variant='secondary' size='small' onClick={esqueciSenha} className='bg-transparent hover:bg-transparent'>Esqueci minha senha</LinkButton>
+          </div>
         </div>
-        <Button variant='ghost' size='small' onClick={esqueciSenha} className='mt-3'>
-          Esqueci minha senha
-        </Button>
+
+        <p className='mt-6 text-center text-body-2-regular text-text-tertiary'>
+          Seus dados ficam no seu projeto Supabase.
+        </p>
       </div>
     </div>
   );
