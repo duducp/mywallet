@@ -162,11 +162,13 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
     try {
       const id = await resolverId({ coingecko_id: ativoConhecido?.coingecko_id ?? null, simbolo: simboloU });
       if (!id) throw new Error('Moeda não encontrada na CoinGecko.');
-      const r = await fetch(`/api/coingecko/prices?ids=${encodeURIComponent(id)}`);
-      if (!r.ok) throw new Error('CoinGecko indisponível (HTTP ' + r.status + ').');
+      if (!f.data) throw new Error('Informe a data do ganho primeiro.');
+      const [a, m, d] = f.data.split('-');
+      const r = await fetch(`/api/coingecko/history?id=${encodeURIComponent(id)}&date=${d}-${m}-${a}`);
       const j = await r.json();
-      const p = j[id]?.brl;
-      if (p == null || p <= 0) throw new Error('Cotação não encontrada.');
+      if (!r.ok) throw new Error(j.error ?? 'Falha ao buscar a cotação na data.');
+      const p = Number(j.preco);
+      if (!isFinite(p) || p <= 0) throw new Error('Cotação não encontrada.');
       editarCampo('cotacao', paraCampo(p));
     } catch (e) {
       setAviso((e as Error).message);
@@ -337,7 +339,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
                 {tipo === 'ganho' && (
                   <div className='linha-botoes'>
                     <button className='sec' onClick={buscarCotacao} disabled={buscando || !simboloU}>
-                      {buscando ? 'Buscando...' : 'Buscar cotação atual'}
+                      {buscando ? 'Buscando...' : 'Buscar cotação na data'}
                     </button>
                   </div>
                 )}

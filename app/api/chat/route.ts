@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, ordenar, validarSaldo, EPS } from '@/lib/carteira';
 import { MOEDAS } from '@/lib/util';
-import { precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
+import { historico, precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
 import type { Bloco } from '@/lib/chat-blocos';
 
 export const maxDuration = 60;
@@ -156,7 +156,7 @@ LANÇAMENTOS
 - Compra: precisa de cripto, plataforma, data e 2 entre valor investido, quantidade e cotação. Se o usuário não disser a data, use hoje. Se faltar qualquer outra coisa, pergunte de forma curta e objetiva, SEM chamar a ferramenta. Nunca invente valores nem plataformas.
 - Venda: a venda NÃO se liga a uma compra específica; ela baixa o saldo do ativo numa plataforma. Precisa de ativo, plataforma (se o usuário só tem esse ativo em uma plataforma, não precisa perguntar), data (padrão hoje), quantidade (ou vender tudo) e valor recebido ou cotação de venda.
 - O saldo NUNCA pode ficar negativo. Se o usuário tentar vender mais do que tem, não registre: diga o saldo disponível e pergunte o que fazer. O sistema também bloqueia isso, então repasse a mensagem de erro sem inventar soluções.
-- Ganho: cripto recebida sem compra (airdrop, recompensa, staking, transferência recebida). Precisa de ativo, plataforma, data, quantidade e valor ou cotação no recebimento. Se o usuário não informar, use a cotação atual com registrar_ganho. O valor informado é o custo de aquisição e o preço médio passa a considerá-lo. Use registrar_ganho, nunca registrar_compra.
+- Ganho: cripto recebida sem compra (airdrop, recompensa, staking, transferência recebida). Precisa de ativo, plataforma, data, quantidade e valor ou cotação no recebimento. Se o usuário não informar, use a cotação histórica da data (últimos 365 dias) com registrar_ganho; se não houver histórico, use a atual. O valor informado é o custo de aquisição e o preço médio passa a considerá-lo. Use registrar_ganho, nunca registrar_compra.
 - Se o usuário descrever vários lançamentos de uma vez, registre todos, na ordem em que aconteceram.
 - Quando tudo estiver claro (e não for lançamento vindo de imagem), registre direto, sem pedir confirmação, e responda com um resumo curto: o que foi registrado e os valores calculados (cotação, quantidade, resultado da venda). Avise se precisou assumir algo.
 - Se não der para saber se é compra ou venda, pergunte.
@@ -370,12 +370,21 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if ((valor == null || valor <= 0) && (cotacao == null || cotacao <= 0)) {
         const id = await resolverIdNoServidor({ coingecko_id: null, simbolo });
         if (!id) return { texto: 'Informe o valor ou a cotacao do recebimento.' };
-        const r = await precosCoinGecko([id]);
-        if (!r.ok) return { texto: 'CoinGecko indisponivel (HTTP ' + r.status + '). Informe o valor manualmente.' };
-        const j = await r.json();
-        const p = j[id]?.brl;
-        if (p == null || p <= 0) return { texto: 'Nao achei a cotacao atual. Informe o valor manualmente.' };
-        cotacao = Number(p);
+        const [a, m, d] = data.split('-');
+        const rh = await historico(id, `${d}-${m}-${a}`);
+        if (rh.ok) {
+          const jh = await rh.json();
+          const ph = jh?.market_data?.current_price?.brl;
+          if (ph != null && ph > 0) cotacao = Number(ph);
+        }
+        if (cotacao == null || cotacao <= 0) {
+          const r = await precosCoinGecko([id]);
+          if (!r.ok) return { texto: 'CoinGecko indisponivel (HTTP ' + r.status + '). Informe o valor manualmente.' };
+          const j = await r.json();
+          const p = j[id]?.brl;
+          if (p == null || p <= 0) return { texto: 'Nao achei a cotacao atual. Informe o valor manualmente.' };
+          cotacao = Number(p);
+        }
       }
       if (cotacao == null || cotacao <= 0) cotacao = valor! / qtd;
       if (valor == null || valor <= 0) valor = qtd * cotacao;

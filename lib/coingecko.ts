@@ -20,6 +20,10 @@ export function buscar(termo: string): Promise<Response> {
   return pegar(`/search?query=${encodeURIComponent(termo)}`);
 }
 
+export function historico(id: string, data: string): Promise<Response> {
+  return pegar(`/coins/${encodeURIComponent(id)}/history?date=${encodeURIComponent(data)}&localization=false`);
+}
+
 // Versão de servidor: fala com a CoinGecko direto, levando a API key.
 export async function resolverIdNoServidor(o: { coingecko_id: string | null; simbolo: string }): Promise<string | null> {
   if (o.coingecko_id) return o.coingecko_id;
