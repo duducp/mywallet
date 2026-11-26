@@ -327,7 +327,7 @@ export default function Painel({ email }: { email: string }) {
                       <td><span className={`tag t-${l.tipo}`}>{rotuloTipo(l.tipo)}</span></td>
                       <td>{l.plataforma}</td>
                       <td>{fmtQtd(l.quantidade)}</td>
-                      <td>{brl(l.cotacao)}</td>
+                      <td>{l.tipo === 'ganho' ? '—' : brl(l.cotacao)}</td>
                       <td>{l.tipo === 'ganho' ? '—' : brl(l.valor)}</td>
                       <td className={l.tipo === 'venda' ? classe(res) : ''}>{l.tipo === 'venda' && res != null ? brl(res) : '-'}</td>
                       <td><div className='acoes'>
@@ -373,7 +373,7 @@ export default function Painel({ email }: { email: string }) {
                 <div className='op-info'>
                   <div><div className='k'>Data</div><div className='v'>{fmtData(l.data)}</div></div>
                   <div><div className='k'>Quantidade</div><div className='v'>{fmtQtd(l.quantidade)}</div></div>
-                  <div><div className='k'>Cotação</div><div className='v'>{brl(l.cotacao)}</div></div>
+                  <div><div className='k'>Cotação</div><div className='v'>{l.tipo === 'ganho' ? '—' : brl(l.cotacao)}</div></div>
                 </div>
 
                 <div className='op-acoes'>
