@@ -53,6 +53,14 @@ export const MOEDAS: Record<string, { id: string; nome: string }> = {
   SHIB: { id: 'shiba-inu', nome: 'Shiba Inu' },
 };
 
+type BuscaCoinGecko = { coins?: { id?: string; symbol?: string }[] };
+
+// Extrai o id da moeda cujo símbolo bate exatamente (ex.: BTC -> bitcoin).
+export function escolherId(json: BuscaCoinGecko, simbolo: string): string | null {
+  const achado = (json.coins ?? []).find((c) => c.symbol?.toUpperCase() === simbolo);
+  return achado?.id ?? null;
+}
+
 export async function resolverId(o: { coingecko_id: string | null; simbolo: string }): Promise<string | null> {
   if (o.coingecko_id) return o.coingecko_id;
   const simbolo = o.simbolo.toUpperCase();
@@ -60,9 +68,7 @@ export async function resolverId(o: { coingecko_id: string | null; simbolo: stri
   try {
     const r = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(simbolo)}`);
     if (!r.ok) return null;
-    const j = await r.json();
-    const achado = (j.coins ?? []).find((c: { symbol: string }) => c.symbol.toUpperCase() === simbolo);
-    return achado?.id ?? null;
+    return escolherId(await r.json(), simbolo);
   } catch {
     return null;
   }
