@@ -203,7 +203,7 @@ export default function Painel({ email }: { email: string }) {
       }
       const idsUnicos = [...new Set(ids.values())];
       if (!idsUnicos.length) { setStatusBusca('Não achei essas moedas na CoinGecko. Use o botão Cotação.'); return; }
-      const resp = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${idsUnicos.join(',')}&vs_currencies=brl`);
+      const resp = await fetch(`/api/coingecko/prices?ids=${encodeURIComponent(idsUnicos.join(','))}`);
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const precos = await resp.json();
       const { data: u } = await supabase.auth.getUser();

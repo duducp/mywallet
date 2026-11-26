@@ -66,7 +66,7 @@ export async function resolverId(o: { coingecko_id: string | null; simbolo: stri
   const simbolo = o.simbolo.toUpperCase();
   if (MOEDAS[simbolo]) return MOEDAS[simbolo].id;
   try {
-    const r = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(simbolo)}`);
+    const r = await fetch(`/api/coingecko/search?query=${encodeURIComponent(simbolo)}`);
     if (!r.ok) return null;
     return escolherId(await r.json(), simbolo);
   } catch {

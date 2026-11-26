@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, ordenar, validarSaldo, EPS } from '@/lib/carteira';
-import { MOEDAS, resolverId } from '@/lib/util';
+import { MOEDAS } from '@/lib/util';
+import { precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
 
 export const maxDuration = 60;
 
@@ -195,11 +196,11 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (!simbolos.length) return { texto: 'Informe ao menos um simbolo.' };
       const ids = new Map<string, string>();
       for (const s of simbolos) {
-        const cg = await resolverId({ coingecko_id: null, simbolo: s });
+        const cg = await resolverIdNoServidor({ coingecko_id: null, simbolo: s });
         if (cg) ids.set(s, cg);
       }
       if (!ids.size) return { texto: 'Nao achei essas moedas na CoinGecko.' };
-      const r = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${[...new Set(ids.values())].join(',')}&vs_currencies=brl`);
+      const r = await precosCoinGecko([...new Set(ids.values())]);
       if (!r.ok) return { texto: 'CoinGecko indisponivel (HTTP ' + r.status + ').' };
       const precos = await r.json();
       const saida: Record<string, number | null> = {};
@@ -304,7 +305,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (!simbolos.length) return { texto: 'Nada em carteira para atualizar.' };
       const ids = new Map<string, string>();
       for (const s of simbolos) {
-        const cg = await resolverId({
+        const cg = await resolverIdNoServidor({
           coingecko_id: cs.find((c) => c.simbolo === s)?.coingecko_id ?? ls.find((l) => l.simbolo === s)?.coingecko_id ?? null,
           simbolo: s,
         });
@@ -312,7 +313,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       }
       const lista = [...new Set(ids.values())];
       if (!lista.length) return { texto: 'Nao achei essas moedas na CoinGecko.' };
-      const r = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${lista.join(',')}&vs_currencies=brl`);
+      const r = await precosCoinGecko(lista);
       if (!r.ok) return { texto: 'CoinGecko indisponivel (HTTP ' + r.status + ').' };
       const precos = await r.json();
       const linhas: { user_id: string; simbolo: string; cotacao: number; data_cotacao: string; coingecko_id: string }[] = [];
