@@ -69,6 +69,20 @@ const TOOLS = [
     },
   },
   {
+    name: 'registrar_ganho',
+    description: 'Registra cripto recebida sem compra (airdrop, recompensa, staking ou transferencia recebida). Custo zero. Precisa de simbolo, plataforma, data e quantidade.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        simbolo: { type: 'string', description: 'Simbolo da cripto recebida, ex.: SOL' },
+        plataforma: { type: 'string', description: 'Carteira ou plataforma onde recebeu, ex.: Phantom' },
+        data: { type: 'string', description: 'Data do recebimento no formato AAAA-MM-DD' },
+        quantidade: { type: 'number', description: 'Quantidade recebida' },
+      },
+      required: ['simbolo', 'plataforma', 'data', 'quantidade'],
+    },
+  },
+  {
     name: 'atualizar_cotacao',
     description: 'Define manualmente a cotacao atual (valor de mercado) de um ativo que o usuario tem lancamentos.',
     input_schema: {
@@ -140,6 +154,7 @@ LANÇAMENTOS
 - Compra: precisa de cripto, plataforma, data e 2 entre valor investido, quantidade e cotação. Se o usuário não disser a data, use hoje. Se faltar qualquer outra coisa, pergunte de forma curta e objetiva, SEM chamar a ferramenta. Nunca invente valores nem plataformas.
 - Venda: a venda NÃO se liga a uma compra específica; ela baixa o saldo do ativo numa plataforma. Precisa de ativo, plataforma (se o usuário só tem esse ativo em uma plataforma, não precisa perguntar), data (padrão hoje), quantidade (ou vender tudo) e valor recebido ou cotação de venda.
 - O saldo NUNCA pode ficar negativo. Se o usuário tentar vender mais do que tem, não registre: diga o saldo disponível e pergunte o que fazer. O sistema também bloqueia isso, então repasse a mensagem de erro sem inventar soluções.
+- Ganho: cripto recebida sem compra (airdrop, recompensa, staking, transferência recebida). Precisa de ativo, plataforma, data e quantidade. O custo é sempre R$ 0,00 e o preço médio cai. Use registrar_ganho, nunca registrar_compra.
 - Se o usuário descrever vários lançamentos de uma vez, registre todos, na ordem em que aconteceram.
 - Quando tudo estiver claro (e não for lançamento vindo de imagem), registre direto, sem pedir confirmação, e responda com um resumo curto: o que foi registrado e os valores calculados (cotação, quantidade, resultado da venda). Avise se precisou assumir algo.
 - Se não der para saber se é compra ou venda, pergunte.
@@ -336,6 +351,33 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
           valor: novo.valor,
           cotacao: novo.cotacao,
         }],
+      };
+    }
+
+    if (nome === 'registrar_ganho') {
+      const simbolo = txt(input.simbolo).toUpperCase();
+      const plataformaDigitada = txt(input.plataforma);
+      const data = txt(input.data) || hoje;
+      const qtd = num(input.quantidade);
+      if (!simbolo || !plataformaDigitada || qtd == null || qtd <= 0) {
+        return { texto: 'Preciso do simbolo, da plataforma, da data e de uma quantidade positiva.' };
+      }
+      if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
+      const ls = await buscarLancamentos(sb);
+      const plataforma = ls.find((l) => l.plataforma.toLowerCase() === plataformaDigitada.toLowerCase())?.plataforma ?? plataformaDigitada;
+      const m = MOEDAS[simbolo];
+      const nomeAtivo = m ? m.nome : ls.find((l) => l.simbolo === simbolo)?.nome ?? simbolo;
+      const quantidade = q8(qtd);
+      const { error } = await sb.from('lancamentos').insert({
+        tipo: 'ganho', plataforma, nome: nomeAtivo, simbolo,
+        ...(m ? { coingecko_id: m.id } : {}),
+        data, quantidade, valor: 0, cotacao: 0,
+      });
+      if (error) return { texto: 'Erro: ' + error.message };
+      return {
+        texto: `Ganho registrado: ${quantidade} ${simbolo} na ${plataforma} em ${data}. Custo R$ 0,00.`,
+        mudou: true,
+        ui: [{ tipo: 'lancamento', operacao: 'ganho', simbolo, plataforma, data, quantidade, valor: 0, cotacao: 0 }],
       };
     }
 
