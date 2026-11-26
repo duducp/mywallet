@@ -9,6 +9,7 @@ import { guardarCache, lerCache, limparCache } from '@/lib/cache';
 import { hoje, resolverId, fmtData, fmtQtd } from '@/lib/util';
 import Chat from '@/components/Chat';
 import FormLancamento from '@/components/FormLancamento';
+import { Button } from '@/components/base/buttons/button';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
 
@@ -240,82 +241,122 @@ export default function Painel({ email }: { email: string }) {
     setNovo({ tipo: 'venda', simbolo, plataforma });
 
   return (
-    <div className='container'>
-      <div className='topo'>
-        <div className='marca'><div className='logo'><Bitcoin size={22} /></div><div><h1>MyWallet</h1><div className='sub'>{email}</div></div></div>
-        <div className='topo-acoes'>
-          <button className='sec' onClick={() => router.push('/conta')}><User size={16} />Conta</button>
-          <button className='sec' onClick={() => { limparCache(); supabase.auth.signOut(); }}><LogOut size={16} />Sair</button>
+    <div className='mx-auto w-full max-w-[1180px] pb-24'>
+      <div className='mb-6 flex flex-wrap items-center justify-between gap-3'>
+        <div className='flex items-center gap-3'>
+          <div className='grid size-10 place-items-center rounded-xl bg-accent-600 text-white'>
+            <Bitcoin size={20} />
+          </div>
+          <div>
+            <h1 className='text-title-3-semibold text-text-primary'>MyWallet</h1>
+            <p className='text-body-2-regular text-text-tertiary'>{email}</p>
+          </div>
+        </div>
+        <div className='flex gap-2'>
+          <Button variant='secondary' size='small' leadingIcon={User} onClick={() => router.push('/conta')}>Conta</Button>
+          <Button variant='secondary' size='small' leadingIcon={LogOut} onClick={() => { limparCache(); supabase.auth.signOut(); }}>Sair</Button>
         </div>
       </div>
 
-      <div className='resumo'>
-        <div className='stat'><div className='rotulo'>Investido (em carteira)</div><div className='valor'>{brl(investido)}</div></div>
-        <div className='stat'><div className='rotulo'>Valor atual</div><div className='valor'>{brl(atual)}</div></div>
-        <div className={`stat ${naoReal >= 0 ? 'verde' : 'vermelho'}`}><div className='rotulo'>Lucro / Prejuízo (carteira)</div><div className={`valor ${classe(naoReal)}`}>{brl(naoReal)} <small>({pctTotal.toFixed(2)}%)</small></div></div>
-        <div className={`stat ${realizado >= 0 ? 'verde' : 'vermelho'}`}><div className='rotulo'>Lucro realizado (vendas)</div><div className={`valor ${classe(realizado)}`}>{brl(realizado)}</div></div>
-      </div>
-      {semCot > 0 && <div className='dica' style={{ marginTop: -8, marginBottom: 14 }}>{semCot} ativo(s) em carteira sem cotação: toque em Atualizar preços ou use o botão de cotação na aba Posições.</div>}
-
-      <div className='barra'>
-        <div className='alternar esq'>
-          <button className={aba === 'lancamentos' ? 'ativo' : ''} onClick={() => setAba('lancamentos')}>Lançamentos</button>
-          <button className={aba === 'posicoes' ? 'ativo' : ''} onClick={() => setAba('posicoes')}>Posições</button>
+      <div className='mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
+        <div className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
+          <p className='text-body-2-regular text-text-tertiary'>Investido (em carteira)</p>
+          <p className='mt-1 text-title-3-semibold text-text-primary'>{brl(investido)}</p>
         </div>
-        <div className='alternar'>
-          <button className={visao === 'cards' ? 'ativo' : ''} onClick={() => mudarVisao('cards')} aria-label='Ver em cards'><LayoutGrid size={15} /></button>
-          <button className={visao === 'tabela' ? 'ativo' : ''} onClick={() => mudarVisao('tabela')} aria-label='Ver em tabela'><List size={15} /></button>
+        <div className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
+          <p className='text-body-2-regular text-text-tertiary'>Valor atual</p>
+          <p className='mt-1 text-title-3-semibold text-text-primary'>{brl(atual)}</p>
+        </div>
+        <div className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
+          <p className='text-body-2-regular text-text-tertiary'>Lucro / Prejuízo (carteira)</p>
+          <p className={`mt-1 text-title-3-semibold ${naoReal >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+            {brl(naoReal)} <span className='text-body-2-regular'>({pctTotal.toFixed(2)}%)</span>
+          </p>
+        </div>
+        <div className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
+          <p className='text-body-2-regular text-text-tertiary'>Lucro realizado (vendas)</p>
+          <p className={`mt-1 text-title-3-semibold ${realizado >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>{brl(realizado)}</p>
+        </div>
+      </div>
+      {semCot > 0 && <p className='mb-3 text-body-2-regular text-text-tertiary'>{semCot} ativo(s) em carteira sem cotação: toque em Atualizar preços ou use o botão de cotação na aba Posições.</p>}
+
+      <div className='mb-3 flex flex-wrap items-center gap-2'>
+        <div className='inline-flex rounded-xl bg-background-tertiary-default p-1'>
+          <button
+            className={`h-8 rounded-lg px-3 text-body-2-medium transition ${aba === 'lancamentos' ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:text-text-primary'}`}
+            onClick={() => setAba('lancamentos')}
+          >Lançamentos</button>
+          <button
+            className={`h-8 rounded-lg px-3 text-body-2-medium transition ${aba === 'posicoes' ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:text-text-primary'}`}
+            onClick={() => setAba('posicoes')}
+          >Posições</button>
+        </div>
+        <div className='ml-auto inline-flex rounded-xl bg-background-tertiary-default p-1'>
+          <button
+            className={`grid size-8 place-items-center rounded-lg transition ${visao === 'cards' ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:text-text-primary'}`}
+            onClick={() => mudarVisao('cards')} aria-label='Ver em cards'
+          ><LayoutGrid size={15} /></button>
+          <button
+            className={`grid size-8 place-items-center rounded-lg transition ${visao === 'tabela' ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:text-text-primary'}`}
+            onClick={() => mudarVisao('tabela')} aria-label='Ver em tabela'
+          ><List size={15} /></button>
         </div>
       </div>
 
-      <div className='barra'>
-        <button className='sec' onClick={() => setFiltrosAbertos((v) => !v)}>
-          <Filter size={15} />Filtros{nFiltros > 0 && <span className='badge'>{nFiltros}</span>}
-        </button>
-        {nFiltros > 0 && <button className='sec' onClick={() => setFiltro(FILTRO_VAZIO)}>Limpar</button>}
-        <button className='sec' onClick={buscarPrecos}><RefreshCw size={15} />Atualizar preços</button>
-        <div className='ordenar'>
-          <select value={ordemAtual.campo} onChange={(e) => mudarCampoOrdem(e.target.value)} aria-label='Ordenar por'>
+      <div className='mb-3 flex flex-wrap items-center gap-2'>
+        <Button variant='secondary' size='small' leadingIcon={Filter} onClick={() => setFiltrosAbertos((v) => !v)}>
+          Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
+        </Button>
+        {nFiltros > 0 && <Button variant='ghost' size='small' onClick={() => setFiltro(FILTRO_VAZIO)}>Limpar</Button>}
+        <Button variant='secondary' size='small' leadingIcon={RefreshCw} onClick={buscarPrecos}>Atualizar preços</Button>
+        <div className='ml-auto flex items-center gap-2'>
+          <select
+            className='h-8 rounded-lg border border-border-button-default bg-background-primary-default px-2 text-body-2-regular text-text-primary outline-none'
+            value={ordemAtual.campo} onChange={(e) => mudarCampoOrdem(e.target.value)} aria-label='Ordenar por'
+          >
             {opcoesOrdem.map((o) => <option key={o.v} value={o.v}>Ordenar: {o.t}</option>)}
           </select>
-          <button
-            className='sec'
-            onClick={inverterOrdem}
-            aria-label='Inverter ordem'
+          <Button
+            variant='secondary' size='small' iconOnly leadingIcon={ordemAtual.dir === 'desc' ? ArrowDown : ArrowUp}
+            onClick={inverterOrdem} aria-label='Inverter ordem'
             title={ordemAtual.dir === 'desc' ? 'Do maior para o menor' : 'Do menor para o maior'}
-          >
-            {ordemAtual.dir === 'desc' ? <ArrowDown size={15} /> : <ArrowUp size={15} />}
-          </button>
+          />
         </div>
-        {statusBusca && <span className='dica' style={{ margin: 0, width: '100%' }}>{statusBusca}</span>}
+        {statusBusca && <span className='w-full text-body-2-regular text-text-tertiary'>{statusBusca}</span>}
       </div>
 
       {filtrosAbertos && (
-        <div className='card filtros'>
-          <div className='filtros-grid'>
+        <div className='mb-4 rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
+          <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
             <div>
-              <label>Ativo</label>
-              <select value={filtro.ativo} onChange={(e) => setFiltro((p) => ({ ...p, ativo: e.target.value }))}>
+              <label className='mb-1 block text-body-medium text-text-primary'>Ativo</label>
+              <select className='h-9 w-full rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none' value={filtro.ativo} onChange={(e) => setFiltro((p) => ({ ...p, ativo: e.target.value }))}>
                 <option value=''>Todos</option>
                 {ativos.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
             </div>
             <div>
-              <label>Plataforma</label>
-              <select value={filtro.plataforma} onChange={(e) => setFiltro((p) => ({ ...p, plataforma: e.target.value }))}>
+              <label className='mb-1 block text-body-medium text-text-primary'>Plataforma</label>
+              <select className='h-9 w-full rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none' value={filtro.plataforma} onChange={(e) => setFiltro((p) => ({ ...p, plataforma: e.target.value }))}>
                 <option value=''>Todas</option>
                 {plataformas.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
             </div>
-            <div><label>De</label><CampoData value={filtro.de} onChange={(iso) => setFiltro((p) => ({ ...p, de: iso }))} /></div>
-            <div><label>Até</label><CampoData value={filtro.ate} onChange={(iso) => setFiltro((p) => ({ ...p, ate: iso }))} /></div>
+            <div>
+              <label className='mb-1 block text-body-medium text-text-primary'>De</label>
+              <CampoData value={filtro.de} onChange={(iso) => setFiltro((p) => ({ ...p, de: iso }))} />
+            </div>
+            <div>
+              <label className='mb-1 block text-body-medium text-text-primary'>Até</label>
+              <CampoData value={filtro.ate} onChange={(iso) => setFiltro((p) => ({ ...p, ate: iso }))} />
+            </div>
           </div>
-          <div className='dica'>Ativo e plataforma valem para tudo. O período vale só para a lista de lançamentos.</div>
+          <p className='mt-3 text-body-2-regular text-text-tertiary'>Ativo e plataforma valem para tudo. O período vale só para a lista de lançamentos.</p>
         </div>
       )}
 
       {aba === 'lancamentos' && lista.length === 0 && (
-        <div className='card vazio'>{lancs.length === 0 ? 'Nenhum lançamento ainda. Toque em Novo lançamento ou fale com o assistente para começar.' : 'Nenhum lançamento com esses filtros.'}</div>
+        <div className='rounded-2xl border border-border-button-default bg-background-secondary-default p-8 text-center text-body-regular text-text-tertiary'>{lancs.length === 0 ? 'Nenhum lançamento ainda. Toque em Novo lançamento ou fale com o assistente para começar.' : 'Nenhum lançamento com esses filtros.'}</div>
       )}
 
       {aba === 'lancamentos' && lista.length > 0 && visao === 'tabela' && (
@@ -399,7 +440,7 @@ export default function Painel({ email }: { email: string }) {
       )}
 
       {aba === 'posicoes' && abertas.length === 0 && (
-        <div className='card vazio'>{posicoes.some((p) => Math.abs(p.saldo) > EPS) ? 'Nenhuma posição com esses filtros.' : 'Você não tem saldo em nenhum ativo agora.'}</div>
+        <div className='rounded-2xl border border-border-button-default bg-background-secondary-default p-8 text-center text-body-regular text-text-tertiary'>{posicoes.some((p) => Math.abs(p.saldo) > EPS) ? 'Nenhuma posição com esses filtros.' : 'Você não tem saldo em nenhum ativo agora.'}</div>
       )}
 
       {aba === 'posicoes' && abertas.length > 0 && visao === 'tabela' && (
@@ -476,7 +517,7 @@ export default function Painel({ email }: { email: string }) {
 
       {apagarAlvo && (
         <div className='overlay' onClick={cancelarApagar}>
-          <div className='dialogo' onClick={(e) => e.stopPropagation()}>
+          <div className='w-full max-w-md rounded-3xl border border-border-button-default bg-background-secondary-default p-6 shadow-card' onClick={(e) => e.stopPropagation()}>
             <h3>Apagar lançamento #{apagarAlvo.numero ?? '-'}?</h3>
             <div className='dica' style={{ marginTop: 0 }}>
               {rotuloTipo(apagarAlvo.tipo)} de {apagarAlvo.simbolo} em {fmtData(apagarAlvo.data)}. Digite sua senha para confirmar.
@@ -501,7 +542,7 @@ export default function Painel({ email }: { email: string }) {
         </div>
       )}
 
-      <div className='versao'>
+      <div className='py-7 text-center text-body-2-regular text-text-tertiary'>
         v{process.env.NEXT_PUBLIC_APP_VERSION} · {process.env.NEXT_PUBLIC_COMMIT} · {process.env.NEXT_PUBLIC_BUILD_LABEL}
       </div>
 
@@ -518,8 +559,8 @@ export default function Painel({ email }: { email: string }) {
         </div>
       )}
 
-      <button className='fab-chat' onClick={() => setChatAberto(true)} aria-label='Abrir assistente'><Sparkles size={18} /><span className='txt'>Assistente</span></button>
-      <button className='fab' onClick={() => setNovo({ tipo: 'compra' })} aria-label='Novo lançamento'><Plus size={22} /><span className='txt'>Novo lançamento</span></button>
+      <button className='fixed bottom-[5.5rem] right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full border border-border-button-default bg-background-primary-default px-4 text-body-2-medium text-text-primary shadow-lg transition hover:bg-background-primary-hover' onClick={() => setChatAberto(true)} aria-label='Abrir assistente'><Sparkles size={18} /><span className='hidden sm:inline'>Assistente</span></button>
+      <button className='fixed bottom-6 right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-accent-600 px-4 text-body-2-medium text-white shadow-lg transition hover:opacity-90' onClick={() => setNovo({ tipo: 'compra' })} aria-label='Novo lançamento'><Plus size={22} /><span className='hidden sm:inline'>Novo lançamento</span></button>
 
       <Chat aberto={chatAberto} onFechar={() => setChatAberto(false)} onMudou={carregar} />
     </div>
