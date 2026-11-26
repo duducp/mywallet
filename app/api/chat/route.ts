@@ -85,6 +85,23 @@ const TOOLS = [
     },
   },
   {
+    name: 'propor_lancamento',
+    description: 'Propõe um lançamento lido de imagem/comprovante e pede confirmação no card. NÃO grava nada. Use quando precisar confirmar com o usuário; para lançamentos digitados por texto, registre direto.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        operacao: { type: 'string', enum: ['compra', 'venda', 'ganho'] },
+        simbolo: { type: 'string', description: 'Simbolo da cripto' },
+        plataforma: { type: 'string', description: 'Plataforma ou corretora' },
+        data: { type: 'string', description: 'Data no formato AAAA-MM-DD' },
+        quantidade: { type: 'number', description: 'Quantidade' },
+        valor: { type: 'number', description: 'Valor total em reais' },
+        cotacao: { type: 'number', description: 'Cotacao em reais' },
+      },
+      required: ['operacao', 'simbolo', 'plataforma', 'data', 'quantidade'],
+    },
+  },
+  {
     name: 'atualizar_cotacao',
     description: 'Define manualmente a cotacao atual (valor de mercado) de um ativo que o usuario tem lancamentos.',
     input_schema: {
@@ -166,8 +183,8 @@ LANÇAMENTOS
 COMPROVANTES EM IMAGEM
 - Se vier uma imagem, ela precisa ser um comprovante, nota, extrato ou tela de compra ou venda de cripto. Se for outra coisa, chame fora_do_escopo.
 - Leia: tipo (compra ou venda), cripto, plataforma (se o nome da corretora aparecer), data, quantidade, cotação (preço unitário) e o total pago ou recebido em reais. Se houver taxa, use como valor o total em R$ já com a taxa e avise disso.
-- Ler imagem pode errar. Antes de gravar, escreva em poucas linhas TUDO o que leu (tipo, cripto, plataforma, data, quantidade, valor e cotação) e pergunte se pode registrar. Só grave depois que o usuário confirmar. Se algum campo não estiver legível, diga qual e pergunte.
-- Quando o usuário confirmar, use os valores que você escreveu na sua mensagem anterior.
+- Ler imagem pode errar. Antes de gravar, chame propor_lancamento com TUDO o que leu (operação, cripto, plataforma, data, quantidade, valor e cotação). O app mostra um card com Confirmar/Cancelar; não pergunte em texto e não chame registrar_compra/registrar_venda/registrar_ganho antes da confirmação. Se algum campo não estiver legível, diga qual e pergunte.
+- Se a imagem tiver vários lançamentos, chame propor_lancamento uma vez para cada.
 
 ESTILO
 Responda em português do Brasil, curto, sem markdown pesado (sem tabelas nem títulos).
@@ -408,6 +425,35 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       };
     }
 
+    if (nome === 'propor_lancamento') {
+      const operacao = txt(input.operacao).toLowerCase();
+      if (operacao !== 'compra' && operacao !== 'venda' && operacao !== 'ganho') {
+        return { texto: 'Operacao invalida.' };
+      }
+      const simbolo = txt(input.simbolo).toUpperCase();
+      const plataforma = txt(input.plataforma);
+      const data = txt(input.data) || hoje;
+      if (!simbolo || !plataforma) return { texto: 'Faltam o ativo ou a plataforma.' };
+      if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
+      const c = completarCompra(num(input.valor), num(input.quantidade), num(input.cotacao));
+      if (!c || !isFinite(c.valor) || !isFinite(c.qtd) || !isFinite(c.cot) || c.valor <= 0 || c.qtd <= 0 || c.cot <= 0) {
+        return { texto: 'Preciso de pelo menos 2 entre valor, quantidade e cotacao (positivos).' };
+      }
+      return {
+        texto: `Confirme o lancamento de ${q8(c.qtd)} ${simbolo} na ${plataforma} em ${data}.`,
+        ui: [{
+          tipo: 'confirmacao',
+          operacao,
+          simbolo,
+          plataforma,
+          data,
+          quantidade: q8(c.qtd),
+          valor: Number(r2(c.valor)),
+          cotacao: q8(c.cot),
+        }],
+      };
+    }
+
     if (nome === 'atualizar_cotacao') {
       const simbolo = txt(input.simbolo).toUpperCase();
       const cot = num(input.cotacao);
@@ -491,6 +537,27 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   const hoje: string = typeof body.hoje === 'string' && dataOk(body.hoje) ? body.hoje : new Date().toISOString().slice(0, 10);
+
+  // confirmação de um card de lançamento: grava direto, sem chamar a IA
+  const confirmacao = body.confirmacao;
+  if (confirmacao && typeof confirmacao === 'object') {
+    const c = confirmacao as Record<string, unknown>;
+    const operacao = txt(c.operacao).toLowerCase();
+    const nomeFerramenta = operacao === 'compra' ? 'registrar_compra' : operacao === 'venda' ? 'registrar_venda' : operacao === 'ganho' ? 'registrar_ganho' : '';
+    if (!nomeFerramenta) return Response.json({ erro: 'Confirmação inválida.' }, { status: 400 });
+    const entrada: Record<string, unknown> = {
+      simbolo: c.simbolo,
+      plataforma: c.plataforma,
+      data: c.data,
+      quantidade: c.quantidade,
+      cotacao: c.cotacao,
+    };
+    if (operacao === 'compra') entrada.valor_investido = c.valor;
+    else if (operacao === 'venda') entrada.valor_recebido = c.valor;
+    else entrada.valor = c.valor;
+    const res = await executar(sb, uid, nomeFerramenta, entrada, hoje);
+    return Response.json({ resposta: res.texto, mudou: res.mudou ?? false, ...(res.ui ? { ui: res.ui } : {}) });
+  }
 
   // imagem opcional (data URL), só formatos aceitos pela IA e com tamanho limitado
   const imgBruta = typeof body.imagem === 'string' ? body.imagem : '';

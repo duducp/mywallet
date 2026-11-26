@@ -1,6 +1,7 @@
 'use client';
 
-import type { Bloco } from '@/lib/chat-blocos';
+import { useState } from 'react';
+import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
 import { brl } from '@/lib/supabase';
 import { fmtQtd } from '@/lib/util';
 
@@ -8,10 +9,46 @@ type Props = {
   blocos: Bloco[];
   onAcao: (texto: string) => void;
   onNavegar: (destino: string) => void;
+  onConfirmar: (b: BlocoConfirmacao) => void;
+  onCancelar: (b: BlocoConfirmacao) => void;
   ocupado: boolean;
 };
 
-export default function ChatBlocos({ blocos, onAcao, onNavegar, ocupado }: Props) {
+function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
+  b: BlocoConfirmacao;
+  onConfirmar: (b: BlocoConfirmacao) => void;
+  onCancelar: (b: BlocoConfirmacao) => void;
+  ocupado: boolean;
+}) {
+  const [estado, setEstado] = useState<'pendente' | 'confirmado' | 'cancelado'>('pendente');
+  const parado = ocupado || estado !== 'pendente';
+  return (
+    <div className='chat-bloco'>
+      <div className='chat-bloco-topo'>
+        <strong>Confirmar lançamento</strong>
+        <span>{b.data.split('-').reverse().join('/')}</span>
+      </div>
+      <div className='chat-bloco-linhas'>
+        <div><span>Tipo</span><strong>{b.operacao === 'compra' ? 'Compra' : b.operacao === 'venda' ? 'Venda' : 'Ganho'}</strong></div>
+        <div><span>Ativo</span><strong>{b.simbolo}</strong></div>
+        <div><span>Plataforma</span><strong>{b.plataforma}</strong></div>
+        <div><span>Quantidade</span><strong>{fmtQtd(b.quantidade)}</strong></div>
+        <div><span>Valor</span><strong>{brl(b.valor)}</strong></div>
+        <div><span>Cotação</span><strong>{brl(b.cotacao)}</strong></div>
+      </div>
+      <div className='chat-bloco-acoes'>
+        <button disabled={parado} onClick={() => { setEstado('confirmado'); onConfirmar(b); }}>
+          {estado === 'confirmado' ? 'Confirmado' : 'Confirmar'}
+        </button>
+        <button className='sec' disabled={parado} onClick={() => { setEstado('cancelado'); onCancelar(b); }}>
+          {estado === 'cancelado' ? 'Cancelado' : 'Cancelar'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onCancelar, ocupado }: Props) {
   return (
     <>
       {blocos.map((b, i) => {
@@ -51,6 +88,18 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, ocupado }: Props
                 <button className='sec' disabled={ocupado} onClick={() => onNavegar('/nova')}>Novo lançamento</button>
               </div>
             </div>
+          );
+        }
+
+        if (b.tipo === 'confirmacao') {
+          return (
+            <CardConfirmacao
+              key={i}
+              b={b}
+              onConfirmar={onConfirmar}
+              onCancelar={onCancelar}
+              ocupado={ocupado}
+            />
           );
         }
 

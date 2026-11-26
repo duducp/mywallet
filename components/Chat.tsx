@@ -6,7 +6,7 @@ import { ArrowDown, ArrowLeft, Check, Copy, ImagePlus, Mic, Send, Sparkles, X } 
 import { supabase } from '@/lib/supabase';
 import { hoje } from '@/lib/util';
 import ChatBlocos from '@/components/ChatBlocos';
-import type { Bloco } from '@/lib/chat-blocos';
+import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
 
 type Msg = { role: 'user' | 'assistant'; content: string; erro?: boolean; imagem?: string; ui?: Bloco[]; hora?: number };
 
@@ -169,6 +169,37 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
     }
   }
 
+  async function confirmar(b: BlocoConfirmacao) {
+    if (enviando) return;
+    setMsgs((p) => [...p, { role: 'user', content: 'Confirmar lançamento', hora: Date.now() }]);
+    setEnviando(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      const resp = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ hoje: hoje(), confirmacao: b }),
+      });
+      const j = await resp.json();
+      if (!resp.ok) throw new Error(j.erro ?? 'Falha ao confirmar o lançamento.');
+      setMsgs((p) => [...p, { role: 'assistant', content: j.resposta, ui: j.ui, hora: Date.now() }]);
+      if (j.mudou) onMudou();
+    } catch (e) {
+      setMsgs((p) => [...p, { role: 'assistant', content: (e as Error).message, erro: true, hora: Date.now() }]);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  function cancelar() {
+    setMsgs((p) => [
+      ...p,
+      { role: 'user', content: 'Não, cancelar.', hora: Date.now() },
+      { role: 'assistant', content: 'Tudo bem, não registrei nada.', hora: Date.now() },
+    ]);
+  }
+
   return (
     <div className={`chat${pagina ? ' pagina' : ''}${!pagina && !aberto ? ' oculto' : ''}`}>
       <div className='chat-topo'>
@@ -217,6 +248,8 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
                 blocos={m.ui}
                 onAcao={enviar}
                 onNavegar={(destino) => router.push(destino)}
+                onConfirmar={confirmar}
+                onCancelar={cancelar}
                 ocupado={enviando}
               />
             ) : null}
