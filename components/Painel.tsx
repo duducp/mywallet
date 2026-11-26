@@ -360,9 +360,9 @@ export default function Painel({ email }: { email: string }) {
       )}
 
       {aba === 'lancamentos' && lista.length > 0 && visao === 'tabela' && (
-        <div className='card'>
-          <div className='tabela'>
-            <table>
+        <div className='overflow-hidden rounded-2xl border border-border-button-default bg-background-secondary-default'>
+          <div className='tabela tabela-board overflow-x-auto'>
+            <table className='w-full border-collapse'>
               <thead>
                 <tr>
                   <th>#</th><th>Data</th><th>Ativo</th><th>Tipo</th><th>Plataforma</th><th>Quantidade</th>
@@ -377,15 +377,15 @@ export default function Painel({ email }: { email: string }) {
                       <td>{l.numero ?? '-'}</td>
                       <td>{fmtData(l.data)}</td>
                       <td><div className='cripto'><IconeCripto simbolo={l.simbolo} /><div>{l.nome}<div className='sub' style={{ margin: 0 }}>{l.simbolo}</div></div></div></td>
-                      <td><span className={`tag t-${l.tipo}`}>{rotuloTipo(l.tipo)}</span></td>
+                      <td><span className={`rounded-full border px-2 py-0.5 text-caption-1-semibold ${l.tipo === 'compra' ? 'border-transparent bg-accent-50 text-accent-700' : l.tipo === 'ganho' ? 'border-transparent bg-state-success-base text-state-success-text' : 'border-border-button-default bg-background-tertiary-default text-text-secondary'}`}>{rotuloTipo(l.tipo)}</span></td>
                       <td>{l.plataforma}</td>
                       <td>{fmtQtd(l.quantidade)}</td>
                       <td>{brl(l.cotacao)}</td>
                       <td>{brl(l.valor)}</td>
                       <td className={l.tipo === 'venda' ? classe(res) : ''}>{l.tipo === 'venda' && res != null ? brl(res) : '-'}</td>
-                      <td><div className='acoes'>
-                        <button className='sec' title='Editar' aria-label='Editar' onClick={() => router.push('/editar/' + l.id)}><Pencil size={15} /></button>
-                        <button className='perigo' title='Apagar' aria-label='Apagar' onClick={() => apagar(l)}><Trash2 size={15} /></button>
+                      <td><div className='flex gap-1'>
+                        <Button variant='secondary' size='small' iconOnly leadingIcon={Pencil} title='Editar' aria-label='Editar' onClick={() => router.push('/editar/' + l.id)} />
+                        <Button variant='secondary' size='small' iconOnly leadingIcon={Trash2} title='Apagar' aria-label='Apagar' onClick={() => apagar(l)} />
                       </div></td>
                     </tr>
                   );
@@ -401,37 +401,37 @@ export default function Painel({ email }: { email: string }) {
           {lista.map((l) => {
             const res = resultado.get(l.id) ?? null;
             return (
-              <div className='op' key={l.id}>
-                <div className='op-topo'>
+              <div className='flex flex-col gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-4 shadow-card' key={l.id}>
+                <div className='flex items-center justify-between gap-3'>
                   <div className='cripto'>
                     <IconeCripto simbolo={l.simbolo} />
                     <div>{l.nome}<div className='sub' style={{ margin: 0 }}>#{l.numero ?? '-'} · {l.simbolo} · {l.plataforma}</div></div>
                   </div>
-                  <span className={`tag t-${l.tipo}`}>{rotuloTipo(l.tipo)}</span>
+                  <span className={`rounded-full border px-2 py-0.5 text-caption-1-semibold ${l.tipo === 'compra' ? 'border-transparent bg-accent-50 text-accent-700' : l.tipo === 'ganho' ? 'border-transparent bg-state-success-base text-state-success-text' : 'border-border-button-default bg-background-tertiary-default text-text-secondary'}`}>{rotuloTipo(l.tipo)}</span>
                 </div>
 
-                <div className='op-resultado'>
+                <div className='flex items-center justify-between gap-3 rounded-xl bg-background-tertiary-default p-3'>
                   <div>
-                    <div className='k'>{l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}</div>
-                    <div className='grande'>{brl(l.valor)}</div>
+                    <div className='text-caption-1-regular text-text-tertiary'>{l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}</div>
+                    <div className='text-title-3-semibold text-text-primary'>{brl(l.valor)}</div>
                   </div>
                   {l.tipo === 'venda' && res != null && (
                     <div style={{ textAlign: 'right' }}>
-                      <div className='k'>Resultado</div>
+                      <div className='text-caption-1-regular text-text-tertiary'>Resultado</div>
                       <div className={classe(res)}>{brl(res)}</div>
                     </div>
                   )}
                 </div>
 
-                <div className='op-info'>
-                  <div><div className='k'>Data</div><div className='v'>{fmtData(l.data)}</div></div>
-                  <div><div className='k'>Quantidade</div><div className='v'>{fmtQtd(l.quantidade)}</div></div>
-                  <div><div className='k'>Cotação</div><div className='v'>{brl(l.cotacao)}</div></div>
+                <div className='grid grid-cols-2 gap-3'>
+                  <div><div className='text-caption-1-regular text-text-tertiary'>Data</div><div className='text-body-2-medium text-text-primary'>{fmtData(l.data)}</div></div>
+                  <div><div className='text-caption-1-regular text-text-tertiary'>Quantidade</div><div className='text-body-2-medium text-text-primary'>{fmtQtd(l.quantidade)}</div></div>
+                  <div><div className='text-caption-1-regular text-text-tertiary'>Cotação</div><div className='text-body-2-medium text-text-primary'>{brl(l.cotacao)}</div></div>
                 </div>
 
-                <div className='op-acoes'>
-                  <button className='sec' onClick={() => router.push('/editar/' + l.id)}><Pencil size={15} />Editar</button>
-                  <button className='perigo' aria-label='Apagar' onClick={() => apagar(l)}><Trash2 size={15} /></button>
+                <div className='flex gap-2'>
+                  <Button variant='secondary' size='small' leadingIcon={Pencil} onClick={() => router.push('/editar/' + l.id)}>Editar</Button>
+                  <Button variant='secondary' size='small' iconOnly leadingIcon={Trash2} aria-label='Apagar' onClick={() => apagar(l)} />
                 </div>
               </div>
             );
@@ -444,9 +444,9 @@ export default function Painel({ email }: { email: string }) {
       )}
 
       {aba === 'posicoes' && abertas.length > 0 && visao === 'tabela' && (
-        <div className='card'>
-          <div className='tabela'>
-            <table>
+        <div className='overflow-hidden rounded-2xl border border-border-button-default bg-background-secondary-default'>
+          <div className='tabela tabela-board overflow-x-auto'>
+            <table className='w-full border-collapse'>
               <thead>
                 <tr>
                   <th>Ativo</th><th>Plataforma</th><th>Saldo</th><th>Preço médio</th><th>Custo</th>
@@ -466,9 +466,9 @@ export default function Painel({ email }: { email: string }) {
                     <td className={classe(p.lucro)}>{brl(p.lucro)}</td>
                     <td><Pct v={p.pct} /></td>
                     <td className={classe(p.realizado)}>{brl(p.realizado)}</td>
-                    <td><div className='acoes'>
-                      <button className='sec' title='Vender' aria-label='Vender' onClick={() => irVender(p.simbolo, p.plataforma)}><Banknote size={15} /></button>
-                      <button className='sec' title='Atualizar cotação' aria-label='Cotação' onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))}><RefreshCw size={15} /></button>
+                    <td><div className='flex gap-1'>
+                      <Button variant='secondary' size='small' iconOnly leadingIcon={Banknote} title='Vender' aria-label='Vender' onClick={() => irVender(p.simbolo, p.plataforma)} />
+                      <Button variant='secondary' size='small' iconOnly leadingIcon={RefreshCw} title='Atualizar cotação' aria-label='Cotação' onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))} />
                     </div></td>
                   </tr>
                 ))}
@@ -481,8 +481,8 @@ export default function Painel({ email }: { email: string }) {
       {aba === 'posicoes' && abertas.length > 0 && visao === 'cards' && (
         <div className='cards'>
           {abertas.map((p) => (
-            <div className='op' key={p.simbolo + '|' + p.plataforma}>
-              <div className='op-topo'>
+            <div className='flex flex-col gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-4 shadow-card' key={p.simbolo + '|' + p.plataforma}>
+              <div className='flex items-center justify-between gap-3'>
                 <div className='cripto'>
                   <IconeCripto simbolo={p.simbolo} />
                   <div>{p.nome}<div className='sub' style={{ margin: 0 }}>{p.simbolo} · {p.plataforma}</div></div>
@@ -490,25 +490,25 @@ export default function Painel({ email }: { email: string }) {
                 <Pct v={p.pct} />
               </div>
 
-              <div className='op-resultado'>
+              <div className='rounded-xl bg-background-tertiary-default p-3'>
                 <div>
-                  <div className='k'>Lucro / Prejuízo</div>
-                  <div className={`grande ${classe(p.lucro)}`}>{brl(p.lucro)}</div>
+                  <div className='text-caption-1-regular text-text-tertiary'>Lucro / Prejuízo</div>
+                  <div className={`text-title-3-semibold ${classe(p.lucro)}`}>{brl(p.lucro)}</div>
                 </div>
               </div>
 
-              <div className='op-info'>
-                <div><div className='k'>Saldo</div><div className='v'>{fmtQtd(p.saldo)}</div></div>
-                <div><div className='k'>Preço médio</div><div className='v'>{brl(p.medio)}</div></div>
-                <div><div className='k'>Custo</div><div className='v'>{brl(p.custo)}</div></div>
-                <div><div className='k'>Cotação atual</div><div className='v'>{p.cotacao != null ? brl(p.cotacao) : '-'}</div></div>
-                <div><div className='k'>Valor atual</div><div className='v'>{brl(p.valorAtual)}</div></div>
-                <div><div className='k'>Realizado</div><div className={`v ${classe(p.realizado)}`}>{brl(p.realizado)}</div></div>
+              <div className='grid grid-cols-2 gap-3'>
+                <div><div className='text-caption-1-regular text-text-tertiary'>Saldo</div><div className='text-body-2-medium text-text-primary'>{fmtQtd(p.saldo)}</div></div>
+                <div><div className='text-caption-1-regular text-text-tertiary'>Preço médio</div><div className='text-body-2-medium text-text-primary'>{brl(p.medio)}</div></div>
+                <div><div className='text-caption-1-regular text-text-tertiary'>Custo</div><div className='text-body-2-medium text-text-primary'>{brl(p.custo)}</div></div>
+                <div><div className='text-caption-1-regular text-text-tertiary'>Cotação atual</div><div className='text-body-2-medium text-text-primary'>{p.cotacao != null ? brl(p.cotacao) : '-'}</div></div>
+                <div><div className='text-caption-1-regular text-text-tertiary'>Valor atual</div><div className='text-body-2-medium text-text-primary'>{brl(p.valorAtual)}</div></div>
+                <div><div className='text-caption-1-regular text-text-tertiary'>Realizado</div><div className={`text-body-2-medium ${classe(p.realizado)}`}>{brl(p.realizado)}</div></div>
               </div>
 
-              <div className='op-acoes'>
-                <button className='sec' onClick={() => irVender(p.simbolo, p.plataforma)}><Banknote size={15} />Vender</button>
-                <button className='sec' onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))}><RefreshCw size={15} />Cotação</button>
+              <div className='flex gap-2'>
+                <Button variant='secondary' size='small' leadingIcon={Banknote} onClick={() => irVender(p.simbolo, p.plataforma)}>Vender</Button>
+                <Button variant='secondary' size='small' leadingIcon={RefreshCw} onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))}>Cotação</Button>
               </div>
             </div>
           ))}

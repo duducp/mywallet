@@ -275,4 +275,9 @@ tbody tr:hover { background:var(--surface-2); }
   .campos.dois { grid-template-columns:minmax(0, 1fr); }
   .ordenar { margin-left:0; }
 }
+.tabela-board { border:0; border-radius:0; }
+.tabela-board th { text-align:left; padding:10px 12px; font-size:12px; font-weight:600; color:var(--suave); background:var(--surface-2); border-bottom:1px solid var(--borda); }
+.tabela-board td { text-align:left; padding:12px; font-size:13px; border-bottom:1px solid var(--borda); }
+.tabela-board tbody tr:last-child td { border-bottom:0; }
+.tabela-board tbody tr:hover { background:var(--surface-2); }
 }
