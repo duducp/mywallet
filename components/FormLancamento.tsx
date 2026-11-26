@@ -21,17 +21,31 @@ const arred = (n: number, d: number) => Number(n.toFixed(d));
 const classe = (v: number | null) => (v == null ? '' : v >= 0 ? 'lucro' : 'prejuizo');
 const consulta = () => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null);
 
-export default function FormLancamento({ id }: { id?: string }) {
+type Props = {
+  id?: string;
+  inicial?: { tipo?: Tipo; simbolo?: string; plataforma?: string };
+  onFechar?: () => void;
+  onSalvo?: () => void;
+  modal?: boolean;
+};
+
+export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal = false }: Props) {
   const router = useRouter();
   const pronto = useSessao();
+  const fechar = () => { if (onFechar) onFechar(); else router.push('/'); };
   const [montado, setMontado] = useState(false);
   const [tipo, setTipo] = useState<Tipo>(() => {
+    if (inicial?.tipo) return inicial.tipo;
     const t = consulta()?.get('tipo');
     return t === 'venda' || t === 'ganho' ? t : 'compra';
   });
   const [f, setF] = useState(() => {
     const q = consulta();
-    return { simbolo: (q?.get('simbolo') ?? '').toUpperCase(), plataforma: q?.get('plataforma') ?? '', data: hoje() };
+    return {
+      simbolo: (inicial?.simbolo ?? q?.get('simbolo') ?? '').toUpperCase(),
+      plataforma: inicial?.plataforma ?? q?.get('plataforma') ?? '',
+      data: hoje(),
+    };
   });
   const [vals, setVals] = useState<Record<Campo, string>>({ valor: '', quantidade: '', cotacao: '' });
   // os dois campos que a pessoa digitou por último; o terceiro é calculado
@@ -191,7 +205,7 @@ export default function FormLancamento({ id }: { id?: string }) {
       ? await supabase.from('lancamentos').update(registro).eq('id', id)
       : await supabase.from('lancamentos').insert(registro);
     if (error) { setAviso(error.message); setSalvando(false); return; }
-    router.push('/');
+    if (onSalvo) onSalvo(); else router.push('/');
   }
 
   const titulo = id
@@ -210,9 +224,9 @@ export default function FormLancamento({ id }: { id?: string }) {
   );
 
   return (
-    <div className='pagina'>
+    <div className={`pagina${modal ? ' pagina-modal' : ''}`}>
       <div className='pagina-topo'>
-        <button className='sec voltar' onClick={() => router.push('/')} aria-label='Voltar'><ArrowLeft size={18} /></button>
+        <button className='sec voltar' onClick={fechar} aria-label='Voltar'><ArrowLeft size={18} /></button>
         <h1>{titulo}</h1>
       </div>
 
