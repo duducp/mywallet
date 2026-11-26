@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, ImagePlus, Mic, Send, Sparkles, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { hoje } from '@/lib/util';
+import ChatBlocos from '@/components/ChatBlocos';
+import type { Bloco } from '@/lib/chat-blocos';
 
-type Msg = { role: 'user' | 'assistant'; content: string; erro?: boolean; imagem?: string };
+type Msg = { role: 'user' | 'assistant'; content: string; erro?: boolean; imagem?: string; ui?: Bloco[] };
 
 const SUGESTOES = [
   'Comprei 0,01 BTC por R$ 3.000 na Binance hoje',
@@ -52,6 +55,7 @@ type ChatProps = {
 };
 
 export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () => {}, pagina = false }: ChatProps) {
+  const router = useRouter();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState('');
   const [imagem, setImagem] = useState<string | null>(null);
@@ -105,7 +109,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
       });
       const j = await resp.json();
       if (!resp.ok) throw new Error(j.erro ?? 'Falha ao falar com o assistente.');
-      setMsgs((p) => [...p, { role: 'assistant', content: j.resposta }]);
+      setMsgs((p) => [...p, { role: 'assistant', content: j.resposta, ui: j.ui }]);
       if (j.mudou) onMudou();
     } catch (e) {
       setMsgs((p) => [...p, { role: 'assistant', content: (e as Error).message, erro: true }]);
@@ -156,10 +160,20 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
           </>
         )}
         {msgs.map((m, i) => (
-          <div key={i} className={`bolha ${m.role === 'user' ? 'eu' : 'ia'} ${m.erro ? 'erro' : ''}`}>
-            {m.imagem && <img src={m.imagem} alt='Comprovante enviado' />}
-            {m.content}
-          </div>
+          <Fragment key={i}>
+            <div className={`bolha ${m.role === 'user' ? 'eu' : 'ia'} ${m.erro ? 'erro' : ''}`}>
+              {m.imagem && <img src={m.imagem} alt='Comprovante enviado' />}
+              {m.content}
+            </div>
+            {m.ui?.length ? (
+              <ChatBlocos
+                blocos={m.ui}
+                onAcao={enviar}
+                onNavegar={(destino) => router.push(destino)}
+                ocupado={enviando}
+              />
+            ) : null}
+          </Fragment>
         ))}
         {enviando && <div className='bolha ia'><span className='digitando'><i /><i /><i /></span></div>}
         <div ref={fim} />
