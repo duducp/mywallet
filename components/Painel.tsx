@@ -8,6 +8,7 @@ import { calcularCarteira, validarSaldo, EPS, type Posicao } from '@/lib/carteir
 import { guardarCache, lerCache, limparCache } from '@/lib/cache';
 import { hoje, resolverId, fmtData, fmtQtd } from '@/lib/util';
 import Chat from '@/components/Chat';
+import FormLancamento from '@/components/FormLancamento';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
 
@@ -62,6 +63,7 @@ export default function Painel({ email }: { email: string }) {
   const [ordemP, setOrdemP] = useState<{ campo: CampoP; dir: Dir }>({ campo: 'custo', dir: 'desc' });
   const [statusBusca, setStatusBusca] = useState('');
   const [chatAberto, setChatAberto] = useState(false);
+  const [novo, setNovo] = useState<{ tipo: 'compra' | 'venda' | 'ganho'; simbolo?: string; plataforma?: string } | null>(null);
   const [apagarAlvo, setApagarAlvo] = useState<Lancamento | null>(null);
   const [senhaApagar, setSenhaApagar] = useState('');
   const [erroApagar, setErroApagar] = useState('');
@@ -94,6 +96,18 @@ export default function Painel({ email }: { email: string }) {
   useEffect(() => { carregar(); }, [carregar]);
   // deixa as telas de cadastro prontas antes do toque
   useEffect(() => { router.prefetch('/nova'); }, [router]);
+
+  useEffect(() => {
+    if (!novo) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setNovo(null); };
+    document.addEventListener('keydown', onKey);
+    const anterior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = anterior;
+    };
+  }, [novo]);
 
   const { posicoes, resultado } = useMemo(() => calcularCarteira(lancs, cots), [lancs, cots]);
   const ativos = useMemo(() => [...new Set(lancs.map((l) => l.simbolo))].sort(), [lancs]);
@@ -225,7 +239,7 @@ export default function Painel({ email }: { email: string }) {
   }
 
   const irVender = (simbolo: string, plataforma: string) =>
-    router.push(`/nova?tipo=venda&simbolo=${encodeURIComponent(simbolo)}&plataforma=${encodeURIComponent(plataforma)}`);
+    setNovo({ tipo: 'venda', simbolo, plataforma });
 
   return (
     <div className='container'>
@@ -493,8 +507,21 @@ export default function Painel({ email }: { email: string }) {
         v{process.env.NEXT_PUBLIC_APP_VERSION} · {process.env.NEXT_PUBLIC_COMMIT} · {process.env.NEXT_PUBLIC_BUILD_LABEL}
       </div>
 
+      {novo && (
+        <div className='overlay modal-lancamento' onClick={() => setNovo(null)}>
+          <div className='dialogo lancamento-modal' onClick={(e) => e.stopPropagation()}>
+            <FormLancamento
+              modal
+              inicial={novo}
+              onFechar={() => setNovo(null)}
+              onSalvo={() => { setNovo(null); carregar(); }}
+            />
+          </div>
+        </div>
+      )}
+
       <button className='fab-chat' onClick={() => setChatAberto(true)} aria-label='Abrir assistente'><Sparkles size={18} /><span className='txt'>Assistente</span></button>
-      <button className='fab' onClick={() => router.push('/nova')} aria-label='Novo lançamento'><Plus size={22} /><span className='txt'>Novo lançamento</span></button>
+      <button className='fab' onClick={() => setNovo({ tipo: 'compra' })} aria-label='Novo lançamento'><Plus size={22} /><span className='txt'>Novo lançamento</span></button>
 
       <Chat aberto={chatAberto} onFechar={() => setChatAberto(false)} onMudou={carregar} />
     </div>
