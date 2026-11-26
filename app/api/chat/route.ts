@@ -254,6 +254,16 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       return {
         texto: `Compra registrada: ${simbolo} na ${plataforma} em ${data}. Valor R$ ${r2(c.valor)}, quantidade ${q8(c.qtd)}, cotacao R$ ${r2(c.cot)}.`,
         mudou: true,
+        ui: [{
+          tipo: 'lancamento',
+          operacao: 'compra',
+          simbolo,
+          plataforma,
+          data,
+          quantidade: q8(c.qtd),
+          valor: Number(r2(c.valor)),
+          cotacao: q8(c.cot),
+        }],
       };
     }
 
@@ -299,6 +309,16 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       return {
         texto: `Venda registrada: ${novo.quantidade} ${simbolo} na ${pos.plataforma} em ${data}. Recebido R$ ${r2(novo.valor)}, cotacao R$ ${r2(novo.cotacao)}, preco medio R$ ${r2(pos.medio)}, resultado R$ ${r2(lucro)}. Saldo restante: ${q8(pos.saldo - novo.quantidade)} ${simbolo}.`,
         mudou: true,
+        ui: [{
+          tipo: 'lancamento',
+          operacao: 'venda',
+          simbolo,
+          plataforma: pos.plataforma,
+          data,
+          quantidade: novo.quantidade,
+          valor: novo.valor,
+          cotacao: novo.cotacao,
+        }],
       };
     }
 
