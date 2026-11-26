@@ -24,7 +24,7 @@ const fmtData = (d: string) => d.split('-').reverse().join('/');
 export function ordenar(ls: Lancamento[]): Lancamento[] {
   return [...ls].sort((a, b) => {
     if (a.data !== b.data) return a.data < b.data ? -1 : 1;
-    if (a.tipo !== b.tipo) return a.tipo === 'compra' ? -1 : 1;
+    if (a.tipo !== b.tipo) return (a.tipo === 'venda' ? 1 : 0) - (b.tipo === 'venda' ? 1 : 0);
     if (a.created_at !== b.created_at) return a.created_at < b.created_at ? -1 : 1;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
@@ -44,9 +44,9 @@ export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
       mapa.set(k, p);
     }
     p.nome = l.nome;
-    if (l.tipo === 'compra') {
+    if (l.tipo !== 'venda') {
       p.saldo += l.quantidade;
-      p.custo += l.valor;
+      if (l.tipo === 'compra') p.custo += l.valor;
     } else {
       const medio = p.saldo > EPS ? p.custo / p.saldo : 0;
       const qtdCoberta = Math.min(l.quantidade, Math.max(p.saldo, 0));
@@ -80,7 +80,7 @@ export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
 function primeiroSaldoNegativo(ls: Lancamento[], simbolo: string, plataforma: string): string | null {
   let saldo = 0;
   for (const l of ordenar(ls.filter((x) => x.simbolo === simbolo && x.plataforma === plataforma))) {
-    saldo += l.tipo === 'compra' ? l.quantidade : -l.quantidade;
+    saldo += l.tipo === 'venda' ? -l.quantidade : l.quantidade;
     if (saldo < -TOL) return l.data;
   }
   return null;

@@ -10,7 +10,7 @@ export const supabase = createClient(
 export type Lancamento = {
   id: string;
   numero?: number;
-  tipo: 'compra' | 'venda';
+  tipo: 'compra' | 'venda' | 'ganho';
   simbolo: string;
   nome: string;
   coingecko_id: string | null;
