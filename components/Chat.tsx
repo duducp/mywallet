@@ -80,15 +80,28 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
     setTemVoz(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
   }, []);
 
-  async function escolherImagem(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    if (!f) return;
+  async function usarArquivo(f: File) {
+    if (!f.type.startsWith('image/')) return;
     try {
       setImagem(await comprimir(f));
     } catch (err) {
       setMsgs((p) => [...p, { role: 'assistant', content: (err as Error).message, erro: true }]);
     }
+  }
+
+  async function escolherImagem(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) await usarArquivo(f);
+  }
+
+  function colar(e: React.ClipboardEvent<HTMLInputElement>) {
+    const item = [...e.clipboardData.items].find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+    if (!item) return;
+    const f = item.getAsFile();
+    if (!f) return;
+    e.preventDefault();
+    usarArquivo(f);
   }
 
   async function enviar(t?: string) {
@@ -240,8 +253,10 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
         <input
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
+          onPaste={colar}
           onKeyDown={(e) => { if (e.key === 'Enter') enviar(); }}
           placeholder={imagem ? 'Mensagem (opcional)' : 'Ex.: comprei 0,5 ETH na Binance por 6 mil'}
+          title='Você também pode colar uma imagem (Ctrl+V)'
           disabled={enviando}
         />
         <button onClick={() => enviar()} disabled={enviando} aria-label='Enviar'><Send size={16} /></button>
