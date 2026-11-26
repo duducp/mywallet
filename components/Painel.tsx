@@ -143,8 +143,6 @@ export default function Painel({ email }: { email: string }) {
   const naoReal = atual - investido;
   const pctTotal = investido ? (naoReal / investido) * 100 : 0;
   const realizado = posAP.reduce((s, p) => s + p.realizado, 0);
-  // total de todas as posições (inclusive as zeradas), sem filtro
-  const realizadoTotal = posicoes.reduce((s, p) => s + p.realizado, 0);
   const semCot = abertas.length - comCot.length;
 
   const opcoesOrdem = aba === 'lancamentos' ? OPCOES_L : OPCOES_P;
@@ -300,15 +298,6 @@ export default function Painel({ email }: { email: string }) {
             <div><label>Até</label><CampoData value={filtro.ate} onChange={(iso) => setFiltro((p) => ({ ...p, ate: iso }))} /></div>
           </div>
           <div className='dica'>Ativo e plataforma valem para tudo. O período vale só para a lista de lançamentos.</div>
-        </div>
-      )}
-
-      {aba === 'posicoes' && (
-        <div className='resumo'>
-          <div className={`stat ${realizadoTotal >= 0 ? 'verde' : 'vermelho'}`}>
-            <div className='rotulo'>Lucro realizado total (todas as posições)</div>
-            <div className={`valor ${classe(realizadoTotal)}`}>{brl(realizadoTotal)}</div>
-          </div>
         </div>
       )}
 
