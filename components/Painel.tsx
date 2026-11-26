@@ -35,6 +35,7 @@ const OPCOES_P: { v: CampoP; t: string }[] = [
 ];
 
 const classe = (v: number | null) => (v == null ? '' : v >= 0 ? 'lucro' : 'prejuizo');
+const rotuloTipo = (t: string) => (t === 'compra' ? 'Compra' : t === 'venda' ? 'Venda' : 'Ganho');
 
 // vazios ficam sempre no fim, qualquer que seja a direção
 function comparar(a: number | string | null, b: number | string | null, dir: Dir): number {
@@ -323,11 +324,11 @@ export default function Painel({ email }: { email: string }) {
                       <td>{l.numero ?? '-'}</td>
                       <td>{fmtData(l.data)}</td>
                       <td><div className='cripto'><IconeCripto simbolo={l.simbolo} /><div>{l.nome}<div className='sub' style={{ margin: 0 }}>{l.simbolo}</div></div></div></td>
-                      <td><span className={`tag t-${l.tipo}`}>{l.tipo === 'compra' ? 'Compra' : 'Venda'}</span></td>
+                      <td><span className={`tag t-${l.tipo}`}>{rotuloTipo(l.tipo)}</span></td>
                       <td>{l.plataforma}</td>
                       <td>{fmtQtd(l.quantidade)}</td>
                       <td>{brl(l.cotacao)}</td>
-                      <td>{brl(l.valor)}</td>
+                      <td>{l.tipo === 'ganho' ? '—' : brl(l.valor)}</td>
                       <td className={l.tipo === 'venda' ? classe(res) : ''}>{l.tipo === 'venda' && res != null ? brl(res) : '-'}</td>
                       <td><div className='acoes'>
                         <button className='sec' title='Editar' aria-label='Editar' onClick={() => router.push('/editar/' + l.id)}><Pencil size={15} /></button>
@@ -353,13 +354,13 @@ export default function Painel({ email }: { email: string }) {
                     <IconeCripto simbolo={l.simbolo} />
                     <div>{l.nome}<div className='sub' style={{ margin: 0 }}>#{l.numero ?? '-'} · {l.simbolo} · {l.plataforma}</div></div>
                   </div>
-                  <span className={`tag t-${l.tipo}`}>{l.tipo === 'compra' ? 'Compra' : 'Venda'}</span>
+                  <span className={`tag t-${l.tipo}`}>{rotuloTipo(l.tipo)}</span>
                 </div>
 
                 <div className='op-resultado'>
                   <div>
-                    <div className='k'>{l.tipo === 'compra' ? 'Valor investido' : 'Valor recebido'}</div>
-                    <div className='grande'>{brl(l.valor)}</div>
+                    <div className='k'>{l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Ganho'}</div>
+                    <div className='grande'>{l.tipo === 'ganho' ? 'Custo R$ 0,00' : brl(l.valor)}</div>
                   </div>
                   {l.tipo === 'venda' && res != null && (
                     <div style={{ textAlign: 'right' }}>
@@ -466,7 +467,7 @@ export default function Painel({ email }: { email: string }) {
           <div className='dialogo' onClick={(e) => e.stopPropagation()}>
             <h3>Apagar lançamento #{apagarAlvo.numero ?? '-'}?</h3>
             <div className='dica' style={{ marginTop: 0 }}>
-              {apagarAlvo.tipo === 'compra' ? 'Compra' : 'Venda'} de {apagarAlvo.simbolo} em {fmtData(apagarAlvo.data)}. Digite sua senha para confirmar.
+              {rotuloTipo(apagarAlvo.tipo)} de {apagarAlvo.simbolo} em {fmtData(apagarAlvo.data)}. Digite sua senha para confirmar.
             </div>
             <div style={{ marginTop: 12 }}>
               <input

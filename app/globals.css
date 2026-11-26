@@ -99,6 +99,7 @@ tbody tr:hover { background:var(--surface-2); }
 .tag { font-size:12px; padding:2px 10px; border-radius:99px; font-weight:500; border:1px solid var(--borda); white-space:nowrap; }
 .tag.t-compra { background:color-mix(in srgb, var(--acento) 14%, transparent); color:var(--acento); border-color:transparent; }
 .tag.t-venda { background:var(--surface-2); color:var(--texto); }
+.tag.t-ganho { background:color-mix(in srgb, var(--verde) 14%, transparent); color:var(--verde); border-color:transparent; }
 .acoes { display:flex; gap:6px; justify-content:flex-end; }
 .acoes button { height:30px; width:34px; padding:0; }
 
