@@ -22,24 +22,25 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, ocupado }: Props
                 <strong>Carteira</strong>
                 <span>Realizado: {brl(b.realizado)}</span>
               </div>
-              <div className='tabela'>
-                <table>
-                  <thead>
-                    <tr><th>Ativo</th><th>Plataforma</th><th>Saldo</th><th>Valor</th><th>Lucro</th></tr>
-                  </thead>
-                  <tbody>
-                    {b.posicoes.map((p) => (
-                      <tr key={`${p.simbolo}-${p.plataforma}`}>
-                        <td>{p.simbolo}</td>
-                        <td>{p.plataforma}</td>
-                        <td>{fmtQtd(p.saldo)}</td>
-                        <td>{brl(p.valorAtual)}</td>
-                        <td className={p.lucro == null ? '' : p.lucro >= 0 ? 'lucro' : 'prejuizo'}>{brl(p.lucro)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {b.posicoes.length === 0 ? (
+                <div className='dica'>Nenhuma posição em carteira.</div>
+              ) : (
+                <div className='cards chat-bloco-cards'>
+                  {b.posicoes.map((p) => (
+                    <div key={`${p.simbolo}-${p.plataforma}`} className='card chat-bloco-posicao'>
+                      <div className='chat-bloco-posicao-topo'>
+                        <strong>{p.simbolo}</strong>
+                        <span>{p.plataforma}</span>
+                      </div>
+                      <div className={`chat-bloco-posicao-valor ${p.lucro == null ? '' : p.lucro >= 0 ? 'lucro' : 'prejuizo'}`}>{brl(p.lucro)}</div>
+                      <div className='chat-bloco-posicao-linhas'>
+                        <div><span>Saldo</span><strong>{fmtQtd(p.saldo)}</strong></div>
+                        <div><span>Valor</span><strong>{brl(p.valorAtual)}</strong></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className='chat-bloco-acoes'>
                 <button className='sec' disabled={ocupado} onClick={() => onAcao('Atualize os preços de todos os ativos em carteira')}>Atualizar preços</button>
                 <button className='sec' disabled={ocupado} onClick={() => onNavegar('/nova')}>Novo lançamento</button>
