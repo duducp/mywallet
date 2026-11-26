@@ -70,7 +70,7 @@ const TOOLS = [
   },
   {
     name: 'registrar_ganho',
-    description: 'Registra cripto recebida sem compra (airdrop, recompensa, staking ou transferencia recebida). Custo zero. Precisa de simbolo, plataforma, data e quantidade.',
+    description: 'Registra cripto recebida sem compra (airdrop, recompensa, staking ou transferencia recebida). Precisa de simbolo, plataforma, data, quantidade e valor ou cotacao no recebimento (se faltar, busca a cotacao atual na CoinGecko).',
     input_schema: {
       type: 'object',
       properties: {
@@ -78,6 +78,8 @@ const TOOLS = [
         plataforma: { type: 'string', description: 'Carteira ou plataforma onde recebeu, ex.: Phantom' },
         data: { type: 'string', description: 'Data do recebimento no formato AAAA-MM-DD' },
         quantidade: { type: 'number', description: 'Quantidade recebida' },
+        valor: { type: 'number', description: 'Valor de mercado recebido em reais (opcional se informar cotacao)' },
+        cotacao: { type: 'number', description: 'Cotacao em reais no recebimento (opcional se informar valor)' },
       },
       required: ['simbolo', 'plataforma', 'data', 'quantidade'],
     },
@@ -154,7 +156,7 @@ LANÇAMENTOS
 - Compra: precisa de cripto, plataforma, data e 2 entre valor investido, quantidade e cotação. Se o usuário não disser a data, use hoje. Se faltar qualquer outra coisa, pergunte de forma curta e objetiva, SEM chamar a ferramenta. Nunca invente valores nem plataformas.
 - Venda: a venda NÃO se liga a uma compra específica; ela baixa o saldo do ativo numa plataforma. Precisa de ativo, plataforma (se o usuário só tem esse ativo em uma plataforma, não precisa perguntar), data (padrão hoje), quantidade (ou vender tudo) e valor recebido ou cotação de venda.
 - O saldo NUNCA pode ficar negativo. Se o usuário tentar vender mais do que tem, não registre: diga o saldo disponível e pergunte o que fazer. O sistema também bloqueia isso, então repasse a mensagem de erro sem inventar soluções.
-- Ganho: cripto recebida sem compra (airdrop, recompensa, staking, transferência recebida). Precisa de ativo, plataforma, data e quantidade. O custo é sempre R$ 0,00 e o preço médio cai. Use registrar_ganho, nunca registrar_compra.
+- Ganho: cripto recebida sem compra (airdrop, recompensa, staking, transferência recebida). Precisa de ativo, plataforma, data, quantidade e valor ou cotação no recebimento. Se o usuário não informar, use a cotação atual com registrar_ganho. O valor informado é o custo de aquisição e o preço médio passa a considerá-lo. Use registrar_ganho, nunca registrar_compra.
 - Se o usuário descrever vários lançamentos de uma vez, registre todos, na ordem em que aconteceram.
 - Quando tudo estiver claro (e não for lançamento vindo de imagem), registre direto, sem pedir confirmação, e responda com um resumo curto: o que foi registrado e os valores calculados (cotação, quantidade, resultado da venda). Avise se precisou assumir algo.
 - Se não der para saber se é compra ou venda, pergunte.
@@ -363,21 +365,37 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
         return { texto: 'Preciso do simbolo, da plataforma, da data e de uma quantidade positiva.' };
       }
       if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
+      let valor = num(input.valor);
+      let cotacao = num(input.cotacao);
+      if ((valor == null || valor <= 0) && (cotacao == null || cotacao <= 0)) {
+        const id = await resolverIdNoServidor({ coingecko_id: null, simbolo });
+        if (!id) return { texto: 'Informe o valor ou a cotacao do recebimento.' };
+        const r = await precosCoinGecko([id]);
+        if (!r.ok) return { texto: 'CoinGecko indisponivel (HTTP ' + r.status + '). Informe o valor manualmente.' };
+        const j = await r.json();
+        const p = j[id]?.brl;
+        if (p == null || p <= 0) return { texto: 'Nao achei a cotacao atual. Informe o valor manualmente.' };
+        cotacao = Number(p);
+      }
+      if (cotacao == null || cotacao <= 0) cotacao = valor! / qtd;
+      if (valor == null || valor <= 0) valor = qtd * cotacao;
       const ls = await buscarLancamentos(sb);
       const plataforma = ls.find((l) => l.plataforma.toLowerCase() === plataformaDigitada.toLowerCase())?.plataforma ?? plataformaDigitada;
       const m = MOEDAS[simbolo];
       const nomeAtivo = m ? m.nome : ls.find((l) => l.simbolo === simbolo)?.nome ?? simbolo;
       const quantidade = q8(qtd);
+      const valorFinal = Number(r2(valor));
+      const cotacaoFinal = q8(cotacao);
       const { error } = await sb.from('lancamentos').insert({
         tipo: 'ganho', plataforma, nome: nomeAtivo, simbolo,
         ...(m ? { coingecko_id: m.id } : {}),
-        data, quantidade, valor: 0, cotacao: 0,
+        data, quantidade, valor: valorFinal, cotacao: cotacaoFinal,
       });
       if (error) return { texto: 'Erro: ' + error.message };
       return {
-        texto: `Ganho registrado: ${quantidade} ${simbolo} na ${plataforma} em ${data}. Custo R$ 0,00.`,
+        texto: `Ganho registrado: ${quantidade} ${simbolo} na ${plataforma} em ${data}, valor de aquisicao R$ ${r2(valorFinal)}.`,
         mudou: true,
-        ui: [{ tipo: 'lancamento', operacao: 'ganho', simbolo, plataforma, data, quantidade, valor: 0, cotacao: 0 }],
+        ui: [{ tipo: 'lancamento', operacao: 'ganho', simbolo, plataforma, data, quantidade, valor: valorFinal, cotacao: cotacaoFinal }],
       };
     }
 

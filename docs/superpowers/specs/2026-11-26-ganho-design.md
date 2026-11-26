@@ -79,3 +79,18 @@ Nenhum dado existente muda.
 - Origem do ganho (airdrop/staking/transferência) como campo.
 - Cotação/valor de referência.
 - Relatórios ou tributação.
+
+## Revisão 2 (2026-11-26)
+
+O ganho passou a ter **valor de aquisição** (valor/cotação no recebimento), em
+vez de custo 0:
+
+- Formulário pede valor/quantidade/cotação (2 de 3) e tem botão
+  "Buscar cotação atual" (CoinGecko).
+- `calcularCarteira` soma o valor ao custo; o lucro passa a medir a valorização
+  posterior ao recebimento.
+- Constraint permite `ganho` com `valor >= 0` e `cotacao >= 0` (compatível com
+  registros antigos), mantendo compra/venda `> 0`.
+- Chat: `registrar_ganho` aceita `valor`/`cotacao` opcionais e, se ausentes,
+  busca a cotação atual.
+- Painel e card do chat voltam a exibir valor e cotação do ganho.

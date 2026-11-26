@@ -6,7 +6,7 @@ import { ArrowLeft, Check } from 'lucide-react';
 import { supabase, buscarLancamentos, completarCompra, brl, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, validarSaldo, EPS } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
-import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, fmtQtd, canonPlataforma } from '@/lib/util';
+import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, fmtQtd, canonPlataforma, resolverId } from '@/lib/util';
 import { useSessao } from '@/lib/useSessao';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
@@ -55,6 +55,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
   const [passo, setPasso] = useState(0);
   const [aviso, setAviso] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [buscando, setBuscando] = useState(false);
   const [carregado, setCarregado] = useState(!id);
   const [erroCarga, setErroCarga] = useState('');
   const preenchido = useRef(false);
@@ -151,13 +152,29 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
     ? { valor: arred(c.valor, 2), qtd: arred(c.qtd, 8), cot: arred(c.cot, 8) } : null;
   const calc = calcBruto && calcBruto.valor > 0 && calcBruto.qtd > 0 && calcBruto.cot > 0 ? calcBruto : null;
 
-  const qtdGanho = num(vals.quantidade);
-  const calcGanho = tipo === 'ganho' && qtdGanho != null && qtdGanho > 0
-    ? { valor: 0, qtd: arred(qtdGanho, 8), cot: 0 }
-    : null;
-  const calcFinal = tipo === 'ganho' ? calcGanho : calc;
+  const calcFinal = calc;
 
   const ativoConhecido = lancs.find((l) => l.simbolo === simboloU);
+
+  async function buscarCotacao() {
+    if (!simboloU || buscando) return;
+    setBuscando(true); setAviso('');
+    try {
+      const id = await resolverId({ coingecko_id: ativoConhecido?.coingecko_id ?? null, simbolo: simboloU });
+      if (!id) throw new Error('Moeda não encontrada na CoinGecko.');
+      const r = await fetch(`/api/coingecko/prices?ids=${encodeURIComponent(id)}`);
+      if (!r.ok) throw new Error('CoinGecko indisponível (HTTP ' + r.status + ').');
+      const j = await r.json();
+      const p = j[id]?.brl;
+      if (p == null || p <= 0) throw new Error('Cotação não encontrada.');
+      editarCampo('cotacao', paraCampo(p));
+    } catch (e) {
+      setAviso((e as Error).message);
+    } finally {
+      setBuscando(false);
+    }
+  }
+
   const novo: Lancamento | null = calcFinal ? {
     id: id ?? '__novo__', tipo, simbolo: simboloU,
     nome: MOEDAS[simboloU]?.nome ?? ativoConhecido?.nome ?? simboloU,
@@ -181,7 +198,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
     if (passo === 1) {
       if (!f.data) { setAviso('Informe uma data válida (dd/mm/aaaa).'); return; }
       if (!calcFinal) {
-        setAviso(tipo === 'ganho' ? 'Informe a quantidade recebida.' : 'Preencha pelo menos 2: valor, quantidade ou cotação.');
+        setAviso('Preencha pelo menos 2: valor, quantidade ou cotação.');
         return;
       }
       if (erroSaldo) { setAviso(erroSaldo); return; }
@@ -191,7 +208,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
 
   async function salvar() {
     setAviso('');
-    if (!novo || salvando) { setAviso(tipo === 'ganho' ? 'Informe a quantidade recebida.' : 'Preencha pelo menos 2: valor, quantidade ou cotação.'); return; }
+    if (!novo || salvando) { setAviso('Preencha pelo menos 2: valor, quantidade ou cotação.'); return; }
     const msg = validarSaldo(lancs, { novo });
     if (msg) { setAviso(msg); return; }
     const registro = {
@@ -307,23 +324,21 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
 
             {passo === 1 && (
               <>
-                {tipo === 'ganho' ? (
-                  <div className='campos dois'>
-                    <div>
-                      <label>Data do ganho</label>
-                      <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
-                    </div>
-                    {campoNum('quantidade', 'Quantidade recebida', '0,00000000')}
+                <div className='campos dois'>
+                  <div>
+                    <label>{tipo === 'ganho' ? 'Data do ganho' : `Data da ${tipo}`}</label>
+                    <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
                   </div>
-                ) : (
-                  <div className='campos dois'>
-                    <div>
-                      <label>Data da {tipo}</label>
-                      <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
-                    </div>
-                    {campoNum('valor', tipo === 'compra' ? 'Valor investido (R$)' : 'Valor recebido (R$)', '0,00')}
-                    {campoNum('quantidade', 'Quantidade', '0,00000000')}
-                    {campoNum('cotacao', 'Cotação (R$)', '0,00')}
+                  {campoNum('valor', tipo === 'compra' ? 'Valor investido (R$)' : tipo === 'venda' ? 'Valor recebido (R$)' : 'Valor de aquisição (R$)', '0,00')}
+                  {campoNum('quantidade', 'Quantidade', '0,00000000')}
+                  {campoNum('cotacao', tipo === 'ganho' ? 'Cotação no recebimento (R$)' : 'Cotação (R$)', '0,00')}
+                </div>
+
+                {tipo === 'ganho' && (
+                  <div className='linha-botoes'>
+                    <button className='sec' onClick={buscarCotacao} disabled={buscando || !simboloU}>
+                      {buscando ? 'Buscando...' : 'Buscar cotação atual'}
+                    </button>
                   </div>
                 )}
 
@@ -338,15 +353,11 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
                   {erroSaldo
                     ? <div className='prejuizo' style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>{erroSaldo}</div>
                     : calcFinal
-                      ? tipo === 'ganho'
-                        ? <div>Quantidade recebida: <strong>{fmtQtd(calcFinal.qtd)}</strong> (custo R$ 0,00)</div>
-                        : <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>
-                            {`Valor ${brl(calcFinal.valor)} · Quantidade ${fmtQtd(calcFinal.qtd)} · Cotação ${brl(calcFinal.cot)}`}
-                            {resultadoVenda != null && <> · Resultado estimado: <span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span></>}
-                          </div>
-                      : <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>
-                          {tipo === 'ganho' ? 'Informe a quantidade recebida.' : 'Preencha 2 dos 3 campos (valor, quantidade, cotação): o terceiro é calculado na hora.'}
-                        </div>}
+                      ? <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>
+                          {`Valor ${brl(calcFinal.valor)} · Quantidade ${fmtQtd(calcFinal.qtd)} · Cotação ${brl(calcFinal.cot)}`}
+                          {resultadoVenda != null && <> · Resultado estimado: <span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span></>}
+                        </div>
+                      : <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>Preencha 2 dos 3 campos (valor, quantidade, cotação): o terceiro é calculado na hora.</div>}
                 </div>
               </>
             )}
@@ -359,12 +370,8 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
                 <div><span>Plataforma</span><span>{plataformaC}</span></div>
                 <div><span>Data</span><span>{fmtData(f.data)}</span></div>
                 <div><span>Quantidade</span><span>{calcFinal ? fmtQtd(calcFinal.qtd) : '-'}</span></div>
-                {tipo !== 'ganho' && (
-                  <>
-                    <div><span>Cotação</span><span>{calcFinal ? brl(calcFinal.cot) : '-'}</span></div>
-                    <div><span>{tipo === 'compra' ? 'Valor investido' : 'Valor recebido'}</span><span>{calcFinal ? brl(calcFinal.valor) : '-'}</span></div>
-                  </>
-                )}
+                <div><span>Cotação</span><span>{calcFinal ? brl(calcFinal.cot) : '-'}</span></div>
+                <div><span>{tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}</span><span>{calcFinal ? brl(calcFinal.valor) : '-'}</span></div>
                 {tipo === 'venda' && resultadoVenda != null && (
                   <div><span>Resultado estimado</span><span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span></div>
                 )}

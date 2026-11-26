@@ -341,8 +341,8 @@ export default function Painel({ email }: { email: string }) {
                       <td><span className={`tag t-${l.tipo}`}>{rotuloTipo(l.tipo)}</span></td>
                       <td>{l.plataforma}</td>
                       <td>{fmtQtd(l.quantidade)}</td>
-                      <td>{l.tipo === 'ganho' ? '—' : brl(l.cotacao)}</td>
-                      <td>{l.tipo === 'ganho' ? '—' : brl(l.valor)}</td>
+                      <td>{brl(l.cotacao)}</td>
+                      <td>{brl(l.valor)}</td>
                       <td className={l.tipo === 'venda' ? classe(res) : ''}>{l.tipo === 'venda' && res != null ? brl(res) : '-'}</td>
                       <td><div className='acoes'>
                         <button className='sec' title='Editar' aria-label='Editar' onClick={() => router.push('/editar/' + l.id)}><Pencil size={15} /></button>
@@ -373,8 +373,8 @@ export default function Painel({ email }: { email: string }) {
 
                 <div className='op-resultado'>
                   <div>
-                    <div className='k'>{l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Ganho'}</div>
-                    <div className='grande'>{l.tipo === 'ganho' ? 'Custo R$ 0,00' : brl(l.valor)}</div>
+                    <div className='k'>{l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}</div>
+                    <div className='grande'>{brl(l.valor)}</div>
                   </div>
                   {l.tipo === 'venda' && res != null && (
                     <div style={{ textAlign: 'right' }}>
@@ -387,7 +387,7 @@ export default function Painel({ email }: { email: string }) {
                 <div className='op-info'>
                   <div><div className='k'>Data</div><div className='v'>{fmtData(l.data)}</div></div>
                   <div><div className='k'>Quantidade</div><div className='v'>{fmtQtd(l.quantidade)}</div></div>
-                  <div><div className='k'>Cotação</div><div className='v'>{l.tipo === 'ganho' ? '—' : brl(l.cotacao)}</div></div>
+                  <div><div className='k'>Cotação</div><div className='v'>{brl(l.cotacao)}</div></div>
                 </div>
 
                 <div className='op-acoes'>
