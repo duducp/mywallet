@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { RiArrowLeftLine } from '@remixicon/react';
 import { supabase } from '@/lib/supabase';
 import { useSessao } from '@/lib/useSessao';
+import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
 
 export default function Conta() {
   const router = useRouter();
@@ -51,35 +53,33 @@ export default function Conta() {
   if (!pronto) return null;
 
   return (
-    <div className='pagina'>
-      <div className='pagina-topo'>
-        <button className='sec voltar' onClick={() => router.push('/')} aria-label='Voltar'><ArrowLeft size={18} /></button>
+    <div className='mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[560px] flex-col'>
+      <div className='mb-6 flex items-center gap-3'>
+        <Button variant='secondary' size='small' iconOnly leadingIcon={RiArrowLeftLine} onClick={() => router.push('/')} aria-label='Voltar' />
         <div>
-          <h1>Minha conta</h1>
-          {email && <div className='sub'>{email}</div>}
+          <h1 className='text-title-3-semibold text-text-primary'>Minha conta</h1>
+          {email && <p className='text-body-2-regular text-text-tertiary'>{email}</p>}
         </div>
       </div>
 
-      <div className='card'>
-        <h3>Trocar senha</h3>
-        <div className='campo'>
-          <label>Senha atual</label>
-          <input ref={atualRef} type='password' autoComplete='current-password' />
+      <div className='rounded-3xl border border-border-button-default bg-background-secondary-default p-6 shadow-card'>
+        <h2 className='text-title-3-semibold text-text-primary'>Trocar senha</h2>
+        <p className='mt-1 text-body-2-regular text-text-tertiary'>Os outros aparelhos conectados serão desconectados.</p>
+
+        <div className='mt-5 flex flex-col gap-4'>
+          <Input ref={atualRef} label='Senha atual' type='password' autoComplete='current-password' placeholder='Sua senha atual' />
+          <Input ref={novaRef} label='Nova senha' type='password' autoComplete='new-password' placeholder='Mínimo 8 caracteres' />
+          <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
         </div>
-        <div className='campo'>
-          <label>Nova senha (mínimo 8 caracteres)</label>
-          <input ref={novaRef} type='password' autoComplete='new-password' />
-        </div>
-        <div className='campo'>
-          <label>Repita a nova senha</label>
-          <input ref={confRef} type='password' autoComplete='new-password' />
-        </div>
-        <div className='aviso'>{aviso}</div>
-        {ok && <div className='info'>{ok}</div>}
+
+        {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+        {ok && <div className='mt-4 rounded-lg bg-background-tertiary-default px-3 py-2 text-body-2-regular text-text-secondary'>{ok}</div>}
       </div>
 
-      <div className='rodape-acoes'>
-        <button onClick={trocar} disabled={salvando}>{salvando ? 'Salvando...' : 'Alterar senha'}</button>
+      <div className='mt-auto pt-6'>
+        <Button onClick={trocar} disabled={salvando} className='w-full'>
+          {salvando ? 'Salvando...' : 'Alterar senha'}
+        </Button>
       </div>
     </div>
   );

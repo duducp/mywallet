@@ -37,9 +37,9 @@ export default function CampoData({ value, onChange }: { value: string; onChange
   const invalido = texto.length === 10 && paraISO(texto) == null;
 
   return (
-    <div className='campo-data'>
+    <div className='relative'>
       <input
-        className={`texto ${invalido ? 'invalido' : ''}`}
+        className={`h-9 w-full rounded-2lg bg-background-tertiary-default px-3 pr-11 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent transition placeholder:text-text-tertiary focus-visible:ring-border-focus-ring ${invalido ? 'ring-border-error-default' : ''}`}
         type='text'
         inputMode='numeric'
         autoComplete='off'
@@ -52,9 +52,9 @@ export default function CampoData({ value, onChange }: { value: string; onChange
           onChange(paraISO(t) ?? '');
         }}
       />
-      <span className='cal'><CalendarDays size={18} /></span>
+      <span className='pointer-events-none absolute inset-y-0 right-0 grid w-11 place-items-center text-foreground-icon-tertiary'><CalendarDays size={18} /></span>
       <input
-        className='nativa'
+        className='absolute inset-y-0 right-0 h-9 w-11 cursor-pointer border-0 p-0 opacity-0'
         type='date'
         value={value}
         tabIndex={-1}

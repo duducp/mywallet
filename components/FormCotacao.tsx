@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { RiArrowLeftLine } from '@remixicon/react';
 import { supabase, buscarCotacoes, buscarLancamentos } from '@/lib/supabase';
 import { lerCache } from '@/lib/cache';
 import { MOEDAS, hoje, lerNumero, paraCampo, soNumeros } from '@/lib/util';
 import { useSessao } from '@/lib/useSessao';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
+import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
 
 function ler(simbolo: string) {
   try { return decodeURIComponent(simbolo).toUpperCase(); } catch { return simbolo.toUpperCase(); }
@@ -60,36 +62,56 @@ export default function FormCotacao({ simbolo }: { simbolo: string }) {
   }
 
   return (
-    <div className='pagina'>
-      <div className='pagina-topo'>
-        <button className='sec voltar' onClick={() => router.push('/')} aria-label='Voltar'><ArrowLeft size={18} /></button>
+    <div className='mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[560px] flex-col'>
+      <div className='mb-6 flex items-center gap-3'>
+        <Button variant='secondary' size='small' iconOnly leadingIcon={RiArrowLeftLine} onClick={() => router.push('/')} aria-label='Voltar' />
         <div>
-          <h1>Atualizar cotação</h1>
-          <div className='sub'>{nome} ({s})</div>
+          <h1 className='text-title-3-semibold text-text-primary'>Atualizar cotação</h1>
+          <p className='text-body-2-regular text-text-tertiary'>{nome} ({s})</p>
         </div>
       </div>
 
-      <div className='card'>
-        <div className='ativo-sel' style={{ marginTop: 0, marginBottom: 16 }}>
+      <div className='rounded-3xl border border-border-button-default bg-background-secondary-default p-6 shadow-card'>
+        <div className='mb-5 flex items-center gap-3'>
           <IconeCripto simbolo={s} />
-          <div>{nome}<div className='sub'>{s}</div></div>
-        </div>
-        {!existe && <div className='previa' style={{ marginTop: 0, marginBottom: 16 }}>Você ainda não tem lançamentos de {s}.</div>}
-        <div className='campos'>
           <div>
-            <label>Cotação atual (R$)</label>
-            <input type='text' inputMode='decimal' autoComplete='off' placeholder='0,00' value={cot} onChange={(e) => { tocou.current = true; setCot(soNumeros(e.target.value)); }} />
+            <div className='text-body-medium text-text-primary'>{nome}</div>
+            <div className='text-body-2-regular text-text-tertiary'>{s}</div>
           </div>
+        </div>
+
+        {!existe && (
+          <div className='mb-4 rounded-lg bg-background-tertiary-default px-3 py-2 text-body-2-regular text-text-secondary'>
+            Você ainda não tem lançamentos de {s}.
+          </div>
+        )}
+
+        <div className='flex flex-col gap-4'>
+          <Input
+            label='Cotação atual (R$)'
+            type='text'
+            autoComplete='off'
+            placeholder='0,00'
+            value={cot}
+            onChange={(v) => { tocou.current = true; setCot(soNumeros(v)); }}
+          />
           <div>
-            <label>Data da cotação</label>
+            <span className='mb-1 block text-body-medium text-text-primary'>Data da cotação</span>
             <CampoData value={data} onChange={setData} />
           </div>
         </div>
-        <div className='aviso'>{aviso}</div>
+
+        {aviso && (
+          <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
+            {aviso}
+          </div>
+        )}
       </div>
 
-      <div className='rodape-acoes'>
-        <button onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</button>
+      <div className='mt-auto pt-6'>
+        <Button onClick={salvar} disabled={salvando} className='w-full'>
+          {salvando ? 'Salvando...' : 'Salvar'}
+        </Button>
       </div>
     </div>
   );
