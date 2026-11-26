@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Check } from 'lucide-react';
+import { RiArrowLeftLine, RiCheckLine } from '@remixicon/react';
 import { supabase, buscarLancamentos, completarCompra, brl, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, validarSaldo, EPS } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -10,6 +10,8 @@ import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, fmtQtd, canonPl
 import { useSessao } from '@/lib/useSessao';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
+import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
 
 type Tipo = 'compra' | 'venda' | 'ganho';
 type Campo = 'valor' | 'quantidade' | 'cotacao';
@@ -232,93 +234,128 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
     : 'Novo lançamento';
 
   const campoNum = (k: Campo, rotulo: string, ph: string) => (
-    <div>
-      <label>{rotulo}{auto === k && <span> · calculado</span>}</label>
-      <input
-        type='text' inputMode='decimal' autoComplete='off' placeholder={ph}
-        className={auto === k ? 'calculado' : ''}
-        value={vals[k]} onChange={(e) => editarCampo(k, e.target.value)}
-      />
-    </div>
+    <Input
+      label={rotulo}
+      hint={auto === k ? 'Calculado automaticamente' : undefined}
+      type='text'
+      autoComplete='off'
+      placeholder={ph}
+      value={vals[k]}
+      onChange={(v) => editarCampo(k, v)}
+    />
   );
 
   return (
-    <div className={`pagina${modal ? ' pagina-modal' : ''}`}>
-      <div className='pagina-topo'>
-        <button className='sec voltar' onClick={fechar} aria-label='Voltar'><ArrowLeft size={18} /></button>
-        <h1>{titulo}</h1>
+    <div className={modal ? 'w-full' : 'mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[560px] flex-col'}>
+      <div className='mb-6 flex items-center gap-3'>
+        <Button variant='secondary' size='small' iconOnly leadingIcon={RiArrowLeftLine} onClick={fechar} aria-label='Voltar' />
+        <h1 className='text-title-3-semibold text-text-primary'>{titulo}</h1>
       </div>
 
-      {erroCarga && <div className='card'>{erroCarga}</div>}
-      {!erroCarga && (!montado || !carregado) && <div className='sub'>Carregando...</div>}
+      {erroCarga && (
+        <div className='rounded-2xl bg-background-tertiary-error px-4 py-3 text-body-2-regular text-text-error-primary'>{erroCarga}</div>
+      )}
+      {!erroCarga && (!montado || !carregado) && (
+        <p className='text-body-2-regular text-text-tertiary'>Carregando...</p>
+      )}
 
       {!erroCarga && montado && carregado && (
         <>
-          <div className='passos'>
+          <div className='mb-5 flex gap-2'>
             {PASSOS.map((nome, i) => (
-              <div key={nome} className={`passo ${i === passo ? 'atual' : ''} ${i < passo ? 'feito' : ''}`}>
-                <span className='bola'>{i < passo ? <Check size={13} /> : i + 1}</span><span className='nome'>{nome}</span>
+              <div
+                key={nome}
+                className={`flex flex-1 items-center gap-2 border-b-2 pb-2 text-body-2-medium ${i <= passo ? 'border-accent-600 text-text-primary' : 'border-separator-border text-text-tertiary'}`}
+              >
+                <span className={`grid size-5 place-items-center rounded-full text-caption-1-semibold ${i <= passo ? 'bg-accent-600 text-white' : 'bg-background-tertiary-default'}`}>
+                  {i < passo ? <RiCheckLine size={12} /> : i + 1}
+                </span>
+                <span className='hidden sm:inline'>{nome}</span>
               </div>
             ))}
           </div>
 
-          <div className='card'>
+          <div className='rounded-3xl border border-border-button-default bg-background-secondary-default p-6 shadow-card'>
             {passo === 0 && (
               <>
                 {!id && (
-                  <div className='alternar cheio'>
-                    <button className={tipo === 'compra' ? 'ativo' : ''} onClick={() => mudarTipo('compra')}>Compra</button>
-                    <button className={tipo === 'venda' ? 'ativo' : ''} onClick={() => mudarTipo('venda')}>Venda</button>
-                    <button className={tipo === 'ganho' ? 'ativo' : ''} onClick={() => mudarTipo('ganho')}>Ganho</button>
+                  <div className='mb-5 grid grid-cols-3 gap-1 rounded-xl bg-background-tertiary-default p-1'>
+                    {(['compra', 'venda', 'ganho'] as const).map((t) => (
+                      <button
+                        key={t}
+                        type='button'
+                        onClick={() => mudarTipo(t)}
+                        className={`h-8 rounded-lg text-body-2-medium transition ${tipo === t ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:text-text-primary'}`}
+                      >
+                        {t === 'compra' ? 'Compra' : t === 'venda' ? 'Venda' : 'Ganho'}
+                      </button>
+                    ))}
                   </div>
                 )}
 
                 {tipo !== 'venda' && (
-                  <div className='campos'>
-                    <div><label>Cripto (símbolo)</label><input list='moedas' value={f.simbolo} onChange={set('simbolo')} placeholder='BTC' autoCapitalize='characters' autoComplete='off' /></div>
-                    <div><label>Plataforma</label><input list='plataformas' value={f.plataforma} onChange={set('plataforma')} placeholder='Binance, Mercado Bitcoin...' autoComplete='off' /></div>
-                    <datalist id='moedas'>{[...new Set([...Object.keys(MOEDAS), ...existentes.ativos])].map((s) => <option key={s} value={s} />)}</datalist>
-                    <datalist id='plataformas'>{existentes.plataformas.map((p) => <option key={p} value={p} />)}</datalist>
+                  <div className='flex flex-col gap-4'>
+                    <Input
+                      label='Cripto (símbolo)'
+                      value={f.simbolo}
+                      onChange={(v) => setF((p) => ({ ...p, simbolo: v }))}
+                      placeholder='BTC'
+                      autoComplete='off'
+                    />
+                    <Input
+                      label='Plataforma'
+                      value={f.plataforma}
+                      onChange={(v) => setF((p) => ({ ...p, plataforma: v }))}
+                      placeholder='Binance, Mercado Bitcoin...'
+                      autoComplete='off'
+                    />
                   </div>
                 )}
 
                 {tipo === 'venda' && !id && (
-                  !dadosProntos
-                    ? <div className='previa' style={{ marginTop: 0 }}>Carregando seus saldos...</div>
-                    : opcoes.length === 0
-                      ? <div className='previa' style={{ marginTop: 0 }}>Você ainda não tem saldo em nenhum ativo para vender. Registre uma compra primeiro.</div>
-                      : (
-                        <div className='campos'>
-                          <div>
-                            <label>Ativo e plataforma</label>
-                            <select
-                              value={selIdx}
-                              onChange={(e) => {
-                                const p = opcoes[Number(e.target.value)];
-                                if (p) setF((prev) => ({ ...prev, simbolo: p.simbolo, plataforma: p.plataforma }));
-                              }}
-                            >
-                              <option value={-1}>Selecione...</option>
-                              {opcoes.map((p, i) => (
-                                <option key={i} value={i}>{p.simbolo} · {p.plataforma} (saldo {fmtQtd(p.saldo)})</option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      )
+                  !dadosProntos ? (
+                    <p className='text-body-2-regular text-text-tertiary'>Carregando seus saldos...</p>
+                  ) : opcoes.length === 0 ? (
+                    <p className='rounded-xl bg-background-tertiary-default px-3 py-2.5 text-body-2-regular text-text-secondary'>
+                      Você ainda não tem saldo em nenhum ativo para vender. Registre uma compra primeiro.
+                    </p>
+                  ) : (
+                    <div>
+                      <label className='mb-1 block text-body-medium text-text-primary'>Ativo e plataforma</label>
+                      <select
+                        className='h-9 w-full rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent focus-visible:ring-border-focus-ring'
+                        value={selIdx}
+                        onChange={(ev) => {
+                          const p = opcoes[Number(ev.target.value)];
+                          if (p) setF((prev) => ({ ...prev, simbolo: p.simbolo, plataforma: p.plataforma }));
+                        }}
+                      >
+                        <option value={-1}>Selecione...</option>
+                        {opcoes.map((p, i) => (
+                          <option key={i} value={i}>{p.simbolo} · {p.plataforma} (saldo {fmtQtd(p.saldo)})</option>
+                        ))}
+                      </select>
+                    </div>
+                  )
                 )}
 
                 {tipo === 'venda' && id && (
-                  <div className='ativo-sel' style={{ marginTop: 0 }}>
+                  <div className='flex items-center gap-3'>
                     <IconeCripto simbolo={simboloU} />
-                    <div>{ativoConhecido?.nome ?? simboloU}<div className='sub'>{simboloU} · {plataformaC}</div></div>
+                    <div>
+                      <div className='text-body-medium text-text-primary'>{ativoConhecido?.nome ?? simboloU}</div>
+                      <div className='text-body-2-regular text-text-tertiary'>{simboloU} · {plataformaC}</div>
+                    </div>
                   </div>
                 )}
 
                 {simboloU && (tipo !== 'venda' || (tipo === 'venda' && !id && posSel)) && (
-                  <div className='ativo-sel'>
+                  <div className='mt-4 flex items-center gap-3'>
                     <IconeCripto simbolo={simboloU} />
-                    <div>{MOEDAS[simboloU]?.nome ?? ativoConhecido?.nome ?? simboloU}<div className='sub'>{simboloU}</div></div>
+                    <div>
+                      <div className='text-body-medium text-text-primary'>{MOEDAS[simboloU]?.nome ?? ativoConhecido?.nome ?? simboloU}</div>
+                      <div className='text-body-2-regular text-text-tertiary'>{simboloU}</div>
+                    </div>
                   </div>
                 )}
               </>
@@ -326,9 +363,11 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
 
             {passo === 1 && (
               <>
-                <div className='campos dois'>
-                  <div>
-                    <label>{tipo === 'ganho' ? 'Data do ganho' : `Data da ${tipo}`}</label>
+                <div className='grid gap-4 sm:grid-cols-2'>
+                  <div className='sm:col-span-2'>
+                    <span className='mb-1 block text-body-medium text-text-primary'>
+                      {tipo === 'ganho' ? 'Data do ganho' : `Data da ${tipo}`}
+                    </span>
                     <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
                   </div>
                   {campoNum('valor', tipo === 'compra' ? 'Valor investido (R$)' : tipo === 'venda' ? 'Valor recebido (R$)' : 'Valor de aquisição (R$)', '0,00')}
@@ -337,57 +376,92 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
                 </div>
 
                 {tipo === 'ganho' && (
-                  <div className='linha-botoes'>
-                    <button className='sec' onClick={buscarCotacao} disabled={buscando || !simboloU}>
-                      {buscando ? 'Buscando...' : 'Buscar cotação na data'}
-                    </button>
-                  </div>
+                  <Button variant='secondary' size='small' onClick={buscarCotacao} disabled={buscando || !simboloU} className='mt-3'>
+                    {buscando ? 'Buscando...' : 'Buscar cotação na data'}
+                  </Button>
                 )}
 
                 {tipo === 'venda' && (
-                  <div className='linha-botoes'>
-                    <button className='sec' onClick={() => editarCampo('quantidade', paraCampo(saldoAtual))}>Vender tudo ({fmtQtd(saldoAtual)})</button>
-                  </div>
+                  <Button variant='secondary' size='small' onClick={() => editarCampo('quantidade', paraCampo(saldoAtual))} className='mt-3'>
+                    Vender tudo ({fmtQtd(saldoAtual)})
+                  </Button>
                 )}
 
-                <div className='previa'>
-                  {tipo === 'venda' && <div>Saldo atual de {simboloU} na {plataformaC}: <strong>{fmtQtd(saldoAtual)}</strong></div>}
-                  {erroSaldo
-                    ? <div className='prejuizo' style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>{erroSaldo}</div>
-                    : calcFinal
-                      ? <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>
-                          {`Valor ${brl(calcFinal.valor)} · Quantidade ${fmtQtd(calcFinal.qtd)} · Cotação ${brl(calcFinal.cot)}`}
-                          {resultadoVenda != null && <> · Resultado estimado: <span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span></>}
-                        </div>
-                      : <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>Preencha 2 dos 3 campos (valor, quantidade, cotação): o terceiro é calculado na hora.</div>}
+                <div className='mt-4 rounded-xl bg-background-tertiary-default px-3 py-2.5 text-body-2-regular text-text-secondary'>
+                  {tipo === 'venda' && (
+                    <div>Saldo atual de {simboloU} na {plataformaC}: <strong className='text-text-primary'>{fmtQtd(saldoAtual)}</strong></div>
+                  )}
+                  {erroSaldo ? (
+                    <div className='text-text-error-primary'>{erroSaldo}</div>
+                  ) : calcFinal ? (
+                    <div>
+                      {`Valor ${brl(calcFinal.valor)} · Quantidade ${fmtQtd(calcFinal.qtd)} · Cotação ${brl(calcFinal.cot)}`}
+                      {resultadoVenda != null && (
+                        <> · Resultado estimado: <span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span></>
+                      )}
+                    </div>
+                  ) : (
+                    <div>Preencha 2 dos 3 campos (valor, quantidade, cotação): o terceiro é calculado na hora.</div>
+                  )}
                 </div>
               </>
             )}
 
             {passo === 2 && (
-              <div className='revisao'>
-                {id && original?.numero && <div><span>Número</span><span>#{original.numero}</span></div>}
-                <div><span>Tipo</span><span>{tipo === 'compra' ? 'Compra' : tipo === 'venda' ? 'Venda' : 'Ganho'}</span></div>
-                <div><span>Ativo</span><span>{simboloU}</span></div>
-                <div><span>Plataforma</span><span>{plataformaC}</span></div>
-                <div><span>Data</span><span>{fmtData(f.data)}</span></div>
-                <div><span>Quantidade</span><span>{calcFinal ? fmtQtd(calcFinal.qtd) : '-'}</span></div>
-                <div><span>Cotação</span><span>{calcFinal ? brl(calcFinal.cot) : '-'}</span></div>
-                <div><span>{tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}</span><span>{calcFinal ? brl(calcFinal.valor) : '-'}</span></div>
+              <div className='divide-y divide-separator-border overflow-hidden rounded-xl border border-border-button-default'>
+                {id && original?.numero && (
+                  <div className='flex justify-between gap-3 px-4 py-2.5 text-body-2-regular'>
+                    <span className='text-text-tertiary'>Número</span><span className='text-text-primary'>#{original.numero}</span>
+                  </div>
+                )}
+                <div className='flex justify-between gap-3 px-4 py-2.5 text-body-2-regular'>
+                  <span className='text-text-tertiary'>Tipo</span>
+                  <span className='text-text-primary'>{tipo === 'compra' ? 'Compra' : tipo === 'venda' ? 'Venda' : 'Ganho'}</span>
+                </div>
+                <div className='flex justify-between gap-3 px-4 py-2.5 text-body-2-regular'>
+                  <span className='text-text-tertiary'>Ativo</span><span className='text-text-primary'>{simboloU}</span>
+                </div>
+                <div className='flex justify-between gap-3 px-4 py-2.5 text-body-2-regular'>
+                  <span className='text-text-tertiary'>Plataforma</span><span className='text-text-primary'>{plataformaC}</span>
+                </div>
+                <div className='flex justify-between gap-3 px-4 py-2.5 text-body-2-regular'>
+                  <span className='text-text-tertiary'>Data</span><span className='text-text-primary'>{fmtData(f.data)}</span>
+                </div>
+                <div className='flex justify-between gap-3 px-4 py-2.5 text-body-2-regular'>
+                  <span className='text-text-tertiary'>Quantidade</span><span className='text-text-primary'>{calcFinal ? fmtQtd(calcFinal.qtd) : '-'}</span>
+                </div>
+                <div className='flex justify-between gap-3 px-4 py-2.5 text-body-2-regular'>
+                  <span className='text-text-tertiary'>Cotação</span><span className='text-text-primary'>{calcFinal ? brl(calcFinal.cot) : '-'}</span>
+                </div>
+                <div className='flex justify-between gap-3 px-4 py-2.5 text-body-2-regular'>
+                  <span className='text-text-tertiary'>{tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}</span>
+                  <span className='text-text-primary'>{calcFinal ? brl(calcFinal.valor) : '-'}</span>
+                </div>
                 {tipo === 'venda' && resultadoVenda != null && (
-                  <div><span>Resultado estimado</span><span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span></div>
+                  <div className='flex justify-between gap-3 px-4 py-2.5 text-body-2-regular'>
+                    <span className='text-text-tertiary'>Resultado estimado</span>
+                    <span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span>
+                  </div>
                 )}
               </div>
             )}
 
-            <div className='aviso'>{aviso}</div>
+            {aviso && (
+              <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>
+            )}
           </div>
 
-          <div className='rodape-acoes'>
-            {passo > 0 && <button className='sec' onClick={() => { setAviso(''); setPasso(passo - 1); }}>Voltar</button>}
-            {passo < 2
-              ? <button onClick={proximo}>Próximo</button>
-              : <button onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : id ? 'Salvar alterações' : tipo === 'compra' ? 'Salvar compra' : tipo === 'venda' ? 'Salvar venda' : 'Salvar ganho'}</button>}
+          <div className={modal ? 'mt-5 flex gap-2' : 'mt-auto flex gap-2 pt-6'}>
+            {passo > 0 && (
+              <Button variant='secondary' onClick={() => { setAviso(''); setPasso(passo - 1); }}>Voltar</Button>
+            )}
+            {passo < 2 ? (
+              <Button onClick={proximo} className='flex-1'>Próximo</Button>
+            ) : (
+              <Button onClick={salvar} disabled={salvando} className='flex-1'>
+                {salvando ? 'Salvando...' : id ? 'Salvar alterações' : tipo === 'compra' ? 'Salvar compra' : tipo === 'venda' ? 'Salvar venda' : 'Salvar ganho'}
+              </Button>
+            )}
           </div>
         </>
       )}
