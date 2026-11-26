@@ -32,10 +32,15 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, ocupado }: Props
                         <strong>{p.simbolo}</strong>
                         <span>{p.plataforma}</span>
                       </div>
-                      <div className={`chat-bloco-posicao-valor ${p.lucro == null ? '' : p.lucro >= 0 ? 'lucro' : 'prejuizo'}`}>{brl(p.lucro)}</div>
+                      <div className={`chat-bloco-posicao-valor ${p.lucro == null ? '' : p.lucro >= 0 ? 'lucro' : 'prejuizo'}`}>
+                        {brl(p.lucro)}
+                        {p.lucroPct != null ? <small> ({p.lucroPct.toFixed(2)}%)</small> : null}
+                      </div>
                       <div className='chat-bloco-posicao-linhas'>
                         <div><span>Saldo</span><strong>{fmtQtd(p.saldo)}</strong></div>
                         <div><span>Valor</span><strong>{brl(p.valorAtual)}</strong></div>
+                        <div><span>Preço médio</span><strong>{brl(p.precoMedio)}</strong></div>
+                        <div><span>Cotação</span><strong>{brl(p.cotacao)}</strong></div>
                       </div>
                     </div>
                   ))}
