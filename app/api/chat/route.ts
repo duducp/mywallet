@@ -3,6 +3,7 @@ import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } f
 import { calcularCarteira, ordenar, validarSaldo, EPS } from '@/lib/carteira';
 import { MOEDAS } from '@/lib/util';
 import { precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
+import type { Bloco } from '@/lib/chat-blocos';
 
 export const maxDuration = 60;
 
@@ -24,7 +25,7 @@ const FORA_DO_ESCOPO =
 type Msg = { role: 'user' | 'assistant'; content: string };
 type Chamada = { id: string; type: string; function: { name: string; arguments: string } };
 type MsgIA = { role: string; content?: string | unknown[] | null; tool_calls?: Chamada[]; tool_call_id?: string };
-type Resultado = { texto: string; mudou?: boolean };
+type Resultado = { texto: string; mudou?: boolean; ui?: Bloco[] };
 
 const num = (v: unknown): number | null =>
   v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null;
@@ -186,7 +187,21 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
         quantidade: l.quantidade, valor: l.valor, cotacao: l.cotacao,
         resultado: l.tipo === 'venda' ? resultado.get(l.id) ?? null : undefined,
       }));
-      return { texto: JSON.stringify({ posicoes_em_carteira: abertas, lucro_realizado_total: realizado, ultimos_lancamentos: ultimos }) };
+      return {
+        texto: JSON.stringify({ posicoes_em_carteira: abertas, lucro_realizado_total: realizado, ultimos_lancamentos: ultimos }),
+        ui: [{
+          tipo: 'carteira',
+          realizado,
+          posicoes: abertas.map((p) => ({
+            simbolo: p.simbolo,
+            plataforma: p.plataforma,
+            saldo: p.saldo,
+            valorAtual: p.valor_atual,
+            lucro: p.lucro,
+            lucroPct: p.lucro_pct,
+          })),
+        }],
+      };
     }
 
     if (nome === 'consultar_preco') {
@@ -205,7 +220,13 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       const precos = await r.json();
       const saida: Record<string, number | null> = {};
       ids.forEach((cg, s) => { saida[s] = precos[cg]?.brl ?? null; });
-      return { texto: JSON.stringify(saida) };
+      return {
+        texto: JSON.stringify(saida),
+        ui: [{
+          tipo: 'cotacoes',
+          itens: Object.entries(saida).map(([simbolo, preco]) => ({ simbolo, preco })),
+        }],
+      };
     }
 
     if (nome === 'registrar_compra') {
@@ -388,6 +409,7 @@ export async function POST(req: Request) {
     })),
   ];
   let mudou = false;
+  const blocos: Bloco[] = [];
 
   for (let i = 0; i < 8; i++) {
     const r = await fetch(`${BASE_URL}/chat/completions`, {
@@ -408,12 +430,12 @@ export async function POST(req: Request) {
 
     const chamadas: Chamada[] = m.tool_calls ?? [];
     if (!chamadas.length) {
-      return Response.json({ resposta: String(m.content ?? '').trim() || 'Pronto.', mudou });
+      return Response.json({ resposta: String(m.content ?? '').trim() || 'Pronto.', mudou, ...(blocos.length ? { ui: blocos } : {}) });
     }
 
     // pedido fora do escopo: resposta fixa, sem deixar a IA comentar o assunto
     if (chamadas.some((c) => c.function.name === 'fora_do_escopo')) {
-      return Response.json({ resposta: FORA_DO_ESCOPO, mudou });
+      return Response.json({ resposta: FORA_DO_ESCOPO, mudou, ...(blocos.length ? { ui: blocos } : {}) });
     }
 
     msgs.push({ role: 'assistant', content: m.content ?? '', tool_calls: chamadas });
@@ -424,6 +446,7 @@ export async function POST(req: Request) {
         args = JSON.parse(c.function.arguments || '{}');
         const res = await executar(sb, uid, c.function.name, args, hoje);
         if (res.mudou) mudou = true;
+        if (res.ui) blocos.push(...res.ui);
         texto = res.texto;
       } catch {
         texto = 'Argumentos invalidos na chamada da ferramenta.';
@@ -432,5 +455,5 @@ export async function POST(req: Request) {
     }
   }
 
-  return Response.json({ resposta: 'Não consegui concluir. Tente de novo.', mudou });
+  return Response.json({ resposta: 'Não consegui concluir. Tente de novo.', mudou, ...(blocos.length ? { ui: blocos } : {}) });
 }
