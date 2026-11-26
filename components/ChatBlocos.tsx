@@ -74,15 +74,19 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, ocupado }: Props
         return (
           <div key={i} className='chat-bloco'>
             <div className='chat-bloco-topo'>
-              <strong>{b.operacao === 'compra' ? 'Compra registrada' : 'Venda registrada'}</strong>
+              <strong>{b.operacao === 'compra' ? 'Compra registrada' : b.operacao === 'venda' ? 'Venda registrada' : 'Ganho registrado'}</strong>
               <span>{b.data.split('-').reverse().join('/')}</span>
             </div>
             <div className='chat-bloco-linhas'>
               <div><span>Ativo</span><strong>{b.simbolo}</strong></div>
               <div><span>Plataforma</span><strong>{b.plataforma}</strong></div>
               <div><span>Quantidade</span><strong>{fmtQtd(b.quantidade)}</strong></div>
-              <div><span>Valor</span><strong>{brl(b.valor)}</strong></div>
-              <div><span>Cotação</span><strong>{brl(b.cotacao)}</strong></div>
+              {b.operacao !== 'ganho' && (
+                <>
+                  <div><span>Valor</span><strong>{brl(b.valor)}</strong></div>
+                  <div><span>Cotação</span><strong>{brl(b.cotacao)}</strong></div>
+                </>
+              )}
             </div>
             <div className='chat-bloco-acoes'>
               <button className='sec' disabled={ocupado} onClick={() => onNavegar('/nova')}>Novo lançamento</button>

@@ -15,6 +15,7 @@ const horaCurta = (ms: number) => new Date(ms).toLocaleTimeString('pt-BR', { hou
 const SUGESTOES = [
   'Comprei 0,01 BTC por R$ 3.000 na Binance hoje',
   'Vendi 0,005 BTC por R$ 1.800 na Binance ontem',
+  'Ganhei 0,1 SOL de airdrop na Phantom hoje',
   'Como estou de lucro?',
 ];
 
