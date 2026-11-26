@@ -488,6 +488,10 @@ export default function Painel({ email }: { email: string }) {
         </div>
       )}
 
+      <div className='versao'>
+        v{process.env.NEXT_PUBLIC_APP_VERSION} · {process.env.NEXT_PUBLIC_COMMIT} · {process.env.NEXT_PUBLIC_BUILD_LABEL}
+      </div>
+
       <button className='fab-chat' onClick={() => setChatAberto(true)} aria-label='Abrir assistente'><Sparkles size={18} /><span className='txt'>Assistente</span></button>
       <button className='fab' onClick={() => router.push('/nova')} aria-label='Novo lançamento'><Plus size={22} /><span className='txt'>Novo lançamento</span></button>
 

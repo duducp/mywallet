@@ -207,6 +207,7 @@ tbody tr:hover { background:var(--surface-2); }
 .chat-bloco-posicao-linhas { display:grid; gap:2px; font-size:12px; }
 .chat-bloco-posicao-linhas > div { display:flex; justify-content:space-between; gap:8px; }
 .chat-bloco-posicao-linhas span { color:var(--suave); }
+.versao { text-align:center; color:var(--suave); font-size:12px; padding:28px 0 4px; user-select:text; }
 .chat-bloco-acoes { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .chat-bloco-acoes button { height:34px; padding:0 12px; font-size:12px; }
 .chat-bloco-cards { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; }
