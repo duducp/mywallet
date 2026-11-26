@@ -11,7 +11,7 @@ import { useSessao } from '@/lib/useSessao';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
 
-type Tipo = 'compra' | 'venda';
+type Tipo = 'compra' | 'venda' | 'ganho';
 type Campo = 'valor' | 'quantidade' | 'cotacao';
 
 const CAMPOS: Campo[] = ['valor', 'quantidade', 'cotacao'];
@@ -25,7 +25,10 @@ export default function FormLancamento({ id }: { id?: string }) {
   const router = useRouter();
   const pronto = useSessao();
   const [montado, setMontado] = useState(false);
-  const [tipo, setTipo] = useState<Tipo>(() => (consulta()?.get('tipo') === 'venda' ? 'venda' : 'compra'));
+  const [tipo, setTipo] = useState<Tipo>(() => {
+    const t = consulta()?.get('tipo');
+    return t === 'venda' || t === 'ganho' ? t : 'compra';
+  });
   const [f, setF] = useState(() => {
     const q = consulta();
     return { simbolo: (q?.get('simbolo') ?? '').toUpperCase(), plataforma: q?.get('plataforma') ?? '', data: hoje() };
@@ -134,12 +137,18 @@ export default function FormLancamento({ id }: { id?: string }) {
     ? { valor: arred(c.valor, 2), qtd: arred(c.qtd, 8), cot: arred(c.cot, 8) } : null;
   const calc = calcBruto && calcBruto.valor > 0 && calcBruto.qtd > 0 && calcBruto.cot > 0 ? calcBruto : null;
 
+  const qtdGanho = num(vals.quantidade);
+  const calcGanho = tipo === 'ganho' && qtdGanho != null && qtdGanho > 0
+    ? { valor: 0, qtd: arred(qtdGanho, 8), cot: 0 }
+    : null;
+  const calcFinal = tipo === 'ganho' ? calcGanho : calc;
+
   const ativoConhecido = lancs.find((l) => l.simbolo === simboloU);
-  const novo: Lancamento | null = calc ? {
+  const novo: Lancamento | null = calcFinal ? {
     id: id ?? '__novo__', tipo, simbolo: simboloU,
     nome: MOEDAS[simboloU]?.nome ?? ativoConhecido?.nome ?? simboloU,
     coingecko_id: MOEDAS[simboloU]?.id ?? ativoConhecido?.coingecko_id ?? null,
-    plataforma: plataformaC, data: f.data, quantidade: calc.qtd, valor: calc.valor, cotacao: calc.cot,
+    plataforma: plataformaC, data: f.data, quantidade: calcFinal.qtd, valor: calcFinal.valor, cotacao: calcFinal.cot,
     created_at: original?.created_at ?? new Date().toISOString(),
   } : null;
   const erroSaldo = novo && f.data && simboloU && plataformaC ? validarSaldo(lancs, { novo }) : null;
@@ -157,7 +166,10 @@ export default function FormLancamento({ id }: { id?: string }) {
     }
     if (passo === 1) {
       if (!f.data) { setAviso('Informe uma data válida (dd/mm/aaaa).'); return; }
-      if (!calc) { setAviso('Preencha pelo menos 2: valor, quantidade ou cotação.'); return; }
+      if (!calcFinal) {
+        setAviso(tipo === 'ganho' ? 'Informe a quantidade recebida.' : 'Preencha pelo menos 2: valor, quantidade ou cotação.');
+        return;
+      }
       if (erroSaldo) { setAviso(erroSaldo); return; }
     }
     setPasso((p) => p + 1);
@@ -165,7 +177,7 @@ export default function FormLancamento({ id }: { id?: string }) {
 
   async function salvar() {
     setAviso('');
-    if (!novo || salvando) { setAviso('Preencha pelo menos 2: valor, quantidade ou cotação.'); return; }
+    if (!novo || salvando) { setAviso(tipo === 'ganho' ? 'Informe a quantidade recebida.' : 'Preencha pelo menos 2: valor, quantidade ou cotação.'); return; }
     const msg = validarSaldo(lancs, { novo });
     if (msg) { setAviso(msg); return; }
     const registro = {
@@ -183,7 +195,7 @@ export default function FormLancamento({ id }: { id?: string }) {
   }
 
   const titulo = id
-    ? `${tipo === 'venda' ? 'Editar venda' : 'Editar compra'}${original?.numero ? ' #' + original.numero : ''}`
+    ? `${tipo === 'venda' ? 'Editar venda' : tipo === 'ganho' ? 'Editar ganho' : 'Editar compra'}${original?.numero ? ' #' + original.numero : ''}`
     : 'Novo lançamento';
 
   const campoNum = (k: Campo, rotulo: string, ph: string) => (
@@ -224,10 +236,11 @@ export default function FormLancamento({ id }: { id?: string }) {
                   <div className='alternar cheio'>
                     <button className={tipo === 'compra' ? 'ativo' : ''} onClick={() => mudarTipo('compra')}>Compra</button>
                     <button className={tipo === 'venda' ? 'ativo' : ''} onClick={() => mudarTipo('venda')}>Venda</button>
+                    <button className={tipo === 'ganho' ? 'ativo' : ''} onClick={() => mudarTipo('ganho')}>Ganho</button>
                   </div>
                 )}
 
-                {tipo === 'compra' && (
+                {tipo !== 'venda' && (
                   <div className='campos'>
                     <div><label>Cripto (símbolo)</label><input list='moedas' value={f.simbolo} onChange={set('simbolo')} placeholder='BTC' autoCapitalize='characters' autoComplete='off' /></div>
                     <div><label>Plataforma</label><input list='plataformas' value={f.plataforma} onChange={set('plataforma')} placeholder='Binance, Mercado Bitcoin...' autoComplete='off' /></div>
@@ -269,7 +282,7 @@ export default function FormLancamento({ id }: { id?: string }) {
                   </div>
                 )}
 
-                {simboloU && (tipo === 'compra' || (tipo === 'venda' && !id && posSel)) && (
+                {simboloU && (tipo !== 'venda' || (tipo === 'venda' && !id && posSel)) && (
                   <div className='ativo-sel'>
                     <IconeCripto simbolo={simboloU} />
                     <div>{MOEDAS[simboloU]?.nome ?? ativoConhecido?.nome ?? simboloU}<div className='sub'>{simboloU}</div></div>
@@ -280,15 +293,25 @@ export default function FormLancamento({ id }: { id?: string }) {
 
             {passo === 1 && (
               <>
-                <div className='campos dois'>
-                  <div>
-                    <label>Data da {tipo}</label>
-                    <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
+                {tipo === 'ganho' ? (
+                  <div className='campos dois'>
+                    <div>
+                      <label>Data do ganho</label>
+                      <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
+                    </div>
+                    {campoNum('quantidade', 'Quantidade recebida', '0,00000000')}
                   </div>
-                  {campoNum('valor', tipo === 'compra' ? 'Valor investido (R$)' : 'Valor recebido (R$)', '0,00')}
-                  {campoNum('quantidade', 'Quantidade', '0,00000000')}
-                  {campoNum('cotacao', 'Cotação (R$)', '0,00')}
-                </div>
+                ) : (
+                  <div className='campos dois'>
+                    <div>
+                      <label>Data da {tipo}</label>
+                      <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
+                    </div>
+                    {campoNum('valor', tipo === 'compra' ? 'Valor investido (R$)' : 'Valor recebido (R$)', '0,00')}
+                    {campoNum('quantidade', 'Quantidade', '0,00000000')}
+                    {campoNum('cotacao', 'Cotação (R$)', '0,00')}
+                  </div>
+                )}
 
                 {tipo === 'venda' && (
                   <div className='linha-botoes'>
@@ -300,12 +323,16 @@ export default function FormLancamento({ id }: { id?: string }) {
                   {tipo === 'venda' && <div>Saldo atual de {simboloU} na {plataformaC}: <strong>{fmtQtd(saldoAtual)}</strong></div>}
                   {erroSaldo
                     ? <div className='prejuizo' style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>{erroSaldo}</div>
-                    : calc
-                      ? <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>
-                          {`Valor ${brl(calc.valor)} · Quantidade ${fmtQtd(calc.qtd)} · Cotação ${brl(calc.cot)}`}
-                          {resultadoVenda != null && <> · Resultado estimado: <span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span></>}
-                        </div>
-                      : <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>Preencha 2 dos 3 campos (valor, quantidade, cotação): o terceiro é calculado na hora.</div>}
+                    : calcFinal
+                      ? tipo === 'ganho'
+                        ? <div>Quantidade recebida: <strong>{fmtQtd(calcFinal.qtd)}</strong> (custo R$ 0,00)</div>
+                        : <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>
+                            {`Valor ${brl(calcFinal.valor)} · Quantidade ${fmtQtd(calcFinal.qtd)} · Cotação ${brl(calcFinal.cot)}`}
+                            {resultadoVenda != null && <> · Resultado estimado: <span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span></>}
+                          </div>
+                      : <div style={{ marginTop: tipo === 'venda' ? 4 : 0 }}>
+                          {tipo === 'ganho' ? 'Informe a quantidade recebida.' : 'Preencha 2 dos 3 campos (valor, quantidade, cotação): o terceiro é calculado na hora.'}
+                        </div>}
                 </div>
               </>
             )}
@@ -313,13 +340,17 @@ export default function FormLancamento({ id }: { id?: string }) {
             {passo === 2 && (
               <div className='revisao'>
                 {id && original?.numero && <div><span>Número</span><span>#{original.numero}</span></div>}
-                <div><span>Tipo</span><span>{tipo === 'compra' ? 'Compra' : 'Venda'}</span></div>
+                <div><span>Tipo</span><span>{tipo === 'compra' ? 'Compra' : tipo === 'venda' ? 'Venda' : 'Ganho'}</span></div>
                 <div><span>Ativo</span><span>{simboloU}</span></div>
                 <div><span>Plataforma</span><span>{plataformaC}</span></div>
                 <div><span>Data</span><span>{fmtData(f.data)}</span></div>
-                <div><span>Quantidade</span><span>{calc ? fmtQtd(calc.qtd) : '-'}</span></div>
-                <div><span>Cotação</span><span>{calc ? brl(calc.cot) : '-'}</span></div>
-                <div><span>{tipo === 'compra' ? 'Valor investido' : 'Valor recebido'}</span><span>{calc ? brl(calc.valor) : '-'}</span></div>
+                <div><span>Quantidade</span><span>{calcFinal ? fmtQtd(calcFinal.qtd) : '-'}</span></div>
+                {tipo !== 'ganho' && (
+                  <>
+                    <div><span>Cotação</span><span>{calcFinal ? brl(calcFinal.cot) : '-'}</span></div>
+                    <div><span>{tipo === 'compra' ? 'Valor investido' : 'Valor recebido'}</span><span>{calcFinal ? brl(calcFinal.valor) : '-'}</span></div>
+                  </>
+                )}
                 {tipo === 'venda' && resultadoVenda != null && (
                   <div><span>Resultado estimado</span><span className={classe(resultadoVenda)}>{brl(resultadoVenda)}</span></div>
                 )}
@@ -333,7 +364,7 @@ export default function FormLancamento({ id }: { id?: string }) {
             {passo > 0 && <button className='sec' onClick={() => { setAviso(''); setPasso(passo - 1); }}>Voltar</button>}
             {passo < 2
               ? <button onClick={proximo}>Próximo</button>
-              : <button onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : id ? 'Salvar alterações' : tipo === 'compra' ? 'Salvar compra' : 'Salvar venda'}</button>}
+              : <button onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : id ? 'Salvar alterações' : tipo === 'compra' ? 'Salvar compra' : tipo === 'venda' ? 'Salvar venda' : 'Salvar ganho'}</button>}
           </div>
         </>
       )}
