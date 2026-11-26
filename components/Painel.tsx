@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, Banknote, Bitcoin, Filter, LayoutGrid, List, LogOut, Pencil, Plus, RefreshCw, Sparkles, Trash2, User } from 'lucide-react';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
-import { calcularCarteira, validarSaldo, EPS, type Posicao } from '@/lib/carteira';
+import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache, limparCache } from '@/lib/cache';
 import { hoje, resolverId, fmtData, fmtQtd } from '@/lib/util';
 import Chat from '@/components/Chat';
@@ -149,7 +149,7 @@ export default function Painel({ email }: { email: string }) {
         : ordemP.campo === 'cotacao' ? p.cotacao
         : ordemP.campo === 'saldo' ? p.saldo
         : p.simbolo;
-    return posAP.filter((p) => p.saldo > EPS).sort((a, b) => comparar(chave(a), chave(b), ordemP.dir));
+    return posAP.filter((p) => Math.abs(p.saldo) > EPS).sort((a, b) => comparar(chave(a), chave(b), ordemP.dir));
   }, [posAP, ordemP]);
 
   const comCot = abertas.filter((p) => p.valorAtual != null);
@@ -173,8 +173,6 @@ export default function Painel({ email }: { email: string }) {
   }
 
   function apagar(l: Lancamento) {
-    const msg = validarSaldo(lancs, { removerId: l.id });
-    if (msg) { alert('Não dá para apagar este lançamento. ' + msg); return; }
     setApagarAlvo(l);
     setSenhaApagar('');
     setErroApagar('');
@@ -202,7 +200,7 @@ export default function Painel({ email }: { email: string }) {
   }
 
   async function buscarPrecos() {
-    const simbolos = [...new Set(posicoes.filter((p) => p.saldo > EPS).map((p) => p.simbolo))];
+    const simbolos = [...new Set(posicoes.filter((p) => Math.abs(p.saldo) > EPS).map((p) => p.simbolo))];
     if (!simbolos.length) { setStatusBusca('Nenhum ativo em carteira.'); return; }
     setStatusBusca('Buscando...');
     try {
@@ -401,7 +399,7 @@ export default function Painel({ email }: { email: string }) {
       )}
 
       {aba === 'posicoes' && abertas.length === 0 && (
-        <div className='card vazio'>{posicoes.some((p) => p.saldo > EPS) ? 'Nenhuma posição com esses filtros.' : 'Você não tem saldo em nenhum ativo agora.'}</div>
+        <div className='card vazio'>{posicoes.some((p) => Math.abs(p.saldo) > EPS) ? 'Nenhuma posição com esses filtros.' : 'Você não tem saldo em nenhum ativo agora.'}</div>
       )}
 
       {aba === 'posicoes' && abertas.length > 0 && visao === 'tabela' && (

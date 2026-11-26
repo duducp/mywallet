@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
-import { calcularCarteira, ordenar, validarSaldo, EPS } from '@/lib/carteira';
+import { calcularCarteira, ordenar, EPS } from '@/lib/carteira';
 import { MOEDAS } from '@/lib/util';
 import { historico, precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
 import type { Bloco } from '@/lib/chat-blocos';
@@ -226,7 +226,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
     if (nome === 'consultar_carteira') {
       const [ls, cs] = await Promise.all([buscarLancamentos(sb), buscarCotacoes(sb)]);
       const { posicoes, resultado } = calcularCarteira(ls, cs);
-      const abertas = posicoes.filter((p) => p.saldo > EPS).map((p) => ({
+      const abertas = posicoes.filter((p) => Math.abs(p.saldo) > EPS).map((p) => ({
         simbolo: p.simbolo, plataforma: p.plataforma, saldo: q8(p.saldo), preco_medio: p.medio, custo: p.custo,
         cotacao_atual: p.cotacao, valor_atual: p.valorAtual, lucro: p.lucro, lucro_pct: p.pct,
       }));
@@ -326,16 +326,26 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
       const ls = await buscarLancamentos(sb);
       const { posicoes } = calcularCarteira(ls, []);
-      let cand = posicoes.filter((p) => p.simbolo === simbolo && p.saldo > EPS);
-      if (cand.length === 0) return { texto: `Voce nao tem saldo de ${simbolo}.` };
-      const resumo = (ps: typeof cand) => JSON.stringify(ps.map((p) => ({ plataforma: p.plataforma, saldo: q8(p.saldo) })));
+      const doAtivo = posicoes.filter((p) => p.simbolo === simbolo);
+      const resumo = (ps: typeof doAtivo) => JSON.stringify(ps.map((p) => ({ plataforma: p.plataforma, saldo: q8(p.saldo) })));
+      const nomeAtivo = MOEDAS[simbolo]?.nome ?? ls.find((l) => l.simbolo === simbolo)?.nome ?? simbolo;
+      const vazio = (plataforma: string) => ({
+        simbolo, nome: nomeAtivo, plataforma, saldo: 0, custo: 0, medio: 0,
+        cotacao: null, valorAtual: null, lucro: null, pct: null, realizado: 0,
+      });
+      let pos: (typeof posicoes)[number];
       if (plat) {
-        const f2 = cand.filter((p) => p.plataforma.toLowerCase() === plat.toLowerCase());
-        if (f2.length === 0) return { texto: `Nao ha saldo de ${simbolo} na plataforma ${plat}. Saldos: ${resumo(cand)}` };
-        cand = f2;
+        pos = doAtivo.find((p) => p.plataforma.toLowerCase() === plat.toLowerCase()) ?? vazio(plat);
+      } else {
+        const comSaldo = doAtivo.filter((p) => p.saldo > EPS);
+        if (comSaldo.length > 1) return { texto: 'Ha saldo desse ativo em mais de uma plataforma. Pergunte ao usuario qual: ' + resumo(comSaldo) };
+        if (comSaldo.length === 1) pos = comSaldo[0];
+        else {
+          const ultima = [...ls].reverse().find((l) => l.simbolo === simbolo);
+          if (!ultima) return { texto: `Preciso da plataforma onde a venda de ${simbolo} aconteceu.` };
+          pos = doAtivo.find((p) => p.plataforma === ultima.plataforma) ?? vazio(ultima.plataforma);
+        }
       }
-      if (cand.length > 1) return { texto: 'Ha saldo desse ativo em mais de uma plataforma. Pergunte ao usuario qual: ' + resumo(cand) };
-      const pos = cand[0];
 
       const qtdInformada = input.vender_tudo === true ? q8(pos.saldo) : num(input.quantidade);
       const c = completarCompra(num(input.valor_recebido), qtdInformada, num(input.cotacao_venda));
@@ -347,8 +357,6 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
         id: '__novo__', tipo: 'venda', simbolo, nome: pos.nome, coingecko_id: coingecko, plataforma: pos.plataforma,
         data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), cotacao: q8(c.cot), created_at: new Date().toISOString(),
       };
-      const msg = validarSaldo(ls, { novo });
-      if (msg) return { texto: `${msg} Saldo atual: ${q8(pos.saldo)} ${simbolo} na ${pos.plataforma}.` };
 
       const lucro = calcularCarteira([...ls, novo], []).resultado.get('__novo__') ?? 0;
       const { error } = await sb.from('lancamentos').insert({
@@ -477,7 +485,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
     if (nome === 'atualizar_precos') {
       const filtro = Array.isArray(input.simbolos) ? (input.simbolos as unknown[]).map((x) => String(x).toUpperCase()) : [];
       const [ls, cs] = await Promise.all([buscarLancamentos(sb), buscarCotacoes(sb)]);
-      let simbolos = [...new Set(calcularCarteira(ls, cs).posicoes.filter((p) => p.saldo > EPS).map((p) => p.simbolo))];
+      let simbolos = [...new Set(calcularCarteira(ls, cs).posicoes.filter((p) => Math.abs(p.saldo) > EPS).map((p) => p.simbolo))];
       if (filtro.length) simbolos = simbolos.filter((s) => filtro.includes(s));
       if (!simbolos.length) return { texto: 'Nada em carteira para atualizar.' };
       const ids = new Map<string, string>();

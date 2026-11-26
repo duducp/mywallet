@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RiArrowLeftLine, RiCheckLine } from '@remixicon/react';
 import { supabase, buscarLancamentos, completarCompra, brl, type Lancamento } from '@/lib/supabase';
-import { calcularCarteira, validarSaldo, EPS } from '@/lib/carteira';
+import { calcularCarteira, EPS } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, fmtQtd, canonPlataforma, resolverId } from '@/lib/util';
 import { useSessao } from '@/lib/useSessao';
@@ -186,8 +186,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
     plataforma: plataformaC, data: f.data, quantidade: calcFinal.qtd, valor: calcFinal.valor, cotacao: calcFinal.cot,
     created_at: original?.created_at ?? new Date().toISOString(),
   } : null;
-  const erroSaldo = novo && f.data && simboloU && plataformaC ? validarSaldo(lancs, { novo }) : null;
-  const resultadoVenda = novo && tipo === 'venda' && !erroSaldo
+  const resultadoVenda = novo && tipo === 'venda'
     ? (calcularCarteira([...base, novo], []).resultado.get(novo.id) ?? null) : null;
 
   function proximo() {
@@ -205,7 +204,6 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
         setAviso('Preencha pelo menos 2: valor, quantidade ou cotação.');
         return;
       }
-      if (erroSaldo) { setAviso(erroSaldo); return; }
     }
     setPasso((p) => p + 1);
   }
@@ -213,8 +211,6 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
   async function salvar() {
     setAviso('');
     if (!novo || salvando) { setAviso('Preencha pelo menos 2: valor, quantidade ou cotação.'); return; }
-    const msg = validarSaldo(lancs, { novo });
-    if (msg) { setAviso(msg); return; }
     const registro = {
       tipo, simbolo: novo.simbolo, nome: novo.nome,
       ...(novo.coingecko_id ? { coingecko_id: novo.coingecko_id } : {}),
@@ -391,9 +387,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo, modal =
                   {tipo === 'venda' && (
                     <div>Saldo atual de {simboloU} na {plataformaC}: <strong className='text-text-primary'>{fmtQtd(saldoAtual)}</strong></div>
                   )}
-                  {erroSaldo ? (
-                    <div className='text-text-error-primary'>{erroSaldo}</div>
-                  ) : calcFinal ? (
+                  {calcFinal ? (
                     <div>
                       {`Valor ${brl(calcFinal.valor)} · Quantidade ${fmtQtd(calcFinal.qtd)} · Cotação ${brl(calcFinal.cot)}`}
                       {resultadoVenda != null && (

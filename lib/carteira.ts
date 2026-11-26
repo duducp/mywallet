@@ -56,19 +56,19 @@ export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
       resultado.set(l.id, lucro);
       p.saldo -= l.quantidade;
       p.custo -= custoVendido;
-      if (p.saldo < EPS) { p.saldo = 0; p.custo = 0; }
     }
   }
 
   const posicoes: Posicao[] = [...mapa.values()].map((p) => {
     const aberto = p.saldo > EPS;
+    const negativo = p.saldo < -EPS;
     const c = cot.get(p.simbolo.toUpperCase()) ?? null;
-    const valorAtual = aberto && c != null ? p.saldo * c : null;
+    const valorAtual = (aberto || negativo) && c != null ? p.saldo * c : null;
     const lucro = valorAtual != null ? valorAtual - p.custo : null;
     const pct = lucro != null && p.custo > 0 ? (lucro / p.custo) * 100 : null;
     return {
       simbolo: p.simbolo, nome: p.nome, plataforma: p.plataforma,
-      saldo: aberto ? p.saldo : 0, custo: aberto ? p.custo : 0, medio: aberto ? p.custo / p.saldo : 0,
+      saldo: aberto || negativo ? p.saldo : 0, custo: aberto ? p.custo : 0, medio: aberto ? p.custo / p.saldo : 0,
       cotacao: c, valorAtual, lucro, pct, realizado: p.realizado,
     };
   });
@@ -86,21 +86,7 @@ function primeiroSaldoNegativo(ls: Lancamento[], simbolo: string, plataforma: st
   return null;
 }
 
-// Simula uma mudança (novo/alterado e/ou removido) e diz se deixaria algum saldo negativo.
-export function validarSaldo(ls: Lancamento[], mudanca: { novo?: Lancamento; removerId?: string }): string | null {
-  const antigoId = mudanca.removerId ?? mudanca.novo?.id;
-  const antigo = antigoId ? ls.find((l) => l.id === antigoId) : undefined;
-  let lista = ls.filter((l) => l.id !== antigoId);
-  if (mudanca.novo) lista = [...lista, mudanca.novo];
-
-  const chaves = new Map<string, [string, string]>();
-  const add = (s: string, p: string) => chaves.set(JSON.stringify([s, p]), [s, p]);
-  if (antigo) add(antigo.simbolo, antigo.plataforma);
-  if (mudanca.novo) add(mudanca.novo.simbolo, mudanca.novo.plataforma);
-
-  for (const [s, p] of chaves.values()) {
-    const dia = primeiroSaldoNegativo(lista, s, p);
-    if (dia) return `Saldo insuficiente: isso deixaria o saldo de ${s} na ${p} negativo em ${fmtData(dia)}.`;
-  }
+// Saldo negativo é permitido; a função fica como no-op para compatibilidade.
+export function validarSaldo(_ls: Lancamento[], _mudanca: { novo?: Lancamento; removerId?: string }): string | null {
   return null;
 }
