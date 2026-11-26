@@ -595,7 +595,7 @@ export async function POST(req: Request) {
   let mudou = false;
   const blocos: Bloco[] = [];
 
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 16; i++) {
     const r = await fetch(`${BASE_URL}/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${chave}` },
@@ -640,5 +640,34 @@ export async function POST(req: Request) {
     }
   }
 
-  return Response.json({ resposta: 'Não consegui concluir. Tente de novo.', mudou, ...(blocos.length ? { ui: blocos } : {}) });
+  // esgotou as rodadas: tenta um resumo final sem ferramentas
+  try {
+    const r = await fetch(`${BASE_URL}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${chave}` },
+      body: JSON.stringify({
+        model: MODELO, messages: msgs, temperature: 0, max_tokens: 300,
+        tool_choice: 'none', thinking: { type: 'disabled' },
+      }),
+    });
+    if (r.ok) {
+      const j = await r.json();
+      const t = String(j.choices?.[0]?.message?.content ?? '').trim();
+      if (t) {
+        return Response.json({ resposta: blocos.length ? resumoCurto(t) : t, mudou, ...(blocos.length ? { ui: blocos } : {}) });
+      }
+    }
+  } catch {
+    // segue para o fallback abaixo
+  }
+
+  if (mudou || blocos.length) {
+    return Response.json({
+      resposta: 'As operações foram registradas, mas não consegui montar o resumo. Confira o painel.',
+      mudou,
+      ...(blocos.length ? { ui: blocos } : {}),
+    });
+  }
+
+  return Response.json({ resposta: 'Não consegui concluir. Tente de novo.', mudou });
 }
