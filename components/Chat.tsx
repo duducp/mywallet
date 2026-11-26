@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Mic, Send, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ImagePlus, Mic, Send, Sparkles, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { hoje } from '@/lib/util';
 
@@ -44,7 +44,14 @@ async function comprimir(file: File): Promise<string> {
   }
 }
 
-export default function Chat({ aberto, onFechar, onMudou }: { aberto: boolean; onFechar: () => void; onMudou: () => void }) {
+type ChatProps = {
+  aberto?: boolean;
+  onFechar?: () => void;
+  onMudou?: () => void;
+  pagina?: boolean;
+};
+
+export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () => {}, pagina = false }: ChatProps) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState('');
   const [imagem, setImagem] = useState<string | null>(null);
@@ -128,13 +135,15 @@ export default function Chat({ aberto, onFechar, onMudou }: { aberto: boolean; o
   }
 
   return (
-    <div className={`chat ${aberto ? '' : 'oculto'}`}>
+    <div className={`chat${pagina ? ' pagina' : ''}${!pagina && !aberto ? ' oculto' : ''}`}>
       <div className='chat-topo'>
         <div className='titulo'>
           <div className='selo'><Sparkles size={16} /></div>
           <div><strong>Assistente</strong><div className='sub'>Seus lançamentos e dúvidas sobre cripto</div></div>
         </div>
-        <button className='sec fechar' onClick={onFechar} aria-label='Fechar'><X size={16} /></button>
+        <button className='sec fechar' onClick={onFechar} aria-label={pagina ? 'Voltar' : 'Fechar'}>
+          {pagina ? <ArrowLeft size={16} /> : <X size={16} />}
+        </button>
       </div>
 
       <div className='chat-msgs'>
