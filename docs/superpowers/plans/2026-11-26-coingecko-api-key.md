@@ -227,8 +227,10 @@ por:
 
 ```ts
 import { MOEDAS } from '@/lib/util';
-import { precos, resolverIdNoServidor } from '@/lib/coingecko';
+import { precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
 ```
+
+O alias evita colisão com a variável local `precos` (JSON da CoinGecko) já usada na rota.
 
 Nas duas ocorrências, troque `await resolverId(` por `await resolverIdNoServidor(`.
 
@@ -241,7 +243,7 @@ const r = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${[...n
 por:
 
 ```ts
-const r = await precos([...new Set(ids.values())]);
+const r = await precosCoinGecko([...new Set(ids.values())]);
 ```
 
 Troque a linha de preço da ferramenta de atualização:
@@ -253,7 +255,7 @@ const r = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${lista
 por:
 
 ```ts
-const r = await precos(lista);
+const r = await precosCoinGecko(lista);
 ```
 
 - [ ] **Step 2: Trocar a URL no Painel**
@@ -331,22 +333,19 @@ Expected:
 - busca: JSON contendo `"id":"bitcoin"`
 - ids vazio: `400`
 
-- [ ] **Step 3: Testar que a chave é aplicada**
+- [ ] **Step 3: Verificar que a chave é aplicada**
 
-Pare o dev e rode:
+A CoinGecko **não valida** a chave em `/simple/price` (retorna `200` mesmo com
+chave inválida), então o teste é instrumental:
 
-```bash
-COINGECKO_API_KEY=chave_invalida npm run dev
-```
+1. Adicione temporariamente em `cabecalhos()`:
+   `console.log('[coingecko] header:', chave ? 'x-cg-demo-api-key' : 'nenhum');`
+2. Rode: `PORT=3102 COINGECKO_API_KEY=chave_invalida npm run dev`
+3. Chame: `curl -s -o /dev/null "http://localhost:3102/api/coingecko/prices?ids=bitcoin"`
+4. Expected no log: `[coingecko] header: x-cg-demo-api-key`
+5. Remova o `console.log` e pare o dev.
 
-Em outro terminal:
-
-```bash
-curl -s -o /dev/null -w "%{http_code}\n" "http://localhost:3000/api/coingecko/prices?ids=bitcoin"
-```
-
-Expected: `401` (a CoinGecko rejeita a chave inválida, provando que o header foi enviado).
-Depois pare o dev e rode de novo sem a variável.
+Depois rode sem a variável e confirme que os preços continuam carregando.
 
 - [ ] **Step 4: Commit e push**
 
