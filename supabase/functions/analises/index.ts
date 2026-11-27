@@ -413,6 +413,19 @@ async function gerarLote() {
   return json({ ok: true, usuarios: usuarios.length, gerados, pulados, erros });
 }
 
+// O token já foi validado por admin.auth.getUser; aqui só lemos o claim `aal`.
+// Usuários com fator verificado só recebem dados da carteira em AAL2.
+function jwtAal(token: string): string {
+  try {
+    const parte = token.split('.')[1] ?? '';
+    const json = atob(parte.replace(/-/g, '+').replace(/_/g, '/'));
+    const claims = JSON.parse(json) as { aal?: unknown };
+    return typeof claims.aal === 'string' ? claims.aal : 'aal1';
+  } catch {
+    return 'aal1';
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors() });
 
@@ -434,6 +447,13 @@ Deno.serve(async (req) => {
 
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return json({ erro: 'Sessão inválida. Entre de novo.' }, 401);
+
+  const temFator = (data.user.factors ?? []).some(
+    (f) => f.status === 'verified' && f.factor_type !== 'recovery_code',
+  );
+  if (temFator && jwtAal(token) !== 'aal2') {
+    return json({ erro: 'Confirme o segundo fator antes de gerar a análise.' }, 403);
+  }
 
   try {
     const analise = await gerarPara(data.user.id);

@@ -189,6 +189,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   análise ao abrir/atualizar a tela; o `pg_cron` de hora em hora chama a função
   com o header `x-cron-secret` para atualizar todos os usuários com posições
   (pulando quem já foi atualizado nos últimos 50 min)
+- No modo usuário, se a conta tem fator verificado, a função exige `aal2` no
+  JWT e responde 403 sem o segundo fator; o cron não é afetado
 - A última análise fica em `public.analises_mercado` (uma linha por usuário,
   RLS por `user_id`; script `scripts/analises.sql`). O front lê a tabela direto
   pelo Supabase, sem passar pela API do Next
@@ -276,6 +278,34 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - `lib/tema.ts` resolve/aplica no `<html>`; o script inicial em `app/layout.tsx`
   evita flash e `components/ui/tema-provider.tsx` acompanha o sistema e outras abas
 - Controle `TemaControl` aparece no Login e em **Conta → Aparência**
+
+## Autenticação
+
+- Login por e-mail/senha, por passkey e segundo fator TOTP opcional
+- O passkey usa o RP ID `mywallet-duducp.vercel.app`; no outro domínio e no
+  localhost ele falha e o login por senha continua funcionando
+- O gate de AAL fica em `components/ui/shell-gate.tsx`: sessão em `aal1` com
+  `nextLevel = aal2` renderiza `components/Verificacao2FA.tsx` no lugar do app;
+  se o nível não puder ser lido, mostra uma tela de erro com “Tentar de novo”
+- `lib/mfa.ts` e `lib/passkeys.ts` isolam o SDK; passkey e códigos de
+  recuperação usam APIs experimentais (`auth.experimental` em `lib/supabase.ts`)
+- Segundo fator é obrigatório depois de ativado, mas opcional por usuário;
+  só um fator TOTP por conta
+- Ao ativar o TOTP, o app mostra 10 códigos de recuperação uma única vez, num
+  diálogo que não fecha por X, backdrop ou Esc até a pessoa confirmar que salvou
+- Na tela de 2FA, “Usar código de recuperação” sobe a sessão para AAL2 e permite
+  remover o autenticador perdido em Conta → Conta e segurança; gerar novos
+  códigos invalida o conjunto anterior
+- Se o projeto não expuser `mfa.recoveryCodes`, a UI avisa e a recuperação é
+  manual pelo dashboard do Supabase
+- `components/SegurancaTotp.tsx` e `components/SegurancaPasskeys.tsx` ficam na
+  seção “Conta e segurança” de `/conta`
+- `scripts/mfa-rls.sql` cria `public.mfa_ativo()`/`public.mfa_ok()` e
+  políticas RLS **restritivas** em `lancamentos`, `analises_mercado` e
+  `uso_assistente`, exigindo `aal2` de quem tem fator verificado.
+  `precos_mercado` e `app_config` ficam de fora
+- O dashboard precisa de passkey habilitado (Authentication → Passkeys) com o
+  RP ID `mywallet-duducp.vercel.app`
 
 ## Privacidade de valores
 

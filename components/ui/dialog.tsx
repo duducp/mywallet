@@ -6,7 +6,7 @@ import { CloseCircleLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
 
-export function Dialog({ aberto, onFechar, titulo, children, className, acaoCabecalho }: {
+export function Dialog({ aberto, onFechar, titulo, children, className, acaoCabecalho, permiteFechar = true }: {
   aberto: boolean;
   onFechar: () => void;
   titulo: string;
@@ -14,10 +14,13 @@ export function Dialog({ aberto, onFechar, titulo, children, className, acaoCabe
   className?: string;
   /** Ação extra no cabeçalho, antes do botão de fechar. */
   acaoCabecalho?: ReactNode;
+  permiteFechar?: boolean;
 }) {
   return (
     <ModalOverlay
       isOpen={aberto}
+      isDismissable={permiteFechar}
+      isKeyboardDismissDisabled={!permiteFechar}
       onOpenChange={(v) => { if (!v) onFechar(); }}
       className='fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center sm:p-4'
     >
@@ -30,7 +33,9 @@ export function Dialog({ aberto, onFechar, titulo, children, className, acaoCabe
         <div aria-hidden className='mx-auto mb-3 h-1 w-10 rounded-full bg-background-tertiary-default sm:hidden' />
         <div className='absolute right-2 top-2 flex items-center gap-1'>
           {acaoCabecalho}
-          <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} />
+          {permiteFechar && (
+            <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} />
+          )}
         </div>
         <AriaDialog aria-label={titulo} className='outline-none'>
           <h2 className={cx('text-title-3-semibold text-text-primary', acaoCabecalho ? 'pe-24' : 'pe-10')}>{titulo}</h2>

@@ -1,11 +1,12 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeftLinear } from 'solar-icon-set';
 import { LogoMyWallet } from '@/components/ui/logo';
 import { supabase } from '@/lib/supabase';
 import { LIMITE_CONTAS, useContas, type ContaSalva } from '@/lib/contas';
+import { entrarComPasskey, erroCancelado, suportaPasskey } from '@/lib/passkeys';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
@@ -22,10 +23,15 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
   const senhaRef = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState('');
   const [info, setInfo] = useState('');
-  const [acao, setAcao] = useState<'entrar' | 'criar' | 'link' | null>(null);
+  const [acao, setAcao] = useState<'entrar' | 'criar' | 'link' | 'passkey' | null>(null);
   const [trocandoUid, setTrocandoUid] = useState<string | null>(null);
+  const [passkey, setPasskey] = useState(false);
 
   const ocupado = !!acao || trocandoUid !== null;
+
+  useEffect(() => {
+    setPasskey(suportaPasskey());
+  }, []);
 
   function limiteDeContas(email: string) {
     // Sem sessão ativa, entrar é sempre permitido (não existe "conta atual").
@@ -72,6 +78,24 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
       const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.senha });
       if (error) setAviso('Não foi possível entrar: ' + error.message);
       else router.replace('/');
+    } finally {
+      setAcao(null);
+    }
+  }
+
+  async function entrarComPasskeyAcao() {
+    if (ocupado) return;
+    setAviso(''); setInfo('');
+    setAcao('passkey');
+    try {
+      await entrarComPasskey();
+      router.replace('/');
+    } catch (erro) {
+      if (erroCancelado(erro)) {
+        setInfo('Entrada com passkey cancelada.');
+      } else {
+        setAviso(erro instanceof Error ? erro.message : 'Não foi possível entrar com passkey.');
+      }
     } finally {
       setAcao(null);
     }
@@ -150,7 +174,9 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
                 ? (ativa
                   ? 'Entre com outra conta. A conta atual continua salva neste navegador.'
                   : 'Entre com sua conta para continuar.')
-                : 'Use seu e-mail e senha para continuar.'}
+                : passkey
+                  ? 'Use seu e-mail e senha ou uma passkey para continuar.'
+                  : 'Use seu e-mail e senha para continuar.'}
             </p>
 
             {contas.length > 0 ? (
@@ -226,6 +252,18 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
             <Button onClick={entrar} disabled={ocupado} className='mt-6 w-full'>
               {acao === 'entrar' ? <><Spinner className='me-1.5' /> Entrando…</> : 'Entrar'}
             </Button>
+
+            {passkey && (
+              <Button
+                variant='secondary'
+                onClick={entrarComPasskeyAcao}
+                disabled={ocupado}
+                aria-busy={acao === 'passkey'}
+                className='mt-3 w-full'
+              >
+                {acao === 'passkey' ? <><Spinner className='me-1.5' /> Verificando…</> : 'Entrar com passkey'}
+              </Button>
+            )}
 
             <div className='my-5 flex items-center gap-3'>
               <span className='h-px flex-1 bg-separator-border' />
