@@ -49,41 +49,16 @@ export async function buscarLancamentos(cliente: SupabaseClient = supabase): Pro
 }
 
 export async function buscarCotacoes(cliente: SupabaseClient = supabase): Promise<Cotacao[]> {
-  const [manual, global] = await Promise.all([
-    cliente.from('cotacoes_atuais').select('simbolo, cotacao, data_cotacao, coingecko_id'),
-    cliente.from('precos_mercado').select('simbolo, preco_brl, atualizado_em, coingecko_id'),
-  ]);
-  if (manual.error) throw new Error(manual.error.message);
-  const mapa = new Map<string, Cotacao>();
-  const diaGlobal = new Map<string, string>();
-  if (!global.error) {
-    for (const g of global.data ?? []) {
-      const chave = g.simbolo.toUpperCase();
-      const dia = String(g.atualizado_em ?? '').slice(0, 10);
-      mapa.set(chave, {
-        simbolo: g.simbolo,
-        cotacao: Number(g.preco_brl),
-        data_cotacao: dia,
-        coingecko_id: g.coingecko_id,
-      });
-      if (dia) diaGlobal.set(chave, dia);
-    }
-  }
-  for (const m of manual.data ?? []) {
-    const chave = m.simbolo.toUpperCase();
-    // A cotação manual só prevalece quando é do mesmo dia ou mais recente que
-    // o preço global; caso contrário ela ficaria congelando o ativo para sempre.
-    const diaManual = String(m.data_cotacao ?? '').slice(0, 10);
-    const dia = diaGlobal.get(chave);
-    if (dia && diaManual && diaManual < dia) continue;
-    mapa.set(chave, {
-      simbolo: m.simbolo,
-      cotacao: Number(m.cotacao),
-      data_cotacao: m.data_cotacao,
-      coingecko_id: m.coingecko_id,
-    });
-  }
-  return [...mapa.values()];
+  const { data, error } = await cliente
+    .from('precos_mercado')
+    .select('simbolo, preco_brl, atualizado_em, coingecko_id');
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((g) => ({
+    simbolo: g.simbolo,
+    cotacao: Number(g.preco_brl),
+    data_cotacao: String(g.atualizado_em ?? '').slice(0, 10),
+    coingecko_id: g.coingecko_id,
+  }));
 }
 
 export function completarCompra(valor: number | null, qtd: number | null, cot: number | null) {

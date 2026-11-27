@@ -54,14 +54,13 @@ app/
   conta/page.tsx           troca de senha
   nova/page.tsx            novo lançamento (página, sem modal)
   editar/[id]/page.tsx     editar lançamento
-  cotacao/[simbolo]/page.tsx  atualizar cotação
   redefinir-senha/page.tsx fora do shell autenticado
   globals.css              overrides do tema escuro, safe-area e keyframes
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
   api/coingecko/           proxies server-side de preços/busca
 components/
   Login.tsx  Painel.tsx  Chat.tsx  ChatBlocos.tsx
-  FormLancamento.tsx  FormCotacao.tsx  CampoData.tsx  IconeCripto.tsx
+  FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
   TickerPrecos.tsx
   base/          componentes BoardUI instalados (não editar estilo à mão)
   ui/            app-shell, shell-gate, page-header, surface, stat, money,
@@ -72,6 +71,7 @@ lib/
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
+  precos.ts      atualização compartilhada do cache global de preços
   chat-blocos.ts tipos dos blocos de UI do chat
   useSessao.ts   guarda de sessão no cliente
   util.ts        formatação, moedas conhecidas, resolverId (cliente)
@@ -108,12 +108,14 @@ Regras:
 
 ## Dados (Supabase)
 
-Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
-(telemetria/limites do assistente). O app assume RLS protegendo por `user_id`.
+Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
+(telemetria/limites do assistente). `cotacoes_atuais` é legado do fluxo manual
+de cotação, que foi removido; o app não a lê nem escreve mais. O app assume RLS
+protegendo por `user_id`.
 
 ## Tempo real
 
-- `lancamentos`, `cotacoes_atuais` e `precos_mercado` estão na publicação
+- `lancamentos` e `precos_mercado` estão na publicação
   `supabase_realtime` (script `scripts/realtime.sql`; `replica identity full`
   nas tabelas do usuário para eventos de DELETE)
 - `Painel` assina `postgres_changes` com filtro `user_id` e, como fallback,
@@ -178,8 +180,8 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   o `fim` traz `{ resposta, mudou, ui? }`
 - A confirmação de card (`{ confirmacao }`) continua em JSON
 - `GET /api/chat` devolve o uso do usuário (hora/dia/imagens) para o contador
-- Ferramentas: `registrar_compra`, `registrar_venda`, `atualizar_cotacao`,
-  `atualizar_precos`, `consultar_preco`, `consultar_carteira`, `fora_do_escopo`
+- Ferramentas: `registrar_compra`, `registrar_venda`, `atualizar_precos`,
+  `consultar_preco`, `consultar_carteira`, `fora_do_escopo`
 - `ui` é uma lista de blocos tipados (`carteira`, `cotacoes`, `lancamento`)
   definidos em `lib/chat-blocos.ts`; `lancamento` inclui `id` para desfazer
 - **Nunca** renderize HTML/markup gerado pelo modelo (`dangerouslySetInnerHTML`
@@ -200,9 +202,9 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   Lançamentos continua como aba dentro da Carteira
 - O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
   e em `/assistente` em tela cheia
-- No mobile, telas secundárias (`/nova`, `/editar/[id]`, `/cotacao/[simbolo]`,
-  `/analise`) abrem em **overlay sobre o menu**, com header sticky e botão de
-  voltar; o menu reaparece ao voltar
+- No mobile, telas secundárias (`/nova`, `/editar/[id]`, `/analise`) abrem em
+  **overlay sobre o menu**, com header sticky e botão de voltar; o menu
+  reaparece ao voltar
 - Dialogs (filtros, exclusão) viram **bottom sheets** no mobile
 - `/redefinir-senha` fica **fora** do shell autenticado
 - `/nova` é uma página própria; não abre mais modal
@@ -243,12 +245,13 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 - Preços globais ficam em `public.precos_mercado` e são atualizados a cada
   5 min por `pg_cron` + `pg_net` (funções `solicitar_precos_mercado` e
   `processar_precos_mercado`; script em `scripts/precos-cron.sql`).
-  A cotação manual do usuário (`cotacoes_atuais`) prevalece sobre a global
-  apenas quando é do mesmo dia ou mais recente; uma cotação de ontem não
-  congela o ativo (é isso que permite o modal de preços atualizados disparar).
-- O botão “Atualizar preços” chama `solicitar_precos_mercado` e depois
+  O app usa **somente** essa fonte; não há mais cotação manual.
+- O botão “Atualizar preços” e a ferramenta `atualizar_precos` do assistente
+  usam o mesmo helper (`lib/precos.ts`): `solicitar_precos_mercado` e depois
   `processar_precos_mercado(p_req)` em passos curtos (evita timeout do
   PostgREST); se a resposta demorar, o Realtime/cron atualiza depois
+- Ativos sem preço em `precos_mercado` (sem `coingecko_id` reconhecido) ficam
+  com “-”; o assistente resolve o identificador pela CoinGecko quando possível
 - A Carteira mostra a data/hora de `precos_mercado.atualizado_em` mais recente
   (“Atualizado em dd/mm às hh:mm”)
 

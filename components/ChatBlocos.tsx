@@ -154,7 +154,6 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onC
                   <div key={it.simbolo} className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
                     <div className='text-caption-1-regular text-text-tertiary'>{it.simbolo}</div>
                     <div className='mt-0.5 text-title-3-semibold tabular-nums text-text-primary'>{brl(it.preco)}</div>
-                    <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar(`/cotacao/${encodeURIComponent(it.simbolo)}`)}>Registrar cotação</Button>
                   </div>
                 ))}
               </div>

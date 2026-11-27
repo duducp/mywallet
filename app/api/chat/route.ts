@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, ordenar, EPS } from '@/lib/carteira';
+import { atualizarPrecosGlobais } from '@/lib/precos';
 import { MOEDAS } from '@/lib/util';
 import { historico, precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
 import type { Bloco } from '@/lib/chat-blocos';
@@ -102,21 +103,8 @@ const TOOLS = [
     },
   },
   {
-    name: 'atualizar_cotacao',
-    description: 'Define manualmente a cotacao atual (valor de mercado) de um ativo que o usuario tem lancamentos.',
-    input_schema: {
-      type: 'object',
-      properties: {
-        simbolo: { type: 'string' },
-        cotacao: { type: 'number', description: 'Preco atual em reais de 1 unidade' },
-        data: { type: 'string', description: 'Data da cotacao AAAA-MM-DD, padrao hoje' },
-      },
-      required: ['simbolo', 'cotacao'],
-    },
-  },
-  {
     name: 'atualizar_precos',
-    description: 'Busca os precos atuais na CoinGecko e atualiza os ativos em carteira (com saldo). Sem simbolos, atualiza todos.',
+    description: 'Atualiza os precos de mercado na CoinGecko e devolve os precos atuais dos ativos em carteira (com saldo). Sem simbolos, atualiza todos.',
     input_schema: {
       type: 'object',
       properties: { simbolos: { type: 'array', items: { type: 'string' } } },
@@ -184,7 +172,7 @@ DADOS OBRIGATÓRIOS
 - Quando tudo estiver claro (e não for lançamento vindo de imagem), registre direto, sem pedir confirmação, e responda com um resumo curto: o que foi registrado e os valores calculados (cotação, quantidade, resultado da venda). Avise se precisou assumir algo.
 - Se não der para saber se é compra ou venda, pergunte.
 - Para dúvidas sobre a carteira (saldo, lucro, onde está, histórico), use consultar_carteira e responda com números em reais, no formato R$ 1.234,56.
-- Para atualizar os preços de mercado agora, use atualizar_precos. Se o usuário informar a cotação, use atualizar_cotacao. Para só consultar um preço, use consultar_preco.
+- Para atualizar os preços de mercado agora, use atualizar_precos. Para só consultar um preço, use consultar_preco.
 
 COMPROVANTES EM IMAGEM
 - Se vier uma imagem, ela precisa ser um comprovante, nota, extrato ou tela de compra ou venda de cripto. Se for outra coisa, chame fora_do_escopo.
@@ -215,7 +203,6 @@ const ETAPAS: Record<string, string> = {
   consultar_carteira: 'Lendo sua carteira…',
   consultar_preco: 'Consultando preços…',
   atualizar_precos: 'Atualizando preços…',
-  atualizar_cotacao: 'Atualizando a cotação…',
   propor_lancamento: 'Preparando o lançamento…',
   registrar_compra: 'Registrando a compra…',
   registrar_venda: 'Registrando a venda…',
@@ -508,60 +495,30 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       };
     }
 
-    if (nome === 'atualizar_cotacao') {
-      const simbolo = txt(input.simbolo).toUpperCase();
-      const cot = num(input.cotacao);
-      const data = txt(input.data) || hoje;
-      if (!simbolo || cot == null || cot <= 0) return { texto: 'Preciso do simbolo e de uma cotacao positiva.' };
-      if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
-      const ls = await buscarLancamentos(sb);
-      if (!ls.some((l) => l.simbolo === simbolo)) return { texto: `Voce nao tem lancamentos de ${simbolo}.` };
-      const { error } = await sb.from('cotacoes_atuais').upsert(
-        { user_id: uid, simbolo, cotacao: cot, data_cotacao: data, ...(MOEDAS[simbolo] ? { coingecko_id: MOEDAS[simbolo].id } : {}) },
-        { onConflict: 'user_id,simbolo' }
-      );
-      if (error) return { texto: 'Erro: ' + error.message };
-      return {
-        texto: `Cotacao de ${simbolo} atualizada para R$ ${r2(cot)} em ${data}.`,
-        mudou: true,
-        ui: [{ tipo: 'cotacoes', itens: [{ simbolo, preco: cot }] }],
-      };
-    }
-
     if (nome === 'atualizar_precos') {
       const filtro = Array.isArray(input.simbolos) ? (input.simbolos as unknown[]).map((x) => String(x).toUpperCase()) : [];
       const [ls, cs] = await Promise.all([buscarLancamentos(sb), buscarCotacoes(sb)]);
       let simbolos = [...new Set(calcularCarteira(ls, cs).posicoes.filter((p) => Math.abs(p.saldo) > EPS).map((p) => p.simbolo))];
       if (filtro.length) simbolos = simbolos.filter((s) => filtro.includes(s));
       if (!simbolos.length) return { texto: 'Nada em carteira para atualizar.' };
-      const ids = new Map<string, string>();
-      for (const s of simbolos) {
-        const cg = await resolverIdNoServidor({
-          coingecko_id: cs.find((c) => c.simbolo === s)?.coingecko_id ?? ls.find((l) => l.simbolo === s)?.coingecko_id ?? null,
-          simbolo: s,
-        });
-        if (cg) ids.set(s, cg);
-      }
-      const lista = [...new Set(ids.values())];
-      if (!lista.length) return { texto: 'Nao achei essas moedas na CoinGecko.' };
-      const r = await precosCoinGecko(lista);
-      if (!r.ok) return { texto: 'CoinGecko indisponivel (HTTP ' + r.status + ').' };
-      const precos = await r.json();
-      const linhas: { user_id: string; simbolo: string; cotacao: number; data_cotacao: string; coingecko_id: string }[] = [];
-      ids.forEach((cg, s) => {
-        const p = precos[cg]?.brl;
-        if (p != null && p > 0) linhas.push({ user_id: uid, simbolo: s, cotacao: p, data_cotacao: hoje, coingecko_id: cg });
-      });
-      if (!linhas.length) return { texto: 'Nenhum preco encontrado.' };
-      const { error } = await sb.from('cotacoes_atuais').upsert(linhas, { onConflict: 'user_id,simbolo' });
-      if (error) return { texto: 'Erro: ' + error.message };
+
+      const n = await atualizarPrecosGlobais(sb);
+      if (n < 0) return { texto: 'Nao achei essas moedas na CoinGecko.' };
+
+      const { data: globais } = await sb
+        .from('precos_mercado')
+        .select('simbolo, preco_brl')
+        .in('simbolo', simbolos);
+      const porSimbolo = new Map((globais ?? []).map((g) => [String(g.simbolo).toUpperCase(), Number(g.preco_brl)]));
+      const linhas = simbolos
+        .filter((s) => porSimbolo.has(s))
+        .map((s) => ({ simbolo: s, preco: porSimbolo.get(s)! }));
+
+      if (!linhas.length) return { texto: 'A atualizacao do mercado esta em andamento; os precos aparecem em instantes.' };
       return {
-        texto: 'Precos atualizados: ' + linhas.map((l) => `${l.simbolo} R$ ${l.cotacao}`).join(', '),
-        mudou: true,
-        ui: [{
-          tipo: 'cotacoes',
-          itens: linhas.map((l) => ({ simbolo: l.simbolo, preco: l.cotacao })),
-        }],
+        texto: (n > 0 ? 'Precos atualizados: ' : 'Precos atuais: ') + linhas.map((l) => `${l.simbolo} R$ ${r2(l.preco)}`).join(', '),
+        mudou: n > 0,
+        ui: [{ tipo: 'cotacoes', itens: linhas }],
       };
     }
 

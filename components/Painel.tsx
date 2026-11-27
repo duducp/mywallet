@@ -8,6 +8,7 @@ import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
 import { registrarAtualizacao } from '@/lib/atualizar';
+import { atualizarPrecosGlobais } from '@/lib/precos';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -297,7 +298,6 @@ export default function Painel() {
       const filtro = uid ? { filter: `user_id=eq.${uid}` } : {};
       canal
         .on('postgres_changes', { event: '*', schema: 'public', table: 'lancamentos', ...filtro }, agendar)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'cotacoes_atuais', ...filtro }, agendar)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'precos_mercado' }, agendar)
         .subscribe();
     });
@@ -455,23 +455,7 @@ export default function Painel() {
     if (salvandoPrecos) return;
     setSalvandoPrecos(true);
     try {
-      // Dispara a busca na CoinGecko e processa a resposta em passos curtos,
-      // evitando o timeout do PostgREST de uma chamada longa.
-      const { data: req, error: eReq } = await supabase.rpc('solicitar_precos_mercado');
-      if (eReq) throw new Error(eReq.message);
-      if (req == null) {
-        mostrar('Nenhum ativo com identificador para atualizar. Use o botão Cotação.', 'info');
-        return;
-      }
-
-      let n = 0;
-      for (let i = 0; i < 8; i++) {
-        await new Promise((r) => setTimeout(r, 1000));
-        const { data, error } = await supabase.rpc('processar_precos_mercado', { p_req: Number(req) });
-        if (error) throw new Error(error.message);
-        n = Number(data ?? 0);
-        if (n > 0) break;
-      }
+      const n = await atualizarPrecosGlobais(supabase);
 
       if (n > 0) {
         mostrar('Preços atualizados.', 'sucesso');
@@ -483,8 +467,10 @@ export default function Painel() {
           .maybeSingle();
         if (ult?.atualizado_em) setAtualizadoEm(String(ult.atualizado_em));
         await carregar();
-      } else {
+      } else if (n === 0) {
         mostrar('A atualização está em andamento. Os preços aparecem em instantes.', 'info');
+      } else {
+        mostrar('Nenhum ativo com identificador para atualizar.', 'info');
       }
     } catch (e) {
       mostrar('Falha ao atualizar: ' + (e as Error).message, 'erro');
@@ -773,7 +759,6 @@ export default function Painel() {
           acoes={(p) => (
             <>
               <Button variant='secondary' size='small' leadingIcon={MoneyBagLinear} aria-label={`Vender ${p.simbolo} na ${p.plataforma}`} onClick={() => irVender(p.simbolo, p.plataforma)} className='flex-1'>Vender</Button>
-              <Button variant='secondary' size='small' iconOnly leadingIcon={RefreshLinear} title='Atualizar cotação' aria-label={`Atualizar cotação de ${p.simbolo}`} onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))} onMouseEnter={() => router.prefetch('/cotacao/' + encodeURIComponent(p.simbolo))} />
             </>
           )}
           card={(p, acoes) => (
