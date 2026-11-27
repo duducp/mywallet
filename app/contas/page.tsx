@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, Logout3Linear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
@@ -16,6 +16,8 @@ import { useToast } from '@/components/ui/toast';
 
 export default function Contas() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const abrirAdicionar = searchParams.get('adicionar') === '1';
   const pronto = useSessao();
   const { contas, ativa, trocar, remover } = useContas();
   const { mostrar } = useToast();
@@ -31,12 +33,10 @@ export default function Contas() {
   const ocupado = trocando !== null || saindo || formOcupado;
 
   useEffect(() => {
-    if (!pronto) return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('adicionar') !== '1') return;
+    if (!pronto || !abrirAdicionar) return;
     router.replace('/contas');
     if (contas.length < LIMITE_CONTAS) setAdicionando(true);
-  }, [pronto, contas.length, router]);
+  }, [pronto, abrirAdicionar, contas.length, router]);
 
   function voltar() {
     if (window.history.length > 1) router.back();
@@ -58,13 +58,13 @@ export default function Contas() {
   async function sairAtiva() {
     if (ocupado) return;
     setSaindo(true);
-    limparSessaoLocal();
     try {
       const { error } = await supabase.auth.signOut();
       if (error) {
         mostrar('Não foi possível encerrar a sessão. Tente de novo.', 'erro');
         return;
       }
+      limparSessaoLocal();
       router.replace('/');
     } catch {
       mostrar('Sem conexão. Tente de novo quando a internet voltar.', 'erro');
@@ -116,17 +116,13 @@ export default function Contas() {
           </p>
         </Surface>
 
-        <Surface className='p-6'>
-          <h2 className='text-body-medium text-text-primary'>Outras contas</h2>
-          <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
-            Troque sem digitar a senha de novo.
-          </p>
-
-          {outras.length === 0 ? (
-            <p className='mt-4 text-body-2-regular text-text-tertiary'>
-              Nenhuma outra conta salva neste navegador.
+        {outras.length > 0 ? (
+          <Surface className='p-6'>
+            <h2 className='text-body-medium text-text-primary'>Outras contas</h2>
+            <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
+              Troque sem digitar a senha de novo.
             </p>
-          ) : (
+
             <ul aria-label='Outras contas' className='mt-4 flex flex-col divide-y divide-separator-border'>
               {outras.map((conta) => (
                 <li key={conta.uid} className='flex items-center gap-3 py-3'>
@@ -164,12 +160,12 @@ export default function Contas() {
                 </li>
               ))}
             </ul>
-          )}
 
-          <p className='mt-4 text-caption-1-regular text-text-tertiary'>
-            “Sair” de outra conta apenas esquece os tokens neste navegador; não desconecta outros aparelhos.
-          </p>
-        </Surface>
+            <p className='mt-4 text-caption-1-regular text-text-tertiary'>
+              “Sair” de outra conta apenas esquece os tokens neste navegador; não desconecta outros aparelhos.
+            </p>
+          </Surface>
+        ) : null}
 
         {adicionando ? (
           <Surface className='p-6'>
