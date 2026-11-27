@@ -17,6 +17,19 @@ a {
   touch-action: manipulation;
 }
 
+/* Botões nativos (fora do BoardUI) também mostram cursor de clique. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
 /* Faixa de cotações: rolagem contínua e suave. */
 @keyframes ticker {
   from { transform: translateX(0); }
