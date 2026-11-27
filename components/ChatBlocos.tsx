@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
-import { brl } from '@/lib/supabase';
-import { fmtQtd } from '@/lib/util';
+import { useValores } from '@/lib/privacidade';
 import { Button } from '@/components/base/buttons/button';
 import { Money } from '@/components/ui/money';
+import { Valor } from '@/components/ui/valor';
 
 type Props = {
   blocos: Bloco[];
@@ -23,6 +23,7 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
   ocupado: boolean;
 }) {
   const [desfeito, setDesfeito] = useState(false);
+  const v = useValores();
   return (
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
@@ -32,9 +33,9 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
       <div className='grid gap-1 text-body-2-regular'>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'><Valor tipo='qtd' valor={b.quantidade} /></strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'><Valor tipo='brl' valor={b.valor} /></strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{v.brlMercado(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>
         <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar('/')}>Ver carteira</Button>
@@ -60,6 +61,7 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
   ocupado: boolean;
 }) {
   const [estado, setEstado] = useState<'pendente' | 'confirmado' | 'cancelado'>('pendente');
+  const v = useValores();
   const parado = ocupado || estado !== 'pendente';
   return (
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
@@ -71,9 +73,9 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Tipo</span><strong className='text-text-primary'>{b.operacao === 'compra' ? 'Compra' : b.operacao === 'venda' ? 'Venda' : 'Ganho'}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'><Valor tipo='qtd' valor={b.quantidade} /></strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'><Valor tipo='brl' valor={b.valor} /></strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{v.brlMercado(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>
         <Button size='small' disabled={parado} onClick={() => { setEstado('confirmado'); onConfirmar(b); }}>
@@ -88,6 +90,7 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
 }
 
 export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar, onDesfazer, ocupado }: Props) {
+  const v = useValores();
   return (
     <>
       {blocos.map((b, i) => {
@@ -96,7 +99,7 @@ export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar,
             <div key={i} className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
               <div className='mb-2 flex items-center justify-between gap-2'>
                 <strong>Carteira</strong>
-                <span>Realizado: {brl(b.realizado)}</span>
+                <span>Realizado: <Valor tipo='brl' valor={b.realizado} /></span>
               </div>
               {b.posicoes.length === 0 ? (
                 <div className='text-text-tertiary'>Nenhuma posição em carteira.</div>
@@ -111,13 +114,13 @@ export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar,
                         </div>
                         <div className='text-title-3-semibold'>
                           <Money valor={p.lucro} />
-                          {p.lucroPct != null ? <small className='ms-1 text-caption-1-regular text-text-tertiary'>({p.lucroPct.toFixed(2)}%)</small> : null}
+                          {p.lucroPct != null ? <small className='ms-1 text-caption-1-regular text-text-tertiary'>(<Valor tipo='pct' valor={p.lucroPct} />)</small> : null}
                         </div>
                         <div className='grid grid-cols-2 gap-x-3 gap-y-1 text-caption-1-regular'>
-                          <div className='flex flex-col'><span className='text-text-tertiary'>Saldo</span><strong className='truncate'>{fmtQtd(p.saldo)}</strong></div>
-                          <div className='flex flex-col'><span className='text-text-tertiary'>Valor</span><strong className='truncate'>{brl(p.valorAtual)}</strong></div>
-                          <div className='flex flex-col'><span className='text-text-tertiary'>Preço médio</span><strong className='truncate'>{brl(p.precoMedio)}</strong></div>
-                          <div className='flex flex-col'><span className='text-text-tertiary'>Cotação</span><strong className='truncate'>{brl(p.cotacao)}</strong></div>
+                          <div className='flex flex-col'><span className='text-text-tertiary'>Saldo</span><strong className='truncate'><Valor tipo='qtd' valor={p.saldo} /></strong></div>
+                          <div className='flex flex-col'><span className='text-text-tertiary'>Valor</span><strong className='truncate'><Valor tipo='brl' valor={p.valorAtual} /></strong></div>
+                          <div className='flex flex-col'><span className='text-text-tertiary'>Preço médio</span><strong className='truncate'><Valor tipo='brl' valor={p.precoMedio} /></strong></div>
+                          <div className='flex flex-col'><span className='text-text-tertiary'>Cotação</span><strong className='truncate'>{v.brlMercado(p.cotacao)}</strong></div>
                         </div>
                       </div>
                     </div>
@@ -151,7 +154,7 @@ export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar,
                 {b.itens.map((it) => (
                   <div key={it.simbolo} className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
                     <div className='text-caption-1-regular text-text-tertiary'>{it.simbolo}</div>
-                    <div className='mt-0.5 text-title-3-semibold tabular-nums text-text-primary'>{brl(it.preco)}</div>
+                    <div className='mt-0.5 text-title-3-semibold tabular-nums text-text-primary'>{v.brlMercado(it.preco)}</div>
                   </div>
                 ))}
               </div>
