@@ -25,42 +25,48 @@ export function DataView<T>({ itens, colunas, chave, acoes, className }: {
   return (
     <div className={className}>
       <div className='hidden overflow-hidden rounded-2xl border border-border-button-default bg-background-secondary-default md:block'>
-        <table className='w-full border-collapse'>
-          <thead>
-            <tr className='border-b border-separator-border bg-background-tertiary-default'>
-              {colunas.map((c) => (
-                <th
-                  key={c.chave}
-                  className={cx(
-                    'whitespace-nowrap px-4 py-2.5 text-caption-1-semibold text-text-tertiary',
-                    c.alinhamento === 'direita' ? 'text-right' : 'text-left',
-                  )}
-                >
-                  {c.titulo}
-                </th>
-              ))}
-              {acoes ? <th className='w-24 px-4 py-2.5'><span className='sr-only'>Ações</span></th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((item) => (
-              <tr key={chave(item)} className='border-b border-separator-border transition-colors last:border-0 hover:bg-background-tertiary-hover'>
+        <div className='overflow-x-auto'>
+          <table className='w-full min-w-[880px] border-collapse'>
+            <thead>
+              <tr className='border-b border-separator-border bg-background-tertiary-default'>
                 {colunas.map((c) => (
-                  <td
+                  <th
                     key={c.chave}
                     className={cx(
-                      'px-4 py-3 text-body-2-regular text-text-primary',
-                      c.alinhamento === 'direita' ? 'text-right tabular-nums' : 'text-left',
+                      'whitespace-nowrap px-4 py-2.5 text-caption-1-semibold text-text-tertiary',
+                      c.alinhamento === 'direita' ? 'text-right' : 'text-left',
                     )}
                   >
-                    {c.render(item)}
-                  </td>
+                    {c.titulo}
+                  </th>
                 ))}
-                {acoes ? <td className='px-4 py-2'><div className='flex justify-end gap-1'>{acoes(item)}</div></td> : null}
+                {acoes ? <th className='w-24 px-4 py-2.5'><span className='sr-only'>Ações</span></th> : null}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {itens.map((item) => (
+                <tr key={chave(item)} className='group border-b border-separator-border transition-colors last:border-0 hover:bg-background-tertiary-hover'>
+                  {colunas.map((c) => (
+                    <td
+                      key={c.chave}
+                      className={cx(
+                        'px-4 py-3 text-body-2-regular text-text-primary',
+                        c.alinhamento === 'direita' ? 'text-right tabular-nums' : 'text-left',
+                      )}
+                    >
+                      {c.render(item)}
+                    </td>
+                  ))}
+                  {acoes ? (
+                    <td className='px-4 py-2'>
+                      <div className='flex justify-end gap-1 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100'>{acoes(item)}</div>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className='grid grid-cols-1 gap-3 md:hidden'>

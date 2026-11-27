@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div
         aria-live='polite'
-        className='pointer-events-none fixed inset-x-4 top-4 z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:right-6 sm:items-end'
+        className='pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-4 sm:items-end'
       >
         {toasts.map((t) => {
           const Icone = ICONE[t.tom];
@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               key={t.id}
               role='status'
               className={cx(
-                'pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-xl border bg-background-primary-default px-3.5 py-3 text-body-2-regular shadow-lg',
+                'pointer-events-auto flex max-w-sm animate-[toast-in_180ms_ease-out] items-start gap-2.5 rounded-xl border bg-background-primary-default px-3.5 py-3 text-body-2-regular shadow-lg motion-reduce:animate-none',
                 ESTILO[t.tom],
               )}
             >

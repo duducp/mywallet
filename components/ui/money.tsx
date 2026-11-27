@@ -23,7 +23,7 @@ export function Money({ valor, tom = 'auto', className }: {
 export function Delta({ valor, className }: { valor: number | null; className?: string }) {
   if (valor == null) return <span className={cx('text-text-tertiary', className)}>-</span>;
   return (
-    <span className={cx('tabular-nums font-medium', valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary', className)}>
+    <span className={cx('tabular-nums', valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary', className)}>
       {valor >= 0 ? '+' : ''}{valor.toFixed(2)}%
     </span>
   );

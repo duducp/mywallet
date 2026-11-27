@@ -11,7 +11,8 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function SkeletonLinhas({ linhas = 4 }: { linhas?: number }) {
   return (
-    <div className='flex flex-col gap-2' aria-label='Carregando'>
+    <div role='status' className='flex flex-col gap-2'>
+      <span className='sr-only'>Carregando</span>
       {Array.from({ length: linhas }).map((_, i) => (
         <Skeleton key={i} className='h-12 w-full' />
       ))}

@@ -31,27 +31,22 @@ const consulta = () => (typeof window !== 'undefined' ? new URLSearchParams(wind
 
 type Props = {
   id?: string;
-  inicial?: { tipo?: Tipo; simbolo?: string; plataforma?: string };
-  onFechar?: () => void;
-  onSalvo?: () => void;
 };
 
-export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props) {
+export default function FormLancamento({ id }: Props) {
   const router = useRouter();
   const pronto = useSessao();
   const { mostrar } = useToast();
-  const fechar = () => { if (onFechar) onFechar(); else router.push('/'); };
-  const [montado, setMontado] = useState(false);
+  const fechar = () => router.push('/');
   const [tipo, setTipo] = useState<Tipo>(() => {
-    if (inicial?.tipo) return inicial.tipo;
     const t = consulta()?.get('tipo');
     return t === 'venda' || t === 'ganho' ? t : 'compra';
   });
   const [f, setF] = useState(() => {
     const q = consulta();
     return {
-      simbolo: (inicial?.simbolo ?? q?.get('simbolo') ?? '').toUpperCase(),
-      plataforma: inicial?.plataforma ?? q?.get('plataforma') ?? '',
+      simbolo: (q?.get('simbolo') ?? '').toUpperCase(),
+      plataforma: q?.get('plataforma') ?? '',
       data: hoje(),
     };
   });
@@ -83,7 +78,6 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props
 
   // abre na hora com o que já foi carregado na tela anterior
   useEffect(() => {
-    setMontado(true);
     const c = lerCache();
     if (c) aplicar(c.lancs, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -156,8 +150,6 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props
     ? { valor: arred(c.valor, 2), qtd: arred(c.qtd, 8), cot: arred(c.cot, 8) } : null;
   const calc = calcBruto && calcBruto.valor > 0 && calcBruto.qtd > 0 && calcBruto.cot > 0 ? calcBruto : null;
 
-  const calcFinal = calc;
-
   const ativoConhecido = lancs.find((l) => l.simbolo === simboloU);
 
   async function buscarCotacao() {
@@ -181,11 +173,11 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props
     }
   }
 
-  const novo: Lancamento | null = calcFinal ? {
+  const novo: Lancamento | null = calc ? {
     id: id ?? '__novo__', tipo, simbolo: simboloU,
     nome: MOEDAS[simboloU]?.nome ?? ativoConhecido?.nome ?? simboloU,
     coingecko_id: MOEDAS[simboloU]?.id ?? ativoConhecido?.coingecko_id ?? null,
-    plataforma: plataformaC, data: f.data, quantidade: calcFinal.qtd, valor: calcFinal.valor, cotacao: calcFinal.cot,
+    plataforma: plataformaC, data: f.data, quantidade: calc.qtd, valor: calc.valor, cotacao: calc.cot,
     created_at: original?.created_at ?? new Date().toISOString(),
   } : null;
   const resultadoVenda = novo && tipo === 'venda'
@@ -196,7 +188,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props
     if (tipo === 'venda' && !dadosProntos) return 'Aguarde, estou carregando seus saldos.';
     if (tipo === 'venda' && !id && !posSel) return 'Você não tem saldo desse ativo nessa plataforma.';
     if (!f.data) return 'Informe uma data válida (dd/mm/aaaa).';
-    if (!calcFinal) return 'Preencha pelo menos 2: valor, quantidade ou cotação.';
+    if (!calc) return 'Preencha pelo menos 2: valor, quantidade ou cotação.';
     return null;
   }
 
@@ -217,7 +209,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props
       : await supabase.from('lancamentos').insert(registro);
     if (error) { setAviso(error.message); setSalvando(false); return; }
     mostrar('Lançamento salvo.', 'sucesso');
-    if (onSalvo) onSalvo(); else router.push('/');
+    router.push('/');
   }
 
   const titulo = id
@@ -247,7 +239,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props
 
       {erroCarga ? (
         <div role='alert' className='rounded-2xl bg-background-tertiary-error px-4 py-3 text-body-2-regular text-text-error-primary'>{erroCarga}</div>
-      ) : !montado || !carregado ? (
+      ) : !carregado ? (
         <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]'>
           <div className='space-y-3'><Skeleton className='h-10 w-full' /><Skeleton className='h-36 w-full rounded-3xl' /></div>
           <Skeleton className='h-48 w-full rounded-3xl' />
@@ -376,11 +368,11 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props
                 </div>
               )}
               <div className='border-t border-separator-border pt-3'>
-                <Stat rotulo={tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'} valor={<span className='tabular-nums'>{calcFinal ? brl(calcFinal.valor) : '-'}</span>} />
+                <Stat rotulo={tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'} valor={<span className='tabular-nums'>{calc ? brl(calc.valor) : '-'}</span>} />
               </div>
               <div className='grid grid-cols-2 gap-3'>
-                <Stat rotulo='Quantidade' valor={calcFinal ? fmtQtd(calcFinal.qtd) : '-'} />
-                <Stat rotulo='Cotação' valor={calcFinal ? brl(calcFinal.cot) : '-'} />
+                <Stat rotulo='Quantidade' valor={calc ? fmtQtd(calc.qtd) : '-'} />
+                <Stat rotulo='Cotação' valor={calc ? brl(calc.cot) : '-'} />
               </div>
               {tipo === 'venda' && resultadoVenda != null && (
                 <div className='flex items-center justify-between border-t border-separator-border pt-3'>

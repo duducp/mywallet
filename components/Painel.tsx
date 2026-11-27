@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Banknote, Filter, Pencil, Plus, RefreshCw, Trash2, 
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
-import { fmtData, fmtQtd, hoje, resolverId } from '@/lib/util';
+import { fmtData, fmtQtd } from '@/lib/util';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -66,6 +66,8 @@ export default function Painel() {
   const [cots, setCots] = useState<Cotacao[]>(() => lerCache()?.cots ?? []);
   const [carregando, setCarregando] = useState(() => !lerCache());
   const [salvandoPrecos, setSalvandoPrecos] = useState(false);
+  const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
+  const [erroCarga, setErroCarga] = useState(false);
   const [aba, setAba] = useState<Aba>('lancamentos');
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
@@ -77,12 +79,14 @@ export default function Painel() {
   const [apagando, setApagando] = useState(false);
 
   const carregar = useCallback(async () => {
+    setErroCarga(false);
     try {
       const [l, c] = await Promise.all([buscarLancamentos(), buscarCotacoes()]);
       setLancs(l);
       setCots(c);
       guardarCache(l, c);
     } catch (e) {
+      setErroCarga(true);
       mostrar('Erro ao carregar: ' + (e as Error).message, 'erro');
     } finally {
       setCarregando(false);
@@ -207,45 +211,28 @@ export default function Painel() {
   }
 
   async function buscarPrecos() {
-    const simbolos = [...new Set(posicoes.filter((p) => Math.abs(p.saldo) > EPS).map((p) => p.simbolo))];
-    if (!simbolos.length) { mostrar('Nenhum ativo em carteira.', 'info'); return; }
+    if (salvandoPrecos) return;
     setSalvandoPrecos(true);
     try {
-      const resolvidos = await Promise.all(
-        simbolos.map(async (s) => ({
-          simbolo: s,
-          id: await resolverId({
-            coingecko_id: cots.find((c) => c.simbolo === s)?.coingecko_id ?? lancs.find((l) => l.simbolo === s)?.coingecko_id ?? null,
-            simbolo: s,
-          }),
-        })),
+      const { data, error } = await supabase.rpc('atualizar_precos_agora');
+      if (error) throw new Error(error.message);
+      const n = Number(data);
+      mostrar(
+        n === -1 ? 'Os preços já foram atualizados há menos de 1 minuto.'
+          : n > 0 ? 'Preços atualizados para todos os usuários.'
+          : 'Nenhum preço novo encontrado. Use o botão Cotação para ativos sem identificador.',
+        n > 0 ? 'sucesso' : 'info',
       );
-      const idsUnicos = [...new Set(resolvidos.filter((r) => r.id).map((r) => r.id!))];
-      if (!idsUnicos.length) { mostrar('Não achei essas moedas na CoinGecko. Use o botão Cotação.', 'erro'); return; }
-
-      const resp = await fetch(`/api/coingecko/prices?ids=${encodeURIComponent(idsUnicos.join(','))}`);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const precos = await resp.json();
-
-      const { data: u } = await supabase.auth.getUser();
-      const uid = u.user?.id;
-      if (!uid) throw new Error('Sessão inválida');
-
-      const linhas = resolvidos.flatMap(({ simbolo, id }) => {
-        const p = id ? precos[id]?.brl : null;
-        return p != null && p > 0
-          ? [{ user_id: uid, simbolo, cotacao: p, data_cotacao: hoje(), coingecko_id: id! }]
-          : [];
-      });
-
-      if (linhas.length) {
-        const { error } = await supabase.from('cotacoes_atuais').upsert(linhas, { onConflict: 'user_id,simbolo' });
-        if (error) throw new Error(error.message);
-      }
-      mostrar(linhas.length ? 'Preços atualizados.' : 'Nenhum preço encontrado.', linhas.length ? 'sucesso' : 'info');
-      carregar();
+      const { data: ult } = await supabase
+        .from('precos_mercado')
+        .select('atualizado_em')
+        .order('atualizado_em', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (ult?.atualizado_em) setAtualizadoEm(String(ult.atualizado_em));
+      await carregar();
     } catch (e) {
-      mostrar('Falha ao buscar na CoinGecko: ' + (e as Error).message, 'erro');
+      mostrar('Falha ao atualizar: ' + (e as Error).message, 'erro');
     } finally {
       setSalvandoPrecos(false);
     }
@@ -335,6 +322,12 @@ export default function Painel() {
         }
       />
 
+      {atualizadoEm && (
+        <p className='mb-3 text-caption-1-regular text-text-tertiary'>
+          Preços de {new Date(atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+        </p>
+      )}
+
       <TickerPrecos itens={ticker} />
 
       <Surface className='mb-4 overflow-hidden p-5 lg:p-7'>
@@ -354,7 +347,7 @@ export default function Painel() {
           <div className='grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center'>
             <div className='min-w-0'>
               <p className='text-body-2-medium text-text-tertiary'>Patrimônio em carteira</p>
-              <p className='mt-1 text-[2rem] font-semibold leading-tight tracking-tight tabular-nums text-text-primary lg:text-[2.5rem]'>
+              <p className='mt-1 text-display-3-semibold text-text-primary'>
                 {brl(atual)}
               </p>
               <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-2-regular'>
@@ -409,7 +402,15 @@ export default function Painel() {
         </div>
       )}
 
-      {carregando ? (
+      {erroCarga && lancs.length === 0 ? (
+        <EmptyState
+          icone={RefreshCw}
+          titulo='Não consegui carregar sua carteira'
+          descricao='Verifique sua conexão e tente de novo.'
+        >
+          <Button onClick={carregar} leadingIcon={RefreshCw}>Tentar de novo</Button>
+        </EmptyState>
+      ) : carregando ? (
         <div className='space-y-3' aria-busy>
           <Skeleton className='h-16 w-full rounded-2xl' />
           <SkeletonLinhas linhas={5} />
@@ -437,8 +438,8 @@ export default function Painel() {
             chave={(l) => l.id}
             acoes={(l) => (
               <>
-                <Button variant='secondary' size='small' iconOnly leadingIcon={Pencil} title='Editar' aria-label='Editar' onClick={() => router.push('/editar/' + l.id)} />
-                <Button variant='secondary' size='small' iconOnly leadingIcon={Trash2} title='Apagar' aria-label='Apagar' onClick={() => apagar(l)} />
+                <Button variant='secondary' size='small' iconOnly leadingIcon={Pencil} title='Editar' aria-label={`Editar lançamento #${l.numero ?? '-'}`} onClick={() => router.push('/editar/' + l.id)} />
+                <Button variant='secondary' size='small' iconOnly leadingIcon={Trash2} title='Apagar' aria-label={`Apagar lançamento #${l.numero ?? '-'}`} onClick={() => apagar(l)} />
               </>
             )}
           />
@@ -458,8 +459,8 @@ export default function Painel() {
           chave={(p) => p.simbolo + '|' + p.plataforma}
           acoes={(p) => (
             <>
-              <Button variant='secondary' size='small' leadingIcon={Banknote} onClick={() => irVender(p.simbolo, p.plataforma)}>Vender</Button>
-              <Button variant='secondary' size='small' iconOnly leadingIcon={RefreshCw} title='Atualizar cotação' aria-label='Atualizar cotação' onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))} />
+              <Button variant='secondary' size='small' leadingIcon={Banknote} aria-label={`Vender ${p.simbolo} na ${p.plataforma}`} onClick={() => irVender(p.simbolo, p.plataforma)}>Vender</Button>
+              <Button variant='secondary' size='small' iconOnly leadingIcon={RefreshCw} title='Atualizar cotação' aria-label={`Atualizar cotação de ${p.simbolo}`} onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))} />
             </>
           )}
         />

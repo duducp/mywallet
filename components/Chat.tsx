@@ -206,7 +206,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
   if (!pagina && !aberto) return null;
 
   const raiz = pagina
-    ? 'fixed inset-0 z-50 flex flex-col bg-background-full'
+    ? 'fixed inset-0 z-50 flex flex-col bg-background-full lg:left-60'
     : painel
       ? 'fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-2xl'
       : 'fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-2xl';

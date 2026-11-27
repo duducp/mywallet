@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { RiLogoutBoxRLine } from '@remixicon/react';
 import { supabase } from '@/lib/supabase';
+import { limparCache } from '@/lib/cache';
 import { useSessao } from '@/lib/useSessao';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -53,6 +55,12 @@ export default function Conta() {
     setSalvando(false);
   }
 
+  async function sair() {
+    limparCache();
+    await supabase.auth.signOut();
+    router.replace('/');
+  }
+
   if (!pronto) return null;
 
   return (
@@ -70,6 +78,14 @@ export default function Conta() {
         </div>
 
         {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+      </Surface>
+
+      <Surface className='mt-4 flex items-center justify-between gap-3 p-4'>
+        <div>
+          <p className='text-body-medium text-text-primary'>Sessão</p>
+          <p className='text-body-2-regular text-text-tertiary'>Encerrar a conta neste aparelho.</p>
+        </div>
+        <Button variant='secondary' leadingIcon={RiLogoutBoxRLine} onClick={sair}>Sair</Button>
       </Surface>
 
       <div className='mt-auto pt-6'>

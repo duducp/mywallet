@@ -64,14 +64,16 @@ export function AppShell({ email, children }: { email: string; children: React.R
           Novo lançamento
         </Link>
 
-        <button
-          type='button'
-          onClick={() => setChatAberto(true)}
-          className='mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-body-2-medium text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
-        >
-          <RiSparklingLine size={18} aria-hidden />
-          Abrir assistente
-        </button>
+        {pathname !== '/assistente' && (
+          <button
+            type='button'
+            onClick={() => setChatAberto(true)}
+            className='mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-body-2-medium text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
+          >
+            <RiSparklingLine size={18} aria-hidden />
+            Abrir assistente
+          </button>
+        )}
 
         <div className='mt-auto pt-4'>
           <button

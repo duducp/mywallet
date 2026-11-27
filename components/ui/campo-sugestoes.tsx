@@ -2,6 +2,7 @@
 
 import { Input } from '@/components/base/input/input';
 
+// Alternativa mobile-friendly ao combobox: campo livre + chips de sugestões.
 export function CampoSugestoes({ label, value, onChange, sugestoes, placeholder, hint }: {
   label: string;
   value: string;
@@ -26,7 +27,7 @@ export function CampoSugestoes({ label, value, onChange, sugestoes, placeholder,
         autoComplete='off'
       />
       {filtradas.length > 0 ? (
-        <div className='mt-1.5 flex flex-wrap gap-1.5'>
+        <div role='group' aria-label='Sugestões' className='mt-1.5 flex flex-wrap gap-1.5'>
           {filtradas.map((s) => (
             <button
               key={s}
