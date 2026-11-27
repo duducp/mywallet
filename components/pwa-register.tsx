@@ -13,10 +13,10 @@ export function PwaRegister() {
     if (!('serviceWorker' in navigator)) return;
 
     let pediuAtualizacao = false;
-    const tinhaControle = !!navigator.serviceWorker.controller;
-
     const aoTrocarControle = () => {
-      if (pediuAtualizacao && tinhaControle) window.location.reload();
+      // Sempre recarrega quando o usuário pediu; antes o reload dependia de a
+      // página já estar sob controle do worker, o que falhava na 1ª instalação.
+      if (pediuAtualizacao) window.location.reload();
     };
     navigator.serviceWorker.addEventListener('controllerchange', aoTrocarControle);
 
@@ -33,6 +33,11 @@ export function PwaRegister() {
             onClick: () => {
               pediuAtualizacao = true;
               worker.postMessage({ tipo: 'ativar' });
+              // Fallback: se o navegador não disparar controllerchange (por
+              // exemplo, worker sem controle da página), recarrega mesmo assim.
+              window.setTimeout(() => {
+                if (pediuAtualizacao) window.location.reload();
+              }, 1500);
             },
           },
         });
