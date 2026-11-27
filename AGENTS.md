@@ -145,7 +145,8 @@ protegendo por `user_id`.
   `border-border-button-default`…); nunca use paleta crua (`text-gray-500`,
   `bg-white`) nem literais hex/oklch — o dark mode depende dos tokens
 - A cor primária (CTA, seleção, foco) vem da rampa `accent-*`, definida como
-  **laranja** em `styles/theme.css`; não hardcode laranja nem volte para azul
+  **azul** em `styles/theme.css`; não hardcode azul nem troque a rampa sem
+  pedido explícito
 - Tipografia só com as utilitárias compostas do BoardUI
   (`text-title-2-semibold`, `text-body-regular`, `text-body-2-medium`…), nunca
   empilhando `text-sm font-medium leading-5`
