@@ -55,18 +55,28 @@ export async function buscarCotacoes(cliente: SupabaseClient = supabase): Promis
   ]);
   if (manual.error) throw new Error(manual.error.message);
   const mapa = new Map<string, Cotacao>();
+  const diaGlobal = new Map<string, string>();
   if (!global.error) {
     for (const g of global.data ?? []) {
-      mapa.set(g.simbolo.toUpperCase(), {
+      const chave = g.simbolo.toUpperCase();
+      const dia = String(g.atualizado_em ?? '').slice(0, 10);
+      mapa.set(chave, {
         simbolo: g.simbolo,
         cotacao: Number(g.preco_brl),
-        data_cotacao: String(g.atualizado_em).slice(0, 10),
+        data_cotacao: dia,
         coingecko_id: g.coingecko_id,
       });
+      if (dia) diaGlobal.set(chave, dia);
     }
   }
   for (const m of manual.data ?? []) {
-    mapa.set(m.simbolo.toUpperCase(), {
+    const chave = m.simbolo.toUpperCase();
+    // A cotação manual só prevalece quando é do mesmo dia ou mais recente que
+    // o preço global; caso contrário ela ficaria congelando o ativo para sempre.
+    const diaManual = String(m.data_cotacao ?? '').slice(0, 10);
+    const dia = diaGlobal.get(chave);
+    if (dia && diaManual && diaManual < dia) continue;
+    mapa.set(chave, {
       simbolo: m.simbolo,
       cotacao: Number(m.cotacao),
       data_cotacao: m.data_cotacao,

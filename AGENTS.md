@@ -243,7 +243,9 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 - Preços globais ficam em `public.precos_mercado` e são atualizados a cada
   5 min por `pg_cron` + `pg_net` (funções `solicitar_precos_mercado` e
   `processar_precos_mercado`; script em `scripts/precos-cron.sql`).
-  A cotação manual do usuário (`cotacoes_atuais`) tem precedência sobre a global.
+  A cotação manual do usuário (`cotacoes_atuais`) prevalece sobre a global
+  apenas quando é do mesmo dia ou mais recente; uma cotação de ontem não
+  congela o ativo (é isso que permite o modal de preços atualizados disparar).
 - O botão “Atualizar preços” chama `solicitar_precos_mercado` e depois
   `processar_precos_mercado(p_req)` em passos curtos (evita timeout do
   PostgREST); se a resposta demorar, o Realtime/cron atualiza depois
