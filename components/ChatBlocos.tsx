@@ -34,6 +34,7 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
+        {(b.taxa ?? 0) > 0 ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Taxa</span><strong className='text-text-primary'>{brl(b.taxa!)}</strong></div> : null}
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>
@@ -73,6 +74,7 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
+        {(b.taxa ?? 0) > 0 ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Taxa</span><strong className='text-text-primary'>{brl(b.taxa!)}</strong></div> : null}
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>

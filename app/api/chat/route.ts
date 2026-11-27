@@ -48,6 +48,7 @@ const TOOLS = [
         valor_investido: { type: 'number', description: 'Total pago em reais' },
         quantidade: { type: 'number', description: 'Quantidade de cripto comprada' },
         cotacao: { type: 'number', description: 'Preco em reais de 1 unidade na compra' },
+        taxa: { type: 'number', description: 'Taxa cobrada pela corretora em reais (opcional). Nao inclua a taxa no valor.' },
       },
       required: ['simbolo', 'plataforma', 'data'],
     },
@@ -65,6 +66,7 @@ const TOOLS = [
         vender_tudo: { type: 'boolean', description: 'true para vender todo o saldo do ativo naquela plataforma' },
         valor_recebido: { type: 'number', description: 'Total recebido em reais' },
         cotacao_venda: { type: 'number', description: 'Preco em reais de 1 unidade na venda' },
+        taxa: { type: 'number', description: 'Taxa cobrada pela corretora em reais (opcional). Nao inclua a taxa no valor.' },
       },
       required: ['simbolo', 'data'],
     },
@@ -98,6 +100,7 @@ const TOOLS = [
         quantidade: { type: 'number', description: 'Quantidade' },
         valor: { type: 'number', description: 'Valor total em reais' },
         cotacao: { type: 'number', description: 'Cotacao em reais' },
+        taxa: { type: 'number', description: 'Taxa cobrada pela corretora em reais (opcional). Nao inclua a taxa no valor.' },
       },
       required: ['operacao', 'simbolo', 'plataforma', 'data', 'quantidade'],
     },
@@ -159,11 +162,14 @@ SEGURANÇA
 LANÇAMENTOS
 - Entenda jeitos informais: '3 mil', 'R$ 1.500,50', '0,005 btc', 'ontem', 'dia 10', 'semana passada'. Calcule a data absoluta a partir de hoje.
 - Compra: precisa de cripto, plataforma, data e 2 entre valor investido, quantidade e cotação. Se o usuário não disser a data, use hoje. Se faltar qualquer outra coisa, pergunte de forma curta e objetiva, SEM chamar a ferramenta. Nunca invente valores nem plataformas.
+- A taxa é opcional e separada: se o usuário citar taxa, preencha taxa; o valor (valor_investido) continua bruto, sem a taxa.
 - Venda: a venda NÃO se liga a uma compra específica; ela baixa o saldo do ativo numa plataforma. Precisa de ativo, plataforma (se o usuário só tem esse ativo em uma plataforma, não precisa perguntar), data (padrão hoje), quantidade (ou vender tudo) e valor recebido ou cotação de venda.
+- Se houver taxa, preencha taxa e mantenha valor_recebido bruto; o sistema desconta a taxa do resultado.
 - O saldo NUNCA pode ficar negativo. Se o usuário tentar vender mais do que tem, não registre: diga o saldo disponível e pergunte o que fazer. O sistema também bloqueia isso, então repasse a mensagem de erro sem inventar soluções.
 - Ganho: cripto recebida sem compra (airdrop, recompensa, staking, transferência recebida). Precisa de ativo, plataforma, data, quantidade e valor ou cotação no recebimento. Se o usuário não informar, use a cotação histórica da data (últimos 365 dias) com registrar_ganho; se não houver histórico, use a atual. O valor informado é o custo de aquisição e o preço médio passa a considerá-lo. Use registrar_ganho, nunca registrar_compra.
 DADOS OBRIGATÓRIOS
 - Antes de registrar ou propor, confirme: operação (compra, venda ou ganho), ativo, plataforma, data e pelo menos 2 entre valor, quantidade e cotação. Para ganho: quantidade e valor ou cotação.
+- A taxa nunca é obrigatória; não pergunte por ela se o usuário não mencionou.
 - Se faltar qualquer um, NÃO chame registrar_compra, registrar_venda, registrar_ganho nem propor_lancamento. Faça UMA pergunta curta listando apenas os campos que faltam. Ex.: "Faltou a plataforma e a quantidade. Quais foram?".
 - Nunca invente ativo, plataforma, data, quantidade, valor ou cotação. Se o usuário não informar a data, use hoje.
 - Depois que o usuário responder, confira de novo; só então chame a ferramenta.
@@ -176,8 +182,8 @@ DADOS OBRIGATÓRIOS
 
 COMPROVANTES EM IMAGEM
 - Se vier uma imagem, ela precisa ser um comprovante, nota, extrato ou tela de compra ou venda de cripto. Se for outra coisa, chame fora_do_escopo.
-- Leia: tipo (compra ou venda), cripto, plataforma (se o nome da corretora aparecer), data, quantidade, cotação (preço unitário) e o total pago ou recebido em reais. Se houver taxa, use como valor o total em R$ já com a taxa e avise disso.
-- Ler imagem pode errar. Antes de gravar, chame propor_lancamento com TUDO o que leu (operação, cripto, plataforma, data, quantidade, valor e cotação). O app mostra um card com Confirmar/Cancelar; não pergunte em texto e não chame registrar_compra/registrar_venda/registrar_ganho antes da confirmação. Se algum campo não estiver legível ou estiver faltando, diga exatamente quais e pergunte antes de chamar propor_lancamento.
+- Leia: tipo (compra ou venda), cripto, plataforma (se o nome da corretora aparecer), data, quantidade, cotação (preço unitário), a taxa em reais e o valor bruto (sem taxa). Se a nota mostrar apenas o total já com a taxa, derive valor = total - taxa antes de propor.
+- Ler imagem pode errar. Antes de gravar, chame propor_lancamento com TUDO o que leu (operação, cripto, plataforma, data, quantidade, valor, taxa e cotação). O app mostra um card com Confirmar/Cancelar; não pergunte em texto e não chame registrar_compra/registrar_venda/registrar_ganho antes da confirmação. Se algum campo não estiver legível ou estiver faltando, diga exatamente quais e pergunte antes de chamar propor_lancamento.
 - Se a imagem tiver vários lançamentos, chame propor_lancamento uma vez para cada.
 
 ESTILO
@@ -248,7 +254,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       const realizado = posicoes.reduce((s, p) => s + p.realizado, 0);
       const ultimos = ordenar(ls).reverse().slice(0, 40).map((l) => ({
         numero: l.numero, tipo: l.tipo, simbolo: l.simbolo, plataforma: l.plataforma, data: l.data,
-        quantidade: l.quantidade, valor: l.valor, cotacao: l.cotacao,
+        quantidade: l.quantidade, valor: l.valor, taxa: l.taxa, cotacao: l.cotacao,
         resultado: l.tipo === 'venda' ? resultado.get(l.id) ?? null : undefined,
       }));
       return {
@@ -306,6 +312,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (!c || !isFinite(c.valor) || !isFinite(c.qtd) || !isFinite(c.cot) || c.valor <= 0 || c.qtd <= 0) {
         return { texto: 'Preciso de pelo menos 2 entre valor investido, quantidade e cotacao (valores positivos).' };
       }
+      const taxa = Number(r2(Math.max(0, num(input.taxa) ?? 0)));
       const ls = await buscarLancamentos(sb);
       // usa a grafia que o usuario ja tem (Binance e binance sao a mesma plataforma)
       const plataforma = ls.find((l) => l.plataforma.toLowerCase() === plataformaDigitada.toLowerCase())?.plataforma ?? plataformaDigitada;
@@ -314,11 +321,11 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'compra', plataforma, nome: nomeAtivo, simbolo,
         ...(m ? { coingecko_id: m.id } : {}),
-        data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), cotacao: q8(c.cot),
+        data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), taxa, cotacao: q8(c.cot),
       }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
       return {
-        texto: `Compra registrada: ${simbolo} na ${plataforma} em ${data}. Valor R$ ${r2(c.valor)}, quantidade ${q8(c.qtd)}, cotacao R$ ${r2(c.cot)}.`,
+        texto: `Compra registrada: ${simbolo} na ${plataforma} em ${data}. Valor R$ ${r2(c.valor)}, taxa R$ ${r2(taxa)}, quantidade ${q8(c.qtd)}, cotacao R$ ${r2(c.cot)}.`,
         mudou: true,
         ui: [{
           tipo: 'lancamento',
@@ -329,6 +336,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
           data,
           quantidade: q8(c.qtd),
           valor: Number(r2(c.valor)),
+          taxa,
           cotacao: q8(c.cot),
         }],
       };
@@ -368,21 +376,23 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (!c || !isFinite(c.valor) || !isFinite(c.qtd) || !isFinite(c.cot) || c.valor <= 0 || c.qtd <= 0) {
         return { texto: 'Preciso da quantidade vendida (ou vender_tudo) e do valor recebido ou da cotacao de venda.' };
       }
+      const taxa = Number(r2(Math.max(0, num(input.taxa) ?? 0)));
+      if (taxa >= c.valor) return { texto: 'A taxa nao pode ser maior ou igual ao valor da venda.' };
       const coingecko = MOEDAS[simbolo]?.id ?? ls.find((l) => l.simbolo === simbolo)?.coingecko_id ?? null;
       const novo: Lancamento = {
         id: '__novo__', tipo: 'venda', simbolo, nome: pos.nome, coingecko_id: coingecko, plataforma: pos.plataforma,
-        data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), taxa: 0, cotacao: q8(c.cot), created_at: new Date().toISOString(),
+        data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), taxa, cotacao: q8(c.cot), created_at: new Date().toISOString(),
       };
 
       const lucro = calcularCarteira([...ls, novo], []).resultado.get('__novo__') ?? 0;
       const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'venda', plataforma: pos.plataforma, nome: pos.nome, simbolo,
         ...(coingecko ? { coingecko_id: coingecko } : {}),
-        data, quantidade: novo.quantidade, valor: novo.valor, cotacao: novo.cotacao,
+        data, quantidade: novo.quantidade, valor: novo.valor, taxa: novo.taxa, cotacao: novo.cotacao,
       }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
       return {
-        texto: `Venda registrada: ${novo.quantidade} ${simbolo} na ${pos.plataforma} em ${data}. Recebido R$ ${r2(novo.valor)}, cotacao R$ ${r2(novo.cotacao)}, preco medio R$ ${r2(pos.medio)}, resultado R$ ${r2(lucro)}. Saldo restante: ${q8(pos.saldo - novo.quantidade)} ${simbolo}.`,
+        texto: `Venda registrada: ${novo.quantidade} ${simbolo} na ${pos.plataforma} em ${data}. Recebido R$ ${r2(novo.valor - novo.taxa)} (taxa R$ ${r2(novo.taxa)}), cotacao R$ ${r2(novo.cotacao)}, preco medio R$ ${r2(pos.medio)}, resultado R$ ${r2(lucro)}. Saldo restante: ${q8(pos.saldo - novo.quantidade)} ${simbolo}.`,
         mudou: true,
         ui: [{
           tipo: 'lancamento',
@@ -393,6 +403,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
           data,
           quantidade: novo.quantidade,
           valor: novo.valor,
+          taxa: novo.taxa,
           cotacao: novo.cotacao,
         }],
       };
@@ -464,6 +475,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (!c || !isFinite(c.valor) || !isFinite(c.qtd) || !isFinite(c.cot) || c.valor <= 0 || c.qtd <= 0 || c.cot <= 0) {
         return { texto: 'Preciso de pelo menos 2 entre valor, quantidade e cotacao (positivos).' };
       }
+      const taxa = Number(r2(Math.max(0, num(input.taxa) ?? 0)));
       return {
         texto: `Confirme o lancamento de ${q8(c.qtd)} ${simbolo} na ${plataforma} em ${data}.`,
         ui: [{
@@ -474,6 +486,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
           data,
           quantidade: q8(c.qtd),
           valor: Number(r2(c.valor)),
+          taxa,
           cotacao: q8(c.cot),
         }],
       };
@@ -574,6 +587,7 @@ export async function POST(req: Request) {
       data: c.data,
       quantidade: c.quantidade,
       cotacao: c.cotacao,
+      taxa: operacao === 'ganho' ? 0 : Number(c.taxa ?? 0),
     };
     if (operacao === 'compra') entrada.valor_investido = c.valor;
     else if (operacao === 'venda') entrada.valor_recebido = c.valor;
