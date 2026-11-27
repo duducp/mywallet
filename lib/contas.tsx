@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { useToast } from '@/components/ui/toast';
@@ -63,8 +63,10 @@ export function lerContas(): Registro {
       const anterior = porUid.get(conta.uid);
       if (!anterior || conta.atualizado_em >= anterior.atualizado_em) porUid.set(conta.uid, conta);
     }
-    const contas = [...porUid.values()];
-    const ativa = typeof lido.ativa === 'string' && porUid.has(lido.ativa)
+    const contas = [...porUid.values()]
+      .sort((a, b) => b.usada_em - a.usada_em)
+      .slice(0, LIMITE_CONTAS);
+    const ativa = typeof lido.ativa === 'string' && contas.some((c) => c.uid === lido.ativa)
       ? lido.ativa
       : contas[0]?.uid ?? null;
     return { ativa, contas };
@@ -104,6 +106,7 @@ export function ContasProvider({ children }: { children: ReactNode }) {
   const [registro, setRegistro] = useState<Registro>(VAZIO);
   const registroRef = useRef<Registro>(VAZIO);
   const trocandoRef = useRef(false);
+  const trocandoParaRef = useRef<string | null>(null);
 
   const atualizar = useCallback((proximo: Registro) => {
     registroRef.current = proximo;
@@ -158,7 +161,7 @@ export function ContasProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => {
       if (!vivo) return;
       if (data.session) {
-        sincronizar(data.session, true);
+        sincronizar(data.session);
         return;
       }
       // Sem sessão: a lista continua salva, mas ninguém está ativo.
@@ -170,8 +173,10 @@ export function ContasProvider({ children }: { children: ReactNode }) {
       if (!sessao) {
         const atual = registroRef.current;
         if (!atual.ativa) return;
-        // Saída remove a conta; apenas carregar sem sessão mantém a lista.
-        const contas = evento === 'SIGNED_OUT'
+        // Durante uma troca, quem remove a conta é o próprio trocar():
+        // um SIGNED_OUT disparado pelo setSession não pode apagar a anterior.
+        const emTroca = trocandoParaRef.current !== null;
+        const contas = evento === 'SIGNED_OUT' && !emTroca
           ? atual.contas.filter((c) => c.uid !== atual.ativa)
           : atual.contas;
         atualizar({ ativa: null, contas });
@@ -209,26 +214,42 @@ export function ContasProvider({ children }: { children: ReactNode }) {
     }
 
     trocandoRef.current = true;
+    trocandoParaRef.current = uid;
     try {
       limparSessaoLocal();
       const { data, error } = await supabase.auth.setSession({
         access_token: alvo.access_token,
         refresh_token: alvo.refresh_token,
       });
-      if (error || !data.session) {
-        const atual = registroRef.current;
-        atualizar({ ativa: null, contas: atual.contas.filter((c) => c.uid !== uid) });
-        mostrar(`A sessão de ${alvo.email} expirou. Entre com a senha.`, 'erro');
+
+      if (!error && data.session) {
+        sincronizar(data.session, true);
+        mostrar(`Agora você está em ${alvo.email}.`, 'sucesso');
+        return true;
+      }
+
+      // Falha de rede/servidor: a sessão anterior normalmente continua válida.
+      // Não esqueça a conta por causa de uma queda passageira de conexão.
+      if (error && isAuthRetryableFetchError(error)) {
+        const { data: atual } = await supabase.auth.getSession();
+        if (atual.session) sincronizar(atual.session);
+        mostrar('Não foi possível trocar agora. Verifique a conexão e tente de novo.', 'erro');
         return false;
       }
-      sincronizar(data.session, true);
-      mostrar(`Agora você está em ${alvo.email}.`, 'sucesso');
-      return true;
+
+      // Sessão alvo inválida: só ela sai da lista; as demais continuam salvas.
+      const { data: atual } = await supabase.auth.getSession();
+      const contas = registroRef.current.contas.filter((c) => c.uid !== uid);
+      if (atual.session) sincronizar(atual.session);
+      else atualizar({ ativa: null, contas });
+      mostrar(`A sessão de ${alvo.email} expirou. Entre com a senha.`, 'erro');
+      return false;
     } catch {
       mostrar('Não foi possível trocar de conta. Tente de novo.', 'erro');
       return false;
     } finally {
       trocandoRef.current = false;
+      trocandoParaRef.current = null;
     }
   }, [atualizar, mostrar, sincronizar]);
 
