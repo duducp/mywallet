@@ -215,7 +215,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
 
   return (
     <div className={raiz} data-no-ptr>
-      <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 py-3', largura)}>
+      <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]', largura)}>
         <div className='flex items-center gap-2.5'>
           <div className='grid size-8 place-items-center rounded-lg bg-accent-600 text-white'><Sparkles size={16} /></div>
           <div>

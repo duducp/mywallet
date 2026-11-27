@@ -101,14 +101,14 @@ export function AppShell({ email, children }: { email: string; children: React.R
       </aside>
 
       <div className='lg:pl-60'>
-        <div className='mx-auto w-full max-w-[1180px] px-4 pb-28 pt-5 lg:px-8 lg:pb-16 lg:pt-9'>
+        <div className={cx('mx-auto w-full max-w-[1180px] px-4 pb-[calc(7rem_+_env(safe-area-inset-bottom))] pt-[calc(1.25rem_+_env(safe-area-inset-top))] lg:px-8 lg:pb-16 lg:pt-9')}>
           <PullToRefresh onRefresh={atualizarDados}>{children}</PullToRefresh>
         </div>
       </div>
 
       <nav
         aria-label='Navegação principal'
-        className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default pb-[env(safe-area-inset-bottom)] lg:hidden'
+        className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default pb-[max(0.35rem,env(safe-area-inset-bottom))] lg:hidden'
       >
         <div className='grid grid-cols-5 items-end px-1'>
           {NAV.slice(0, 2).map(({ href, rotulo, Icone, chave }) => (
