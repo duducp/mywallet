@@ -18,7 +18,7 @@ import { Tooltip, TooltipTrigger } from '@/components/base/tooltip/tooltip';
 const ChatDinamico = dynamic(() => import('@/components/Chat'), {
   ssr: false,
   loading: () => (
-    <div data-no-ptr className='fixed inset-0 z-[60] grid place-items-center bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-2xl'>
+    <div data-no-ptr className='fixed inset-0 z-[60] grid place-items-center bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-xl'>
       <span className='text-caption-1-regular text-text-tertiary'>Carregando assistente…</span>
     </div>
   ),
@@ -93,7 +93,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
         )}
       >
         <Icone size={23} aria-hidden />
-        <span className='w-full truncate text-center text-[11px] font-medium leading-none'>{rotulo}</span>
+        <span className='w-full truncate text-center text-caption-1-medium'>{rotulo}</span>
         <span
           aria-hidden
           className={cx('absolute bottom-0 h-[3px] w-6 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
@@ -120,14 +120,14 @@ export function AppShell({ email, children }: { email: string; children: React.R
       <Ctx.Provider value={{ abrirChat }}>
         <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
           <Link href='/' className='mb-7 flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-background-tertiary-hover'>
-            <span className='grid size-10 place-items-center rounded-2xl bg-accent-600 text-white shadow-sm'><LogoMyWallet size={20} /></span>
+            <span className='grid size-10 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'><LogoMyWallet size={20} /></span>
             <span className='min-w-0'>
               <span className='block text-title-3-semibold text-text-primary'>MyWallet</span>
               <span className='block truncate text-caption-1-regular text-text-tertiary'>Cripto em reais</span>
             </span>
           </Link>
 
-          <p className='mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-text-tertiary'>Menu</p>
+          <p className='mb-2 px-3 text-caption-1-semibold uppercase tracking-[0.12em] text-text-tertiary'>Menu</p>
           <nav aria-label='Principal' className='flex flex-col gap-1'>
             {NAV.filter((item) => item.chave !== 'conta').map(({ href, rotulo, Icone, chave }) => {
               const selecionado = ativo(chave);
@@ -166,7 +166,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
             Assistente
           </Link>
 
-          <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-white shadow-xs'>
+          <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-text-white shadow-xs'>
             <AddCircleLinear size={18} aria-hidden />
             Novo lançamento
           </Link>
@@ -224,7 +224,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
             {itemNav(NAV[1])}
 
             <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
-              <span className='-mt-4 grid size-12 place-items-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-background-primary-default'>
+              <span className='-mt-4 grid size-12 place-items-center rounded-full bg-accent-600 text-text-white shadow-lg ring-4 ring-background-primary-default'>
                 <IconeMais size={22} />
               </span>
             </Link>

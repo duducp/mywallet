@@ -83,7 +83,7 @@ function ToastItem({ t, remover }: { t: Toast; remover: (id: number) => void }) 
         <button
           type='button'
           onClick={() => { t.acao?.onClick(); remover(t.id); }}
-          className='shrink-0 rounded-lg bg-button-primary px-2.5 py-1 text-caption-1-semibold text-white'
+          className='shrink-0 rounded-lg bg-button-primary px-2.5 py-1 text-caption-1-semibold text-text-white'
         >
           {t.acao.rotulo}
         </button>

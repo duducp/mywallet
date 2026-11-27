@@ -177,10 +177,10 @@
   /* Text */
   --color-text-primary:         #171a21;
   --color-text-secondary:       #687080;
-  --color-text-tertiary:        #8a92a0;
+  --color-text-tertiary:        #6e7684;
   --color-text-disabled:        #b3b9c4;
   --color-text-disabled-danger: #e3a0a7;
-  --color-text-placeholder:     #9aa1ae;
+  --color-text-placeholder:     #6e7684;
   --color-text-error-primary:   #c63e4c;
   --color-text-destructive: color-mix(in srgb, var(--color-red-700) 80%, var(--color-neutral-600));
   --color-input-disabled-text:  var(--color-neutral-300);
@@ -441,9 +441,9 @@
   /* Text */
   --color-text-primary:   #f0f2f5;
   --color-text-secondary: #a1a6b1;
-  --color-text-tertiary:  #777e8b;
+  --color-text-tertiary:  #858c99;
   --color-text-disabled:  #4a505c;
-  --color-text-placeholder: #6e7582;
+  --color-text-placeholder: #868d9a;
   --color-text-error-primary: #f06470;
   --color-text-destructive: color-mix(in srgb, var(--color-red-500) 80%, var(--color-neutral-500));
   --color-state-success-text: #22c987;
