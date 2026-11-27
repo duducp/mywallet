@@ -261,7 +261,7 @@ export default function Painel() {
                 const texto = resumo.mudancas.length === 1 && primeiro
                   ? `Preços atualizados: ${primeiro.simbolo} agora ${brl(primeiro.novo)}`
                   : `Preços atualizados: ${resumo.mudancas.length} ativos`;
-                mostrar(texto, 'info', { acao: { rotulo: 'Ver', onClick: abrirResumoPrecos } });
+                mostrar(texto, 'info', { duracao: 60_000, acao: { rotulo: 'Ver', onClick: abrirResumoPrecos } });
               }
             } else {
               const podeAbrir = document.visibilityState === 'visible'
