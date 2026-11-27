@@ -88,6 +88,32 @@ function normalizarRisco(v: unknown): Risco {
   return v === 'baixo' || v === 'alto' || v === 'medio' ? v : 'medio';
 }
 
+export async function GET(req: Request) {
+  const auth = req.headers.get('authorization') ?? '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return Response.json({ erro: 'Não autenticado.' }, { status: 401 });
+
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: u, error } = await sb.auth.getUser(token);
+  if (error || !u.user) return Response.json({ erro: 'Sessão inválida.' }, { status: 401 });
+
+  const { data, error: erroBusca } = await sb
+    .from('analises_mercado')
+    .select('analise')
+    .eq('user_id', u.user.id)
+    .maybeSingle();
+
+  if (erroBusca) {
+    console.error('analise GET:', erroBusca.message);
+    return Response.json({ erro: 'Não consegui carregar a última análise.' }, { status: 500 });
+  }
+
+  return Response.json({ analise: data?.analise ?? null });
+}
+
 export async function POST(req: Request) {
   const auth = req.headers.get('authorization') ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
@@ -258,6 +284,14 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
       ativos,
       aviso: AVISO,
     };
+
+    const { error: erroSalvar } = await sb.from('analises_mercado').upsert({
+      user_id: u.user.id,
+      analise,
+      gerado_em: analise.geradoEm,
+      atualizado_em: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+    if (erroSalvar) console.error('analise salvar:', erroSalvar.message);
 
     return Response.json(analise);
   } catch (e) {

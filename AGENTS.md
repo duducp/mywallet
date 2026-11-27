@@ -155,6 +155,9 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 - `POST /api/analise` (autenticado) cruza as posições com `market_chart` de
   30 dias (variação 7/30d, RSI, faixa) e pede ao DeepSeek cenários e sugestões
   em JSON
+- A última análise fica em `public.analises_mercado` (uma linha por usuário,
+  RLS por `user_id`; script `scripts/analises.sql`). `GET /api/analise`
+  devolve a última salva e a página carrega ao abrir, sem gastar IA
 - Tela em `/analise`, com entrada pelo card “Análise do assistente” na Carteira
 - O texto é educativo e deve sempre deixar claro que **não é recomendação de
   investimento**; nunca prometer retorno

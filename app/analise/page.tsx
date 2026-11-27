@@ -139,6 +139,7 @@ export default function AnalisePage() {
   const { mostrar } = useToast();
   const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const [carregandoInicial, setCarregandoInicial] = useState(true);
   const [erro, setErro] = useState('');
   const [etapa, setEtapa] = useState(ETAPAS[0]);
   const timer = useRef<number | null>(null);
@@ -146,6 +147,26 @@ export default function AnalisePage() {
   useEffect(() => () => {
     if (timer.current) window.clearInterval(timer.current);
   }, []);
+
+  // Carrega a última análise salva, sem gastar IA.
+  useEffect(() => {
+    if (!pronto) return;
+    let vivo = true;
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        const r = await fetch('/api/analise', { headers: { Authorization: `Bearer ${token}` } });
+        if (!r.ok) return;
+        const j = await r.json();
+        if (vivo && j?.analise) setAnalise(j.analise as AnaliseMercado);
+      } finally {
+        if (vivo) setCarregandoInicial(false);
+      }
+    })();
+    return () => { vivo = false; };
+  }, [pronto]);
 
   async function gerar() {
     if (carregando) return;
@@ -192,7 +213,7 @@ export default function AnalisePage() {
             variant='secondary'
             size='small'
             onClick={gerar}
-            disabled={carregando}
+            disabled={carregando || carregandoInicial}
             aria-label={analise ? 'Atualizar análise' : 'Gerar análise'}
           >
             {carregando ? <Spinner /> : analise ? <RefreshLinear size={18} /> : <MagicStickLinear size={18} />}
@@ -213,7 +234,15 @@ export default function AnalisePage() {
         <div role='alert' className='mb-4 rounded-2xl bg-background-tertiary-error px-4 py-3 text-body-2-regular text-text-error-primary'>{erro}</div>
       ) : null}
 
-      {carregando ? (
+      {carregandoInicial ? (
+        <Surface className='flex items-center gap-3 p-4' aria-busy>
+          <Spinner className='text-accent-600' />
+          <div>
+            <p className='text-body-medium text-text-primary'>Carregando última análise</p>
+            <p className='text-caption-1-regular text-text-tertiary'>Buscando o que foi salvo na sua conta…</p>
+          </div>
+        </Surface>
+      ) : carregando ? (
         <div className='space-y-3' aria-busy>
           <Surface className='flex items-center gap-3 p-4'>
             <Spinner className='text-accent-600' />
