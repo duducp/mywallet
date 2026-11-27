@@ -119,45 +119,27 @@ function Conteudo() {
                 resultado={carteira.resultado.get(lancamento.id) ?? null}
                 pagina
               />
-              <div className='mt-6 flex flex-col gap-2 sm:flex-row'>
-                <Button
-                  variant='secondary'
-                  className='flex-1'
-                  onClick={() => router.push('/')}
-                >
-                  Voltar
-                </Button>
-                <Button
-                  className='flex-1'
-                  leadingIcon={PenLinear}
-                  onClick={() => router.push('/editar/' + lancamento.id)}
-                >
-                  Editar lançamento
-                </Button>
-              </div>
+              <Button
+                className='mt-6 w-full'
+                leadingIcon={PenLinear}
+                onClick={() => router.push('/editar/' + lancamento.id)}
+              >
+                Editar lançamento
+              </Button>
             </>
           ) : posicao ? (
             <>
               <DadosPosicao posicao={posicao} patrimonio={patrimonio} pagina />
-              <div className='mt-6 flex flex-col gap-2 sm:flex-row'>
-                <Button
-                  variant='secondary'
-                  className='flex-1'
-                  onClick={() => router.push('/')}
-                >
-                  Voltar
-                </Button>
-                <Button
-                  className='flex-1'
-                  leadingIcon={MoneyBagLinear}
-                  onClick={() => {
-                    const q = new URLSearchParams({ tipo: 'venda', simbolo: posicao.simbolo, plataforma: posicao.plataforma });
-                    router.push('/nova?' + q.toString());
-                  }}
-                >
-                  Vender
-                </Button>
-              </div>
+              <Button
+                className='mt-6 w-full'
+                leadingIcon={MoneyBagLinear}
+                onClick={() => {
+                  const q = new URLSearchParams({ tipo: 'venda', simbolo: posicao.simbolo, plataforma: posicao.plataforma });
+                  router.push('/nova?' + q.toString());
+                }}
+              >
+                Vender
+              </Button>
             </>
           ) : null}
         </Surface>
