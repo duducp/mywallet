@@ -163,6 +163,9 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   RLS por `user_id`; script `scripts/analises.sql`). `GET /api/analise`
   devolve a última salva e a página carrega ao abrir, sem gastar IA
 - Tela em `/analise`, com entrada pelo card “Análise do assistente” na Carteira
+- A Carteira busca a última análise no `GET /api/analise` e mostra dicas por
+  ativo (`components/DicasAnalise.tsx`); acima de 6h o card avisa que está
+  desatualizada e o CTA vira “Atualizar análise”
 - O texto é educativo e deve sempre deixar claro que **não é recomendação de
   investimento**; nunca prometer retorno
 

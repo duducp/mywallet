@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { AddCircleLinear, AltArrowDownLinear, AltArrowRightLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear, MagicStickLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowDownLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -26,6 +25,8 @@ import { DataView, type Coluna } from '@/components/ui/data-view';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import { useShell } from '@/components/ui/app-shell';
+import { DicasAnalise } from '@/components/DicasAnalise';
+import type { AnaliseMercado } from '@/lib/analise';
 
 type Aba = 'lancamentos' | 'posicoes';
 type Dir = 'asc' | 'desc';
@@ -107,6 +108,8 @@ export default function Painel() {
   const lancsRef = useRef<Lancamento[]>(lancs);
   const cotsRef = useRef<Cotacao[]>(cots);
   const primeiraCarga = useRef(true);
+  const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
+  const [analiseCarregando, setAnaliseCarregando] = useState(true);
   const [erroCarga, setErroCarga] = useState(false);
   const [aba, setAba] = useState<Aba>(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
@@ -180,6 +183,25 @@ export default function Painel() {
   }, [mostrar]);
 
   useEffect(() => { carregar(); }, [carregar]);
+
+  // Carrega a última análise salva para mostrar dicas na tela principal.
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        const r = await fetch('/api/analise', { headers: { Authorization: `Bearer ${token}` } });
+        if (!r.ok) return;
+        const j = await r.json();
+        if (vivo && j?.analise) setAnalise(j.analise as AnaliseMercado);
+      } finally {
+        if (vivo) setAnaliseCarregando(false);
+      }
+    })();
+    return () => { vivo = false; };
+  }, []);
 
   // Deixa as telas mais usadas pré-carregadas para a navegação parecer instantânea.
   useEffect(() => {
@@ -582,20 +604,13 @@ export default function Painel() {
         )}
       </Surface>
 
-      {abertas.length > 0 ? (
-        <Link
-          href='/analise'
-          className='mb-4 flex items-center gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:bg-background-secondary-hover'
-        >
-          <span className='grid size-10 shrink-0 place-items-center rounded-xl bg-accent-600/10 text-accent-600 dark:text-accent-400'>
-            <MagicStickLinear size={20} />
-          </span>
-          <span className='min-w-0 flex-1'>
-            <span className='block text-body-medium text-text-primary'>Análise do assistente</span>
-            <span className='block truncate text-caption-1-regular text-text-tertiary'>Cenários e sugestões para seus ativos</span>
-          </span>
-          <AltArrowRightLinear size={18} className='shrink-0 text-text-tertiary' />
-        </Link>
+      {temSaldo ? (
+        <DicasAnalise
+          analise={analise}
+          carregando={analiseCarregando}
+          posicoes={posicoes}
+          onAbrir={() => router.push('/analise')}
+        />
       ) : null}
 
       {!carregando && !semDados && semCot > 0 && (
