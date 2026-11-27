@@ -318,7 +318,7 @@ export function Thread() {
         autoScroll
         role='log'
         aria-live='polite'
-        aria-relevant='additions text'
+        aria-relevant='additions'
         aria-busy={rodando}
         aria-label='Conversa com o assistente'
         className='relative flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4'

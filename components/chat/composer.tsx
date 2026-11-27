@@ -117,7 +117,7 @@ export function Composer() {
       const mensagem = s.thread.messages[i];
       if (mensagem.role !== 'user') continue;
       const custom = mensagem.metadata.custom as Record<string, unknown> | undefined;
-      return Boolean(custom?.confirmacao);
+      return Boolean(custom?.confirmacao) && s.thread.isRunning;
     }
     return false;
   });

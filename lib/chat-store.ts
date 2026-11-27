@@ -27,15 +27,27 @@ type MensagemAntiga = {
 };
 
 function semMidia(message: ThreadMessage): ThreadMessage {
-  return {
-    ...message,
-    content: Array.isArray(message.content)
-      ? message.content.filter(
-          (p) => SEGUROS.has(p.type) && !(p.type === 'data' && p.name === 'etapa'),
-        )
-      : message.content,
-    attachments: undefined,
-  } as ThreadMessage;
+  const tinhaImagem =
+    (Array.isArray(message.content) && message.content.some((p) => p.type === 'image')) ||
+    (message.attachments?.length ?? 0) > 0;
+
+  const conteudo = Array.isArray(message.content)
+    ? message.content.filter(
+        (p) => SEGUROS.has(p.type) && !(p.type === 'data' && p.name === 'etapa'),
+      )
+    : message.content;
+
+  const temTexto =
+    Array.isArray(conteudo) && conteudo.some((p) => p.type === 'text' && p.text);
+
+  // Um turno só com imagem perderia o conteúdo ao persistir: guarda o
+  // placeholder para o reload e para o contexto enviado ao modelo.
+  const content =
+    message.role === 'user' && tinhaImagem && !temTexto
+      ? [{ type: 'text' as const, text: 'Segue o comprovante.' }, ...(Array.isArray(conteudo) ? conteudo : [])]
+      : conteudo;
+
+  return { ...message, content, attachments: undefined } as ThreadMessage;
 }
 
 function serializar(message: ThreadMessage) {
@@ -110,8 +122,10 @@ function migrarLegado(uid: string) {
       ...(m.role === 'assistant'
         ? {
             status: m.erro
-              ? { type: 'incomplete' as const, reason: 'error' as const }
-              : { type: 'complete' as const, reason: 'stop' as const },
+              ? { type: 'incomplete' as const, reason: 'error' as const, error: m.content }
+              : m.interrompido
+                ? { type: 'incomplete' as const, reason: 'cancelled' as const }
+                : { type: 'complete' as const, reason: 'stop' as const },
           }
         : {}),
     }));
