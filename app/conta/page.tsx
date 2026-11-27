@@ -2,21 +2,24 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { RiArrowLeftLine } from '@remixicon/react';
 import { supabase } from '@/lib/supabase';
 import { useSessao } from '@/lib/useSessao';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Surface } from '@/components/ui/surface';
+import { Spinner } from '@/components/ui/spinner';
+import { useToast } from '@/components/ui/toast';
 
 export default function Conta() {
   const router = useRouter();
   const pronto = useSessao();
+  const { mostrar } = useToast();
   const atualRef = useRef<HTMLInputElement>(null);
   const novaRef = useRef<HTMLInputElement>(null);
   const confRef = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
   const [aviso, setAviso] = useState('');
-  const [ok, setOk] = useState('');
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
@@ -25,7 +28,7 @@ export default function Conta() {
   }, [pronto]);
 
   async function trocar() {
-    setAviso(''); setOk('');
+    setAviso('');
     const atual = atualRef.current?.value ?? '';
     const nova = novaRef.current?.value ?? '';
     const conf = confRef.current?.value ?? '';
@@ -46,23 +49,17 @@ export default function Conta() {
     // desconecta os outros aparelhos, mantendo este
     await supabase.auth.signOut({ scope: 'others' });
     [atualRef, novaRef, confRef].forEach((r) => { if (r.current) r.current.value = ''; });
-    setOk('Senha alterada. Os outros aparelhos conectados foram desconectados.');
+    mostrar('Senha alterada. Os outros aparelhos conectados foram desconectados.', 'sucesso');
     setSalvando(false);
   }
 
   if (!pronto) return null;
 
   return (
-    <div className='mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[560px] flex-col'>
-      <div className='mb-6 flex items-center gap-3'>
-        <Button variant='secondary' size='small' iconOnly leadingIcon={RiArrowLeftLine} onClick={() => router.push('/')} aria-label='Voltar' />
-        <div>
-          <h1 className='text-title-3-semibold text-text-primary'>Minha conta</h1>
-          {email && <p className='text-body-2-regular text-text-tertiary'>{email}</p>}
-        </div>
-      </div>
+    <div className='mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-[560px] flex-col pb-4'>
+      <PageHeader titulo='Minha conta' subtitulo={email || undefined} voltar onVoltar={() => router.push('/')} />
 
-      <div className='rounded-3xl border border-border-button-default bg-background-secondary-default p-6 shadow-card'>
+      <Surface className='p-6'>
         <h2 className='text-title-3-semibold text-text-primary'>Trocar senha</h2>
         <p className='mt-1 text-body-2-regular text-text-tertiary'>Os outros aparelhos conectados serão desconectados.</p>
 
@@ -73,12 +70,11 @@ export default function Conta() {
         </div>
 
         {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
-        {ok && <div className='mt-4 rounded-lg bg-background-tertiary-default px-3 py-2 text-body-2-regular text-text-secondary'>{ok}</div>}
-      </div>
+      </Surface>
 
       <div className='mt-auto pt-6'>
         <Button onClick={trocar} disabled={salvando} className='w-full'>
-          {salvando ? 'Salvando...' : 'Alterar senha'}
+          {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}
         </Button>
       </div>
     </div>
