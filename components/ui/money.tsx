@@ -9,6 +9,8 @@ export function Money({ valor, tom = 'auto', className }: {
   className?: string;
 }) {
   const { oculto, brl } = useValores();
+  // Só há máscara (e rótulo oculto) quando existir valor real para esconder.
+  const mascarado = oculto && valor != null && Number.isFinite(valor);
   // Oculto: sempre neutro para não vazar o sinal (lucro/prejuízo).
   const cor = oculto || tom === 'neutro'
     ? 'text-text-primary'
@@ -24,8 +26,8 @@ export function Money({ valor, tom = 'auto', className }: {
 
   return (
     <span className={cx('tabular-nums', cor, className)}>
-      <span aria-hidden={oculto ? true : undefined}>{brl(valor)}</span>
-      {oculto && valor != null ? <span className='sr-only'>Valor oculto</span> : null}
+      <span aria-hidden={mascarado ? true : undefined}>{brl(valor)}</span>
+      {mascarado ? <span className='sr-only'>Valor oculto</span> : null}
     </span>
   );
 }
@@ -52,9 +54,9 @@ export function DeltaPill({ valor, className }: { valor: number | null; classNam
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-full border border-border-button-default px-2 py-0.5 text-caption-1-semibold tabular-nums',
+        'inline-flex items-center rounded-full px-2 py-0.5 text-caption-1-semibold tabular-nums',
         oculto
-          ? 'bg-background-tertiary-default text-text-primary'
+          ? 'border border-border-button-default bg-background-tertiary-default text-text-primary'
           : positivo
             ? 'bg-state-success-base text-state-success-text'
             : 'bg-background-tertiary-error text-text-error-primary',
