@@ -12,7 +12,7 @@ import { Surface } from '@/components/ui/surface';
 import { Button } from '@/components/base/buttons/button';
 import { Verificacao2FA } from '@/components/Verificacao2FA';
 
-const SEM_SHELL = ['/redefinir-senha', '/adicionar-conta'];
+const SEM_SHELL = ['/redefinir-senha'];
 type Estado = 'carregando' | 'anonimo' | 'mfa' | 'pronto' | 'indefinido';
 
 export function ShellGate({ children }: { children: React.ReactNode }) {
