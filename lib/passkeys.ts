@@ -30,16 +30,13 @@ export function traduzirErroPasskey(error: unknown): string {
   if (codigo === 'webauthn_challenge_expired' || codigo === 'webauthn_challenge_not_found') {
     return 'A verificação expirou. Tente de novo.';
   }
-  if (codigo === 'webauthn_credential_not_found') {
-    return 'Este passkey não está mais cadastrado na conta. Tente outro ou entre com e-mail e senha.';
-  }
-  if (codigo === 'webauthn_verification_failed') {
-    return 'Não foi possível validar o passkey. Tente de novo.';
+  if (codigo === 'webauthn_credential_not_found' || codigo === 'webauthn_verification_failed') {
+    return 'A passkey escolhida não está mais cadastrada nesta conta. Remova as passkeys antigas do gerenciador de senhas e tente de novo.';
   }
   if (codigo === 'ERROR_CEREMONY_ABORTED') {
     return 'Não foi possível usar o passkey. Tente de novo ou entre com e-mail e senha.';
   }
-  if (nome === 'SecurityError') return 'Passkey só funciona no endereço oficial do MyWallet.';
+  if (nome === 'SecurityError') return 'Abra o app no mesmo domínio em que a passkey foi cadastrada.';
   if (nome === 'NotAllowedError' || /not allowed|cancel|abort/i.test(mensagem)) {
     return 'Não foi possível usar o passkey. Tente de novo ou entre com e-mail e senha.';
   }
