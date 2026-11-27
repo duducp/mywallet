@@ -23,6 +23,8 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
   ocupado: boolean;
 }) {
   const [desfeito, setDesfeito] = useState(false);
+  const taxa = b.taxa ?? 0;
+  const total = b.operacao === 'compra' ? b.valor + taxa : b.operacao === 'venda' ? b.valor - taxa : b.valor;
   return (
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
@@ -33,8 +35,8 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
-        {(b.taxa ?? 0) > 0 ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Taxa</span><strong className='text-text-primary'>{brl(b.taxa!)}</strong></div> : null}
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>{b.operacao === 'compra' ? 'Total pago' : b.operacao === 'venda' ? 'Total recebido' : 'Valor de aquisição'}</span><strong className='text-text-primary'>{brl(total)}</strong></div>
+        {taxa > 0 ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Taxa</span><strong className='text-text-primary'>{brl(taxa)}</strong></div> : null}
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>
@@ -62,6 +64,8 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
 }) {
   const [estado, setEstado] = useState<'pendente' | 'confirmado' | 'cancelado'>('pendente');
   const parado = ocupado || estado !== 'pendente';
+  const taxa = b.taxa ?? 0;
+  const total = b.operacao === 'compra' ? b.valor + taxa : b.operacao === 'venda' ? b.valor - taxa : b.valor;
   return (
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
@@ -73,8 +77,8 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
-        {(b.taxa ?? 0) > 0 ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Taxa</span><strong className='text-text-primary'>{brl(b.taxa!)}</strong></div> : null}
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>{b.operacao === 'compra' ? 'Total pago' : b.operacao === 'venda' ? 'Total recebido' : 'Valor de aquisição'}</span><strong className='text-text-primary'>{brl(total)}</strong></div>
+        {taxa > 0 ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Taxa</span><strong className='text-text-primary'>{brl(taxa)}</strong></div> : null}
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>

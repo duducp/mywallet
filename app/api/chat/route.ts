@@ -45,7 +45,7 @@ const TOOLS = [
         simbolo: { type: 'string', description: 'Simbolo da cripto, ex.: BTC' },
         plataforma: { type: 'string', description: 'Corretora ou plataforma, ex.: Binance' },
         data: { type: 'string', description: 'Data da compra no formato AAAA-MM-DD' },
-        valor_investido: { type: 'number', description: 'Total pago em reais' },
+        valor_investido: { type: 'number', description: 'Total pago bruto em reais, sem a taxa' },
         quantidade: { type: 'number', description: 'Quantidade de cripto comprada' },
         cotacao: { type: 'number', description: 'Preco em reais de 1 unidade na compra' },
         taxa: { type: 'number', description: 'Taxa cobrada pela corretora em reais (opcional). Nao inclua a taxa no valor.' },
@@ -64,7 +64,7 @@ const TOOLS = [
         data: { type: 'string', description: 'Data da venda AAAA-MM-DD' },
         quantidade: { type: 'number', description: 'Quantidade vendida' },
         vender_tudo: { type: 'boolean', description: 'true para vender todo o saldo do ativo naquela plataforma' },
-        valor_recebido: { type: 'number', description: 'Total recebido em reais' },
+        valor_recebido: { type: 'number', description: 'Total bruto recebido em reais, antes da taxa' },
         cotacao_venda: { type: 'number', description: 'Preco em reais de 1 unidade na venda' },
         taxa: { type: 'number', description: 'Taxa cobrada pela corretora em reais (opcional). Nao inclua a taxa no valor.' },
       },
@@ -98,7 +98,7 @@ const TOOLS = [
         plataforma: { type: 'string', description: 'Plataforma ou corretora' },
         data: { type: 'string', description: 'Data no formato AAAA-MM-DD' },
         quantidade: { type: 'number', description: 'Quantidade' },
-        valor: { type: 'number', description: 'Valor total em reais' },
+        valor: { type: 'number', description: 'Valor bruto em reais, sem a taxa' },
         cotacao: { type: 'number', description: 'Cotacao em reais' },
         taxa: { type: 'number', description: 'Taxa cobrada pela corretora em reais (opcional). Nao inclua a taxa no valor.' },
       },
@@ -163,6 +163,7 @@ LANÇAMENTOS
 - Entenda jeitos informais: '3 mil', 'R$ 1.500,50', '0,005 btc', 'ontem', 'dia 10', 'semana passada'. Calcule a data absoluta a partir de hoje.
 - Compra: precisa de cripto, plataforma, data e 2 entre valor investido, quantidade e cotação. Se o usuário não disser a data, use hoje. Se faltar qualquer outra coisa, pergunte de forma curta e objetiva, SEM chamar a ferramenta. Nunca invente valores nem plataformas.
 - A taxa é opcional e separada: se o usuário citar taxa, preencha taxa; o valor (valor_investido) continua bruto, sem a taxa.
+- Na compra, a taxa entra no custo: preco medio = (valor + taxa) / quantidade.
 - Venda: a venda NÃO se liga a uma compra específica; ela baixa o saldo do ativo numa plataforma. Precisa de ativo, plataforma (se o usuário só tem esse ativo em uma plataforma, não precisa perguntar), data (padrão hoje), quantidade (ou vender tudo) e valor recebido ou cotação de venda.
 - Se houver taxa, preencha taxa e mantenha valor_recebido bruto; o sistema desconta a taxa do resultado.
 - O saldo NUNCA pode ficar negativo. Se o usuário tentar vender mais do que tem, não registre: diga o saldo disponível e pergunte o que fazer. O sistema também bloqueia isso, então repasse a mensagem de erro sem inventar soluções.
@@ -324,8 +325,9 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
         data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), taxa, cotacao: q8(c.cot),
       }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
+      const detalheTaxa = taxa > 0 ? `, taxa R$ ${r2(taxa)}` : '';
       return {
-        texto: `Compra registrada: ${simbolo} na ${plataforma} em ${data}. Valor R$ ${r2(c.valor)}, taxa R$ ${r2(taxa)}, quantidade ${q8(c.qtd)}, cotacao R$ ${r2(c.cot)}.`,
+        texto: `Compra registrada: ${simbolo} na ${plataforma} em ${data}. Valor R$ ${r2(c.valor)}${detalheTaxa}, quantidade ${q8(c.qtd)}, cotacao R$ ${r2(c.cot)}.`,
         mudou: true,
         ui: [{
           tipo: 'lancamento',
@@ -377,7 +379,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
         return { texto: 'Preciso da quantidade vendida (ou vender_tudo) e do valor recebido ou da cotacao de venda.' };
       }
       const taxa = Number(r2(Math.max(0, num(input.taxa) ?? 0)));
-      if (taxa >= c.valor) return { texto: 'A taxa nao pode ser maior ou igual ao valor da venda.' };
+      if (taxa >= Number(r2(c.valor))) return { texto: 'A taxa nao pode ser maior ou igual ao valor da venda.' };
       const coingecko = MOEDAS[simbolo]?.id ?? ls.find((l) => l.simbolo === simbolo)?.coingecko_id ?? null;
       const novo: Lancamento = {
         id: '__novo__', tipo: 'venda', simbolo, nome: pos.nome, coingecko_id: coingecko, plataforma: pos.plataforma,
@@ -391,8 +393,9 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
         data, quantidade: novo.quantidade, valor: novo.valor, taxa: novo.taxa, cotacao: novo.cotacao,
       }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
+      const detalheTaxa = taxa > 0 ? ` (taxa R$ ${r2(taxa)})` : '';
       return {
-        texto: `Venda registrada: ${novo.quantidade} ${simbolo} na ${pos.plataforma} em ${data}. Recebido R$ ${r2(novo.valor - novo.taxa)} (taxa R$ ${r2(novo.taxa)}), cotacao R$ ${r2(novo.cotacao)}, preco medio R$ ${r2(pos.medio)}, resultado R$ ${r2(lucro)}. Saldo restante: ${q8(pos.saldo - novo.quantidade)} ${simbolo}.`,
+        texto: `Venda registrada: ${novo.quantidade} ${simbolo} na ${pos.plataforma} em ${data}. Recebido R$ ${r2(novo.valor - novo.taxa)}${detalheTaxa}, cotacao R$ ${r2(novo.cotacao)}, preco medio R$ ${r2(pos.medio)}, resultado R$ ${r2(lucro)}. Saldo restante: ${q8(pos.saldo - novo.quantidade)} ${simbolo}.`,
         mudou: true,
         ui: [{
           tipo: 'lancamento',
@@ -475,7 +478,10 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (!c || !isFinite(c.valor) || !isFinite(c.qtd) || !isFinite(c.cot) || c.valor <= 0 || c.qtd <= 0 || c.cot <= 0) {
         return { texto: 'Preciso de pelo menos 2 entre valor, quantidade e cotacao (positivos).' };
       }
-      const taxa = Number(r2(Math.max(0, num(input.taxa) ?? 0)));
+      const taxa = operacao === 'ganho' ? 0 : Number(r2(Math.max(0, num(input.taxa) ?? 0)));
+      if (operacao === 'venda' && taxa >= Number(r2(c.valor))) {
+        return { texto: 'A taxa nao pode ser maior ou igual ao valor da venda.' };
+      }
       return {
         texto: `Confirme o lancamento de ${q8(c.qtd)} ${simbolo} na ${plataforma} em ${data}.`,
         ui: [{
@@ -592,6 +598,9 @@ export async function POST(req: Request) {
     if (operacao === 'compra') entrada.valor_investido = c.valor;
     else if (operacao === 'venda') entrada.valor_recebido = c.valor;
     else entrada.valor = c.valor;
+    if (operacao === 'venda' && Number(c.taxa ?? 0) >= Number(c.valor)) {
+      return Response.json({ erro: 'A taxa não pode ser maior ou igual ao valor da venda.' }, { status: 400 });
+    }
     const res = await executar(sb, uid, nomeFerramenta, entrada, hoje, token);
     return Response.json({ resposta: res.texto, mudou: res.mudou ?? false, ...(res.ui ? { ui: res.ui } : {}) });
   }
