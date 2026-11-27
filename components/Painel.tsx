@@ -243,25 +243,32 @@ export default function Painel() {
             && ultima.mudancas.length === resumo.mudancas.length
             && ultima.mudancas.every((m, i) => m.simbolo === resumo.mudancas[i].simbolo && m.novo === resumo.mudancas[i].novo);
 
-          if (!repetida && !precosSilenciados()) {
+          if (!repetida) {
             const lista = [...atualizacoesRef.current, resumo].slice(-LIMITE_HISTORICO_PRECOS);
             atualizacoesRef.current = lista;
             setAtualizacoes(lista);
+            guardarHistoricoPrecos(lista);
             setIndiceAtualizacao(lista.length - 1);
 
-            if (lerModoAlerta() === 'modal') {
+            const silenciado = precosSilenciados();
+            if (silenciado || lerModoAlerta() === 'toast') {
+              // Silenciado: só grava para consulta manual. Toast: já avisou.
+              ultimoAutoAbertoRef.current = resumo.quando;
+              if (!silenciado) {
+                const primeiro = resumo.mudancas[0];
+                const texto = resumo.mudancas.length === 1 && primeiro
+                  ? `Preços atualizados: ${primeiro.simbolo} agora ${brl(primeiro.novo)}`
+                  : `Preços atualizados: ${resumo.mudancas.length} ativos`;
+                mostrar(texto, 'info', { acao: { rotulo: 'Ver', onClick: abrirResumoPrecos } });
+              }
+            } else {
               const podeAbrir = document.visibilityState === 'visible'
                 && (!document.querySelector('[role="dialog"]') || modalPrecosAbertoRef.current);
               if (podeAbrir) {
+                ultimoAutoAbertoRef.current = resumo.quando;
                 modalPrecosAbertoRef.current = true;
                 setModalPrecosAberto(true);
               }
-            } else {
-              const primeiro = resumo.mudancas[0];
-              const texto = resumo.mudancas.length === 1 && primeiro
-                ? `Preços atualizados: ${primeiro.simbolo} agora ${brl(primeiro.novo)}`
-                : `Preços atualizados: ${resumo.mudancas.length} ativos`;
-              mostrar(texto, 'info', { acao: { rotulo: 'Ver', onClick: abrirResumoPrecos } });
             }
           }
         }
@@ -295,6 +302,9 @@ export default function Painel() {
     if (modalPrecosAberto || !visivel || !atualizacoes.length) return;
     if (filtrosAbertos || apagarAlvo || modalAnaliseAberto) return;
     if (lerModoAlerta() !== 'modal') return;
+    const ultima = atualizacoes[atualizacoes.length - 1];
+    if (!ultima || ultima.quando === ultimoAutoAbertoRef.current) return;
+    ultimoAutoAbertoRef.current = ultima.quando;
     modalPrecosAbertoRef.current = true;
     setIndiceAtualizacao(atualizacoes.length - 1);
     setModalPrecosAberto(true);
@@ -308,9 +318,11 @@ export default function Painel() {
   useEffect(() => {
     const historico = lerHistoricoPrecos();
     if (!historico.length) return;
+    // Marcar como visto aqui impede a auto-abertura do resumo restaurado.
     ultimoAutoAbertoRef.current = historico[historico.length - 1]?.quando ?? null;
     atualizacoesRef.current = historico;
     setAtualizacoes(historico);
+    setIndiceAtualizacao(historico.length - 1);
   }, []);
 
   function reativarNoPainel() {
@@ -341,10 +353,7 @@ export default function Painel() {
 
   function fecharPrecos() {
     modalPrecosAbertoRef.current = false;
-    atualizacoesRef.current = [];
     setModalPrecosAberto(false);
-    setAtualizacoes([]);
-    setIndiceAtualizacao(0);
     setMostrarTodosAtivos(false);
   }
 
