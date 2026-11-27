@@ -156,9 +156,13 @@ export default function FormLancamento({ id }: Props) {
   const calc = calcBruto && calcBruto.valor > 0 && calcBruto.qtd > 0 && calcBruto.cot > 0 ? calcBruto : null;
 
   const taxaNum = num(taxa) ?? 0;
-  const taxaPct = calc && calc.valor > 0 ? (taxaNum / calc.valor) * 100 : null;
-  const totalCompra = calc ? arred(calc.valor + taxaNum, 2) : null;
-  const totalVenda = calc ? arred(calc.valor - taxaNum, 2) : null;
+  const taxaFinal = arred(taxaNum, 2);
+  const taxaInvalida = taxa.trim() !== '' && num(taxa) == null;
+  const taxaPct = calc && calc.valor > 0 ? (taxaFinal / calc.valor) * 100 : null;
+  const taxaPctTexto = taxaPct == null ? null : taxaPct > 0 && taxaPct < 0.01 ? '< 0,01%' : `${taxaPct.toFixed(2).replace('.', ',')}%`;
+  const totalCompra = calc ? arred(calc.valor + taxaFinal, 2) : null;
+  const totalVenda = calc ? arred(calc.valor - taxaFinal, 2) : null;
+  const taxaAcimaDoValor = tipo === 'venda' && calc != null && taxaFinal >= calc.valor;
 
   const ativoConhecido = lancs.find((l) => l.simbolo === simboloU);
 
@@ -187,7 +191,7 @@ export default function FormLancamento({ id }: Props) {
     id: id ?? '__novo__', tipo, simbolo: simboloU,
     nome: MOEDAS[simboloU]?.nome ?? ativoConhecido?.nome ?? simboloU,
     coingecko_id: MOEDAS[simboloU]?.id ?? ativoConhecido?.coingecko_id ?? null,
-    plataforma: plataformaC, data: f.data, quantidade: calc.qtd, valor: calc.valor, taxa: arred(taxaNum, 2), cotacao: calc.cot,
+    plataforma: plataformaC, data: f.data, quantidade: calc.qtd, valor: calc.valor, taxa: taxaFinal, cotacao: calc.cot,
     created_at: original?.created_at ?? new Date().toISOString(),
   } : null;
   const resultadoVenda = novo && tipo === 'venda'
@@ -199,8 +203,9 @@ export default function FormLancamento({ id }: Props) {
     if (tipo === 'venda' && !id && !posSel) return 'Você não tem saldo desse ativo nessa plataforma.';
     if (!f.data) return 'Informe uma data válida (dd/mm/aaaa).';
     if (!calc) return 'Preencha pelo menos 2: valor, quantidade ou cotação.';
+    if (taxaInvalida) return 'Informe uma taxa válida.';
     if (!isFinite(taxaNum) || taxaNum < 0) return 'A taxa não pode ser negativa.';
-    if (tipo === 'venda' && calc && taxaNum >= calc.valor) return 'A taxa não pode ser maior ou igual ao valor da venda.';
+    if (taxaAcimaDoValor) return 'A taxa não pode ser maior ou igual ao valor da venda.';
     return null;
   }
 
@@ -362,15 +367,17 @@ export default function FormLancamento({ id }: Props) {
                 {campoNum('quantidade', 'Quantidade', '0,00000000')}
                 {campoNum('cotacao', tipo === 'ganho' ? 'Cotação no recebimento (R$)' : 'Cotação (R$)', '0,00')}
                 {tipo !== 'ganho' ? (
-                  <div className='sm:col-span-2'>
-                    <Input
-                      label='Taxa (R$)'
-                      value={taxa}
-                      onChange={(v) => setTaxa(soNumeros(v))}
-                      placeholder='0,00'
-                      hint={taxaPct != null && taxaNum > 0 ? `Taxa cobrada pela corretora. ≈ ${taxaPct.toFixed(2).replace('.', ',')}% do valor.` : 'Taxa cobrada pela corretora. Deixe vazio se não houver.'}
-                    />
-                  </div>
+                  <Input
+                    label='Taxa (R$)'
+                    type='text'
+                    autoComplete='off'
+                    value={taxa}
+                    onChange={(v) => setTaxa(soNumeros(v))}
+                    placeholder='0,00'
+                    isInvalid={taxaInvalida || taxaAcimaDoValor}
+                    errorMessage={taxaInvalida ? 'Informe uma taxa válida.' : taxaAcimaDoValor ? 'A taxa não pode ser maior ou igual ao valor da venda.' : undefined}
+                    hint={taxaPctTexto != null && taxaFinal > 0 ? `Taxa cobrada pela corretora. ≈ ${taxaPctTexto} do valor.` : 'Taxa cobrada pela corretora. Deixe vazio se não houver.'}
+                  />
                 ) : null}
               </div>
 
@@ -414,23 +421,23 @@ export default function FormLancamento({ id }: Props) {
                   <span className='text-body-2-medium tabular-nums text-text-primary'>{fmtQtd(saldoAtual)}</span>
                 </div>
               )}
-              {tipo !== 'ganho' && taxaNum > 0 ? (
+              {tipo !== 'ganho' && taxaFinal > 0 ? (
                 <div className='flex items-center justify-between gap-3'>
                   <span className='text-body-2-regular text-text-tertiary'>Taxa</span>
-                  <span className='text-body-2-medium tabular-nums text-text-primary'>{brl(taxaNum)}</span>
+                  <span className='text-body-2-medium tabular-nums text-text-primary'>{brl(taxaFinal)}</span>
                 </div>
               ) : null}
               <div className='border-t border-separator-border pt-3'>
                 <Stat
                   rotulo={tipo === 'compra' ? 'Total pago' : tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição'}
-                  valor={<span className='tabular-nums'>{tipo === 'compra' ? (totalCompra != null ? brl(totalCompra) : '-') : tipo === 'venda' ? (totalVenda != null ? brl(totalVenda) : '-') : (calc ? brl(calc.valor) : '-')}</span>}
+                  valor={<span className='tabular-nums'>{tipo === 'compra' ? (totalCompra != null ? brl(totalCompra) : '-') : tipo === 'venda' ? (!taxaAcimaDoValor && totalVenda != null ? brl(totalVenda) : '-') : (calc ? brl(calc.valor) : '-')}</span>}
                 />
               </div>
               <div className='grid grid-cols-2 gap-3'>
                 <Stat rotulo='Quantidade' valor={calc ? fmtQtd(calc.qtd) : '-'} />
                 <Stat rotulo='Cotação' valor={calc ? brl(calc.cot) : '-'} />
               </div>
-              {tipo === 'venda' && resultadoVenda != null && (
+              {tipo === 'venda' && !taxaAcimaDoValor && resultadoVenda != null && (
                 <div className='flex items-center justify-between border-t border-separator-border pt-3'>
                   <span className='text-body-2-regular text-text-tertiary'>Resultado estimado</span>
                   <Money valor={resultadoVenda} className='text-body-medium' />
@@ -452,7 +459,7 @@ export default function FormLancamento({ id }: Props) {
                     {tipo === 'compra' ? 'Total pago' : tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição'}
                   </p>
                   <p className='text-title-3-semibold tabular-nums text-text-primary'>
-                    {tipo === 'compra' ? (totalCompra != null ? brl(totalCompra) : '—') : tipo === 'venda' ? (totalVenda != null ? brl(totalVenda) : '—') : (calc ? brl(calc.valor) : '—')}
+                    {tipo === 'compra' ? (totalCompra != null ? brl(totalCompra) : '—') : tipo === 'venda' ? (!taxaAcimaDoValor && totalVenda != null ? brl(totalVenda) : '—') : (calc ? brl(calc.valor) : '—')}
                   </p>
                 </div>
                 <Button onClick={salvar} disabled={salvando}>
