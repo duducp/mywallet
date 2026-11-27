@@ -7,7 +7,6 @@ import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type La
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { fmtData, fmtQtd, hoje, resolverId } from '@/lib/util';
-import FormLancamento from '@/components/FormLancamento';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -72,7 +71,6 @@ export default function Painel() {
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [ordemL, setOrdemL] = useState<{ campo: CampoL; dir: Dir }>({ campo: 'data', dir: 'desc' });
   const [ordemP, setOrdemP] = useState<{ campo: CampoP; dir: Dir }>({ campo: 'custo', dir: 'desc' });
-  const [novo, setNovo] = useState<{ tipo: 'compra' | 'venda' | 'ganho'; simbolo?: string; plataforma?: string } | null>(null);
   const [apagarAlvo, setApagarAlvo] = useState<Lancamento | null>(null);
   const [senhaApagar, setSenhaApagar] = useState('');
   const [erroApagar, setErroApagar] = useState('');
@@ -253,8 +251,10 @@ export default function Painel() {
     }
   }
 
-  const irVender = (simbolo: string, plataforma: string) =>
-    setNovo({ tipo: 'venda', simbolo, plataforma });
+  const irVender = (simbolo: string, plataforma: string) => {
+    const q = new URLSearchParams({ tipo: 'venda', simbolo, plataforma });
+    router.push(`/nova?${q.toString()}`);
+  };
 
   const colunasLanc: Coluna<Lancamento>[] = [
     { chave: 'numero', titulo: '#', render: (l) => <span className='text-text-tertiary'>{l.numero ?? '-'}</span> },
@@ -517,19 +517,6 @@ export default function Painel() {
       <p className='py-7 text-center text-caption-1-regular text-text-tertiary'>
         v{process.env.NEXT_PUBLIC_APP_VERSION} · {process.env.NEXT_PUBLIC_COMMIT}
       </p>
-
-      {novo && (
-        <div className='overlay modal-lancamento' onClick={() => setNovo(null)}>
-          <div className='dialogo lancamento-modal' onClick={(e) => e.stopPropagation()}>
-            <FormLancamento
-              modal
-              inicial={novo}
-              onFechar={() => setNovo(null)}
-              onSalvo={() => { setNovo(null); carregar(); }}
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 }
