@@ -152,13 +152,18 @@ a {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Contraste no tema escuro.
- * O BoardUI deixa o verde de sucesso e os textos terciários calibrados para
- * superfícies claras; sobre o fundo quase preto do app eles somem. Estes
- * overrides mantêm a identidade e só corrigem legibilidade. */
+/* Contraste dos textos neutros.
+ * O BoardUI define o terciário como neutral-400 no claro (2,5:1 sobre branco)
+ * e o escuro como neutral-600/500 (apagado sobre o fundo quase preto). Estes
+ * overrides dão o mesmo peso visual nos dois temas e mantêm o verde de sucesso
+ * legível. */
+:root {
+  --color-text-tertiary: var(--color-neutral-500);
+}
+
 .dark {
   --color-text-secondary: var(--color-neutral-400);
-  --color-text-tertiary: var(--color-neutral-500);
+  --color-text-tertiary: var(--color-neutral-400);
   --color-foreground-icon-tertiary: var(--color-neutral-500);
   --color-foreground-icon-quaternary: var(--color-neutral-600);
   --color-state-success-text: var(--color-lime-400);
