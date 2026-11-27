@@ -184,6 +184,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   análise ao abrir/atualizar a tela; o `pg_cron` de hora em hora chama a função
   com o header `x-cron-secret` para atualizar todos os usuários com posições
   (pulando quem já foi atualizado nos últimos 50 min)
+- No modo usuário, se a conta tem fator verificado, a função exige `aal2` no
+  JWT e responde 403 sem o segundo fator; o cron não é afetado
 - A última análise fica em `public.analises_mercado` (uma linha por usuário,
   RLS por `user_id`; script `scripts/analises.sql`). O front lê a tabela direto
   pelo Supabase, sem passar pela API do Next
