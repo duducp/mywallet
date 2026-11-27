@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, ordenar, EPS } from '@/lib/carteira';
-import { atualizarPrecosGlobais } from '@/lib/precos';
+import { atualizarPrecos } from '@/lib/precos';
 import { MOEDAS } from '@/lib/util';
 import { historico, precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
 import type { Bloco } from '@/lib/chat-blocos';
@@ -252,7 +252,7 @@ async function passouDoLimite(sb: SupabaseClient, comImagem: boolean): Promise<s
   return null;
 }
 
-async function executar(sb: SupabaseClient, uid: string, nome: string, input: Record<string, unknown>, hoje: string): Promise<Resultado> {
+async function executar(sb: SupabaseClient, uid: string, nome: string, input: Record<string, unknown>, hoje: string, token: string): Promise<Resultado> {
   try {
     if (nome === 'consultar_carteira') {
       const [ls, cs] = await Promise.all([buscarLancamentos(sb), buscarCotacoes(sb)]);
@@ -502,8 +502,8 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (filtro.length) simbolos = simbolos.filter((s) => filtro.includes(s));
       if (!simbolos.length) return { texto: 'Nada em carteira para atualizar.' };
 
-      const n = await atualizarPrecosGlobais(sb);
-      if (n < 0) return { texto: 'Nao achei essas moedas na CoinGecko.' };
+      const n = await atualizarPrecos(token);
+      if (n === 0) return { texto: 'Nao achei essas moedas na CoinGecko.' };
 
       const { data: globais } = await sb
         .from('precos_mercado')
@@ -594,7 +594,7 @@ export async function POST(req: Request) {
     if (operacao === 'compra') entrada.valor_investido = c.valor;
     else if (operacao === 'venda') entrada.valor_recebido = c.valor;
     else entrada.valor = c.valor;
-    const res = await executar(sb, uid, nomeFerramenta, entrada, hoje);
+    const res = await executar(sb, uid, nomeFerramenta, entrada, hoje, token);
     return Response.json({ resposta: res.texto, mudou: res.mudou ?? false, ...(res.ui ? { ui: res.ui } : {}) });
   }
 
@@ -687,7 +687,7 @@ export async function POST(req: Request) {
             let texto: string;
             try {
               args = JSON.parse(c.function.arguments || '{}');
-              const res = await executar(sb, uid, c.function.name, args, hoje);
+              const res = await executar(sb, uid, c.function.name, args, hoje, token);
               if (res.mudou) mudou = true;
               if (res.ui) blocos.push(...res.ui);
               texto = res.texto;

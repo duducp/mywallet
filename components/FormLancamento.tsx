@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase, buscarLancamentos, completarCompra, brl, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
+import { atualizarPrecos } from '@/lib/precos';
 import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, fmtQtd, canonPlataforma, resolverId } from '@/lib/util';
 import { useSessao } from '@/lib/useSessao';
 import IconeCripto from '@/components/IconeCripto';
@@ -197,17 +198,41 @@ export default function FormLancamento({ id }: Props) {
     const erro = validar();
     if (erro) { setAviso(erro); return; }
     if (!novo || salvando) return;
+    setSalvando(true);
+
+    // Ativo novo/desconhecido: descobre o id na CoinGecko para o cache global
+    // conseguir buscar o preço.
+    let coingeckoId = novo.coingecko_id;
+    if (!coingeckoId) {
+      coingeckoId = await resolverId({ coingecko_id: null, simbolo: novo.simbolo });
+    }
+
     const registro = {
       tipo, simbolo: novo.simbolo, nome: novo.nome,
-      ...(novo.coingecko_id ? { coingecko_id: novo.coingecko_id } : {}),
+      ...(coingeckoId ? { coingecko_id: coingeckoId } : {}),
       plataforma: novo.plataforma, data: novo.data,
       quantidade: novo.quantidade, valor: novo.valor, cotacao: novo.cotacao,
     };
-    setSalvando(true);
     const { error } = id
       ? await supabase.from('lancamentos').update(registro).eq('id', id)
       : await supabase.from('lancamentos').insert(registro);
     if (error) { setAviso(error.message); setSalvando(false); return; }
+
+    // Se ainda não existe preço para esse ativo, dispara a atualização
+    // compartilhada (as funções SQL incluem o lançamento recém-salvo).
+    if (coingeckoId) {
+      const { data: preco } = await supabase
+        .from('precos_mercado')
+        .select('simbolo')
+        .eq('simbolo', novo.simbolo)
+        .maybeSingle();
+      if (!preco) {
+        const { data: sessao } = await supabase.auth.getSession();
+        const token = sessao.session?.access_token;
+        if (token) void atualizarPrecos(token);
+      }
+    }
+
     mostrar('Lançamento salvo.', 'sucesso');
     router.push('/?aba=lancamentos');
   }

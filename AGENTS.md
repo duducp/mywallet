@@ -71,11 +71,12 @@ lib/
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
-  precos.ts      atualização compartilhada do cache global de preços
+  precos.ts      chama a Edge Function `precos` (cache global)
   chat-blocos.ts tipos dos blocos de UI do chat
   useSessao.ts   guarda de sessão no cliente
   util.ts        formatação, moedas conhecidas, resolverId (cliente)
 supabase/functions/analises  edge function (Deno) que gera e salva a análise
+supabase/functions/precos    edge function que atualiza o cache de preços
 docs/superpowers/specs|plans  designs e planos de features não triviais
 ```
 
@@ -267,17 +268,19 @@ protegendo por `user_id`.
 - A chave é opcional: sem ela, as chamadas seguem sem header
 - A CoinGecko não valida a chave em `/simple/price` (só em `/ping`)
 - Preços globais ficam em `public.precos_mercado` e são atualizados a cada
-  5 min por `pg_cron` + `pg_net` (funções `solicitar_precos_mercado` e
-  `processar_precos_mercado`; script em `scripts/precos-cron.sql`).
+  5 min pela Edge Function `supabase/functions/precos` via `pg_cron` + `pg_net`
+  (`solicitar_precos_edge()`; script em `scripts/precos-cron.sql`).
   O app usa **somente** essa fonte; não há mais cotação manual.
-- Não há botão de atualização de preços na interface: o cache é atualizado pelo
-  cron a cada 5 min e o app acompanha por Realtime, foco/visibilidade e polling
-  de 60s. A ferramenta `atualizar_precos` do assistente força a mesma
-  atualização sob demanda, usando o helper `lib/precos.ts`
-  (`solicitar_precos_mercado` e depois `processar_precos_mercado(p_req)` em
-  passos curtos, para evitar timeout do PostgREST)
+  As funções antigas `solicitar_precos_mercado`/`processar_precos_mercado`
+  ficam no banco apenas para rollback e não são mais agendadas.
+- Não há botão de atualização de preços na interface. A ferramenta
+  `atualizar_precos` do assistente e o salvamento de um ativo sem cotação
+  chamam `lib/precos.ts`, que faz `POST` na função com o JWT do usuário
+- A função resolve o `coingecko_id` de símbolos novos (via `MOEDAS` ou busca na
+  CoinGecko), grava o preço e completa `lancamentos.coingecko_id` quando estava
+  nulo; o modo cron atualiza todos os ativos conhecidos
 - Ativos sem preço em `precos_mercado` (sem `coingecko_id` reconhecido) ficam
-  com “-”; o assistente resolve o identificador pela CoinGecko quando possível
+  com “-” até a função conseguir resolver o identificador
 - A Carteira mostra a data/hora de `precos_mercado.atualizado_em` mais recente
   (“Atualizado em dd/mm às hh:mm”)
 
