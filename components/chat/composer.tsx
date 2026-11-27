@@ -138,7 +138,7 @@ export function Composer() {
             cancelOnEscape={!confirmando}
           />
 
-          <div className='mt-1 flex items-center gap-1'>
+          <div className='mt-1 flex items-center gap-2'>
             <ComposerPrimitive.AddAttachment asChild>
               <BotaoIcone
                 icone={GalleryLinear}
@@ -148,7 +148,7 @@ export function Composer() {
             </ComposerPrimitive.AddAttachment>
 
             <span className='flex-1 text-caption-1-regular text-text-tertiary'>
-              <span className='hidden sm:inline'>Enter envia · Shift+Enter nova linha</span>
+              <span className='hidden pointer-coarse:hidden sm:inline'>Enter envia · Shift+Enter nova linha</span>
             </span>
 
             <AuiIf condition={(s) => s.thread.capabilities.dictation}>
