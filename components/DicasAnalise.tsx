@@ -1,7 +1,7 @@
 'use client';
 
 import { MagicStickLinear } from 'solar-icon-set';
-import type { AnaliseMercado, AtivoAnalise, Sugestao } from '@/lib/analise';
+import type { AnaliseMercado, AtivoAnalise, Sugestao, Tendencia } from '@/lib/analise';
 import type { Posicao } from '@/lib/carteira';
 import { EPS } from '@/lib/carteira';
 import { useValores } from '@/lib/privacidade';
@@ -59,6 +59,28 @@ function textoDica(a: AtivoAnalise, saldo: number) {
   };
 }
 
+function rotuloTendencia(t: Tendencia) {
+  if (t === 'alta') return 'Tendência de alta';
+  if (t === 'baixa') return 'Tendência de baixa';
+  return 'Tendência lateral';
+}
+
+function rotuloRsi(rsi: number | null) {
+  if (rsi == null) return null;
+  const n = Math.round(rsi);
+  if (n <= 30) return `RSI ${n} · sobrevendido`;
+  if (n >= 70) return `RSI ${n} · sobrecomprado`;
+  return `RSI ${n}`;
+}
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className='rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-secondary'>
+      {children}
+    </span>
+  );
+}
+
 export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
   analise: AnaliseMercado | null;
   carregando: boolean;
@@ -86,12 +108,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
     .slice(0, 3);
 
   const desatualizada = analise ? Date.now() - new Date(analise.geradoEm).getTime() > 6 * 3600000 : false;
-  const principal = dicas[0]?.sugestao;
-  const titulo = principal === 'vender_parcial'
-    ? 'Há oportunidade de realizar parte do lucro'
-    : principal === 'comprar_aos_poucos'
-      ? 'Há oportunidade de compra gradual'
-      : 'Momento de cautela: sem gatilho claro';
+  const [principalDica, ...outrasDicas] = dicas;
 
   if (carregando) {
     return (
@@ -148,30 +165,57 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
         </Button>
       </div>
 
-      {dicas.length ? (
+      {principalDica ? (
         <>
-          <p className='mt-3 text-body-2-medium text-text-primary'>{titulo}</p>
-          <div className='mt-2 space-y-2.5'>
-            {dicas.map((a) => {
-              const dica = textoDica(a, saldo.get(a.simbolo.toUpperCase()) ?? 0);
-              return (
-                <div key={a.simbolo} className='flex items-start gap-2.5'>
-                  <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold ${TOM[a.sugestao]}`}>
+          <div className='mt-3 rounded-2xl border border-border-button-default bg-background-primary-default p-3.5'>
+            <div className='flex items-start justify-between gap-3'>
+              <div className='flex min-w-0 items-center gap-2'>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold ${TOM[principalDica.sugestao]}`}>
+                  {ROTULO[principalDica.sugestao]}
+                </span>
+                <span className='truncate text-body-medium text-text-primary'>{principalDica.simbolo}</span>
+              </div>
+              {principalDica.precoAtual != null ? (
+                <span className='shrink-0 text-body-2-medium tabular-nums text-text-primary'>
+                  {v.brlMercado(principalDica.precoAtual)}
+                </span>
+              ) : null}
+            </div>
+
+            <p className='mt-2 line-clamp-2 text-body-2-regular text-text-secondary'>
+              {textoDica(principalDica, saldo.get(principalDica.simbolo.toUpperCase()) ?? 0).detalhe}
+            </p>
+
+            <div className='mt-2 flex flex-wrap gap-1.5'>
+              <Chip>{rotuloTendencia(principalDica.tendencia)}</Chip>
+              {rotuloRsi(principalDica.rsi14) ? <Chip>{rotuloRsi(principalDica.rsi14)}</Chip> : null}
+              {principalDica.variacao7d != null ? (
+                <Chip>7d {v.pctMercado(principalDica.variacao7d)}</Chip>
+              ) : null}
+              <Chip>{Math.round(principalDica.confianca)}% de confiança</Chip>
+            </div>
+          </div>
+
+          {outrasDicas.length ? (
+            <div className='mt-1'>
+              {outrasDicas.map((a) => (
+                <div key={a.simbolo} className='flex items-center gap-2.5 py-2'>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold ${TOM[a.sugestao]}`}>
                     {ROTULO[a.sugestao]}
                   </span>
-                  <div className='min-w-0'>
-                    <p className='text-body-2-medium text-text-primary'>{dica.titulo}</p>
-                    <p className='mt-0.5 line-clamp-2 text-caption-1-regular text-text-tertiary'>{dica.detalhe}</p>
-                    {a.precoAtual != null ? (
-                      <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
-                        Preço atual: {v.brlMercado(a.precoAtual)}
-                      </p>
-                    ) : null}
-                  </div>
+                  <span className='shrink-0 text-body-2-medium text-text-primary'>{a.simbolo}</span>
+                  <span className='min-w-0 flex-1 truncate text-caption-1-regular text-text-tertiary'>
+                    {a.motivo || rotuloTendencia(a.tendencia)}
+                  </span>
+                  {a.precoAtual != null ? (
+                    <span className='shrink-0 text-caption-1-regular tabular-nums text-text-secondary'>
+                      {v.brlMercado(a.precoAtual)}
+                    </span>
+                  ) : null}
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          ) : null}
         </>
       ) : (
         <p className='mt-3 text-caption-1-regular text-text-tertiary'>
@@ -179,7 +223,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
         </p>
       )}
 
-      <p className='mt-3 text-caption-1-regular text-text-tertiary'>
+      <p className='mt-3 border-t border-separator-border pt-2 text-caption-1-regular text-text-tertiary'>
         Sugestões geradas por IA. Não é recomendação de investimento.
       </p>
     </Surface>
