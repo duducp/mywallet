@@ -20,5 +20,5 @@ export default function Home() {
   }, []);
 
   if (carregando) return null;
-  return session ? <Painel email={session.user.email ?? ''} /> : <Login />;
+  return session ? <Painel /> : <Login />;
 }
