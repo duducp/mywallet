@@ -79,11 +79,12 @@ function AnexoComposer() {
         )}
         title={motivo}
         aria-label={motivo}
+        role='group'
       >
         {url ? (
           <img src={url} alt='Prévia do comprovante anexado' className='size-full object-cover' />
         ) : (
-          <span className='truncate px-1 text-caption-1-regular text-text-tertiary'>{anexo.name}</span>
+          <span className='block w-full truncate px-1 text-center text-caption-1-regular text-text-tertiary'>{anexo.name}</span>
         )}
       </div>
       <AttachmentPrimitive.Remove asChild>

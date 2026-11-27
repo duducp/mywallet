@@ -263,9 +263,11 @@ export function criarAnexos({
   const comprimidos = new Map<string, string>();
 
   return {
-    accept: '*/*',
+    accept: '*',
     async add({ file }) {
-      if (!file.type.startsWith('image/')) {
+      const pareceImagem =
+        file.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(file.name);
+      if (!pareceImagem) {
         const erro = new Error('Só consigo anexar imagens. Tente uma foto ou print.');
         onErro?.(erro);
         throw erro;
