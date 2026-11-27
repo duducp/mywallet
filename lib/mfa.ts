@@ -7,11 +7,11 @@ export type FatorTotp = {
   atualizadoEm: string | null;
 };
 
-type DadosErro = { mensagem: string; codigo: string; nome: string };
+type DadosErro = { mensagem: string; codigo: string };
 
 function dadosErro(error: unknown): DadosErro {
-  const e = error as { message?: string; code?: string; name?: string };
-  return { mensagem: e?.message ?? '', codigo: e?.code ?? '', nome: e?.name ?? '' };
+  const e = error as { message?: string; code?: string };
+  return { mensagem: e?.message ?? '', codigo: e?.code ?? '' };
 }
 
 export function traduzirErroMfa(error: unknown): string {
@@ -22,22 +22,47 @@ export function traduzirErroMfa(error: unknown): string {
   if (codigo.includes('challenge_expired') || /expired/i.test(mensagem)) {
     return 'O código expirou. Gere um novo no app.';
   }
-  if (/rate limit|too many/i.test(mensagem)) {
+  if (codigo.includes('insufficient_aal')) {
+    return 'Sua sessão precisa ser verificada de novo. Entre novamente para continuar.';
+  }
+  if (codigo.includes('mfa_factor_name_conflict')) {
+    return 'Já existe um autenticador com esse nome. Feche e abra a ativação de novo.';
+  }
+  if (codigo.includes('too_many_enrolled_mfa_factors')) {
+    return 'Você já tem o número máximo de autenticadores cadastrados.';
+  }
+  if (codigo.includes('mfa_verified_factor_exists')) {
+    return 'Este autenticador já está cadastrado na sua conta.';
+  }
+  if (codigo.includes('mfa_factor_not_found')) {
+    return 'Autenticador não encontrado. Atualize a página e tente de novo.';
+  }
+  if (
+    codigo.includes('over_request_rate_limit') ||
+    codigo.includes('over_email_send_rate_limit') ||
+    /rate limit|too many/i.test(mensagem)
+  ) {
     return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
   }
-  return mensagem || 'Não foi possível concluir a verificação.';
+  console.error('[mfa]', error);
+  return 'Não foi possível concluir a verificação.';
 }
 
+type Nivel = 'aal1' | 'aal2' | (string & {});
+
 // Lê o nível da sessão atual: 'aal1' significa que falta o segundo fator
-// quando `proximo` é 'aal2'.
-export async function nivelAal(): Promise<{ atual: string | null; proximo: string | null }> {
+// quando `proximo` é 'aal2'. `null` quer dizer desconhecido (a leitura falhou):
+// quem chama não pode tratar `null` como "não há segundo fator".
+export async function nivelAal(): Promise<{ atual: Nivel | null; proximo: Nivel | null }> {
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (error) return { atual: null, proximo: null };
   return { atual: data.currentLevel ?? null, proximo: data.nextLevel ?? null };
 }
 
-export async function precisaSegundoFator(): Promise<boolean> {
+// `null` = não foi possível determinar; nunca assumir que não precisa.
+export async function precisaSegundoFator(): Promise<boolean | null> {
   const { atual, proximo } = await nivelAal();
+  if (atual === null || proximo === null) return null;
   return atual === 'aal1' && proximo === 'aal2';
 }
 
@@ -54,10 +79,26 @@ export async function listarFatores(): Promise<FatorTotp[]> {
     }));
 }
 
+// Um fator pendente (não verificado) continua ocupando o `friendlyName` no
+// GoTrue, então uma ativação abandonada impede novas tentativas. Remover um
+// fator não verificado não exige AAL2; se a listagem falhar, seguimos com o
+// enroll (o conflito de nome ainda aparece como erro traduzido).
+async function limparFatoresPendentes() {
+  const { data } = await supabase.auth.mfa.listFactors();
+  const pendentes = (data?.all ?? []).filter(
+    (f) => f.factor_type === 'totp' && f.status === 'unverified'
+  );
+  for (const fator of pendentes) {
+    await supabase.auth.mfa.unenroll({ factorId: fator.id });
+  }
+}
+
 export async function iniciarTotp(nome = 'MyWallet') {
+  await limparFatoresPendentes();
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: 'totp',
     friendlyName: nome,
+    issuer: 'MyWallet',
   });
   if (error) throw new Error(traduzirErroMfa(error));
   return {
