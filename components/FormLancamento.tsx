@@ -17,6 +17,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { Stat } from '@/components/ui/stat';
 import { Money } from '@/components/ui/money';
+import { Valor } from '@/components/ui/valor';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { CampoSugestoes } from '@/components/ui/campo-sugestoes';
 import { Spinner } from '@/components/ui/spinner';
@@ -362,7 +363,7 @@ export default function FormLancamento({ id }: Props) {
               )}
               {tipo === 'venda' && (
                 <Button variant='secondary' size='small' onClick={() => editarCampo('quantidade', paraCampo(saldoAtual))} className='mt-3'>
-                  Vender tudo ({v.qtd(saldoAtual)})
+                  Vender tudo (<Valor tipo='qtd' valor={saldoAtual} />)
                 </Button>
               )}
 
@@ -392,14 +393,14 @@ export default function FormLancamento({ id }: Props) {
               {tipo === 'venda' && (
                 <div className='flex items-center justify-between gap-3'>
                   <span className='text-body-2-regular text-text-tertiary'>Saldo atual</span>
-                  <span className='text-body-2-medium tabular-nums text-text-primary'>{v.qtd(saldoAtual)}</span>
+                  <span className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='qtd' valor={saldoAtual} /></span>
                 </div>
               )}
               <div className='border-t border-separator-border pt-3'>
-                <Stat rotulo={tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'} valor={<span className='tabular-nums'>{calc ? v.brl(calc.valor) : '-'}</span>} />
+                <Stat rotulo={tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'} valor={<span className='tabular-nums'>{calc ? <Valor tipo='brl' valor={calc.valor} /> : '-'}</span>} />
               </div>
               <div className='grid grid-cols-2 gap-3'>
-                <Stat rotulo='Quantidade' valor={calc ? v.qtd(calc.qtd) : '-'} />
+                <Stat rotulo='Quantidade' valor={calc ? <Valor tipo='qtd' valor={calc.qtd} /> : '-'} />
                 <Stat rotulo='Cotação' valor={calc ? v.brlMercado(calc.cot) : '-'} />
               </div>
               {tipo === 'venda' && resultadoVenda != null && (
@@ -423,7 +424,7 @@ export default function FormLancamento({ id }: Props) {
                   <p className='text-caption-1-medium text-text-tertiary'>
                     {tipo === 'compra' ? 'Total investido' : tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição'}
                   </p>
-                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{calc ? v.brl(calc.valor) : '—'}</p>
+                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{calc ? <Valor tipo='brl' valor={calc.valor} /> : '—'}</p>
                 </div>
                 <Button onClick={salvar} disabled={salvando}>
                   {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar'}

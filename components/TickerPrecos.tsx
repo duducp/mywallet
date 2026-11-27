@@ -8,6 +8,8 @@ export type ItemTicker = {
   simbolo: string;
   preco: number;
   variacao: number | null;
+  /** Variação da posição do usuário (lucro/prejuízo), não do mercado. */
+  usuario?: boolean;
 };
 
 const VELOCIDADE = 45; // px por segundo
@@ -127,8 +129,8 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
             <span className='text-caption-1-semibold text-text-tertiary'>{it.simbolo}</span>
             <span className='text-body-2-medium tabular-nums text-text-primary'>{v.brlMercado(it.preco)}</span>
             {it.variacao != null ? (
-              <span className={`text-caption-1-semibold tabular-nums ${it.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
-                {v.pctMercado(it.variacao)}
+              <span className={`text-caption-1-semibold tabular-nums ${it.usuario && v.oculto ? 'text-text-primary' : it.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+                {it.usuario ? v.pct(it.variacao) : v.pctMercado(it.variacao)}
               </span>
             ) : null}
           </div>

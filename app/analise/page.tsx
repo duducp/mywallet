@@ -8,6 +8,7 @@ import { useSessao } from '@/lib/useSessao';
 import { useValores } from '@/lib/privacidade';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
+import { Valor } from '@/components/ui/valor';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -52,7 +53,7 @@ function Pct({ valor, usuario = false }: { valor: number | null; usuario?: boole
     : valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary';
   return (
     <span className={`tabular-nums ${cor}`}>
-      {usuario ? v.pct(valor) : v.pctMercado(valor)}
+      {usuario ? <Valor tipo='pct' valor={valor} /> : v.pctMercado(valor)}
     </span>
   );
 }
@@ -85,17 +86,17 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
 
       <div className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-caption-1-regular'>
         <div><p className='text-text-tertiary'>Preço atual</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.brlMercado(a.precoAtual)}</p></div>
-        <div><p className='text-text-tertiary'>Seu preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.brl(a.precoMedio)}</p></div>
+        <div><p className='text-text-tertiary'>Seu preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='brl' valor={a.precoMedio} /></p></div>
         <div><p className='text-text-tertiary'>7 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao7d} /></p></div>
         <div><p className='text-text-tertiary'>30 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao30d} /></p></div>
         <div><p className='text-text-tertiary'>RSI (14)</p><p className='text-body-2-medium tabular-nums text-text-primary'>{a.rsi14 != null ? a.rsi14.toFixed(0) : '—'}</p></div>
-        <div><p className='text-text-tertiary'>Peso na carteira</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.pct(a.peso, { sinal: false, casas: 1 })}</p></div>
+        <div><p className='text-text-tertiary'>Peso na carteira</p><p className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='pct' valor={a.peso} sinal={false} casas={1} /></p></div>
       </div>
 
       <div className='mt-3 flex items-end justify-between gap-3 border-t border-separator-border pt-3'>
         <div>
           <p className='text-caption-1-regular text-text-tertiary'>Sua posição</p>
-          <p className='text-body-2-medium text-text-primary'>{v.qtd(a.saldo)} {a.simbolo} · {v.brl(a.valorAtual)}</p>
+          <p className='text-body-2-medium text-text-primary'><Valor tipo='qtd' valor={a.saldo} /> {a.simbolo} · <Valor tipo='brl' valor={a.valorAtual} /></p>
         </div>
         <div className='text-right'>
           <p className='text-caption-1-regular text-text-tertiary'>Resultado</p>

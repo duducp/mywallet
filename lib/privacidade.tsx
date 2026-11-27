@@ -95,6 +95,9 @@ export function useValores() {
       n == null || isNaN(n) ? '-' : oculto ? MASCARA_BRL : brlOriginal(n),
     qtd: (n: number | null) =>
       n == null || isNaN(n) ? '-' : oculto ? MASCARA_QTD : fmtQtd(n),
+    // Versão sem máscara, usada para "espiar" um valor oculto.
+    qtdVisivel: (n: number | null) =>
+      n == null || isNaN(n) ? '-' : fmtQtd(n),
     pct: (n: number | null, { sinal = true, casas = 2 }: FormatoPct = {}) =>
       n == null || isNaN(n)
         ? '-'
