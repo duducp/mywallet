@@ -216,11 +216,23 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   é proibido); Markdown leve vai por `components/ui/texto-rico.tsx`
 - O `ui` não volta para o modelo; o histórico enviado à IA é só
   `{ role, content }`
-- Conversa persistida por usuário em `lib/chat-store.ts` (localStorage, últimas
-  60 mensagens, sem imagens); painel e página compartilham o mesmo store
-- Cancelar (`AbortController`), tentar de novo, desfazer lançamento e “Nova
-  conversa” ficam no próprio `Chat`
-- O mesmo `Chat` roda no painel lateral (`painel`) e em `/assistente` (prop `pagina`)
+- Estado, streaming, retry, cancelamento e edição vêm do assistant-ui
+  (`useLocalRuntime` + `ChatModelAdapter`) em `components/chat` e
+  `lib/chat-runtime.ts`; o `components/Chat.tsx` é só o shell (header, uso,
+  três modos) e é carregado sob demanda pelo `AppShell`
+- `lib/chat-store.ts` é o histórico em localStorage
+  (`mywallet:chat:v2:<uid>`, últimas 60 mensagens, sem imagens e sem a etapa
+  transitória), com migração automática da chave antiga
+- Blocos de UI do modelo continuam em `lib/chat-blocos.ts` e são renderizados
+  como `data` parts (`name: 'ui'`) pelo `ChatBlocos`, fora da bolha
+- Confirmação/cancelamento de lançamento viajam em `metadata.custom` da
+  mensagem, não como tool call; a resposta confirmada marca
+  `custom.confirmacao` e esconde "Regenerar" para não duplicar o lançamento
+- Anexos usam o `AttachmentAdapter` (compressão em `lib/imagem.ts`, aceita
+  qualquer arquivo e valida imagem com toast); ditado usa
+  `WebSpeechDictationAdapter` (`pt-BR`)
+- O `Thread` é source-owned em `components/chat`, com tokens BoardUI; o texto do
+  assistente usa `components/ui/texto-rico.tsx`
 
 ## Navegação
 
