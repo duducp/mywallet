@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
+import { isAuthApiError, isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { useToast } from '@/components/ui/toast';
@@ -30,6 +30,22 @@ export type ContaSalva = {
 type Registro = { ativa: string | null; contas: ContaSalva[] };
 
 const VAZIO: Registro = { ativa: null, contas: [] };
+
+const CODIGOS_TOKEN_INVALIDO = [
+  'refresh_token_not_found',
+  'refresh_token_already_used',
+  'session_expired',
+  'invalid_grant',
+];
+
+// Só trata como "sessão expirada" o que o GoTrue rejeita de forma definitiva.
+// 429/403/408 e respostas inesperadas (proxy/WAF) são passageiras.
+function tokenInvalido(error: unknown) {
+  if (!isAuthApiError(error)) return false;
+  if (error.status !== 400 && error.status !== 401) return false;
+  if (!error.code) return true;
+  return CODIGOS_TOKEN_INVALIDO.includes(error.code);
+}
 
 function normalizarConta(valor: unknown): ContaSalva | null {
   if (!valor || typeof valor !== 'object') return null;
@@ -68,7 +84,7 @@ export function lerContas(): Registro {
       .slice(0, LIMITE_CONTAS);
     const ativa = typeof lido.ativa === 'string' && contas.some((c) => c.uid === lido.ativa)
       ? lido.ativa
-      : contas[0]?.uid ?? null;
+      : null;
     return { ativa, contas };
   } catch {
     return VAZIO;
@@ -107,6 +123,7 @@ export function ContasProvider({ children }: { children: ReactNode }) {
   const registroRef = useRef<Registro>(VAZIO);
   const trocandoRef = useRef(false);
   const trocandoParaRef = useRef<string | null>(null);
+  const sessaoUidRef = useRef<string | null>(null);
 
   const atualizar = useCallback((proximo: Registro) => {
     registroRef.current = proximo;
@@ -122,6 +139,7 @@ export function ContasProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sincronizar = useCallback((sessao: Session, usar = false) => {
+    sessaoUidRef.current = sessao.user.id;
     const atual = registroRef.current;
     const existente = atual.contas.find((c) => c.uid === sessao.user.id);
 
@@ -166,19 +184,21 @@ export function ContasProvider({ children }: { children: ReactNode }) {
       }
       // Sem sessão: a lista continua salva, mas ninguém está ativo.
       const atual = registroRef.current;
+      sessaoUidRef.current = null;
       if (atual.ativa) atualizar({ ...atual, ativa: null });
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((evento, sessao) => {
       if (!sessao) {
         const atual = registroRef.current;
-        if (!atual.ativa) return;
-        // Durante uma troca, quem remove a conta é o próprio trocar():
-        // um SIGNED_OUT disparado pelo setSession não pode apagar a anterior.
+        const uidSessao = sessaoUidRef.current;
+        sessaoUidRef.current = null;
         const emTroca = trocandoParaRef.current !== null;
-        const contas = evento === 'SIGNED_OUT' && !emTroca
-          ? atual.contas.filter((c) => c.uid !== atual.ativa)
+        // Saída remove a conta da sessão; carregar sem sessão mantém a lista.
+        const contas = evento === 'SIGNED_OUT' && !emTroca && uidSessao
+          ? atual.contas.filter((c) => c.uid !== uidSessao)
           : atual.contas;
+        if (!atual.ativa && contas === atual.contas) return;
         atualizar({ ativa: null, contas });
         return;
       }
@@ -237,6 +257,14 @@ export function ContasProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
+      // Erro que não prova que o token morreu: preserva a conta para tentar de novo.
+      if (!tokenInvalido(error)) {
+        const { data: atual } = await supabase.auth.getSession();
+        if (atual.session) sincronizar(atual.session);
+        mostrar('Não foi possível trocar agora. Tente de novo em instantes.', 'erro');
+        return false;
+      }
+
       // Sessão alvo inválida: só ela sai da lista; as demais continuam salvas.
       const { data: atual } = await supabase.auth.getSession();
       if (atual.session) {
@@ -261,7 +289,7 @@ export function ContasProvider({ children }: { children: ReactNode }) {
   const remover = useCallback((uid: string) => {
     const atual = registroRef.current;
     const alvo = atual.contas.find((c) => c.uid === uid);
-    if (!alvo || atual.ativa === uid) return;
+    if (!alvo || atual.ativa === uid || sessaoUidRef.current === uid) return;
     atualizar({ ...atual, contas: atual.contas.filter((c) => c.uid !== uid) });
     mostrar(`${alvo.email} foi removida deste navegador.`, 'info');
   }, [atualizar, mostrar]);
