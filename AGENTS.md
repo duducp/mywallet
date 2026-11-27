@@ -55,6 +55,7 @@ app/
   nova/page.tsx            novo lançamento (página, sem modal)
   editar/[id]/page.tsx     editar lançamento
   redefinir-senha/page.tsx fora do shell autenticado
+  adicionar-conta/page.tsx  adicionar outra conta (fora do shell)
   globals.css              overrides do tema escuro, safe-area e keyframes
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
   api/coingecko/           proxies server-side de preços/busca
@@ -68,6 +69,7 @@ components/
                  empty-state, skeleton, spinner, toast
 lib/
   supabase.ts    cliente, tipos e helpers de dados (inclui `brl`)
+  contas.tsx     registro local das contas salvas e troca de sessão
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
@@ -163,6 +165,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - Navegação tem barra de progresso (`NextTopLoader` no layout), `app/loading.tsx`
   e transição `page-in` no `AppShell`; use `router.prefetch` para rotas
   programáticas
+- Dados e preferências por conta usam o `uid`; preferências do dispositivo
+  (tema, olho, formato de alerta) continuam compartilhadas. O conteúdo
+  autenticado remonta por `uid` para recarregar dados e realtime da conta certa
 - Acessibilidade: `aria-current` na navegação, `aria-label` em ações só de
   ícone e diálogos com foco/escape corretos (`Dialog`)
 - Ícones via `solar-icon-set` (linear); `@remixicon/react` só dentro de
@@ -248,6 +253,12 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   reaparece ao voltar
 - Dialogs (filtros, exclusão) viram **bottom sheets** no mobile
 - `/redefinir-senha` fica **fora** do shell autenticado
+- `/adicionar-conta` também fica **fora** do shell autenticado e reaproveita o
+  `Login` em modo `adicionar`; a conta atual continua logada até a nova entrar
+- O bloco de conta no rodapé do menu lateral abre o Dialog “Contas” para trocar
+  de conta; o “Sair” existe somente em **Conta → Sessão**
+- Até 5 contas salvas por navegador; a troca é instantânea e remonta o conteúdo
+  autenticado por `uid` (`AppShell`)
 - `/nova` é uma página própria; não abre mais modal
 - Pull-to-refresh no conteúdo autenticado: `PullToRefresh` dispara a rotina
   registrada em `lib/atualizar.ts` (a Carteira registra `carregar` + destaques).
@@ -351,6 +362,12 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `connect-src`/`img-src` no middleware
 
 - Nunca commite `.env`, tokens ou chaves
+- As contas salvas ficam em `mywallet:contas:v1` (localStorage) com
+  `access_token`/`refresh_token`, nunca senhas; o limite é 5 contas. O
+  `ContasProvider` (`lib/contas.tsx`) regrava a conta ativa em
+  `SIGNED_IN`/`TOKEN_REFRESHED` para não reaproveitar um refresh token
+  rotacionado. “Sair” revoga a sessão e remove a conta; “Remover” (em
+  **Conta → Contas**) apenas esquece os tokens locais, sem revogar no servidor
 - Não use `service_role` no cliente
 - Não exponha dados de um usuário para outro: sempre filtrar por `user_id`/RLS
 - Não remova as proteções de SSO da Vercel sem pedido explícito
