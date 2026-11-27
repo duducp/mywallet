@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@assistant-ui/react": "^0.15.38",
     "@remixicon/react": "^4.9.0",
     "@supabase/supabase-js": "^2.45.0",
     "@tailwindcss/postcss": "^4.3.5",
