@@ -179,7 +179,7 @@ function MensagemAssistente() {
         <MessagePrimitive.Parts>
           {({ part }) => {
             const p = part as unknown as ParteLike;
-            return eBloco(p) ? null : <Parte part={p} rodando={rodando} />;
+            return eBloco(p) ? <></> : <Parte part={p} rodando={rodando} />;
           }}
         </MessagePrimitive.Parts>
         <Erro />

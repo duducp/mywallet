@@ -23,7 +23,7 @@ export function ParteBloco({ blocos }: { blocos: Bloco[] }) {
 
 export function ParteEtapa({ texto }: { texto: string }) {
   return (
-    <span className='flex items-center gap-2 self-start rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3.5 py-2.5'>
+    <span className='flex items-center gap-2'>
       <span className='flex items-center gap-1' aria-label='Assistente digitando'>
         <i className='size-1.5 animate-bounce rounded-full bg-text-tertiary [animation-delay:0ms]' />
         <i className='size-1.5 animate-bounce rounded-full bg-text-tertiary [animation-delay:150ms]' />
