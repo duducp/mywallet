@@ -91,6 +91,7 @@ function AnexoComposer() {
         <button
           type='button'
           aria-label='Remover imagem'
+          title='Remover imagem'
           className='absolute -end-1 -top-1 grid size-5 place-items-center rounded-full bg-background-primary-default text-text-secondary shadow outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
         >
           <CloseCircleLinear size={14} aria-hidden />

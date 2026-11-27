@@ -1,6 +1,7 @@
 'use client';
 
-import type { ComponentType } from 'react';
+import type { ComponentType, DOMAttributes, ReactElement } from 'react';
+import { Focusable, type FocusableElement } from 'react-aria-components';
 import { cx } from '@/utils/cx';
 import { Tooltip, TooltipTrigger } from '@/components/base/tooltip/tooltip';
 
@@ -9,6 +10,26 @@ type Icone = ComponentType<{
   className?: string;
   'aria-hidden'?: boolean | 'true' | 'false';
 }>;
+
+/**
+ * Tooltip acessível para um único elemento interativo.
+ *
+ * O `TooltipTrigger` do React Aria entrega os handlers de hover/focus via
+ * `FocusableProvider`; um `<button>` nativo não consome esse contexto. O
+ * `Focusable` faz a ponte: clona o filho e mescla os props do trigger nele.
+ */
+export function ComTooltip({ rotulo, children, delay = 500 }: {
+  rotulo: string;
+  children: ReactElement;
+  delay?: number;
+}) {
+  return (
+    <TooltipTrigger delay={delay} closeDelay={0}>
+      <Focusable>{children as ReactElement<DOMAttributes<FocusableElement>, string>}</Focusable>
+      <Tooltip>{rotulo}</Tooltip>
+    </TooltipTrigger>
+  );
+}
 
 // Botão de ícone no padrão de app nativo: sem borda, área de toque generosa.
 export function IconeBotao({ icone: Icone, rotulo, onClick, className, disabled, pressed, tamanho = 22 }: {
@@ -21,7 +42,7 @@ export function IconeBotao({ icone: Icone, rotulo, onClick, className, disabled,
   tamanho?: number;
 }) {
   return (
-    <TooltipTrigger delay={500} closeDelay={0}>
+    <ComTooltip rotulo={rotulo}>
       <button
         type='button'
         onClick={onClick}
@@ -35,7 +56,6 @@ export function IconeBotao({ icone: Icone, rotulo, onClick, className, disabled,
       >
         <Icone size={tamanho} aria-hidden />
       </button>
-      <Tooltip>{rotulo}</Tooltip>
-    </TooltipTrigger>
+    </ComTooltip>
   );
 }

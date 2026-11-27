@@ -11,7 +11,7 @@ import { fetchComSessao } from '@/lib/api';
 import { registrarAtualizacao } from '@/lib/atualizar';
 import { DURACOES_SILENCIO, lerModoAlerta, precosSilenciados, reativarPrecos, salvarModoAlerta, silenciarPrecos, silenciadoAte, type ModoAlertaPrecos } from '@/lib/alertas-precos';
 import { guardarHistoricoPrecos, lerHistoricoPrecos, LIMITE_HISTORICO_PRECOS, type MudancaPreco, type ResumoPrecos } from '@/lib/historico-precos';
-import { IconeBotao } from '@/components/ui/icone-botao';
+import { ComTooltip, IconeBotao } from '@/components/ui/icone-botao';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -879,8 +879,12 @@ export default function Painel() {
             chave={(l) => l.id}
             acoes={(l) => (
               <>
-                <Button variant='secondary' size='small' iconOnly leadingIcon={PenLinear} title='Editar' aria-label={`Editar lançamento #${l.numero ?? '-'}`} onClick={() => router.push('/editar/' + l.id)} onMouseEnter={() => router.prefetch('/editar/' + l.id)} />
-                <Button variant='secondary' size='small' iconOnly leadingIcon={TrashBinTrashLinear} title='Apagar' aria-label={`Apagar lançamento #${l.numero ?? '-'}`} onClick={() => apagar(l)} />
+                <ComTooltip rotulo='Editar lançamento'>
+                  <Button variant='secondary' size='small' iconOnly leadingIcon={PenLinear} aria-label={`Editar lançamento #${l.numero ?? '-'}`} onClick={() => router.push('/editar/' + l.id)} onMouseEnter={() => router.prefetch('/editar/' + l.id)} />
+                </ComTooltip>
+                <ComTooltip rotulo='Apagar lançamento'>
+                  <Button variant='secondary' size='small' iconOnly leadingIcon={TrashBinTrashLinear} aria-label={`Apagar lançamento #${l.numero ?? '-'}`} onClick={() => apagar(l)} />
+                </ComTooltip>
               </>
             )}
             card={(l, acoes) => {
@@ -1064,15 +1068,17 @@ export default function Painel() {
           <div className='mt-3'>
             {atualizacoes.length > 1 ? (
               <div className='mb-4 flex items-center justify-between gap-2 rounded-xl border border-border-button-default bg-background-tertiary-default p-1.5'>
-                <Button
-                  variant='secondary'
-                  size='small'
-                  iconOnly
-                  leadingIcon={AltArrowLeftLinear}
-                  aria-label='Atualização anterior'
-                  disabled={indiceAtualizacao === 0}
-                  onClick={() => setIndiceAtualizacao((i) => Math.max(0, i - 1))}
-                />
+                <ComTooltip rotulo='Atualização anterior'>
+                  <Button
+                    variant='secondary'
+                    size='small'
+                    iconOnly
+                    leadingIcon={AltArrowLeftLinear}
+                    aria-label='Atualização anterior'
+                    disabled={indiceAtualizacao === 0}
+                    onClick={() => setIndiceAtualizacao((i) => Math.max(0, i - 1))}
+                  />
+                </ComTooltip>
                 <div className='min-w-0 text-center'>
                   <p className='text-caption-1-semibold text-text-secondary'>
                     Atualização {indiceAtualizacao + 1} de {atualizacoes.length}
@@ -1081,15 +1087,17 @@ export default function Painel() {
                     {new Date(resumoAtual.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                   </p>
                 </div>
-                <Button
-                  variant='secondary'
-                  size='small'
-                  iconOnly
-                  leadingIcon={AltArrowRightLinear}
-                  aria-label='Próxima atualização'
-                  disabled={indiceAtualizacao >= atualizacoes.length - 1}
-                  onClick={() => setIndiceAtualizacao((i) => Math.min(atualizacoes.length - 1, i + 1))}
-                />
+                <ComTooltip rotulo='Próxima atualização'>
+                  <Button
+                    variant='secondary'
+                    size='small'
+                    iconOnly
+                    leadingIcon={AltArrowRightLinear}
+                    aria-label='Próxima atualização'
+                    disabled={indiceAtualizacao >= atualizacoes.length - 1}
+                    onClick={() => setIndiceAtualizacao((i) => Math.min(atualizacoes.length - 1, i + 1))}
+                  />
+                </ComTooltip>
               </div>
             ) : null}
 
@@ -1219,9 +1227,11 @@ function Chip({ children, onLimpar }: { children: React.ReactNode; onLimpar: () 
   return (
     <span className='inline-flex items-center gap-1 rounded-full border border-border-button-default bg-background-secondary-default pe-1 ps-2.5 py-1 text-caption-1-medium text-text-secondary'>
       {children}
-      <button type='button' onClick={onLimpar} aria-label='Remover filtro' className='grid size-4 place-items-center rounded-full hover:bg-background-tertiary-hover'>
-        <CloseCircleLinear size={12} />
-      </button>
+      <ComTooltip rotulo='Remover filtro'>
+        <button type='button' onClick={onLimpar} aria-label='Remover filtro' className='grid size-4 place-items-center rounded-full hover:bg-background-tertiary-hover'>
+          <CloseCircleLinear size={12} />
+        </button>
+      </ComTooltip>
     </span>
   );
 }

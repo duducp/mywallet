@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircleLinear, CloseCircleLinear, DangerTriangleLinear, InfoCircleLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
+import { ComTooltip } from '@/components/ui/icone-botao';
 
 type Tom = 'sucesso' | 'erro' | 'info';
 type Acao = { rotulo: string; onClick: () => void };
@@ -89,14 +90,16 @@ function ToastItem({ t, remover }: { t: Toast; remover: (id: number) => void }) 
         </button>
       ) : null}
 
-      <button
-        type='button'
-        onClick={() => remover(t.id)}
-        aria-label='Fechar aviso'
-        className='-me-1 grid size-6 shrink-0 place-items-center rounded-md text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
-      >
-        <CloseCircleLinear size={16} />
-      </button>
+      <ComTooltip rotulo='Fechar aviso'>
+        <button
+          type='button'
+          onClick={() => remover(t.id)}
+          aria-label='Fechar aviso'
+          className='-me-1 grid size-6 shrink-0 place-items-center rounded-md text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
+        >
+          <CloseCircleLinear size={16} />
+        </button>
+      </ComTooltip>
 
       {t.duracao != null ? (
         <span

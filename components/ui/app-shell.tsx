@@ -13,7 +13,7 @@ import { cx } from '@/utils/cx';
 import { PullToRefresh } from '@/components/ui/pull-to-refresh';
 import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
-import { Tooltip, TooltipTrigger } from '@/components/base/tooltip/tooltip';
+import { ComTooltip } from '@/components/ui/icone-botao';
 
 const ChatDinamico = dynamic(() => import('@/components/Chat'), {
   ssr: false,
@@ -188,7 +188,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
                 </span>
                 <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={email}>{email}</span>
               </Link>
-              <TooltipTrigger delay={500}>
+              <ComTooltip rotulo='Sair'>
                 <button
                   type='button'
                   onClick={sair}
@@ -198,8 +198,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
                 >
                   {saindo ? <Spinner className='size-4' /> : <Logout3Linear size={18} />}
                 </button>
-                <Tooltip>Sair</Tooltip>
-              </TooltipTrigger>
+              </ComTooltip>
             </div>
           </div>
         </aside>
@@ -223,11 +222,13 @@ export function AppShell({ email, children }: { email: string; children: React.R
             {itemNav(NAV[0])}
             {itemNav(NAV[1])}
 
-            <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
-              <span className='-mt-4 grid size-12 place-items-center rounded-full bg-accent-600 text-text-white shadow-lg ring-4 ring-background-primary-default'>
-                <IconeMais size={22} />
-              </span>
-            </Link>
+            <ComTooltip rotulo='Novo lançamento'>
+              <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
+                <span className='-mt-4 grid size-12 place-items-center rounded-full bg-accent-600 text-text-white shadow-lg ring-4 ring-background-primary-default'>
+                  <IconeMais size={22} />
+                </span>
+              </Link>
+            </ComTooltip>
 
             {itemNav(NAV[2])}
             {itemNav(NAV[3])}
@@ -235,18 +236,19 @@ export function AppShell({ email, children }: { email: string; children: React.R
         </nav>
 
         {!secundaria && pathname !== '/assistente' ? (
-          <button
-            type='button'
-            onClick={abrirChat}
-            onPointerEnter={preaquecerChat}
-            onFocus={preaquecerChat}
-            onTouchStart={preaquecerChat}
-            aria-label='Abrir assistente'
-            title='Abrir assistente'
-            className='fixed bottom-[calc(4.75rem_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-900/70 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
-          >
-            <MagicStickLinear size={22} aria-hidden />
-          </button>
+          <ComTooltip rotulo='Abrir assistente'>
+            <button
+              type='button'
+              onClick={abrirChat}
+              onPointerEnter={preaquecerChat}
+              onFocus={preaquecerChat}
+              onTouchStart={preaquecerChat}
+              aria-label='Abrir assistente'
+              className='fixed bottom-[calc(4.75rem_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-900/70 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
+            >
+              <MagicStickLinear size={22} aria-hidden />
+            </button>
+          </ComTooltip>
         ) : null}
 
         {pathname !== '/assistente' ? (
