@@ -48,14 +48,14 @@ export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
 
   const { mostrar } = useToast();
   const erroAnexo = useRef<(erro: unknown) => void>(() => {});
-  useLayoutEffect(() => {
+  useEffect(() => {
     erroAnexo.current = (erro) => {
       const mensagem = erro instanceof Error && erro.message
         ? erro.message
         : 'Não consegui preparar essa imagem. Tente outra foto.';
       mostrar(mensagem, 'erro');
     };
-  });
+  }, [mostrar]);
 
   const adapter = useMemo(
     () => criarModelAdapter({

@@ -42,7 +42,7 @@ function BotaoIcone({
       aria-label={rotulo}
       title={rotulo}
       className={cx(
-        'grid size-10 shrink-0 place-items-center rounded-full text-text-secondary transition-[background-color,color,transform] duration-150 hover:bg-background-tertiary-hover hover:text-text-primary active:scale-95 active:bg-background-tertiary-default disabled:pointer-events-none disabled:opacity-40',
+        'grid size-10 shrink-0 place-items-center rounded-full text-text-secondary transition-[background-color,color,transform] duration-150 outline-none hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95 active:bg-background-tertiary-default disabled:pointer-events-none disabled:opacity-40',
         className,
       )}
       {...props}
@@ -55,6 +55,10 @@ function BotaoIcone({
 function AnexoComposer() {
   const anexo = useAuiState((s) => s.attachment);
   const [url, setUrl] = useState<string | null>(null);
+  const falhou = anexo.status.type === 'incomplete';
+  const motivo = anexo.status.type === 'incomplete'
+    ? anexo.status.message ?? 'Não consegui preparar essa imagem.'
+    : undefined;
 
   useEffect(() => {
     if (!anexo.file) {
@@ -68,18 +72,25 @@ function AnexoComposer() {
 
   return (
     <AttachmentPrimitive.Root className='relative'>
-      <div className='grid size-11 place-items-center overflow-hidden rounded-lg border border-border-button-default'>
+      <div
+        className={cx(
+          'grid size-11 place-items-center overflow-hidden rounded-lg border',
+          falhou ? 'border-border-error-default' : 'border-border-button-default',
+        )}
+        title={motivo}
+        aria-label={motivo}
+      >
         {url ? (
-          <img src={url} alt={anexo.name} className='size-full object-cover' />
+          <img src={url} alt='Prévia do comprovante anexado' className='size-full object-cover' />
         ) : (
-          <span className='px-1 text-caption-1-regular text-text-tertiary'>{anexo.name}</span>
+          <span className='truncate px-1 text-caption-1-regular text-text-tertiary'>{anexo.name}</span>
         )}
       </div>
       <AttachmentPrimitive.Remove asChild>
         <button
           type='button'
           aria-label='Remover imagem'
-          className='absolute -end-1 -top-1 grid size-5 place-items-center rounded-full bg-background-primary-default text-text-secondary shadow'
+          className='absolute -end-1 -top-1 grid size-5 place-items-center rounded-full bg-background-primary-default text-text-secondary shadow outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
         >
           <CloseCircleLinear size={14} aria-hidden />
         </button>
@@ -127,6 +138,7 @@ export function Composer() {
               maxRows={5}
               aria-label='Mensagem para o assistente'
               enterKeyHint='send'
+              cancelOnEscape={!confirmando}
             />
 
             <AuiIf condition={(s) => s.thread.capabilities.dictation}>
@@ -152,7 +164,7 @@ export function Composer() {
                   type='button'
                   aria-label='Enviar'
                   title='Enviar'
-                  className='grid size-10 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition hover:opacity-90 active:scale-95 disabled:pointer-events-none disabled:opacity-40'
+                  className='grid size-10 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95 disabled:pointer-events-none disabled:opacity-40'
                 >
                   <PlainLinear size={20} aria-hidden />
                 </button>
@@ -164,7 +176,7 @@ export function Composer() {
                   type='button'
                   aria-label='Parar resposta'
                   title='Parar'
-                  className='grid size-10 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition hover:opacity-90 active:scale-95'
+                  className='grid size-10 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95'
                 >
                   <StopCircleLinear size={20} aria-hidden />
                 </button>

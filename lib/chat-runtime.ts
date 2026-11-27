@@ -263,8 +263,13 @@ export function criarAnexos({
   const comprimidos = new Map<string, string>();
 
   return {
-    accept: 'image/*',
+    accept: '*/*',
     async add({ file }) {
+      if (!file.type.startsWith('image/')) {
+        const erro = new Error('Só consigo anexar imagens. Tente uma foto ou print.');
+        onErro?.(erro);
+        throw erro;
+      }
       try {
         const id = crypto.randomUUID();
         comprimidos.set(id, await comprimirImagem(file));
