@@ -13,6 +13,7 @@ import { cx } from '@/utils/cx';
 import { PullToRefresh } from '@/components/ui/pull-to-refresh';
 import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
+import { Tooltip, TooltipTrigger } from '@/components/base/tooltip/tooltip';
 
 const ChatDinamico = dynamic(() => import('@/components/Chat'), {
   ssr: false,
@@ -187,16 +188,18 @@ export function AppShell({ email, children }: { email: string; children: React.R
                 </span>
                 <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={email}>{email}</span>
               </Link>
-              <button
-                type='button'
-                onClick={sair}
-                disabled={saindo}
-                aria-label='Sair'
-                title='Sair'
-                className='grid size-8 shrink-0 place-items-center rounded-lg text-text-secondary transition hover:bg-background-tertiary-hover hover:text-text-primary disabled:opacity-60'
-              >
-                {saindo ? <Spinner className='size-4' /> : <Logout3Linear size={18} />}
-              </button>
+              <TooltipTrigger delay={500}>
+                <button
+                  type='button'
+                  onClick={sair}
+                  disabled={saindo}
+                  aria-label='Sair'
+                  className='grid size-8 shrink-0 place-items-center rounded-lg text-text-secondary transition hover:bg-background-tertiary-hover hover:text-text-primary disabled:opacity-60'
+                >
+                  {saindo ? <Spinner className='size-4' /> : <Logout3Linear size={18} />}
+                </button>
+                <Tooltip>Sair</Tooltip>
+              </TooltipTrigger>
             </div>
           </div>
         </aside>

@@ -105,6 +105,7 @@ function RolarParaFim() {
       <button
         type='button'
         aria-label='Ir para o fim'
+        title='Ir para o fim'
         className='sticky bottom-2 z-10 me-1 grid size-9 place-items-center self-end rounded-full border border-border-button-default bg-background-primary-default shadow-lg disabled:invisible'
       >
         <ArrowDownLinear size={16} aria-hidden />
@@ -225,6 +226,7 @@ function MensagemAssistente() {
             <button
               type='button'
               aria-label='Versão anterior'
+              title='Versão anterior'
               className='text-text-tertiary hover:text-text-primary'
             >
               ‹
@@ -237,6 +239,7 @@ function MensagemAssistente() {
             <button
               type='button'
               aria-label='Próxima versão'
+              title='Próxima versão'
               className='text-text-tertiary hover:text-text-primary'
             >
               ›
