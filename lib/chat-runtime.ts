@@ -179,6 +179,7 @@ export function criarModelAdapter({
         }
 
         if (!resp.ok) throw new Error(mensagemAmigavel(j?.erro ?? 'Falha ao confirmar o lançamento.'));
+        if (!j?.mudou) throw new Error(mensagemAmigavel(String(j?.resposta ?? 'Não foi possível confirmar o lançamento.')));
 
         confirmados.add(ultima.id);
         if (j?.mudou) onMudou();

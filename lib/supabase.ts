@@ -18,6 +18,7 @@ export type Lancamento = {
   data: string;
   quantidade: number;
   valor: number;
+  taxa: number;
   cotacao: number;
   created_at: string;
 };
@@ -30,7 +31,7 @@ export type Cotacao = {
 };
 
 function normalizar(l: any): Lancamento {
-  return { ...l, numero: Number(l.numero), quantidade: Number(l.quantidade), valor: Number(l.valor), cotacao: Number(l.cotacao) };
+  return { ...l, numero: Number(l.numero), quantidade: Number(l.quantidade), valor: Number(l.valor), taxa: Number(l.taxa ?? 0), cotacao: Number(l.cotacao) };
 }
 
 // Busca TODOS os lançamentos (em páginas), porque o saldo depende do histórico inteiro.

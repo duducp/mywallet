@@ -9,6 +9,7 @@ export type Lancamento = {
   data: string;
   quantidade: number;
   valor: number;
+  taxa: number;
   cotacao: number;
   created_at: string;
 };

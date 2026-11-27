@@ -30,6 +30,10 @@ export function ordenar(ls: Lancamento[]): Lancamento[] {
   });
 }
 
+// Valor total do lançamento: compra paga a taxa, venda recebe o líquido.
+export const totalLancamento = (l: Pick<Lancamento, 'tipo' | 'valor' | 'taxa'>) =>
+  l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor;
+
 // Posições por ativo + plataforma, com preço médio. Cada venda consome o saldo ao preço médio da hora.
 export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
   const cot = new Map(cotacoes.map((c) => [c.simbolo.toUpperCase(), c.cotacao] as [string, number]));
@@ -46,12 +50,12 @@ export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
     p.nome = l.nome;
     if (l.tipo !== 'venda') {
       p.saldo += l.quantidade;
-      p.custo += l.valor;
+      p.custo += totalLancamento(l);
     } else {
       const medio = p.saldo > EPS ? p.custo / p.saldo : 0;
       const qtdCoberta = Math.min(l.quantidade, Math.max(p.saldo, 0));
       const custoVendido = qtdCoberta * medio;
-      const lucro = l.valor - custoVendido;
+      const lucro = totalLancamento(l) - custoVendido;
       p.realizado += lucro;
       resultado.set(l.id, lucro);
       p.saldo -= l.quantidade;
