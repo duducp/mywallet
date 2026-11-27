@@ -35,12 +35,16 @@ function Topo({ pagina, onFechar }: { pagina: boolean; onFechar: () => void }) {
   return (
     <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]', pagina && 'lg:border-0 lg:px-0 lg:pb-4 lg:pt-0')}>
       <div className='flex min-w-0 items-center gap-2.5'>
-        <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
-          <MagicStickLinear size={16} />
-        </div>
+        {pagina ? (
+          <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onFechar} />
+        ) : (
+          <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
+            <MagicStickLinear size={16} />
+          </div>
+        )}
         <div className='min-w-0'>
-          <strong className='block text-body-medium text-text-primary'>Assistente</strong>
-          <div className='truncate text-caption-1-regular text-text-tertiary'>
+          <strong className={cx('block truncate text-text-primary', pagina ? 'text-title-2-semibold' : 'text-body-medium')}>Assistente</strong>
+          <div className={cx('truncate text-text-tertiary', pagina ? 'text-body-2-regular leading-snug' : 'text-caption-1-regular')}>
             {restanteHora != null && restanteHora <= 8
               ? `Restam ${restanteHora} mensagens nesta hora`
               : 'Lançamentos e dúvidas'}
@@ -57,11 +61,13 @@ function Topo({ pagina, onFechar }: { pagina: boolean; onFechar: () => void }) {
             disabled={rodando}
           />
         ) : null}
-        <IconeBotao
-          icone={pagina ? ArrowLeftLinear : CloseCircleLinear}
-          rotulo={pagina ? 'Voltar' : 'Fechar'}
-          onClick={onFechar}
-        />
+        {!pagina ? (
+          <IconeBotao
+            icone={CloseCircleLinear}
+            rotulo='Fechar'
+            onClick={onFechar}
+          />
+        ) : null}
       </div>
     </div>
   );
@@ -116,16 +122,18 @@ export default function Chat({
         <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
           <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]', pagina && 'lg:border-0 lg:px-0 lg:pb-4 lg:pt-0')}>
             <div className='flex min-w-0 items-center gap-2.5'>
-              <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
-                <MagicStickLinear size={16} />
-              </div>
-              <strong className='block text-body-medium text-text-primary'>Assistente</strong>
+              {pagina ? (
+                <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onFechar} />
+              ) : (
+                <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
+                  <MagicStickLinear size={16} />
+                </div>
+              )}
+              <strong className={cx('block truncate text-text-primary', pagina ? 'text-title-2-semibold' : 'text-body-medium')}>Assistente</strong>
             </div>
-            <IconeBotao
-              icone={pagina ? ArrowLeftLinear : CloseCircleLinear}
-              rotulo={pagina ? 'Voltar' : 'Fechar'}
-              onClick={onFechar}
-            />
+            {!pagina ? (
+              <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} />
+            ) : null}
           </div>
           <div className={cx('flex min-h-0 flex-1 flex-col', coluna)}>
           {uid === undefined ? (
