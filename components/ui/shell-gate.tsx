@@ -8,7 +8,7 @@ import { limparSessaoLocal } from '@/lib/cache';
 import { AppShell } from '@/components/ui/app-shell';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const SEM_SHELL = ['/redefinir-senha'];
+const SEM_SHELL = ['/redefinir-senha', '/adicionar-conta'];
 
 export function ShellGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
