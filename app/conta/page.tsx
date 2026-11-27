@@ -2,14 +2,24 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { BellLinear, LockKeyholeLinear, Logout3Linear, PaletteLinear } from 'solar-icon-set';
+import {
+  AddCircleLinear,
+  BellLinear,
+  LockKeyholeLinear,
+  Logout3Linear,
+  PaletteLinear,
+  TrashBinMinimalisticLinear,
+  UsersGroupTwoRoundedLinear,
+} from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { useSessao } from '@/lib/useSessao';
+import { useContas } from '@/lib/contas';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { PageHeader } from '@/components/ui/page-header';
+import { IconeBotao } from '@/components/ui/icone-botao';
 import { Surface } from '@/components/ui/surface';
 import { Spinner } from '@/components/ui/spinner';
 import { TemaControl } from '@/components/ui/tema-control';
@@ -26,6 +36,7 @@ import {
 } from '@/lib/alertas-precos';
 
 const SECOES = [
+  { id: 'contas', rotulo: 'Contas', icone: UsersGroupTwoRoundedLinear },
   { id: 'senha', rotulo: 'Conta e senha', icone: LockKeyholeLinear },
   { id: 'aparencia', rotulo: 'Aparência', icone: PaletteLinear },
   { id: 'alertas', rotulo: 'Alertas de preço', icone: BellLinear },
@@ -38,6 +49,7 @@ export default function Conta() {
   const router = useRouter();
   const pronto = useSessao();
   const { mostrar } = useToast();
+  const { contas, ativa, trocar: trocarPara, remover } = useContas();
   const atualRef = useRef<HTMLInputElement>(null);
   const novaRef = useRef<HTMLInputElement>(null);
   const confRef = useRef<HTMLInputElement>(null);
@@ -45,6 +57,7 @@ export default function Conta() {
   const [aviso, setAviso] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [saindo, setSaindo] = useState(false);
+  const [trocando, setTrocando] = useState<string | null>(null);
   const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
   const [silencio, setSilencio] = useState(0);
   const [secao, setSecao] = useState<Secao>('senha');
@@ -91,6 +104,13 @@ export default function Conta() {
     limparSessaoLocal();
     await supabase.auth.signOut();
     router.replace('/');
+  }
+
+  async function trocarConta(uid: string) {
+    if (trocando) return;
+    setTrocando(uid);
+    await trocarPara(uid);
+    setTrocando(null);
   }
 
   function mudarModoAlerta(valor: ModoAlertaPrecos) {
@@ -144,6 +164,81 @@ export default function Conta() {
         </nav>
 
         <div role='region' aria-label={SECOES.find((s) => s.id === secao)?.rotulo}>
+          {secao === 'contas' ? (
+            <Surface className='p-6'>
+              <div className='flex flex-wrap items-start justify-between gap-3'>
+                <div className='min-w-0'>
+                  <p className='text-body-medium text-text-primary'>Contas neste navegador</p>
+                  <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
+                    Troque sem digitar a senha de novo.
+                  </p>
+                </div>
+                <Button
+                  size='small'
+                  variant='secondary'
+                  leadingIcon={AddCircleLinear}
+                  onClick={() => router.push('/adicionar-conta')}
+                >
+                  Adicionar conta
+                </Button>
+              </div>
+
+              {contas.length === 0 ? (
+                <p className='mt-4 text-body-2-regular text-text-tertiary'>
+                  Nenhuma conta salva neste navegador ainda.
+                </p>
+              ) : (
+                <ul className='mt-4 flex flex-col divide-y divide-separator-border'>
+                  {contas.map((conta) => {
+                    const atual = conta.uid === ativa;
+                    return (
+                      <li key={conta.uid} className='flex items-center gap-3 py-3'>
+                        <span className='grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
+                          {(conta.email[0] ?? '?').toUpperCase()}
+                        </span>
+                        <div className='min-w-0 flex-1'>
+                          <p className='truncate text-body-2-medium text-text-primary' title={conta.email}>{conta.email}</p>
+                          <p className='text-caption-1-regular text-text-tertiary'>
+                            {atual ? 'Conta atual' : 'Salva neste navegador'}
+                          </p>
+                        </div>
+                        {atual ? (
+                          <span className='shrink-0 rounded-full bg-accent-50 px-2 py-0.5 text-caption-1-semibold text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
+                            Atual
+                          </span>
+                        ) : (
+                          <div className='flex shrink-0 items-center gap-1'>
+                            <Button
+                              size='small'
+                              variant='secondary'
+                              onClick={() => trocarConta(conta.uid)}
+                              disabled={trocando !== null}
+                            >
+                              {trocando === conta.uid ? (
+                                <><Spinner className='me-1.5' /> Trocando</>
+                              ) : 'Trocar'}
+                            </Button>
+                            <IconeBotao
+                              icone={TrashBinMinimalisticLinear}
+                              rotulo={`Remover ${conta.email}`}
+                              onClick={() => remover(conta.uid)}
+                              disabled={trocando !== null}
+                            />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              <p className='mt-4 text-caption-1-regular text-text-tertiary'>
+                As contas ficam salvas apenas neste navegador. “Remover” esquece os tokens
+                locais; para revogar a sessão, entre na conta e use “Sair”.
+              </p>
+            </Surface>
+          ) : null}
+
           {secao === 'senha' ? (
             <Surface className='p-6'>
               <h2 className='text-title-3-semibold text-text-primary'>Trocar senha</h2>
