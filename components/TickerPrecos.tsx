@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { brl } from '@/lib/supabase';
+import { useValores } from '@/lib/privacidade';
 import { cx } from '@/utils/cx';
 
 export type ItemTicker = {
@@ -13,6 +13,7 @@ export type ItemTicker = {
 const VELOCIDADE = 45; // px por segundo
 
 export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
+  const v = useValores();
   const faixaRef = useRef<HTMLDivElement>(null);
   const grupoRef = useRef<HTMLDivElement>(null);
   const [larguraGrupo, setLarguraGrupo] = useState(0);
@@ -124,10 +125,10 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
             className='flex shrink-0 items-center gap-2.5 rounded-xl bg-background-primary-default px-3 py-2'
           >
             <span className='text-caption-1-semibold text-text-tertiary'>{it.simbolo}</span>
-            <span className='text-body-2-medium tabular-nums text-text-primary'>{brl(it.preco)}</span>
+            <span className='text-body-2-medium tabular-nums text-text-primary'>{v.brl(it.preco)}</span>
             {it.variacao != null ? (
-              <span className={`text-caption-1-semibold tabular-nums ${it.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
-                {it.variacao >= 0 ? '+' : ''}{it.variacao.toFixed(2)}%
+              <span className={`text-caption-1-semibold tabular-nums ${v.oculto ? 'text-text-primary' : it.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+                {v.pct(it.variacao)}
               </span>
             ) : null}
           </div>

@@ -4,8 +4,7 @@ import { MagicStickLinear } from 'solar-icon-set';
 import type { AnaliseMercado, AtivoAnalise, Sugestao } from '@/lib/analise';
 import type { Posicao } from '@/lib/carteira';
 import { EPS } from '@/lib/carteira';
-import { brl } from '@/lib/supabase';
-import { fmtQtd } from '@/lib/util';
+import { useValores } from '@/lib/privacidade';
 import { Surface } from '@/components/ui/surface';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/base/buttons/button';
@@ -31,12 +30,12 @@ const TOM: Record<Sugestao, string> = {
   aguardar: 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300',
 };
 
-function textoDica(a: AtivoAnalise, saldo: number) {
+function textoDica(a: AtivoAnalise, saldo: number, qtd: (n: number | null) => string) {
   const motivo = a.motivo ? ` ${a.motivo}` : '';
   if (a.sugestao === 'vender_parcial') {
     return {
       titulo: `Bom momento para vender parte de ${a.simbolo}`,
-      detalhe: `Sugestão de até 25% da posição (~${fmtQtd(saldo * 0.25)} ${a.simbolo}), se fizer sentido para seu plano.${motivo}`,
+      detalhe: `Sugestão de até 25% da posição (~${qtd(saldo * 0.25)} ${a.simbolo}), se fizer sentido para seu plano.${motivo}`,
     };
   }
   if (a.sugestao === 'comprar_aos_poucos') {
@@ -63,6 +62,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
   posicoes: Posicao[];
   onAbrir: () => void;
 }) {
+  const v = useValores();
   const saldo = new Map<string, number>();
   for (const p of posicoes) {
     if (p.saldo <= EPS) continue;
@@ -150,7 +150,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
           <p className='mt-3 text-body-2-medium text-text-primary'>{titulo}</p>
           <div className='mt-2 space-y-2.5'>
             {dicas.map((a) => {
-              const dica = textoDica(a, saldo.get(a.simbolo.toUpperCase()) ?? 0);
+              const dica = textoDica(a, saldo.get(a.simbolo.toUpperCase()) ?? 0, v.qtd);
               return (
                 <div key={a.simbolo} className='flex items-start gap-2.5'>
                   <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold ${TOM[a.sugestao]}`}>
@@ -161,7 +161,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
                     <p className='mt-0.5 line-clamp-2 text-caption-1-regular text-text-tertiary'>{dica.detalhe}</p>
                     {a.precoAtual != null ? (
                       <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
-                        Preço atual: {brl(a.precoAtual)}
+                        Preço atual: {v.brl(a.precoAtual)}
                       </p>
                     ) : null}
                   </div>

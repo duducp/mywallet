@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation';
 import { MagicStickLinear, RefreshLinear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { useSessao } from '@/lib/useSessao';
-import { brl } from '@/lib/supabase';
-import { fmtQtd } from '@/lib/util';
+import { useValores } from '@/lib/privacidade';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { Spinner } from '@/components/ui/spinner';
@@ -46,15 +45,17 @@ const ESTILO_RISCO: Record<Risco, string> = {
 };
 
 function Pct({ valor }: { valor: number | null }) {
+  const v = useValores();
   if (valor == null) return <span className='text-text-tertiary'>—</span>;
   return (
-    <span className={`tabular-nums ${valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
-      {valor >= 0 ? '+' : ''}{valor.toFixed(2)}%
+    <span className={`tabular-nums ${v.oculto ? 'text-text-primary' : valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+      {v.pct(valor)}
     </span>
   );
 }
 
 function AtivoCard({ a }: { a: AtivoAnalise }) {
+  const v = useValores();
   return (
     <Surface className='p-4'>
       <div className='flex items-center justify-between gap-3'>
@@ -80,18 +81,18 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
       </div>
 
       <div className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-caption-1-regular'>
-        <div><p className='text-text-tertiary'>Preço atual</p><p className='text-body-2-medium tabular-nums text-text-primary'>{brl(a.precoAtual)}</p></div>
-        <div><p className='text-text-tertiary'>Seu preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'>{brl(a.precoMedio)}</p></div>
+        <div><p className='text-text-tertiary'>Preço atual</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.brl(a.precoAtual)}</p></div>
+        <div><p className='text-text-tertiary'>Seu preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.brl(a.precoMedio)}</p></div>
         <div><p className='text-text-tertiary'>7 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao7d} /></p></div>
         <div><p className='text-text-tertiary'>30 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao30d} /></p></div>
         <div><p className='text-text-tertiary'>RSI (14)</p><p className='text-body-2-medium tabular-nums text-text-primary'>{a.rsi14 != null ? a.rsi14.toFixed(0) : '—'}</p></div>
-        <div><p className='text-text-tertiary'>Peso na carteira</p><p className='text-body-2-medium tabular-nums text-text-primary'>{a.peso.toFixed(1)}%</p></div>
+        <div><p className='text-text-tertiary'>Peso na carteira</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.pct(a.peso, { sinal: false, casas: 1 })}</p></div>
       </div>
 
       <div className='mt-3 flex items-end justify-between gap-3 border-t border-separator-border pt-3'>
         <div>
           <p className='text-caption-1-regular text-text-tertiary'>Sua posição</p>
-          <p className='text-body-2-medium text-text-primary'>{fmtQtd(a.saldo)} {a.simbolo} · {brl(a.valorAtual)}</p>
+          <p className='text-body-2-medium text-text-primary'>{v.qtd(a.saldo)} {a.simbolo} · {v.brl(a.valorAtual)}</p>
         </div>
         <div className='text-right'>
           <p className='text-caption-1-regular text-text-tertiary'>Resultado</p>
@@ -102,11 +103,11 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
       <div className='mt-3 grid grid-cols-2 gap-2'>
         <div className='rounded-xl bg-background-primary-default p-2.5'>
           <p className='text-caption-1-regular text-text-tertiary'>Suporte</p>
-          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.suporte != null ? brl(a.suporte) : '—'}</p>
+          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.suporte != null ? v.brl(a.suporte) : '—'}</p>
         </div>
         <div className='rounded-xl bg-background-primary-default p-2.5'>
           <p className='text-caption-1-regular text-text-tertiary'>Resistência</p>
-          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.resistencia != null ? brl(a.resistencia) : '—'}</p>
+          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.resistencia != null ? v.brl(a.resistencia) : '—'}</p>
         </div>
       </div>
 
