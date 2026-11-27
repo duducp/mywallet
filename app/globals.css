@@ -30,15 +30,14 @@ a {
   }
 }
 
-/* Faixa de cotações: rolagem contínua e suave. */
-@keyframes ticker {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+/* Faixa de cotações: rolagem controlada por JS, sem barra visível. */
+.ticker-scroll {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
-.ticker-track {
-  animation: ticker 30s linear infinite;
-  will-change: transform;
+.ticker-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 /* Entrada suave das páginas ao navegar. */
@@ -98,20 +97,9 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track { animation: none; }
   .chat-entrada { animation: none; }
   .tela-app { animation: none; }
   .sheet-entrada { animation: none; }
-}
-
-.ticker-track {
-  display: flex;
-  width: max-content;
-  animation: ticker 28s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ticker-track { animation: none; }
 }
 
 @keyframes toast-in {
