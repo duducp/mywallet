@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Banknote, Bitcoin, Filter, LayoutGrid, List, LogOut
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache, limparCache } from '@/lib/cache';
-import { hoje, resolverId, fmtData, fmtQtd } from '@/lib/util';
+import { fmtData, fmtQtd } from '@/lib/util';
 import Chat from '@/components/Chat';
 import FormLancamento from '@/components/FormLancamento';
 import TickerPrecos from '@/components/TickerPrecos';
@@ -58,6 +58,7 @@ export default function Painel({ email }: { email: string }) {
   const router = useRouter();
   const [lancs, setLancs] = useState<Lancamento[]>(() => lerCache()?.lancs ?? []);
   const [cots, setCots] = useState<Cotacao[]>(() => lerCache()?.cots ?? []);
+  const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
   const [aba, setAba] = useState<Aba>('lancamentos');
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
@@ -86,9 +87,14 @@ export default function Painel({ email }: { email: string }) {
 
   const carregar = useCallback(async () => {
     try {
-      const [l, c] = await Promise.all([buscarLancamentos(), buscarCotacoes()]);
+      const [l, c, u] = await Promise.all([
+        buscarLancamentos(),
+        buscarCotacoes(),
+        supabase.from('precos_mercado').select('atualizado_em').order('atualizado_em', { ascending: false }).limit(1).maybeSingle(),
+      ]);
       setLancs(l);
       setCots(c);
+      setAtualizadoEm(u.data?.atualizado_em ?? null);
       guardarCache(l, c);
     } catch (e) {
       alert('Erro ao carregar: ' + (e as Error).message);
@@ -216,39 +222,19 @@ export default function Painel({ email }: { email: string }) {
   }
 
   async function buscarPrecos() {
-    const simbolos = [...new Set(posicoes.filter((p) => Math.abs(p.saldo) > EPS).map((p) => p.simbolo))];
-    if (!simbolos.length) { setStatusBusca('Nenhum ativo em carteira.'); return; }
-    setStatusBusca('Buscando...');
+    setStatusBusca('Atualizando...');
     try {
-      const ids = new Map<string, string>();
-      for (const s of simbolos) {
-        const cg = await resolverId({
-          coingecko_id: cots.find((c) => c.simbolo === s)?.coingecko_id ?? lancs.find((l) => l.simbolo === s)?.coingecko_id ?? null,
-          simbolo: s,
-        });
-        if (cg) ids.set(s, cg);
-      }
-      const idsUnicos = [...new Set(ids.values())];
-      if (!idsUnicos.length) { setStatusBusca('Não achei essas moedas na CoinGecko. Use o botão Cotação.'); return; }
-      const resp = await fetch(`/api/coingecko/prices?ids=${encodeURIComponent(idsUnicos.join(','))}`);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const precos = await resp.json();
-      const { data: u } = await supabase.auth.getUser();
-      const uid = u.user?.id;
-      if (!uid) throw new Error('Sessão inválida');
-      const linhas: { user_id: string; simbolo: string; cotacao: number; data_cotacao: string; coingecko_id: string }[] = [];
-      ids.forEach((cg, s) => {
-        const p = precos[cg]?.brl;
-        if (p != null && p > 0) linhas.push({ user_id: uid, simbolo: s, cotacao: p, data_cotacao: hoje(), coingecko_id: cg });
-      });
-      if (linhas.length) {
-        const { error } = await supabase.from('cotacoes_atuais').upsert(linhas, { onConflict: 'user_id,simbolo' });
-        if (error) throw new Error(error.message);
-      }
-      setStatusBusca(linhas.length ? 'Preços atualizados.' : 'Nenhum preço encontrado.');
+      const { data, error } = await supabase.rpc('atualizar_precos_agora');
+      if (error) throw new Error(error.message);
+      const n = Number(data);
+      setStatusBusca(
+        n === -1 ? 'Os preços já foram atualizados há menos de 1 minuto.'
+          : n > 0 ? 'Preços atualizados para todos os usuários.'
+          : 'Nenhum preço novo encontrado. Use o botão Cotação para ativos sem identificador.'
+      );
       carregar();
     } catch (e) {
-      setStatusBusca('Falha ao buscar na CoinGecko: ' + (e as Error).message);
+      setStatusBusca('Falha ao atualizar: ' + (e as Error).message);
     }
   }
 
@@ -326,6 +312,11 @@ export default function Painel({ email }: { email: string }) {
         </Button>
         {nFiltros > 0 && <Button variant='ghost' size='small' onClick={() => setFiltro(FILTRO_VAZIO)}>Limpar</Button>}
         <Button variant='secondary' size='small' leadingIcon={RefreshCw} onClick={buscarPrecos}>Atualizar preços</Button>
+        {atualizadoEm && (
+          <span className='text-caption-1-regular text-text-tertiary'>
+            Preços de {new Date(atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+          </span>
+        )}
         <div className='ml-auto flex items-center gap-2'>
           <select
             className='h-8 rounded-lg border border-border-button-default bg-background-primary-default px-2 text-body-2-regular text-text-primary outline-none'
