@@ -729,17 +729,26 @@ export default function Painel() {
     <div className='pb-4'>
       <PageHeader
         titulo='Carteira'
-        subtitulo='Visão por ativo e plataforma'
+        subtitulo={(
+          <>
+            <span className='block'>Visão por ativo e plataforma</span>
+            {atualizadoEm ? (
+              <span className='mt-1 flex items-center gap-1.5 text-caption-1-regular lg:hidden'>
+                <RefreshLinear size={12} className='shrink-0' aria-hidden />
+                <span className='tabular-nums'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
+              </span>
+            ) : null}
+          </>
+        )}
         acoes={atualizadoEm || atualizacoes.length || silencioAte > Date.now() ? (
-          <div className='flex flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2'>
+          <div className='flex items-center gap-2'>
             {atualizadoEm ? (
               <p
-                className='flex items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary'
+                className='hidden items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary lg:flex'
                 title={new Date(atualizadoEm).toLocaleString('pt-BR')}
               >
                 <RefreshLinear size={13} className='shrink-0' aria-hidden />
-                <span className='tabular-nums lg:hidden'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
-                <span className='hidden lg:inline'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
+                <span className='tabular-nums'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
               </p>
             ) : null}
             {atualizacoes.length || silencioAte > Date.now() ? (

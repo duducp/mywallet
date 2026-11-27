@@ -11,3 +11,6 @@ next-env.d.ts
 
 # superpowers brainstorming mockups
 .superpowers/
+
+# Specs e planos de trabalho (não versionados)
+docs/superpowers/

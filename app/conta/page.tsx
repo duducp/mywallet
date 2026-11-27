@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Logout3Linear } from 'solar-icon-set';
+import { BellLinear, LockKeyholeLinear, Logout3Linear, PaletteLinear } from 'solar-icon-set';
+import { cx } from '@/utils/cx';
 import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { useSessao } from '@/lib/useSessao';
@@ -24,6 +25,15 @@ import {
   type ModoAlertaPrecos,
 } from '@/lib/alertas-precos';
 
+const SECOES = [
+  { id: 'senha', rotulo: 'Conta e senha', icone: LockKeyholeLinear },
+  { id: 'aparencia', rotulo: 'Aparência', icone: PaletteLinear },
+  { id: 'alertas', rotulo: 'Alertas de preço', icone: BellLinear },
+  { id: 'sessao', rotulo: 'Sessão', icone: Logout3Linear },
+] as const;
+
+type Secao = (typeof SECOES)[number]['id'];
+
 export default function Conta() {
   const router = useRouter();
   const pronto = useSessao();
@@ -37,6 +47,7 @@ export default function Conta() {
   const [saindo, setSaindo] = useState(false);
   const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
   const [silencio, setSilencio] = useState(0);
+  const [secao, setSecao] = useState<Secao>('senha');
 
   useEffect(() => {
     setModoAlerta(lerModoAlerta());
@@ -102,89 +113,127 @@ export default function Conta() {
   if (!pronto) return null;
 
   return (
-    <div className='mx-auto w-full max-w-[560px] pb-4'>
+    <div className='w-full pb-4'>
       <PageHeader titulo='Minha conta' subtitulo={email || undefined} voltar onVoltar={() => router.push('/')} />
 
-      <Surface className='p-6'>
-        <h2 className='text-title-3-semibold text-text-primary'>Trocar senha</h2>
-        <p className='mt-1 text-body-2-regular text-text-tertiary'>Os outros aparelhos conectados serão desconectados.</p>
+      <div className='lg:grid lg:grid-cols-[220px_minmax(0,720px)] lg:items-start lg:gap-8'>
+        <nav
+          aria-label='Seções da conta'
+          className='-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:sticky lg:top-8 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0'
+        >
+          {SECOES.map(({ id, rotulo, icone: Icone }) => {
+            const ativo = secao === id;
+            return (
+              <button
+                key={id}
+                type='button'
+                onClick={() => setSecao(id)}
+                aria-current={ativo ? 'page' : undefined}
+                className={cx(
+                  'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
+                  ativo
+                    ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'
+                    : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
+                )}
+              >
+                <Icone size={18} aria-hidden />
+                {rotulo}
+              </button>
+            );
+          })}
+        </nav>
 
-        <div className='mt-5 flex flex-col gap-4'>
-          <Input ref={atualRef} label='Senha atual' type='password' autoComplete='current-password' placeholder='Sua senha atual' />
-          <Input ref={novaRef} label='Nova senha' type='password' autoComplete='new-password' placeholder='Mínimo 8 caracteres' />
-          <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
-        </div>
+        <div role='region' aria-label={SECOES.find((s) => s.id === secao)?.rotulo}>
+          {secao === 'senha' ? (
+            <Surface className='p-6'>
+              <h2 className='text-title-3-semibold text-text-primary'>Trocar senha</h2>
+              <p className='mt-1 text-body-2-regular text-text-tertiary'>Os outros aparelhos conectados serão desconectados.</p>
 
-        {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+              <div className='mt-5 flex flex-col gap-4'>
+                <Input ref={atualRef} label='Senha atual' type='password' autoComplete='current-password' placeholder='Sua senha atual' />
+                <Input ref={novaRef} label='Nova senha' type='password' autoComplete='new-password' placeholder='Mínimo 8 caracteres' />
+                <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
+              </div>
 
-        <Button onClick={trocar} disabled={salvando} className='mt-5 w-full'>
-          {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}
-        </Button>
-      </Surface>
+              {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
 
-      <Surface className='mt-4 p-4'>
-        <p className='text-body-medium text-text-primary'>Aparência</p>
-        <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Claro, escuro ou seguir o sistema.</p>
-        <TemaControl className='mt-3' expandir />
-      </Surface>
-
-      <Surface className='mt-4 p-4'>
-        <p className='text-body-medium text-text-primary'>Alertas de preço</p>
-        <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Escolha como avisar quando os preços mudarem.</p>
-
-        <SegmentedControl
-          className='mt-3'
-          expandir
-          rotulo='Formato do alerta de preço'
-          valor={modoAlerta}
-          onChange={mudarModoAlerta}
-          opcoes={[
-            { valor: 'modal', rotulo: 'Modal' },
-            { valor: 'toast', rotulo: 'Toast' },
-          ]}
-        />
-        <p className='mt-2 text-caption-1-regular text-text-tertiary'>
-          {modoAlerta === 'modal'
-            ? 'O resumo abre sozinho a cada mudança.'
-            : 'Um aviso aparece; toque nele para abrir o resumo.'}
-        </p>
-
-        <div className='mt-4 border-t border-separator-border pt-3'>
-          <div className='flex items-center justify-between gap-2'>
-            <p className='text-caption-1-semibold text-text-secondary'>Silenciar por</p>
-            {silencio > Date.now() ? (
-              <span className='rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-tertiary'>
-                Até {new Date(silencio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-              </span>
-            ) : null}
-          </div>
-
-          <div className='mt-2 flex flex-wrap gap-2'>
-            {DURACOES_SILENCIO.map((d) => (
-              <Button key={d.rotulo} variant='secondary' size='small' onClick={() => silenciar(d.ms, d.rotulo)}>
-                {d.rotulo}
+              <Button onClick={trocar} disabled={salvando} className='mt-5 w-full'>
+                {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}
               </Button>
-            ))}
-            {silencio > Date.now() ? (
-              <Button variant='ghost' size='small' onClick={reativar}>Reativar</Button>
-            ) : null}
-          </div>
+            </Surface>
+          ) : null}
 
-          <p className='mt-2 text-caption-1-regular text-text-tertiary'>
-            O silêncio vale só nesta sessão do navegador. A preferência de Modal/Toast fica neste aparelho.
-          </p>
-        </div>
-      </Surface>
+          {secao === 'aparencia' ? (
+            <Surface className='p-6'>
+              <p className='text-body-medium text-text-primary'>Aparência</p>
+              <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Claro, escuro ou seguir o sistema.</p>
+              <TemaControl className='mt-4' expandir />
+            </Surface>
+          ) : null}
 
-      <Surface className='mt-4 flex items-center justify-between gap-3 p-4'>
-        <div>
-          <p className='text-body-medium text-text-primary'>Sessão</p>
-          <p className='text-body-2-regular text-text-tertiary'>Encerrar a conta neste aparelho.</p>
+          {secao === 'alertas' ? (
+            <Surface className='p-6'>
+              <p className='text-body-medium text-text-primary'>Alertas de preço</p>
+              <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Escolha como avisar quando os preços mudarem.</p>
+
+              <SegmentedControl
+                className='mt-3'
+                expandir
+                rotulo='Formato do alerta de preço'
+                valor={modoAlerta}
+                onChange={mudarModoAlerta}
+                opcoes={[
+                  { valor: 'modal', rotulo: 'Modal' },
+                  { valor: 'toast', rotulo: 'Toast' },
+                ]}
+              />
+              <p className='mt-2 text-caption-1-regular text-text-tertiary'>
+                {modoAlerta === 'modal'
+                  ? 'O resumo abre sozinho a cada mudança.'
+                  : 'Um aviso aparece; toque nele para abrir o resumo.'}
+              </p>
+
+              <div className='mt-4 border-t border-separator-border pt-3'>
+                <div className='flex items-center justify-between gap-2'>
+                  <p className='text-caption-1-semibold text-text-secondary'>Silenciar por</p>
+                  {silencio > Date.now() ? (
+                    <span className='rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-tertiary'>
+                      Até {new Date(silencio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className='mt-2 flex flex-wrap gap-2'>
+                  {DURACOES_SILENCIO.map((d) => (
+                    <Button key={d.rotulo} variant='secondary' size='small' onClick={() => silenciar(d.ms, d.rotulo)}>
+                      {d.rotulo}
+                    </Button>
+                  ))}
+                  {silencio > Date.now() ? (
+                    <Button variant='ghost' size='small' onClick={reativar}>Reativar</Button>
+                  ) : null}
+                </div>
+
+                <p className='mt-2 text-caption-1-regular text-text-tertiary'>
+                  O silêncio vale só nesta sessão do navegador. A preferência de Modal/Toast fica neste aparelho.
+                </p>
+              </div>
+            </Surface>
+          ) : null}
+
+          {secao === 'sessao' ? (
+            <Surface className='flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between'>
+              <div>
+                <p className='text-body-medium text-text-primary'>Sessão</p>
+                <p className='text-body-2-regular text-text-tertiary'>Encerrar a conta neste aparelho.</p>
+              </div>
+              <Button variant='secondary' leadingIcon={Logout3Linear} onClick={sair} disabled={saindo}>
+                {saindo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair'}
+              </Button>
+            </Surface>
+          ) : null}
         </div>
-        <Button variant='secondary' leadingIcon={Logout3Linear} onClick={sair} disabled={saindo}>
-          {saindo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair'}
-        </Button>
-      </Surface>
+      </div>
     </div>
   );
 }

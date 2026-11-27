@@ -3,12 +3,26 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import NextTopLoader from 'nextjs-toploader';
 import { ToastProvider } from '@/components/ui/toast';
 import { Conexao } from '@/components/ui/conexao';
 import { ShellGate } from '@/components/ui/shell-gate';
 import { TemaProvider } from '@/components/ui/tema-provider';
 import { PwaRegister } from '@/components/pwa-register';
+import { RolagemAutoOculta } from '@/components/ui/rolagem';
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-mono-source',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'MyWallet',
@@ -36,7 +50,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
-    <html lang='pt-BR' suppressHydrationWarning>
+    <html lang='pt-BR' suppressHydrationWarning className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <head>
         <script
           nonce={nonce}
@@ -53,6 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <ShellGate>{children}</ShellGate>
           </Suspense>
           <PwaRegister />
+          <RolagemAutoOculta />
           <TemaProvider />
         </ToastProvider>
       </body>
