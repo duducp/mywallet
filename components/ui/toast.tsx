@@ -5,9 +5,11 @@ import { RiCheckLine, RiCloseLine, RiErrorWarningLine, RiInformationLine } from 
 import { cx } from '@/utils/cx';
 
 type Tom = 'sucesso' | 'erro' | 'info';
-type Toast = { id: number; tom: Tom; texto: string };
+type Acao = { rotulo: string; onClick: () => void };
+type Opcoes = { duracao?: number | null; acao?: Acao };
+type Toast = { id: number; tom: Tom; texto: string; acao?: Acao };
 
-const Ctx = createContext<{ mostrar: (texto: string, tom?: Tom) => void } | null>(null);
+const Ctx = createContext<{ mostrar: (texto: string, tom?: Tom, opcoes?: Opcoes) => void } | null>(null);
 
 export function useToast() {
   const ctx = useContext(Ctx);
@@ -35,10 +37,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts((atuais) => atuais.filter((t) => t.id !== id));
   }, []);
 
-  const mostrar = useCallback((texto: string, tom: Tom = 'info') => {
+  const mostrar = useCallback((texto: string, tom: Tom = 'info', opcoes?: Opcoes) => {
     const id = ++seq.current;
-    setToasts((atuais) => [...atuais.slice(-2), { id, tom, texto }]);
-    window.setTimeout(() => remover(id), 4000);
+    setToasts((atuais) => [...atuais.slice(-2), { id, tom, texto, acao: opcoes?.acao }]);
+    const duracao = opcoes?.duracao === undefined ? 4000 : opcoes.duracao;
+    if (duracao != null) window.setTimeout(() => remover(id), duracao);
   }, [remover]);
 
   const valor = useMemo(() => ({ mostrar }), [mostrar]);
@@ -63,6 +66,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             >
               <Icone size={18} className='mt-0.5 shrink-0' aria-hidden />
               <span className='min-w-0 flex-1 text-text-primary'>{t.texto}</span>
+              {t.acao ? (
+                <button
+                  type='button'
+                  onClick={() => { t.acao?.onClick(); remover(t.id); }}
+                  className='shrink-0 rounded-lg bg-accent-600 px-2.5 py-1 text-caption-1-semibold text-white transition hover:opacity-90'
+                >
+                  {t.acao.rotulo}
+                </button>
+              ) : null}
               <button
                 type='button'
                 onClick={() => remover(t.id)}

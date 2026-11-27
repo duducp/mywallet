@@ -175,8 +175,11 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 
 - `app/manifest.ts` descreve o app instalável (`display: standalone`)
 - Ícones em `public/icons/` e `app/icon.png` / `app/apple-icon.png`
-- `public/sw.js` é um service worker mínimo (sem cache) e é registrado por
-  `components/pwa-register.tsx` apenas em produção
+- `app/sw.js/route.ts` gera o service worker com a versão do build no corpo;
+  a resposta usa `no-store`, então cada deploy muda o script e dispara update
+- `components/pwa-register.tsx` registra o worker, verifica atualizações ao
+  voltar o foco e mostra o toast “Nova versão disponível” com ação “Atualizar”
+  (o worker só ativa quando o usuário confirma)
 
 ## CoinGecko
 

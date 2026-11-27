@@ -44,8 +44,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Suspense fallback={null}>
             <ShellGate>{children}</ShellGate>
           </Suspense>
+          <PwaRegister />
         </ToastProvider>
-        <PwaRegister />
       </body>
     </html>
   );
