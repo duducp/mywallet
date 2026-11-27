@@ -1,8 +1,12 @@
 -- Atualização compartilhada de preços via Edge Function `precos`.
 -- Uma execução a cada 5 minutos para todos os usuários.
 --
--- As funções antigas solicitar_precos_mercado/processar_precos_mercado e o
--- job duplo de pg_net foram aposentados; ficam no banco apenas para rollback.
+-- O fluxo SQL antigo (solicitar_precos_mercado/processar_precos_mercado) foi
+-- removido do banco e não volta mais.
+
+drop function if exists public.atualizar_precos_agora();
+drop function if exists public.processar_precos_mercado(bigint);
+drop function if exists public.solicitar_precos_mercado();
 
 create table if not exists public.precos_mercado (
   simbolo text primary key,

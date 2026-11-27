@@ -116,9 +116,7 @@ Regras:
 ## Dados (Supabase)
 
 Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
-(telemetria/limites do assistente). `cotacoes_atuais` é legado do fluxo manual
-de cotação, que foi removido; o app não a lê nem escreve mais. O app assume RLS
-protegendo por `user_id`.
+(telemetria/limites do assistente). O app assume RLS protegendo por `user_id`.
 
 ## Tempo real
 
@@ -273,9 +271,8 @@ protegendo por `user_id`.
 - Preços globais ficam em `public.precos_mercado` e são atualizados a cada
   5 min pela Edge Function `supabase/functions/precos` via `pg_cron` + `pg_net`
   (`solicitar_precos_edge()`; script em `scripts/precos-cron.sql`).
-  O app usa **somente** essa fonte; não há mais cotação manual.
-  As funções antigas `solicitar_precos_mercado`/`processar_precos_mercado`
-  ficam no banco apenas para rollback e não são mais agendadas.
+  O app usa **somente** essa fonte; não há mais cotação manual nem funções
+  SQL antigas de preço (foram removidas).
 - Não há botão de atualização de preços na interface. A ferramenta
   `atualizar_precos` do assistente e o salvamento de um ativo sem cotação
   chamam `lib/precos.ts`, que faz `POST` na função com o JWT do usuário
