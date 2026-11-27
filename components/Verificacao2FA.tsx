@@ -31,18 +31,22 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
   const [saindo, setSaindo] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [falhou, setFalhou] = useState(false);
+  const tentativa = useRef(0);
 
   const carregar = useCallback(async () => {
+    const minha = ++tentativa.current;
     setCarregando(true);
     setFalhou(false);
+    setAviso('');
     try {
       const [fatores, status] = await Promise.all([listarFatores(), statusRecuperacao()]);
+      if (minha !== tentativa.current) return;
       setFator(fatores[0] ?? null);
       setRecuperacao(status);
     } catch {
-      setFalhou(true);
+      if (minha === tentativa.current) setFalhou(true);
     } finally {
-      setCarregando(false);
+      if (minha === tentativa.current) setCarregando(false);
     }
   }, []);
 
@@ -78,8 +82,11 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
   async function sair() {
     if (saindo) return;
     setSaindo(true);
-    await supabase.auth.signOut();
-    router.replace('/');
+    try {
+      await supabase.auth.signOut();
+    } finally {
+      router.replace('/');
+    }
   }
 
   const temRecuperacao = recuperacao?.situacao === 'ok' && recuperacao.restantes > 0;
@@ -108,13 +115,13 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
 
         <Surface className='p-6 sm:p-7'>
           {carregando ? (
-            <div className='flex justify-center py-6'>
+            <div role='status' className='flex flex-col items-center gap-2 py-6'>
               <Spinner />
+              <span className='text-body-2-regular text-text-tertiary'>Carregando…</span>
             </div>
           ) : falhou ? (
             <div className='text-center'>
-              <p className='text-body-2-regular text-text-secondary'>Não foi possível carregar seus fatores de segurança.</p>
-              <Button variant='secondary' className='mt-3 w-full' onClick={carregar}>Tentar de novo</Button>
+              <Button variant='secondary' className='w-full' onClick={carregar}>Tentar de novo</Button>
             </div>
           ) : (
             <>
@@ -154,6 +161,7 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
                   <Button
                     variant='secondary'
                     className='w-full'
+                    disabled={verificando}
                     onClick={() => { setModo('recuperacao'); setCodigo(''); setAviso(''); }}
                   >
                     Usar código de recuperação
@@ -163,6 +171,7 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
                   <Button
                     variant='secondary'
                     className='w-full'
+                    disabled={verificando}
                     onClick={() => { setModo('totp'); setCodigo(''); setAviso(''); }}
                   >
                     Voltar para o código do app
@@ -171,6 +180,10 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
                 {modo === 'recuperacao' ? (
                   <p className='text-center text-caption-1-regular text-text-tertiary'>
                     Se o código não funcionar, remova o fator perdido em Authentication → Users no dashboard do Supabase.
+                  </p>
+                ) : recuperacao?.situacao === 'erro' ? (
+                  <p className='text-center text-caption-1-regular text-text-tertiary'>
+                    Não foi possível consultar seus códigos de recuperação.
                   </p>
                 ) : !temRecuperacao ? (
                   <p className='text-center text-caption-1-regular text-text-tertiary'>

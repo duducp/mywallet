@@ -21,7 +21,9 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [estado, setEstado] = useState<Estado>('carregando');
   const [revisao, setRevisao] = useState(0);
+  const [saindo, setSaindo] = useState(false);
   const geracao = useRef(0);
+  const sessaoRef = useRef<Session | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -29,14 +31,26 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
     async function avaliar(s: Session | null) {
       if (!vivo) return;
       const minha = ++geracao.current;
+
+      // Só mostra o conteúdo depois de uma avaliação concluída para a sessão atual.
+      if (s && sessaoRef.current?.user.id !== s.user.id) setEstado('carregando');
+      sessaoRef.current = s;
       setSession(s);
+
       if (!s) { setEstado('anonimo'); return; }
-      const precisa = await precisaSegundoFator();
-      if (!vivo || minha !== geracao.current) return;
-      setEstado(precisa === null ? 'indefinido' : precisa ? 'mfa' : 'pronto');
+
+      try {
+        const precisa = await precisaSegundoFator();
+        if (!vivo || minha !== geracao.current) return;
+        setEstado(precisa === null ? 'indefinido' : precisa ? 'mfa' : 'pronto');
+      } catch {
+        if (vivo && minha === geracao.current) setEstado('indefinido');
+      }
     }
 
-    supabase.auth.getSession().then(({ data }) => avaliar(data.session));
+    supabase.auth.getSession()
+      .then(({ data }) => avaliar(data.session))
+      .catch(() => { if (vivo) setEstado('indefinido'); });
     const { data: sub } = supabase.auth.onAuthStateChange((evento, s) => {
       if (evento === 'PASSWORD_RECOVERY') router.replace('/redefinir-senha');
       if (!s) limparSessaoLocal();
@@ -65,13 +79,24 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
         <Surface className='w-full max-w-sm p-6 text-center'>
           <p className='text-title-3-semibold text-text-primary'>Não foi possível verificar a segurança da sessão</p>
           <p className='mt-2 text-body-2-regular text-text-tertiary'>Confira sua conexão e tente de novo.</p>
-          <Button className='mt-5 w-full' onClick={() => setRevisao((n) => n + 1)}>Tentar de novo</Button>
+          <Button className='mt-5 w-full' onClick={() => { setEstado('carregando'); setRevisao((n) => n + 1); }}>
+            Tentar de novo
+          </Button>
           <Button
             variant='ghost'
             className='mt-2 w-full'
-            onClick={async () => { await supabase.auth.signOut(); router.replace('/'); }}
+            disabled={saindo}
+            onClick={async () => {
+              if (saindo) return;
+              setSaindo(true);
+              try {
+                await supabase.auth.signOut();
+              } finally {
+                router.replace('/');
+              }
+            }}
           >
-            Sair
+            {saindo ? 'Saindo…' : 'Sair'}
           </Button>
         </Surface>
       </div>
