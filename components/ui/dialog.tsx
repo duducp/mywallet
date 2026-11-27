@@ -18,6 +18,7 @@ export function Dialog({ aberto, onFechar, titulo, children, className, permiteF
     <ModalOverlay
       isOpen={aberto}
       isDismissable={permiteFechar}
+      isKeyboardDismissDisabled={!permiteFechar}
       onOpenChange={(v) => { if (!v) onFechar(); }}
       className='fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center sm:p-4'
     >
