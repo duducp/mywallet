@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, HistoryLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
-import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
+import { calcularCarteira, EPS, totalLancamento, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
@@ -543,7 +543,7 @@ export default function Painel() {
       switch (ordemL.campo) {
         case 'data': return l.data;
         case 'numero': return l.numero ?? null;
-        case 'valor': return l.valor;
+        case 'valor': return totalLancamento(l);
         case 'resultado': return l.tipo === 'venda' ? (resultado.get(l.id) ?? null) : null;
         case 'cotacao': return l.cotacao;
         default: return l.quantidade;
@@ -667,7 +667,17 @@ export default function Painel() {
     { chave: 'plataforma', titulo: 'Plataforma', render: (l) => l.plataforma },
     { chave: 'quantidade', titulo: 'Quantidade', alinhamento: 'direita', render: (l) => fmtQtd(l.quantidade) },
     { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (l) => brl(l.cotacao) },
-    { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => brl(l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor) },
+    {
+      chave: 'valor',
+      titulo: 'Valor total',
+      alinhamento: 'direita',
+      render: (l) => (
+        <span className='tabular-nums'>
+          {brl(totalLancamento(l))}
+          {l.taxa > 0 ? <span className='block text-caption-1-regular text-text-tertiary'>taxa {brl(l.taxa)}</span> : null}
+        </span>
+      ),
+    },
     {
       chave: 'resultado',
       titulo: 'Resultado',
@@ -875,7 +885,7 @@ export default function Painel() {
             )}
             card={(l, acoes) => {
               const res = resultado.get(l.id) ?? null;
-              const total = l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor;
+              const total = totalLancamento(l);
               return (
                 <article className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
                   <div className='flex items-center justify-between gap-3'>
