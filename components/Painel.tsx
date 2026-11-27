@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Banknote, Filter, Pencil, Plus, RefreshCw, Trash2, 
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
-import { fmtData, fmtQtd } from '@/lib/util';
+import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -31,6 +31,8 @@ type CampoL = 'data' | 'numero' | 'valor' | 'resultado' | 'cotacao' | 'quantidad
 type CampoP = 'custo' | 'lucro' | 'cotacao' | 'saldo' | 'ativo';
 
 const FILTRO_VAZIO = { ativo: '', plataforma: '', de: '', ate: '' };
+// Ativos sempre presentes na faixa de preços, além dos que estão em carteira.
+const DESTAQUES = ['BTC', 'ETH', 'XAUT', 'USDT', 'SOL'] as const;
 const OPCOES_L: { v: CampoL; t: string }[] = [
   { v: 'data', t: 'Data' },
   { v: 'numero', t: 'Número' },
@@ -66,6 +68,7 @@ export default function Painel() {
   const { mostrar } = useToast();
   const [lancs, setLancs] = useState<Lancamento[]>(() => lerCache()?.lancs ?? []);
   const [cots, setCots] = useState<Cotacao[]>(() => lerCache()?.cots ?? []);
+  const [precosDestaque, setPrecosDestaque] = useState<Record<string, number>>({});
   const [carregando, setCarregando] = useState(() => !lerCache());
   const [salvandoPrecos, setSalvandoPrecos] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
@@ -108,6 +111,38 @@ export default function Painel() {
     setAba(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
   }, [abaUrl]);
 
+  // Preços de destaque da faixa de rolagem, mesmo sem o ativo em carteira.
+  useEffect(() => {
+    let vivo = true;
+    const ids = DESTAQUES.map((s) => MOEDAS[s]?.id).filter(Boolean) as string[];
+
+    async function buscar() {
+      try {
+        const r = await fetch(`/api/coingecko/prices?ids=${ids.join(',')}`);
+        if (!r.ok) return;
+        const j = await r.json();
+        if (!vivo) return;
+        const proximo: Record<string, number> = {};
+        for (const s of DESTAQUES) {
+          const id = MOEDAS[s]?.id;
+          if (!id) continue;
+          const preco = Number(j[id]?.brl);
+          if (isFinite(preco) && preco > 0) proximo[s] = preco;
+        }
+        setPrecosDestaque(proximo);
+      } catch {
+        // Sem preços extras: a faixa segue com os ativos em carteira.
+      }
+    }
+
+    buscar();
+    const timer = window.setInterval(buscar, 5 * 60_000);
+    return () => {
+      vivo = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
   function mudarAba(nova: Aba) {
     setAba(nova);
     router.replace(nova === 'lancamentos' ? '/?aba=lancamentos' : '/', { scroll: false });
@@ -126,8 +161,15 @@ export default function Painel() {
         variacao: p.medio > 0 ? ((p.cotacao - p.medio) / p.medio) * 100 : null,
       });
     }
+    for (const s of DESTAQUES) {
+      if (vistos.has(s)) continue;
+      const preco = precosDestaque[s];
+      if (preco == null) continue;
+      vistos.add(s);
+      itens.push({ simbolo: s, preco, variacao: null });
+    }
     return itens;
-  }, [posicoes]);
+  }, [posicoes, precosDestaque]);
   const ativos = useMemo(() => [...new Set(lancs.map((l) => l.simbolo))].sort(), [lancs]);
   const plataformas = useMemo(() => [...new Set(lancs.map((l) => l.plataforma))].sort(), [lancs]);
 

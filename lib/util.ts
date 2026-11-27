@@ -40,6 +40,7 @@ export const MOEDAS: Record<string, { id: string; nome: string }> = {
   ETH: { id: 'ethereum', nome: 'Ethereum' },
   SOL: { id: 'solana', nome: 'Solana' },
   USDT: { id: 'tether', nome: 'Tether' },
+  XAUT: { id: 'tether-gold', nome: 'Tether Gold' },
   USDC: { id: 'usd-coin', nome: 'USD Coin' },
   BNB: { id: 'binancecoin', nome: 'BNB' },
   XRP: { id: 'ripple', nome: 'XRP' },
