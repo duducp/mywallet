@@ -308,28 +308,46 @@ git commit -m "feat: add fee field to entry form"
 ### Task 3: Taxa no cartão de lançamento
 
 **Files:**
+- Modify: `lib/carteira.ts`
 - Modify: `components/Painel.tsx`
 
-- [ ] **Step 1: Calcular o total com taxa no cartão**
+- [ ] **Step 1: Centralizar a regra do total**
 
-No `card` da lista de lançamentos (perto de `<article ...>`), antes do `return`, adicione:
+Em `lib/carteira.ts`, depois de `ordenar`, adicione:
 
 ```ts
-                    const total = l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor;
+// Valor total do lançamento: compra paga a taxa, venda recebe o líquido.
+export const totalLancamento = (l: Pick<Lancamento, 'tipo' | 'valor' | 'taxa'>) =>
+  l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor;
 ```
 
-- [ ] **Step 2: Exibir o total e a taxa**
+E use no cálculo:
 
-Troque:
-
-```tsx
-                      <p className='text-caption-1-medium text-text-tertiary'>
-                        {l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}
-                      </p>
-                      <p className='text-title-2-semibold tabular-nums text-text-primary'>{brl(l.valor)}</p>
+```ts
+    if (l.tipo !== 'venda') {
+      p.saldo += l.quantidade;
+      p.custo += totalLancamento(l);
+    } else {
+      const medio = p.saldo > EPS ? p.custo / p.saldo : 0;
+      const qtdCoberta = Math.min(l.quantidade, Math.max(p.saldo, 0));
+      const custoVendido = qtdCoberta * medio;
+      const lucro = totalLancamento(l) - custoVendido;
+      p.realizado += lucro;
+      resultado.set(l.id, lucro);
+      p.saldo -= l.quantidade;
+      p.custo -= custoVendido;
+    }
 ```
 
-por:
+- [ ] **Step 2: Importar e usar no cartão**
+
+Importe `totalLancamento` junto de `calcularCarteira`/`EPS` e, no `card`, use:
+
+```ts
+              const total = totalLancamento(l);
+```
+
+Troque o bloco do valor principal por:
 
 ```tsx
                       <p className='text-caption-1-medium text-text-tertiary'>
@@ -344,9 +362,9 @@ E no `<dl>` de detalhes, depois de `Cotação`:
                     {l.taxa > 0 ? <Campo rotulo='Taxa'>{brl(l.taxa)}</Campo> : null}
 ```
 
-- [ ] **Step 3: Alinhar a coluna "Valor" da tabela (desktop)**
+- [ ] **Step 3: Alinhar a coluna "Valor total" da tabela (desktop)**
 
-Para a tabela não divergir do cartão, troque a coluna:
+Troque a coluna:
 
 ```tsx
     { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => brl(l.valor) },
@@ -355,17 +373,41 @@ Para a tabela não divergir do cartão, troque a coluna:
 por:
 
 ```tsx
-    { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => brl(l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor) },
+    {
+      chave: 'valor',
+      titulo: 'Valor total',
+      alinhamento: 'direita',
+      render: (l) => (
+        <span className='tabular-nums'>
+          {brl(totalLancamento(l))}
+          {l.taxa > 0 ? <span className='block text-caption-1-regular text-text-tertiary'>taxa {brl(l.taxa)}</span> : null}
+        </span>
+      ),
+    },
 ```
 
-- [ ] **Step 4: Verificar e commitar**
+- [ ] **Step 4: Ordenar pelo valor exibido**
+
+Na chave de ordenação da lista, troque:
+
+```ts
+        case 'valor': return l.valor;
+```
+
+por:
+
+```ts
+        case 'valor': return totalLancamento(l);
+```
+
+- [ ] **Step 5: Verificar e commitar**
 
 Run: `npx tsc --noEmit && npm run build`
 Expected: sem erros; build conclui.
 
 ```bash
-git add components/Painel.tsx
-git commit -m "feat: show fee and net total on entry cards"
+git add lib/carteira.ts components/Painel.tsx
+git commit -m "refactor: centralize entry totals with fees"
 ```
 
 ---
