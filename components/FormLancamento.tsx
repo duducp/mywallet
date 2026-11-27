@@ -179,7 +179,7 @@ export default function FormLancamento({ id }: Props) {
     id: id ?? '__novo__', tipo, simbolo: simboloU,
     nome: MOEDAS[simboloU]?.nome ?? ativoConhecido?.nome ?? simboloU,
     coingecko_id: MOEDAS[simboloU]?.id ?? ativoConhecido?.coingecko_id ?? null,
-    plataforma: plataformaC, data: f.data, quantidade: calc.qtd, valor: calc.valor, cotacao: calc.cot,
+    plataforma: plataformaC, data: f.data, quantidade: calc.qtd, valor: calc.valor, taxa: 0, cotacao: calc.cot,
     created_at: original?.created_at ?? new Date().toISOString(),
   } : null;
   const resultadoVenda = novo && tipo === 'venda'

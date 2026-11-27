@@ -46,12 +46,12 @@ export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
     p.nome = l.nome;
     if (l.tipo !== 'venda') {
       p.saldo += l.quantidade;
-      p.custo += l.valor;
+      p.custo += l.valor + l.taxa;
     } else {
       const medio = p.saldo > EPS ? p.custo / p.saldo : 0;
       const qtdCoberta = Math.min(l.quantidade, Math.max(p.saldo, 0));
       const custoVendido = qtdCoberta * medio;
-      const lucro = l.valor - custoVendido;
+      const lucro = l.valor - l.taxa - custoVendido;
       p.realizado += lucro;
       resultado.set(l.id, lucro);
       p.saldo -= l.quantidade;

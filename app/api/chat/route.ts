@@ -371,7 +371,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       const coingecko = MOEDAS[simbolo]?.id ?? ls.find((l) => l.simbolo === simbolo)?.coingecko_id ?? null;
       const novo: Lancamento = {
         id: '__novo__', tipo: 'venda', simbolo, nome: pos.nome, coingecko_id: coingecko, plataforma: pos.plataforma,
-        data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), cotacao: q8(c.cot), created_at: new Date().toISOString(),
+        data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), taxa: 0, cotacao: q8(c.cot), created_at: new Date().toISOString(),
       };
 
       const lucro = calcularCarteira([...ls, novo], []).resultado.get('__novo__') ?? 0;
