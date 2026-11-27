@@ -312,7 +312,7 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props
                 </div>
               )}
 
-              {simboloU && !(tipo === 'venda' && !id) && (
+              {simboloU && (tipo !== 'venda' || (tipo === 'venda' && !id && posSel)) && (
                 <div className='mt-4 flex items-center gap-3'>
                   <IconeCripto simbolo={simboloU} />
                   <div>
@@ -369,6 +369,12 @@ export default function FormLancamento({ id, inicial, onFechar, onSalvo }: Props
                 <span className='text-body-2-regular text-text-tertiary'>Data</span>
                 <span className='text-body-2-medium text-text-primary'>{fmtData(f.data)}</span>
               </div>
+              {tipo === 'venda' && (
+                <div className='flex items-center justify-between gap-3'>
+                  <span className='text-body-2-regular text-text-tertiary'>Saldo atual</span>
+                  <span className='text-body-2-medium tabular-nums text-text-primary'>{fmtQtd(saldoAtual)}</span>
+                </div>
+              )}
               <div className='border-t border-separator-border pt-3'>
                 <Stat rotulo={tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'} valor={<span className='tabular-nums'>{calcFinal ? brl(calcFinal.valor) : '-'}</span>} />
               </div>
