@@ -101,11 +101,13 @@ function Anexos() {
 export function Composer() {
   const ditando = useAuiState((s) => s.composer.dictation != null);
   const confirmando = useAuiState((s) => {
-    const ultima = s.thread.messages.at(-1);
-    return (
-      ultima?.role === 'user' &&
-      Boolean((ultima.metadata.custom as Record<string, unknown> | undefined)?.confirmacao)
-    );
+    for (let i = s.thread.messages.length - 1; i >= 0; i--) {
+      const mensagem = s.thread.messages[i];
+      if (mensagem.role !== 'user') continue;
+      const custom = mensagem.metadata.custom as Record<string, unknown> | undefined;
+      return Boolean(custom?.confirmacao);
+    }
+    return false;
   });
 
   return (
