@@ -122,10 +122,14 @@ export function AppShell({ email, children }: { email: string; children: React.R
           <Link
             href='/'
             aria-current={ativo('carteira') ? 'page' : undefined}
-            className={cx('mx-0.5 flex flex-col items-center gap-1 rounded-xl py-1.5 text-caption-1-medium transition-colors', ativo('carteira') ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/70 dark:text-accent-300' : 'text-text-tertiary')}
+            className={cx('relative mx-1 flex flex-col items-center gap-1 pb-2 pt-1.5 text-caption-1-medium transition-colors', ativo('carteira') ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary')}
           >
             <WalletLinear size={20} aria-hidden />
             <span className='truncate'>Carteira</span>
+            <span
+              aria-hidden
+              className={cx('absolute bottom-0 h-[3px] w-6 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', ativo('carteira') ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
+            />
           </Link>
 
           <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
@@ -137,10 +141,14 @@ export function AppShell({ email, children }: { email: string; children: React.R
           <Link
             href='/conta'
             aria-current={ativo('conta') ? 'page' : undefined}
-            className={cx('mx-0.5 flex flex-col items-center gap-1 rounded-xl py-1.5 text-caption-1-medium transition-colors', ativo('conta') ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/70 dark:text-accent-300' : 'text-text-tertiary')}
+            className={cx('relative mx-1 flex flex-col items-center gap-1 pb-2 pt-1.5 text-caption-1-medium transition-colors', ativo('conta') ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary')}
           >
             <UserCircleLinear size={20} aria-hidden />
             <span className='truncate'>Conta</span>
+            <span
+              aria-hidden
+              className={cx('absolute bottom-0 h-[3px] w-6 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', ativo('conta') ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
+            />
           </Link>
         </div>
       </nav>
