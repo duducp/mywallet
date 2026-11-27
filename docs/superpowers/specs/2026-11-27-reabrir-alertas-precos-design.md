@@ -49,13 +49,13 @@ nada no Supabase.
   automático continua condicionado a `precosSilenciados()` e ao modo escolhido.
 - `fecharPrecos()` deixa de limpar `atualizacoes`; apenas fecha o modal e reseta
   `mostrarTodosAtivos`.
-- Um `useRef` guarda o `quando` do último resumo **auto-aberto**
-  (`ultimoAutoAbertoRef`). O efeito de auto-abertura só abre quando o resumo mais
-  recente tem `quando` diferente do guardado. Isso evita:
+- Um `useRef` guarda o `quando` do último resumo **visto/entregue**
+  (`ultimoResumoVistoRef`). O efeito de auto-abertura só abre quando o resumo
+  mais recente tem `quando` diferente do guardado. Isso evita:
   - reabrir o mesmo modal ao fechar;
   - abrir histórico antigo restaurado do `sessionStorage` no primeiro mount.
   O ref também é marcado quando a abertura automática acontece direto em
-  `carregar()`.
+  `carregar()`, na restauração e em `abrirResumoPrecos()`.
 - `abrirResumoPrecos()` (usado pelo toast e pelo novo botão) seleciona o último
   índice e abre o modal.
 - No header, dentro das ações já existentes, um `IconeBotao` com ícone de
