@@ -121,7 +121,8 @@ uso, datas, IDs).
   por **250 ms** revela o número real; soltar, sair do elemento, cancelar o
   ponteiro ou mover mais de 6 px (scroll/swipe) esconde de novo. Teclado:
   `Enter`/`Espaço` segurados revelam e soltam para esconder. O gesto é por
-  ponteiro, um valor por vez, sem foco compartilhado entre valores. O botão de
+  ponteiro, um valor por ponteiro/toque (dois dedos podem espiar dois valores),
+  sem foco compartilhado entre valores. O botão de
   olho continua disponível para revelar tudo.
 - **Cor neutra quando oculto**: `Money`/`Delta`/`DeltaPill` perdem o
   verde/vermelho enquanto o olho está fechado; caso contrário a cor revelaria
@@ -137,7 +138,8 @@ uso, datas, IDs).
   persistência continuam usando números reais. Nada novo vai ao Supabase.
 - **Limitações do gesto**: `<option>` nativo do formulário e a faixa de
   cotações (ticker) não têm “segurar para espiar” — no ticker o gesto
-  conflitaria com pausa/arraste. Leitores de tela e outros usuários de
+  conflitaria com pausa/arraste. O rótulo “Vender tudo” usa a quantidade
+  mascarada sem espiar (é um botão). Leitores de tela e outros usuários de
   tecnologia assistiva revelam pelo botão de olho global; valores nulos ou
   inválidos (`-`) não são mascarados nem capturam o gesto.
 
@@ -170,6 +172,9 @@ uso, datas, IDs).
 - **Ponto esquecido**: algum valor em JSX que não passe pelo formatador.
   Mitigação: grep + varredura visual das seis telas no checklist.
 - **Cor revelando o sinal**: resolvido com cor neutra no estado oculto.
+- **Exposição durante o gesto**: enquanto segurado, o valor real fica
+  visível/no DOM — janela de shoulder-surfing. Mitigação: espera de 250 ms e
+  cancelamento ao rolar/sair do elemento.
 - **Flash inicial**: resolvido montando o provider dentro do shell autenticado,
   que só renderiza no cliente.
 - **Formulário**: decisão explícita de manter visível; se o usuário quiser

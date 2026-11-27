@@ -116,8 +116,9 @@ export function Valor({ tipo, valor, sinal = true, casas = 2, className }: Valor
       title={mascarado ? 'Mantenha pressionado para ver' : undefined}
       className={cx(
         'tabular-nums',
-        mascarado &&
-          'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascaravel &&
+          'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascarado && 'underline decoration-dotted underline-offset-2',
         className,
       )}
     >

@@ -37,8 +37,9 @@ export function Money({ valor, tom = 'auto', className }: {
       title={mascarado ? 'Mantenha pressionado para ver' : undefined}
       className={cx(
         'tabular-nums',
-        mascarado &&
-          'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascaravel &&
+          'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascarado && 'underline decoration-dotted underline-offset-2',
         cor,
         className,
       )}
@@ -64,8 +65,9 @@ export function Delta({ valor, className }: { valor: number | null; className?: 
       className={cx(
         'tabular-nums',
         oculto ? 'text-text-primary' : valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary',
-        mascarado &&
-          'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascaravel &&
+          'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascarado && 'underline decoration-dotted underline-offset-2',
         className,
       )}
     >
@@ -99,8 +101,9 @@ export function DeltaPill({ valor, className }: { valor: number | null; classNam
           : positivo
             ? 'bg-state-success-base text-state-success-text'
             : 'bg-background-tertiary-error text-text-error-primary',
-        mascarado &&
-          'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascaravel &&
+          'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascarado && 'underline decoration-dotted underline-offset-2',
         className,
       )}
     >
