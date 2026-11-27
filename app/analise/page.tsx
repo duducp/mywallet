@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MagicStickLinear, RefreshLinear, WalletLinear, InfoCircleLinear } from 'solar-icon-set';
+import { MagicStickLinear, RefreshLinear, WalletLinear, InfoCircleLinear, WidgetLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { supabase } from '@/lib/supabase';
 import { useSessao } from '@/lib/useSessao';
@@ -22,7 +22,7 @@ import type { AnaliseMercado, AtivoAnalise, Risco, Sugestao, Tendencia } from '@
 const ETAPAS = ['Lendo suas posições…', 'Buscando o histórico de 30 dias…', 'Analisando com IA…'];
 
 const SECOES_ANALISE = [
-  { id: 'panorama', rotulo: 'Panorama', icone: MagicStickLinear },
+  { id: 'panorama', rotulo: 'Panorama', icone: WidgetLinear },
   { id: 'ativos', rotulo: 'Ativos', icone: WalletLinear },
   { id: 'avisos', rotulo: 'Avisos', icone: InfoCircleLinear },
 ] as const;
