@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, HistoryLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -10,6 +10,7 @@ import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
 import { registrarAtualizacao } from '@/lib/atualizar';
 import { DURACOES_SILENCIO, lerModoAlerta, precosSilenciados, reativarPrecos, salvarModoAlerta, silenciarPrecos, silenciadoAte, type ModoAlertaPrecos } from '@/lib/alertas-precos';
+import { guardarHistoricoPrecos, lerHistoricoPrecos, LIMITE_HISTORICO_PRECOS, type MudancaPreco, type ResumoPrecos } from '@/lib/historico-precos';
 import { IconeBotao } from '@/components/ui/icone-botao';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
@@ -62,16 +63,6 @@ const badgeTipo = (t: string) => t === 'compra'
   : t === 'ganho'
     ? 'bg-status-lime-background text-status-lime-text'
     : 'bg-background-tertiary-default text-text-secondary';
-
-type MudancaPreco = { simbolo: string; nome: string; anterior: number; novo: number; variacao: number; saldo: number; impacto: number };
-type ResumoPrecos = {
-  mudancas: MudancaPreco[];
-  antes: { atual: number; naoReal: number; pct: number };
-  depois: { atual: number; naoReal: number; pct: number };
-  quando: number;
-};
-
-const LIMITE_HISTORICO_PRECOS = 10;
 
 const ESTILO_RISCO: Record<Risco, string> = {
   baixo: 'bg-state-success-base text-state-success-text',
@@ -164,6 +155,7 @@ export default function Painel() {
   const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
   const atualizacoesRef = useRef<ResumoPrecos[]>([]);
   const modalPrecosAbertoRef = useRef(false);
+  const ultimoResumoVistoRef = useRef<number | null>(null);
   const lancsRef = useRef<Lancamento[]>(lancs);
   const cotsRef = useRef<Cotacao[]>(cots);
   const primeiraCarga = useRef(true);
@@ -184,7 +176,9 @@ export default function Painel() {
   const [apagando, setApagando] = useState(false);
 
   const abrirResumoPrecos = useCallback(() => {
-    if (!atualizacoesRef.current.length) return;
+    const ultima = atualizacoesRef.current[atualizacoesRef.current.length - 1];
+    if (!ultima) return;
+    ultimoResumoVistoRef.current = ultima.quando;
     modalPrecosAbertoRef.current = true;
     setIndiceAtualizacao(atualizacoesRef.current.length - 1);
     setModalPrecosAberto(true);
@@ -251,25 +245,32 @@ export default function Painel() {
             && ultima.mudancas.length === resumo.mudancas.length
             && ultima.mudancas.every((m, i) => m.simbolo === resumo.mudancas[i].simbolo && m.novo === resumo.mudancas[i].novo);
 
-          if (!repetida && !precosSilenciados()) {
+          if (!repetida) {
             const lista = [...atualizacoesRef.current, resumo].slice(-LIMITE_HISTORICO_PRECOS);
             atualizacoesRef.current = lista;
             setAtualizacoes(lista);
+            guardarHistoricoPrecos(lista);
             setIndiceAtualizacao(lista.length - 1);
 
-            if (lerModoAlerta() === 'modal') {
+            const silenciado = precosSilenciados();
+            if (silenciado || lerModoAlerta() === 'toast') {
+              // Silenciado: só grava para consulta manual. Toast: já avisou.
+              ultimoResumoVistoRef.current = resumo.quando;
+              if (!silenciado) {
+                const primeiro = resumo.mudancas[0];
+                const texto = resumo.mudancas.length === 1 && primeiro
+                  ? `Preços atualizados: ${primeiro.simbolo} agora ${brl(primeiro.novo)}`
+                  : `Preços atualizados: ${resumo.mudancas.length} ativos`;
+                mostrar(texto, 'info', { duracao: 60_000, acao: { rotulo: 'Ver', onClick: abrirResumoPrecos } });
+              }
+            } else {
               const podeAbrir = document.visibilityState === 'visible'
                 && (!document.querySelector('[role="dialog"]') || modalPrecosAbertoRef.current);
               if (podeAbrir) {
+                ultimoResumoVistoRef.current = resumo.quando;
                 modalPrecosAbertoRef.current = true;
                 setModalPrecosAberto(true);
               }
-            } else {
-              const primeiro = resumo.mudancas[0];
-              const texto = resumo.mudancas.length === 1 && primeiro
-                ? `Preços atualizados: ${primeiro.simbolo} agora ${brl(primeiro.novo)}`
-                : `Preços atualizados: ${resumo.mudancas.length} ativos`;
-              mostrar(texto, 'info', { acao: { rotulo: 'Ver', onClick: abrirResumoPrecos } });
             }
           }
         }
@@ -303,6 +304,10 @@ export default function Painel() {
     if (modalPrecosAberto || !visivel || !atualizacoes.length) return;
     if (filtrosAbertos || apagarAlvo || modalAnaliseAberto) return;
     if (lerModoAlerta() !== 'modal') return;
+    if (precosSilenciados()) return;
+    const ultima = atualizacoes[atualizacoes.length - 1];
+    if (!ultima || ultima.quando === ultimoResumoVistoRef.current) return;
+    ultimoResumoVistoRef.current = ultima.quando;
     modalPrecosAbertoRef.current = true;
     setIndiceAtualizacao(atualizacoes.length - 1);
     setModalPrecosAberto(true);
@@ -311,6 +316,16 @@ export default function Painel() {
   useEffect(() => {
     setSilencioAte(silenciadoAte());
     setModoAlerta(lerModoAlerta());
+  }, []);
+
+  useEffect(() => {
+    const historico = lerHistoricoPrecos();
+    if (!historico.length) return;
+    // Marcar como visto aqui impede a auto-abertura do resumo restaurado.
+    ultimoResumoVistoRef.current = historico[historico.length - 1]?.quando ?? null;
+    atualizacoesRef.current = historico;
+    setAtualizacoes(historico);
+    setIndiceAtualizacao(historico.length - 1);
   }, []);
 
   function reativarNoPainel() {
@@ -341,10 +356,7 @@ export default function Painel() {
 
   function fecharPrecos() {
     modalPrecosAbertoRef.current = false;
-    atualizacoesRef.current = [];
     setModalPrecosAberto(false);
-    setAtualizacoes([]);
-    setIndiceAtualizacao(0);
     setMostrarTodosAtivos(false);
   }
 
@@ -696,24 +708,37 @@ export default function Painel() {
       <PageHeader
         titulo='Carteira'
         subtitulo='Visão por ativo e plataforma'
-        acoes={atualizadoEm ? (
-          <div className='flex items-center gap-1'>
-            <p
-              className='flex items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary'
-              title={new Date(atualizadoEm).toLocaleString('pt-BR')}
-            >
-              <RefreshLinear size={13} className='shrink-0' aria-hidden />
-              <span className='tabular-nums lg:hidden'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
-              <span className='hidden lg:inline'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
-            </p>
-            {silencioAte > Date.now() ? (
-              <IconeBotao
-                icone={BellOffLinear}
-                rotulo={`Alertas silenciados até ${new Date(silencioAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Reativar`}
-                onClick={reativarNoPainel}
-                tamanho={18}
-                className='size-8'
-              />
+        acoes={atualizadoEm || atualizacoes.length || silencioAte > Date.now() ? (
+          <div className='flex flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2'>
+            {atualizadoEm ? (
+              <p
+                className='flex items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary'
+                title={new Date(atualizadoEm).toLocaleString('pt-BR')}
+              >
+                <RefreshLinear size={13} className='shrink-0' aria-hidden />
+                <span className='tabular-nums lg:hidden'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
+                <span className='hidden lg:inline'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
+              </p>
+            ) : null}
+            {atualizacoes.length || silencioAte > Date.now() ? (
+              <div className='flex items-center gap-2'>
+                {atualizacoes.length ? (
+                  <IconeBotao
+                    icone={HistoryLinear}
+                    rotulo={atualizacoes.length > 1 ? `Ver últimas alterações de preço (${atualizacoes.length})` : 'Ver última alteração de preço'}
+                    onClick={abrirResumoPrecos}
+                    tamanho={18}
+                  />
+                ) : null}
+                {silencioAte > Date.now() ? (
+                  <IconeBotao
+                    icone={BellOffLinear}
+                    rotulo={`Alertas silenciados até ${new Date(silencioAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Reativar`}
+                    onClick={reativarNoPainel}
+                    tamanho={18}
+                  />
+                ) : null}
+              </div>
             ) : null}
           </div>
         ) : null}

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { limparCache } from '@/lib/cache';
+import { limparSessaoLocal } from '@/lib/cache';
 import { AppShell } from '@/components/ui/app-shell';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -23,7 +23,7 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((evento, s) => {
       if (evento === 'PASSWORD_RECOVERY') router.replace('/redefinir-senha');
-      if (!s) limparCache();
+      if (!s) limparSessaoLocal();
       setSession(s);
     });
     return () => sub.subscription.unsubscribe();

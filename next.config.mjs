@@ -12,23 +12,7 @@ const buildLabel = new Date().toLocaleString('pt-BR', {
 });
 
 /** @type {import('next').NextConfig} */
-const CSP = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-  "manifest-src 'self'",
-  "worker-src 'self' blob:",
-].join('; ');
-
 const SEGURANCA = [
-  { key: 'Content-Security-Policy', value: CSP },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },

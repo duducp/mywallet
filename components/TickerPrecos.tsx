@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { brl } from '@/lib/supabase';
 import { cx } from '@/utils/cx';
 
@@ -14,6 +14,10 @@ const VELOCIDADE = 45; // px por segundo
 
 export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
   const faixaRef = useRef<HTMLDivElement>(null);
+  const grupoRef = useRef<HTMLDivElement>(null);
+  const [larguraGrupo, setLarguraGrupo] = useState(0);
+  const [larguraFaixa, setLarguraFaixa] = useState(0);
+  const [repeticoes, setRepeticoes] = useState(1);
   const [pausado, setPausado] = useState(false);
   const [arrastando, setArrastando] = useState(false);
   const [reduzido, setReduzido] = useState(false);
@@ -21,31 +25,55 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
   const arrastandoRef = useRef(false);
 
   const parado = pausado || arrastando || reduzido;
+  const animar = !reduzido;
 
   useEffect(() => {
     setReduzido(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }, []);
 
   useEffect(() => {
+    const faixa = faixaRef.current;
+    const grupoEl = grupoRef.current;
+    if (!faixa || !grupoEl) return;
+
+    const medir = () => {
+      const grupo = grupoEl.offsetWidth;
+      const visivel = faixa.clientWidth;
+      setLarguraGrupo(grupo);
+      setLarguraFaixa(visivel);
+      // Repetir a lista o suficiente para a emenda (uma "metade") ficar sempre
+      // além do limite de rolagem; senão o scrollLeft bate no fim e trava.
+      setRepeticoes(grupo > 0 && visivel > 0 ? Math.max(1, Math.ceil(visivel / grupo)) : 1);
+    };
+
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(grupoEl);
+    observador.observe(faixa);
+    return () => observador.disconnect();
+  }, [itens.length]);
+
+  useEffect(() => {
     const el = faixaRef.current;
-    if (!el || parado) return;
+    const ciclo = larguraGrupo * repeticoes;
+    if (!el || parado || !animar || ciclo <= 0) return;
     let raf = 0;
     let anterior = performance.now();
-    let posicao = el.scrollLeft;
+    // A emenda é no fim de uma "metade" (as repetições), não em scrollWidth / 2.
+    let posicao = el.scrollLeft % ciclo;
 
     const passo = (agora: number) => {
       const dt = Math.min(64, agora - anterior);
       anterior = agora;
-      const metade = el.scrollWidth / 2;
       posicao += (VELOCIDADE * dt) / 1000;
-      if (metade > 0 && posicao >= metade) posicao -= metade;
+      if (posicao >= ciclo) posicao -= ciclo;
       el.scrollLeft = posicao;
       raf = requestAnimationFrame(passo);
     };
 
     raf = requestAnimationFrame(passo);
     return () => cancelAnimationFrame(raf);
-  }, [parado, itens.length]);
+  }, [parado, animar, larguraGrupo, repeticoes]);
 
   if (!itens.length) return null;
 
@@ -72,19 +100,24 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
     if (e.pointerType !== 'mouse' || !arrastandoRef.current) return;
     arrastandoRef.current = false;
     setArrastando(false);
-    if (!arraste.current.moveu) setPausado((p) => !p);
+    if (!arraste.current.moveu) alternarPausa();
+  }
+
+  function alternarPausa() {
+    if (!animar) return;
+    setPausado((p) => !p);
   }
 
   function aoTeclar(e: React.KeyboardEvent<HTMLDivElement>) {
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
-      setPausado((p) => !p);
+      alternarPausa();
     }
   }
 
-  function grupo(oculto: boolean) {
+  function grupo(oculto: boolean, primeiro = false) {
     return (
-      <div className='flex shrink-0 items-center gap-2 py-2 ps-2' aria-hidden={oculto || undefined}>
+      <div ref={primeiro ? grupoRef : undefined} className='flex shrink-0 items-center gap-2 py-2 ps-2' aria-hidden={oculto || undefined}>
         {itens.map((it) => (
           <div
             key={it.simbolo}
@@ -109,8 +142,8 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
         ref={faixaRef}
         tabIndex={0}
         role='group'
-        aria-label={`Cotações em destaque. ${pausado ? 'Pausado. Pressione para retomar.' : 'Pressione para pausar.'}`}
-        title={pausado ? 'Pausado — clique para retomar' : 'Clique para pausar ou arraste para navegar'}
+        aria-label={animar ? `Cotações em destaque. ${pausado ? 'Pausado. Pressione para retomar.' : 'Pressione para pausar.'}` : 'Cotações em destaque'}
+        title={animar ? (pausado ? 'Pausado — clique para retomar' : 'Clique para pausar ou arraste para navegar') : 'Cotações em destaque'}
         onPointerDown={iniciarArraste}
         onPointerMove={moverArraste}
         onPointerUp={terminarArraste}
@@ -121,17 +154,21 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
         onKeyDown={aoTeclar}
         className={cx(
           'ticker-scroll flex w-full select-none overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring',
-          arrastando ? 'cursor-grabbing' : 'cursor-grab',
+          animar ? (arrastando ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default',
         )}
         style={{ touchAction: 'pan-x' }}
       >
         <div className='flex w-max'>
-          {grupo(false)}
-          {grupo(true)}
+          {Array.from({ length: repeticoes }, (_, i) => (
+            <Fragment key={`a${i}`}>{grupo(i !== 0, i === 0)}</Fragment>
+          ))}
+          {Array.from({ length: repeticoes }, (_, i) => (
+            <Fragment key={`b${i}`}>{grupo(true)}</Fragment>
+          ))}
         </div>
       </div>
 
-      {pausado ? (
+      {animar && pausado ? (
         <span className='pointer-events-none absolute right-2 top-1.5 z-10 rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-semibold text-text-secondary shadow-sm'>
           Pausado
         </span>
