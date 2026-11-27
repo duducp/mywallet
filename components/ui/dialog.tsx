@@ -6,16 +6,18 @@ import { CloseCircleLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
 
-export function Dialog({ aberto, onFechar, titulo, children, className }: {
+export function Dialog({ aberto, onFechar, titulo, children, className, permiteFechar = true }: {
   aberto: boolean;
   onFechar: () => void;
   titulo: string;
   children: ReactNode;
   className?: string;
+  permiteFechar?: boolean;
 }) {
   return (
     <ModalOverlay
       isOpen={aberto}
+      isDismissable={permiteFechar}
       onOpenChange={(v) => { if (!v) onFechar(); }}
       className='fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center sm:p-4'
     >
@@ -26,7 +28,9 @@ export function Dialog({ aberto, onFechar, titulo, children, className }: {
         )}
       >
         <div aria-hidden className='mx-auto mb-3 h-1 w-10 rounded-full bg-background-tertiary-default sm:hidden' />
-        <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} className='absolute right-2 top-2' />
+        {permiteFechar && (
+          <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} className='absolute right-2 top-2' />
+        )}
         <AriaDialog aria-label={titulo} className='outline-none'>
           <h2 className='pe-10 text-title-3-semibold text-text-primary'>{titulo}</h2>
           {children}

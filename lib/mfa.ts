@@ -68,6 +68,13 @@ export function traduzirErroMfa(error: unknown): string {
   return 'Não foi possível concluir a verificação.';
 }
 
+// Mantém o código original no erro para que os helpers acima e os chamadores
+// possam distinguir "já existem códigos" de uma falha genérica.
+function erroMfa(error: unknown): Error {
+  const { codigo } = dadosErro(error);
+  return Object.assign(new Error(traduzirErroMfa(error)), { code: codigo, cause: error });
+}
+
 export function recuperacaoIndisponivel(error: unknown): boolean {
   const { codigo } = dadosErro(error);
   return CODIGOS_INDISPONIVEIS.some((c) => codigo.includes(c));
@@ -98,7 +105,7 @@ export async function precisaSegundoFator(): Promise<boolean | null> {
 
 export async function listarFatores(): Promise<FatorTotp[]> {
   const { data, error } = await supabase.auth.mfa.listFactors();
-  if (error) throw new Error(traduzirErroMfa(error));
+  if (error) throw erroMfa(error);
   return (data?.totp ?? [])
     .filter((f) => f.status === 'verified')
     .map((f) => ({
@@ -139,7 +146,7 @@ export async function iniciarTotp(nome = 'MyWallet'): Promise<InscricaoTotp> {
     friendlyName: nome,
     issuer: 'MyWallet',
   });
-  if (error) throw new Error(traduzirErroMfa(error));
+  if (error) throw erroMfa(error);
   return {
     id: data.id,
     qr: data.totp.qr_code,
@@ -153,20 +160,20 @@ export async function confirmarTotp(factorId: string, codigo: string) {
   if (limpo.length !== 6) throw new Error('Digite os 6 dígitos do app autenticador.');
 
   const { data: desafio, error: eDesafio } = await supabase.auth.mfa.challenge({ factorId });
-  if (eDesafio) throw new Error(traduzirErroMfa(eDesafio));
+  if (eDesafio) throw erroMfa(eDesafio);
 
   const { error } = await supabase.auth.mfa.verify({
     factorId,
     challengeId: desafio.id,
     code: limpo,
   });
-  if (error) throw new Error(traduzirErroMfa(error));
+  if (error) throw erroMfa(error);
 }
 
 /** Exige sessão AAL2 (o gate garante isso dentro do app). */
 export async function removerFator(factorId: string) {
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
-  if (error) throw new Error(traduzirErroMfa(error));
+  if (error) throw erroMfa(error);
 }
 
 export async function statusRecuperacao(): Promise<StatusRecuperacao> {
@@ -191,7 +198,7 @@ export async function gerarCodigosRecuperacao(): Promise<string[]> {
     if (error) throw error;
     return data.codes;
   } catch (erro) {
-    throw new Error(traduzirErroMfa(erro));
+    throw erroMfa(erro);
   }
 }
 
@@ -202,19 +209,19 @@ export async function regenerarCodigosRecuperacao(): Promise<string[]> {
     if (error) throw error;
     return data.codes;
   } catch (erro) {
-    throw new Error(traduzirErroMfa(erro));
+    throw erroMfa(erro);
   }
 }
 
 /** Funciona em AAL1, consome o código e sobe a sessão para AAL2. */
 export async function verificarCodigoRecuperacao(codigo: string) {
-  const limpo = codigo.trim();
+  const limpo = codigo.replace(/[\s-]/g, '');
   if (!limpo) throw new Error('Digite um código de recuperação.');
   try {
     const { error } = await supabase.auth.mfa.recoveryCodes.verify({ code: limpo });
     if (error) throw error;
     return;
   } catch (erro) {
-    throw new Error(traduzirErroMfa(erro));
+    throw erroMfa(erro);
   }
 }

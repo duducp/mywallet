@@ -7,6 +7,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { CodigosRecuperacao } from '@/components/CodigosRecuperacao';
 import {
+  codigosJaExistem,
   confirmarTotp,
   gerarCodigosRecuperacao,
   iniciarTotp,
@@ -27,10 +28,11 @@ export function DialogTotp({ aberto, onFechar, onAtivado }: {
   const [inscricao, setInscricao] = useState<Inscricao | null>(null);
   const [codigo, setCodigo] = useState('');
   const [aviso, setAviso] = useState('');
-  const [carregando, setCarregando] = useState(false);
+  const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [etapa, setEtapa] = useState<Etapa>('codigo');
   const [codigos, setCodigos] = useState<string[]>([]);
+  const [falhaCodigos, setFalhaCodigos] = useState<'existem' | 'indisponivel' | 'erro'>('erro');
 
   useEffect(() => {
     if (!aberto) return;
@@ -72,7 +74,9 @@ export function DialogTotp({ aberto, onFechar, onAtivado }: {
         setCodigos(lista);
         setEtapa('recuperacao');
       } catch (erro) {
-        setEtapa(recuperacaoIndisponivel(erro) ? 'indisponivel' : 'concluido');
+        if (recuperacaoIndisponivel(erro)) { setFalhaCodigos('indisponivel'); setEtapa('indisponivel'); }
+        else if (codigosJaExistem(erro)) { setFalhaCodigos('existem'); setEtapa('concluido'); }
+        else { setFalhaCodigos('erro'); setEtapa('concluido'); }
       }
     } catch (erro) {
       setAviso(erro instanceof Error ? erro.message : 'Código incorreto.');
@@ -84,6 +88,7 @@ export function DialogTotp({ aberto, onFechar, onAtivado }: {
   }
 
   function fechar() {
+    if (salvando) return;
     // Remove o fator pendente para não deixar inscrição não verificada.
     const id = criadoRef.current;
     if (id) removerFator(id).catch(() => {});
@@ -91,10 +96,14 @@ export function DialogTotp({ aberto, onFechar, onAtivado }: {
     onFechar();
   }
 
-  const titulo = etapa === 'codigo' ? 'Ativar autenticador' : 'Códigos de recuperação';
+  const titulo = etapa === 'codigo'
+    ? 'Ativar autenticador'
+    : etapa === 'recuperacao'
+      ? 'Códigos de recuperação'
+      : 'Segundo fator ativado';
 
   return (
-    <Dialog aberto={aberto} onFechar={fechar} titulo={titulo}>
+    <Dialog aberto={aberto} onFechar={fechar} titulo={titulo} permiteFechar={etapa !== 'recuperacao'}>
       {etapa === 'codigo' && (
         <>
           <p className='mt-2 text-body-2-regular text-text-tertiary'>
@@ -127,10 +136,12 @@ export function DialogTotp({ aberto, onFechar, onAtivado }: {
               label='Código do app'
               inputMode='numeric'
               autoComplete='one-time-code'
+              autoFocus
               maxLength={6}
               value={codigo}
               onChange={(valor) => setCodigo(valor.replace(/\D/g, '').slice(0, 6))}
               placeholder='000000'
+              isDisabled={salvando}
             />
             {aviso && (
               <div role='alert' className='rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
@@ -151,7 +162,9 @@ export function DialogTotp({ aberto, onFechar, onAtivado }: {
       {etapa === 'concluido' && (
         <>
           <p className='mt-2 text-body-2-regular text-text-tertiary'>
-            Segundo fator ativado. Você já tinha códigos de recuperação salvos, então eles continuam valendo.
+            {falhaCodigos === 'existem'
+              ? 'Segundo fator ativado. Você já tinha códigos de recuperação salvos, então eles continuam valendo.'
+              : 'Segundo fator ativado, mas não foi possível gerar os códigos de recuperação agora. Gere em Conta → Segundo fator.'}
           </p>
           <Button onClick={onAtivado} className='mt-5 w-full'>Concluir</Button>
         </>

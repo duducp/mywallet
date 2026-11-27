@@ -31,6 +31,7 @@ export function SegurancaTotp({ className }: { className?: string }) {
   const [fatores, setFatores] = useState<FatorTotp[]>([]);
   const [recuperacao, setRecuperacao] = useState<StatusRecuperacao | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [carregado, setCarregado] = useState(false);
   const [erro, setErro] = useState('');
   const [dialogAberto, setDialogAberto] = useState(false);
   const [removerAlvo, setRemoverAlvo] = useState<FatorTotp | null>(null);
@@ -46,6 +47,7 @@ export function SegurancaTotp({ className }: { className?: string }) {
       setFatores(lista);
       setRecuperacao(status);
       setErro('');
+      setCarregado(true);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível carregar o segundo fator.');
     } finally {
@@ -75,12 +77,16 @@ export function SegurancaTotp({ className }: { className?: string }) {
     setGerando(true);
     try {
       let lista: string[];
-      try {
-        lista = await gerarCodigosRecuperacao();
-      } catch (e) {
-        // Já existe um conjunto: substitui só depois da confirmação do usuário.
-        if (!codigosJaExistem(e)) throw e;
+      if (recuperacao?.situacao === 'ok') {
         lista = await regenerarCodigosRecuperacao();
+      } else {
+        try {
+          lista = await gerarCodigosRecuperacao();
+        } catch (e) {
+          // Já existe um conjunto: substitui só depois da confirmação do usuário.
+          if (!codigosJaExistem(e)) throw e;
+          lista = await regenerarCodigosRecuperacao();
+        }
       }
       setCodigos(lista);
       setGerarAberto(false);
@@ -106,7 +112,7 @@ export function SegurancaTotp({ className }: { className?: string }) {
           </div>
         </div>
         <span className='shrink-0 rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-secondary'>
-          {carregando ? '...' : fatores.length ? 'Ativado' : 'Desativado'}
+          {carregando ? '...' : carregado ? (fatores.length ? 'Ativado' : 'Desativado') : 'Indisponível'}
         </span>
       </div>
 
@@ -120,9 +126,15 @@ export function SegurancaTotp({ className }: { className?: string }) {
           {erro && <div role='alert' className='mt-3 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{erro}</div>}
 
           {fatores.length === 0 ? (
-            <Button onClick={() => setDialogAberto(true)} className='mt-4'>
-              Ativar autenticador
-            </Button>
+            carregado ? (
+              <Button onClick={() => setDialogAberto(true)} className='mt-4'>
+                Ativar autenticador
+              </Button>
+            ) : (
+              <Button variant='secondary' onClick={carregar} className='mt-4'>
+                Tentar de novo
+              </Button>
+            )
           ) : (
             <>
               <ul className='mt-4 flex flex-col gap-2'>
@@ -187,7 +199,7 @@ export function SegurancaTotp({ className }: { className?: string }) {
         titulo='Remover o segundo fator?'
       >
         <p className='mt-2 text-body-2-regular text-text-tertiary'>
-          Os próximos logins vão pedir apenas a senha ou o passkey. Você pode ativar de novo quando quiser.
+          Os próximos logins vão pedir apenas a senha ou o passkey. Os códigos de recuperação deixam de valer. Você pode ativar de novo quando quiser.
         </p>
         <div className='mt-5 flex gap-2'>
           <Button variant='secondary' className='flex-1' onClick={() => setRemoverAlvo(null)} disabled={removendo}>
@@ -202,7 +214,7 @@ export function SegurancaTotp({ className }: { className?: string }) {
       <Dialog
         aberto={gerarAberto}
         onFechar={() => { if (!gerando) setGerarAberto(false); }}
-        titulo='Gerar novos códigos?'
+        titulo={recuperacao?.situacao === 'sem_codigos' ? 'Gerar códigos de recuperação?' : 'Gerar novos códigos?'}
       >
         <p className='mt-2 text-body-2-regular text-text-tertiary'>
           Se já existir um conjunto, ele deixa de funcionar na hora. Os novos códigos aparecem uma única vez.
@@ -219,13 +231,15 @@ export function SegurancaTotp({ className }: { className?: string }) {
 
       <Dialog
         aberto={mostrarCodigos}
-        onFechar={() => setMostrarCodigos(false)}
+        onFechar={() => {}}
+        permiteFechar={false}
         titulo='Códigos de recuperação'
       >
         <CodigosRecuperacao
           codigos={codigos}
           onConcluir={() => {
             setMostrarCodigos(false);
+            setCodigos([]);
             mostrar('Códigos gerados. Guarde-os em local seguro.', 'sucesso');
           }}
         />
