@@ -11,6 +11,7 @@ import { cx } from '@/utils/cx';
 import Chat from '@/components/Chat';
 import { PullToRefresh } from '@/components/ui/pull-to-refresh';
 import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
+import { Spinner } from '@/components/ui/spinner';
 
 type ChaveNav = 'carteira' | 'lancamentos' | 'assistente' | 'conta';
 
@@ -29,6 +30,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
   const params = useSearchParams();
   const router = useRouter();
   const [chatAberto, setChatAberto] = useState(false);
+  const [saindo, setSaindo] = useState(false);
 
   const naCarteira = pathname === '/';
   const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
@@ -41,6 +43,8 @@ export function AppShell({ email, children }: { email: string; children: React.R
   }
 
   async function sair() {
+    if (saindo) return;
+    setSaindo(true);
     limparCache();
     await supabase.auth.signOut();
     router.replace('/');
@@ -94,16 +98,19 @@ export function AppShell({ email, children }: { email: string; children: React.R
           <button
             type='button'
             onClick={sair}
-            className='w-full rounded-xl px-3 py-2 text-left text-body-2-medium text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
+            disabled={saindo}
+            className='flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-body-2-medium text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary disabled:opacity-60'
           >
-            Sair
+            {saindo ? <><Spinner className='size-3.5' /> Saindo…</> : 'Sair'}
           </button>
         </div>
       </aside>
 
       <div className='lg:pl-60'>
-        <div className={cx('mx-auto w-full max-w-[1180px] px-4 pb-[calc(7rem_+_env(safe-area-inset-bottom))] pt-[calc(1.25rem_+_env(safe-area-inset-top))] lg:px-8 lg:pb-16 lg:pt-9')}>
-          <PullToRefresh onRefresh={atualizarDados}>{children}</PullToRefresh>
+        <div className='mx-auto w-full max-w-[1180px] px-4 pb-[calc(7rem_+_env(safe-area-inset-bottom))] pt-[calc(1.25rem_+_env(safe-area-inset-top))] lg:px-8 lg:pb-16 lg:pt-9'>
+          <div key={pathname} className='animate-[page-in_220ms_ease-out] motion-reduce:animate-none'>
+            <PullToRefresh onRefresh={atualizarDados}>{children}</PullToRefresh>
+          </div>
         </div>
       </div>
 

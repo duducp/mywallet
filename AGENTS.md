@@ -135,7 +135,11 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   `PageHeader`, `Stat`, `Money`, `SegmentedControl`, `Dialog`, `EmptyState`);
   antes de montar um elemento à mão, prefira o componente de `components/base`
 - Feedback ao usuário com toast (`components/ui/toast`), não `alert()`
-- Carregamento com `Skeleton`/`Spinner`, não com texto solto
+- Carregamento com `Skeleton`/`Spinner`, não com texto solto; toda ação
+  assíncrona desabilita o botão e mostra `Spinner`
+- Navegação tem barra de progresso (`NextTopLoader` no layout), `app/loading.tsx`
+  e transição `page-in` no `AppShell`; use `router.prefetch` para rotas
+  programáticas
 - Acessibilidade: `aria-current` na navegação, `aria-label` em ações só de
   ícone e diálogos com foco/escape corretos (`Dialog`)
 - Ícones via `solar-icon-set` (linear); `@remixicon/react` só dentro de

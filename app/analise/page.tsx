@@ -191,11 +191,11 @@ export default function AnalisePage() {
           <Button
             variant='secondary'
             size='small'
-            leadingIcon={analise ? RefreshLinear : MagicStickLinear}
             onClick={gerar}
             disabled={carregando}
             aria-label={analise ? 'Atualizar análise' : 'Gerar análise'}
           >
+            {carregando ? <Spinner /> : analise ? <RefreshLinear size={18} /> : <MagicStickLinear size={18} />}
             <span className='hidden sm:inline'>{carregando ? 'Analisando' : analise ? 'Atualizar análise' : 'Gerar análise'}</span>
           </Button>
         }

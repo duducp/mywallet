@@ -23,6 +23,7 @@ export default function Conta() {
   const [email, setEmail] = useState('');
   const [aviso, setAviso] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [saindo, setSaindo] = useState(false);
 
   useEffect(() => {
     if (!pronto) return;
@@ -56,6 +57,8 @@ export default function Conta() {
   }
 
   async function sair() {
+    if (saindo) return;
+    setSaindo(true);
     limparCache();
     await supabase.auth.signOut();
     router.replace('/');
@@ -89,7 +92,9 @@ export default function Conta() {
           <p className='text-body-medium text-text-primary'>Sessão</p>
           <p className='text-body-2-regular text-text-tertiary'>Encerrar a conta neste aparelho.</p>
         </div>
-        <Button variant='secondary' leadingIcon={Logout3Linear} onClick={sair}>Sair</Button>
+        <Button variant='secondary' leadingIcon={Logout3Linear} onClick={sair} disabled={saindo}>
+          {saindo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair'}
+        </Button>
       </Surface>
     </div>
   );

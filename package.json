@@ -12,6 +12,7 @@
     "@supabase/supabase-js": "^2.45.0",
     "@tailwindcss/postcss": "^4.3.5",
     "next": "^15.0.0",
+    "nextjs-toploader": "^3.9.17",
     "react": "^19.0.0",
     "react-aria-components": "^1.22.1",
     "react-dom": "^19.0.0",

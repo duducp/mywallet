@@ -7,12 +7,14 @@ import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
 import { Surface } from '@/components/ui/surface';
+import { Spinner } from '@/components/ui/spinner';
 
 export default function Login() {
   const emailRef = useRef<HTMLInputElement>(null);
   const senhaRef = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState('');
   const [info, setInfo] = useState('');
+  const [acao, setAcao] = useState<'entrar' | 'criar' | 'link' | null>(null);
 
   // Lê direto do campo (funciona também com preenchimento automático do navegador)
   function valores() {
@@ -23,32 +25,50 @@ export default function Login() {
   }
 
   async function entrar() {
+    if (acao) return;
     setAviso(''); setInfo('');
     const v = valores();
     if (!v) return;
-    const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.senha });
-    if (error) setAviso('Não foi possível entrar: ' + error.message);
+    setAcao('entrar');
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.senha });
+      if (error) setAviso('Não foi possível entrar: ' + error.message);
+    } finally {
+      setAcao(null);
+    }
   }
 
   async function criarConta() {
+    if (acao) return;
     setAviso(''); setInfo('');
     const v = valores();
     if (!v) return;
     if (v.senha.length < 8) { setAviso('Para criar a conta, use uma senha com pelo menos 8 caracteres.'); return; }
-    const { data, error } = await supabase.auth.signUp({ email: v.email, password: v.senha });
-    if (error) setAviso('Erro ao criar conta: ' + error.message);
-    else if (!data.session) setInfo('Conta criada. Confirme o e-mail recebido e depois clique em Entrar.');
+    setAcao('criar');
+    try {
+      const { data, error } = await supabase.auth.signUp({ email: v.email, password: v.senha });
+      if (error) setAviso('Erro ao criar conta: ' + error.message);
+      else if (!data.session) setInfo('Conta criada. Confirme o e-mail recebido e depois clique em Entrar.');
+    } finally {
+      setAcao(null);
+    }
   }
 
   async function esqueciSenha() {
+    if (acao) return;
     setAviso(''); setInfo('');
     const email = (emailRef.current?.value ?? '').trim();
     if (!email) { setAviso('Digite seu e-mail acima para receber o link.'); return; }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/redefinir-senha`,
-    });
-    if (error) setAviso('Não foi possível enviar: ' + error.message);
-    else setInfo('Se esse e-mail tiver conta, enviamos um link para redefinir a senha. Confira também o spam.');
+    setAcao('link');
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/redefinir-senha`,
+      });
+      if (error) setAviso('Não foi possível enviar: ' + error.message);
+      else setInfo('Se esse e-mail tiver conta, enviamos um link para redefinir a senha. Confira também o spam.');
+    } finally {
+      setAcao(null);
+    }
   }
 
   return (
@@ -94,7 +114,9 @@ export default function Login() {
             </div>
           )}
 
-          <Button onClick={entrar} className='mt-6 w-full'>Entrar</Button>
+          <Button onClick={entrar} disabled={!!acao} className='mt-6 w-full'>
+            {acao === 'entrar' ? <><Spinner className='me-1.5' /> Entrando…</> : 'Entrar'}
+          </Button>
 
           <div className='my-5 flex items-center gap-3'>
             <span className='h-px flex-1 bg-separator-border' />
@@ -102,10 +124,14 @@ export default function Login() {
             <span className='h-px flex-1 bg-separator-border' />
           </div>
 
-          <Button variant='secondary' onClick={criarConta} className='w-full'>Criar conta</Button>
+          <Button variant='secondary' onClick={criarConta} disabled={!!acao} className='w-full'>
+            {acao === 'criar' ? <><Spinner className='me-1.5' /> Criando…</> : 'Criar conta'}
+          </Button>
 
           <div className='mt-5 text-center'>
-            <LinkButton variant='secondary' size='small' onClick={esqueciSenha} className='bg-transparent hover:bg-transparent'>Esqueci minha senha</LinkButton>
+            <LinkButton variant='secondary' size='small' onClick={esqueciSenha} disabled={!!acao} className='bg-transparent hover:bg-transparent'>
+              {acao === 'link' ? 'Enviando…' : 'Esqueci minha senha'}
+            </LinkButton>
           </div>
         </Surface>
 

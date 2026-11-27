@@ -99,7 +99,8 @@ export default function Painel() {
   const [erroApagar, setErroApagar] = useState('');
   const [apagando, setApagando] = useState(false);
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async (comSkeleton = false) => {
+    if (comSkeleton) setCarregando(true);
     setErroCarga(false);
     try {
       const [l, c] = await Promise.all([buscarLancamentos(), buscarCotacoes()]);
@@ -115,6 +116,13 @@ export default function Painel() {
   }, [mostrar]);
 
   useEffect(() => { carregar(); }, [carregar]);
+
+  // Deixa as telas mais usadas pré-carregadas para a navegação parecer instantânea.
+  useEffect(() => {
+    router.prefetch('/nova');
+    router.prefetch('/analise');
+    router.prefetch('/conta');
+  }, [router]);
 
   useEffect(() => {
     const atualizar = () => { carregar(); };
@@ -555,7 +563,7 @@ export default function Painel() {
           titulo='Não consegui carregar sua carteira'
           descricao='Verifique sua conexão e tente de novo.'
         >
-          <Button onClick={carregar} leadingIcon={RefreshLinear}>Tentar de novo</Button>
+          <Button onClick={() => carregar(true)} leadingIcon={RefreshLinear}>Tentar de novo</Button>
         </EmptyState>
       ) : carregando ? (
         <div className='space-y-3' aria-busy>
@@ -585,7 +593,7 @@ export default function Painel() {
             chave={(l) => l.id}
             acoes={(l) => (
               <>
-                <Button variant='secondary' size='small' iconOnly leadingIcon={PenLinear} title='Editar' aria-label={`Editar lançamento #${l.numero ?? '-'}`} onClick={() => router.push('/editar/' + l.id)} />
+                <Button variant='secondary' size='small' iconOnly leadingIcon={PenLinear} title='Editar' aria-label={`Editar lançamento #${l.numero ?? '-'}`} onClick={() => router.push('/editar/' + l.id)} onMouseEnter={() => router.prefetch('/editar/' + l.id)} />
                 <Button variant='secondary' size='small' iconOnly leadingIcon={TrashBinTrashLinear} title='Apagar' aria-label={`Apagar lançamento #${l.numero ?? '-'}`} onClick={() => apagar(l)} />
               </>
             )}
@@ -648,7 +656,7 @@ export default function Painel() {
           acoes={(p) => (
             <>
               <Button variant='secondary' size='small' leadingIcon={MoneyBagLinear} aria-label={`Vender ${p.simbolo} na ${p.plataforma}`} onClick={() => irVender(p.simbolo, p.plataforma)} className='flex-1'>Vender</Button>
-              <Button variant='secondary' size='small' iconOnly leadingIcon={RefreshLinear} title='Atualizar cotação' aria-label={`Atualizar cotação de ${p.simbolo}`} onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))} />
+              <Button variant='secondary' size='small' iconOnly leadingIcon={RefreshLinear} title='Atualizar cotação' aria-label={`Atualizar cotação de ${p.simbolo}`} onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))} onMouseEnter={() => router.prefetch('/cotacao/' + encodeURIComponent(p.simbolo))} />
             </>
           )}
           card={(p, acoes) => (
