@@ -14,10 +14,14 @@ export default function Login() {
   const router = useRouter();
   const { contas, ativa, trocar } = useContas();
   const [trocandoUid, setTrocandoUid] = useState<string | null>(null);
+  const [formOcupado, setFormOcupado] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
+  const ocupado = trocandoUid !== null || formOcupado;
 
   async function escolher(conta: ContaSalva) {
-    if (trocandoUid) return;
+    if (ocupado) return;
     if (conta.uid === ativa) return;
+    setResetKey((n) => n + 1);
     setTrocandoUid(conta.uid);
     try {
       const ok = await trocar(conta.uid);
@@ -56,7 +60,7 @@ export default function Login() {
                       key={conta.uid}
                       type='button'
                       onClick={() => escolher(conta)}
-                      disabled={atual || trocandoUid !== null}
+                      disabled={atual || ocupado}
                       aria-busy={carregando}
                       title={conta.email}
                       className={cx(
@@ -85,7 +89,7 @@ export default function Login() {
           ) : null}
 
           <div className='mt-6'>
-            <FormAcesso />
+            <FormAcesso bloqueado={trocandoUid !== null} onOcupado={setFormOcupado} resetKey={resetKey} />
           </div>
         </Surface>
 

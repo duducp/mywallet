@@ -12,9 +12,12 @@ import { Spinner } from '@/components/ui/spinner';
 
 type Acao = 'entrar' | 'criar' | 'link' | 'passkey';
 
-export function FormAcesso({ modo = 'entrar', aoEntrar }: {
+export function FormAcesso({ modo = 'entrar', aoEntrar, bloqueado = false, onOcupado, resetKey = 0 }: {
   modo?: 'entrar' | 'adicionar';
   aoEntrar?: () => void;
+  bloqueado?: boolean;
+  onOcupado?: (ocupado: boolean) => void;
+  resetKey?: number;
 }) {
   const router = useRouter();
   const { contas, ativa } = useContas();
@@ -25,12 +28,21 @@ export function FormAcesso({ modo = 'entrar', aoEntrar }: {
   const [acao, setAcao] = useState<Acao | null>(null);
   const [passkey, setPasskey] = useState(false);
 
-  const ocupado = !!acao;
+  const ocupado = !!acao || bloqueado;
   const concluir = () => (aoEntrar ? aoEntrar() : router.replace('/'));
 
   useEffect(() => {
     setPasskey(suportaPasskey());
   }, []);
+
+  useEffect(() => {
+    onOcupado?.(!!acao);
+  }, [acao, onOcupado]);
+
+  useEffect(() => {
+    setAviso('');
+    setInfo('');
+  }, [resetKey]);
 
   function limiteDeContas(email: string) {
     // Sem sessão ativa, entrar é sempre permitido (não existe "conta atual").
@@ -149,12 +161,12 @@ export function FormAcesso({ modo = 'entrar', aoEntrar }: {
         </div>
       )}
       {info && (
-        <div className='mt-4 rounded-xl border border-border-button-default bg-background-tertiary-default px-3 py-2 text-body-2-regular text-text-secondary'>
+        <div role='status' className='mt-4 rounded-xl border border-border-button-default bg-background-tertiary-default px-3 py-2 text-body-2-regular text-text-secondary'>
           {info}
         </div>
       )}
 
-      <Button onClick={entrar} disabled={ocupado} className='mt-6 w-full'>
+      <Button onClick={entrar} disabled={ocupado} aria-busy={acao === 'entrar'} className='mt-6 w-full'>
         {acao === 'entrar' ? <><Spinner className='me-1.5' /> Entrando…</> : 'Entrar'}
       </Button>
 
@@ -176,7 +188,7 @@ export function FormAcesso({ modo = 'entrar', aoEntrar }: {
         <span className='h-px flex-1 bg-separator-border' />
       </div>
 
-      <Button variant='secondary' onClick={criarConta} disabled={ocupado} className='w-full'>
+      <Button variant='secondary' onClick={criarConta} disabled={ocupado} aria-busy={acao === 'criar'} className='w-full'>
         {acao === 'criar' ? <><Spinner className='me-1.5' /> Criando…</> : 'Criar conta'}
       </Button>
 
