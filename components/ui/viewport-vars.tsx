@@ -15,6 +15,10 @@ export function ViewportVars() {
       const raiz = document.documentElement;
       raiz.style.setProperty('--vv-height', `${vv.height}px`);
       raiz.style.setProperty('--vv-top', `${vv.offsetTop}px`);
+      // Diferença entre o layout e o viewport visível. Só conta como teclado
+      // acima de um limite para não confundir com a barra de endereço do iOS.
+      const sobra = window.innerHeight - vv.height - vv.offsetTop;
+      raiz.style.setProperty('--vv-keyboard', `${sobra > 120 ? sobra : 0}px`);
     };
 
     aplicar();
