@@ -8,3 +8,6 @@ next-env.d.ts
 .env.local
 .env*.local
 .DS_Store
+
+# Specs e planos de trabalho (não versionados)
+docs/superpowers/
