@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { historico } from '@/lib/coingecko';
+import { usuarioDoRequest, dentroDoLimite } from '@/lib/api-auth';
 
 const ID_VALIDO = /^[a-z0-9-]+$/i;
 const DATA_VALIDA = /^\d{2}-\d{2}-\d{4}$/;
@@ -11,6 +12,10 @@ function diaReal(data: string): boolean {
 }
 
 export async function GET(req: Request) {
+  const userId = await usuarioDoRequest(req);
+  if (!userId) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+  if (!dentroDoLimite(userId)) return NextResponse.json({ error: 'Muitas requisições' }, { status: 429, headers: { 'Retry-After': '300' } });
+
   const url = new URL(req.url);
   const id = (url.searchParams.get('id') ?? '').trim();
   const data = (url.searchParams.get('date') ?? '').trim();

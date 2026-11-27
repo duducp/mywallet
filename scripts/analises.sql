@@ -14,11 +14,9 @@ create policy "ver propria analise" on public.analises_mercado
   for select to authenticated using (user_id = (select auth.uid()));
 
 drop policy if exists "criar propria analise" on public.analises_mercado;
-create policy "criar propria analise" on public.analises_mercado
-  for insert to authenticated with check (user_id = (select auth.uid()));
-
 drop policy if exists "editar propria analise" on public.analises_mercado;
-create policy "editar propria analise" on public.analises_mercado
-  for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
-grant select, insert, update on public.analises_mercado to authenticated;
+-- O cliente só lê. Quem grava é a Edge Function `analises`, com service role.
+revoke all on public.analises_mercado from anon;
+revoke insert, update, delete, truncate, references, trigger on public.analises_mercado from authenticated;
+grant select on public.analises_mercado to authenticated;

@@ -236,22 +236,6 @@ function erroAmigavel(e: unknown): string {
   return 'Não consegui concluir agora. Tente de novo em instantes.';
 }
 
-async function passouDoLimite(sb: SupabaseClient, comImagem: boolean): Promise<string | null> {
-  const agora = Date.now();
-  const umaHora = new Date(agora - 3600000).toISOString();
-  const umDia = new Date(agora - 86400000).toISOString();
-  const { count: h, error: e1 } = await sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', umaHora);
-  if (e1) return 'Não consegui verificar o limite de uso agora. Tente de novo em instantes.';
-  if ((h ?? 0) >= LIMITE_HORA) return 'Você chegou ao limite de mensagens por hora no assistente. Tente de novo daqui a pouco.';
-  const { count: d } = await sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', umDia);
-  if ((d ?? 0) >= LIMITE_DIA) return 'Você chegou ao limite diário de mensagens no assistente. Volte amanhã.';
-  if (comImagem) {
-    const { count: i } = await sb.from('uso_assistente').select('id', { count: 'exact', head: true }).eq('com_imagem', true).gte('criado_em', umaHora);
-    if ((i ?? 0) >= LIMITE_IMAGENS_HORA) return 'Você chegou ao limite de imagens por hora. Tente de novo mais tarde ou digite os dados.';
-  }
-  return null;
-}
-
 async function executar(sb: SupabaseClient, uid: string, nome: string, input: Record<string, unknown>, hoje: string, token: string): Promise<Resultado> {
   try {
     if (nome === 'consultar_carteira') {
@@ -616,11 +600,22 @@ export async function POST(req: Request) {
   if (!historico.length) return Response.json({ erro: 'Mensagem vazia.' }, { status: 400 });
   if (historico[historico.length - 1].role !== 'user') return Response.json({ erro: 'Mensagem inválida.' }, { status: 400 });
 
-  // limite de uso por usuário
-  const bloqueio = await passouDoLimite(sb, !!imagem);
-  if (bloqueio) return Response.json({ erro: bloqueio }, { status: 429 });
-  const { error: eUso } = await sb.from('uso_assistente').insert({ com_imagem: !!imagem });
+  // limite de uso por usuário (atômico, com advisory lock no banco)
+  const { data: uso, error: eUso } = await sb.rpc('registrar_uso_assistente', { p_imagem: !!imagem });
   if (eUso) return Response.json({ erro: 'Não consegui registrar o uso do assistente. Tente de novo.' }, { status: 500 });
+  const erroUso = (uso as { erro?: string } | null)?.erro;
+  if (erroUso === 'hora') {
+    return Response.json({ erro: 'Você chegou ao limite de mensagens por hora no assistente. Tente de novo daqui a pouco.' }, { status: 429 });
+  }
+  if (erroUso === 'dia') {
+    return Response.json({ erro: 'Você chegou ao limite diário de mensagens no assistente. Volte amanhã.' }, { status: 429 });
+  }
+  if (erroUso === 'imagens') {
+    return Response.json({ erro: 'Você chegou ao limite de imagens por hora. Tente de novo mais tarde ou digite os dados.' }, { status: 429 });
+  }
+  if (erroUso) {
+    return Response.json({ erro: 'Sessão inválida. Entre de novo.' }, { status: 401 });
+  }
 
   const ultimo = historico.length - 1;
   const msgs: MsgIA[] = [

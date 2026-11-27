@@ -12,6 +12,30 @@ const buildLabel = new Date().toLocaleString('pt-BR', {
 });
 
 /** @type {import('next').NextConfig} */
+const CSP = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  "manifest-src 'self'",
+  "worker-src 'self' blob:",
+].join('; ');
+
+const SEGURANCA = [
+  { key: 'Content-Security-Policy', value: CSP },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+];
+
 const nextConfig = {
   env: {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ynoueifnxaqgjkwmqeve.supabase.co',
@@ -19,6 +43,9 @@ const nextConfig = {
     NEXT_PUBLIC_APP_VERSION: pkg.version,
     NEXT_PUBLIC_COMMIT: commit,
     NEXT_PUBLIC_BUILD_LABEL: buildLabel,
+  },
+  async headers() {
+    return [{ source: '/(.*)', headers: SEGURANCA }];
   },
 };
 

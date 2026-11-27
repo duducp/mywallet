@@ -8,6 +8,11 @@ const MODELO = Deno.env.get('DEEPSEEK_MODEL') || 'deepseek-flash';
 const AVISO =
   'Conteúdo educativo gerado por IA a partir de dados históricos. Não é recomendação de investimento. Criptomoedas são voláteis e podem perder valor; a decisão é sua.';
 const INTERVALO_MIN = 50;
+const COOLDOWN_MS = 5 * 60_000;
+
+class LimiteError extends Error {
+  status = 429;
+}
 
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -137,7 +142,10 @@ async function lancamentosDoUsuario(userId: string): Promise<Lancamento[]> {
       .order('created_at', { ascending: true })
       .order('id', { ascending: true })
       .range(de, de + 999);
-    if (error) throw new Error(error.message);
+    if (error) {
+      console.error('analise lancamentos:', error.message);
+      throw new Error('Não consegui ler os seus lançamentos agora.');
+    }
     todos.push(...(data ?? []).map(normalizarLancamento));
     if (!data || data.length < 1000) break;
   }
@@ -148,7 +156,10 @@ async function cotacoesGlobais(): Promise<Cotacao[]> {
   const { data, error } = await admin
     .from('precos_mercado')
     .select('simbolo, preco_brl, atualizado_em, coingecko_id');
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error('analise precos:', error.message);
+    throw new Error('Não consegui ler os preços agora.');
+  }
   return (data ?? []).map((g) => ({
     simbolo: g.simbolo,
     cotacao: Number(g.preco_brl),
@@ -160,6 +171,15 @@ async function cotacoesGlobais(): Promise<Cotacao[]> {
 async function gerarPara(userId: string): Promise<AnaliseMercado> {
   const chave = await getConfig('deepseek_api_key');
   if (!chave) throw new Error('A análise ainda não foi configurada (falta a chave DeepSeek em app_config).');
+
+  const { data: anterior } = await admin
+    .from('analises_mercado')
+    .select('atualizado_em')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (anterior?.atualizado_em && Date.now() - new Date(anterior.atualizado_em).getTime() < COOLDOWN_MS) {
+    throw new LimiteError('A análise foi atualizada há menos de 5 minutos. Tente de novo em instantes.');
+  }
 
   const [lancs, cots] = await Promise.all([lancamentosDoUsuario(userId), cotacoesGlobais()]);
   const { posicoes } = calcularCarteira(lancs, cots);
@@ -331,7 +351,10 @@ async function gerarLote() {
     .from('lancamentos')
     .select('user_id')
     .limit(5000);
-  if (error) return json({ ok: false, erro: error.message }, 500);
+  if (error) {
+    console.error('analise lote:', error.message);
+    return json({ ok: false, erro: 'Não consegui listar os usuários agora.' }, 500);
+  }
 
   const usuarios = [...new Set((linhas ?? []).map((l) => String(l.user_id)))];
   const { data: ultimas } = await admin
@@ -398,6 +421,7 @@ Deno.serve(async (req) => {
     return json(analise);
   } catch (e) {
     console.error('analise:', e);
-    return json({ erro: (e as Error).message }, 500);
+    const status = e instanceof LimiteError ? e.status : 500;
+    return json({ erro: (e as Error).message }, status);
   }
 });

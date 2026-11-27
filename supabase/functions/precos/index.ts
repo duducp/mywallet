@@ -110,6 +110,17 @@ async function atualizar(userId: string | null) {
   const linhas = userId ? await simbolosDoUsuario(userId) : await todosOsSimbolos();
   if (!linhas.length) return { ok: true, atualizados: 0 };
 
+  if (userId) {
+    // Evita chamadas repetidas em sequência: se todos os símbolos já têm preço
+    // recente, devolve o cache em vez de bater na CoinGecko de novo.
+    const { data: atuais } = await admin
+      .from('precos_mercado')
+      .select('simbolo, atualizado_em')
+      .in('simbolo', linhas.map((l) => l.simbolo));
+    const recentes = (atuais ?? []).filter((p) => Date.now() - new Date(String(p.atualizado_em)).getTime() < 30_000);
+    if (recentes.length === linhas.length) return { ok: true, atualizados: 0 };
+  }
+
   const porSimbolo = new Map<string, string | null>();
   for (const l of linhas) porSimbolo.set(l.simbolo, l.coingecko_id);
 
@@ -144,16 +155,21 @@ async function atualizar(userId: string | null) {
 
   if (upserts.length) {
     const { error } = await admin.from('precos_mercado').upsert(upserts, { onConflict: 'simbolo' });
-    if (error) throw new Error('Não consegui salvar os preços: ' + error.message);
+    if (error) {
+      console.error('precos salvar:', error.message);
+      throw new Error('Não consegui salvar os preços agora.');
+    }
   }
 
   // Ajuda lançamentos antigos que ainda estão sem coingecko_id.
   for (const d of descobertos) {
-    await admin
+    let consulta = admin
       .from('lancamentos')
       .update({ coingecko_id: d.coingecko_id })
       .eq('simbolo', d.simbolo)
       .is('coingecko_id', null);
+    if (userId) consulta = consulta.eq('user_id', userId);
+    await consulta;
   }
 
   return { ok: true, atualizados: upserts.length };
@@ -179,6 +195,6 @@ Deno.serve(async (req) => {
     return json(await atualizar(data.user.id));
   } catch (e) {
     console.error('precos:', e);
-    return json({ erro: (e as Error).message }, 500);
+    return json({ erro: 'Não consegui atualizar os preços agora. Tente de novo.' }, 500);
   }
 });

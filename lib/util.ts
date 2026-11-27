@@ -1,3 +1,5 @@
+import { fetchComSessao } from '@/lib/api';
+
 export const hoje = () => {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -67,7 +69,7 @@ export async function resolverId(o: { coingecko_id: string | null; simbolo: stri
   const simbolo = o.simbolo.toUpperCase();
   if (MOEDAS[simbolo]) return MOEDAS[simbolo].id;
   try {
-    const r = await fetch(`/api/coingecko/search?query=${encodeURIComponent(simbolo)}`);
+    const r = await fetchComSessao(`/api/coingecko/search?query=${encodeURIComponent(simbolo)}`);
     if (!r.ok) return null;
     return escolherId(await r.json(), simbolo);
   } catch {

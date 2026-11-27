@@ -20,6 +20,10 @@ create policy "precos_mercado_leitura" on public.precos_mercado
   for select to authenticated using (true);
 grant select on public.precos_mercado to authenticated;
 
+-- O cliente só lê; a Edge Function `precos` grava com service role.
+revoke all on public.precos_mercado from anon;
+revoke insert, update, delete, truncate, references, trigger on public.precos_mercado from authenticated;
+
 -- Configuração privada da função e do cron.
 create table if not exists public.app_config (
   chave text primary key,

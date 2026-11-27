@@ -7,6 +7,7 @@ import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type La
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
+import { fetchComSessao } from '@/lib/api';
 import { registrarAtualizacao } from '@/lib/atualizar';
 import { DURACOES_SILENCIO, lerModoAlerta, precosSilenciados, reativarPrecos, salvarModoAlerta, silenciarPrecos, silenciadoAte, type ModoAlertaPrecos } from '@/lib/alertas-precos';
 import { IconeBotao } from '@/components/ui/icone-botao';
@@ -408,7 +409,7 @@ export default function Painel() {
   const buscarDestaques = useCallback(async () => {
     const ids = DESTAQUES.map((s) => MOEDAS[s]?.id).filter(Boolean) as string[];
     try {
-      const r = await fetch(`/api/coingecko/prices?ids=${ids.join(',')}`);
+      const r = await fetchComSessao(`/api/coingecko/prices?ids=${ids.join(',')}`);
       if (!r.ok) return;
       const j = await r.json();
       const proximo: Record<string, { preco: number; variacao: number | null }> = {};

@@ -7,6 +7,7 @@ import { calcularCarteira, EPS } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { atualizarPrecos } from '@/lib/precos';
 import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, fmtQtd, canonPlataforma, resolverId } from '@/lib/util';
+import { fetchComSessao } from '@/lib/api';
 import { useSessao } from '@/lib/useSessao';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
@@ -161,7 +162,7 @@ export default function FormLancamento({ id }: Props) {
       if (!id) throw new Error('Moeda não encontrada na CoinGecko.');
       if (!f.data) throw new Error('Informe a data do ganho primeiro.');
       const [a, m, d] = f.data.split('-');
-      const r = await fetch(`/api/coingecko/history?id=${encodeURIComponent(id)}&date=${d}-${m}-${a}`);
+      const r = await fetchComSessao(`/api/coingecko/history?id=${encodeURIComponent(id)}&date=${d}-${m}-${a}`);
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? 'Falha ao buscar a cotação na data.');
       const p = Number(j.preco);

@@ -178,7 +178,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 
 - A geração roda na edge function `supabase/functions/analises` (Deno), que
   cruza as posições com `market_chart` de 30 dias (variação 7/30d, RSI, faixa)
-  e pede ao DeepSeek cenários e sugestões em JSON
+  e pede ao DeepSeek cenários e sugestões em JSON. No modo usuário há cooldown
+  de 5 min (HTTP 429) para conter custo/abuso
 - A mesma função atende dois modos: o usuário autenticado (JWT) pede a própria
   análise ao abrir/atualizar a tela; o `pg_cron` de hora em hora chama a função
   com o header `x-cron-secret` para atualizar todos os usuários com posições
@@ -304,6 +305,13 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   públicas sem auth
 - Segredos (DeepSeek/cron) ficam em `public.app_config`, com RLS e sem grants
   para `anon`/`authenticated`; nunca os exponha em `NEXT_PUBLIC_*`
+- As rotas `/api/coingecko/*` exigem Bearer do Supabase e aplicam um limite
+  básico por usuário; o cliente usa `fetchComSessao` (`lib/api.ts`)
+- O limite do assistente é a RPC atômica `registrar_uso_assistente`
+  (`scripts/uso-assistente.sql`): advisory lock por usuário + limites de
+  40/h, 200/dia e 15 imagens/h
+- `next.config.mjs` aplica CSP/HSTS/nosniff/referrer policy; se adicionar um
+  domínio externo no cliente, ajuste `connect-src`/`img-src`
 
 - Nunca commite `.env`, tokens ou chaves
 - Não use `service_role` no cliente
