@@ -38,16 +38,12 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
     setCarregando(true);
     setFalhou(false);
     setAviso('');
-    try {
-      const [fatores, status] = await Promise.all([listarFatores(), statusRecuperacao()]);
-      if (minha !== tentativa.current) return;
-      setFator(fatores[0] ?? null);
-      setRecuperacao(status);
-    } catch {
-      if (minha === tentativa.current) setFalhou(true);
-    } finally {
-      if (minha === tentativa.current) setCarregando(false);
-    }
+    const [fatoresRes, statusRes] = await Promise.allSettled([listarFatores(), statusRecuperacao()]);
+    if (minha !== tentativa.current) return;
+    if (fatoresRes.status === 'fulfilled') setFator(fatoresRes.value[0] ?? null);
+    else setFalhou(true);
+    if (statusRes.status === 'fulfilled') setRecuperacao(statusRes.value);
+    setCarregando(false);
   }, []);
 
   useEffect(() => { carregar(); }, [carregar]);
@@ -90,7 +86,7 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
   }
 
   const temRecuperacao = recuperacao?.situacao === 'ok' && recuperacao.restantes > 0;
-  const podeDigitar = modo === 'recuperacao' || !!fator;
+  const podeDigitar = modo === 'recuperacao' || (!!fator && !falhou);
   const rotulo = modo === 'recuperacao' ? 'Código de recuperação' : 'Código de 6 dígitos';
   const dica = carregando
     ? 'Carregando suas opções de verificação…'
@@ -119,7 +115,7 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
               <Spinner />
               <span className='text-body-2-regular text-text-tertiary'>Carregando…</span>
             </div>
-          ) : falhou ? (
+          ) : falhou && !temRecuperacao && modo === 'totp' ? (
             <div className='text-center'>
               <Button variant='secondary' className='w-full' onClick={carregar}>Tentar de novo</Button>
             </div>
@@ -157,6 +153,16 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
               )}
 
               <div className='mt-5 flex flex-col gap-3 border-t border-separator-border pt-4'>
+                {falhou && (
+                  <>
+                    <p className='text-center text-caption-1-regular text-text-tertiary'>
+                      Não foi possível carregar a lista de autenticadores.
+                    </p>
+                    <Button variant='secondary' className='w-full' disabled={verificando} onClick={carregar}>
+                      Tentar de novo
+                    </Button>
+                  </>
+                )}
                 {modo === 'totp' && temRecuperacao && (
                   <Button
                     variant='secondary'

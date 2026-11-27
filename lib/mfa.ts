@@ -34,7 +34,7 @@ export function traduzirErroMfa(error: unknown): string {
     return 'Códigos de recuperação não estão disponíveis neste projeto. Remova o fator pelo dashboard do Supabase.';
   }
   if (codigo.includes('mfa_recovery_codes_sole_factor')) {
-    return 'Cadastre um autenticador antes de gerar códigos de recuperação.';
+    return 'Remova os códigos de recuperação junto com o autenticador.';
   }
   if (codigo.includes('mfa_verification_failed') || /invalid.*code/i.test(mensagem)) {
     return 'Código incorreto. Confira e tente de novo.';
@@ -208,6 +208,16 @@ export async function regenerarCodigosRecuperacao(): Promise<string[]> {
     const { data, error } = await supabase.auth.mfa.recoveryCodes.regenerate();
     if (error) throw error;
     return data.codes;
+  } catch (erro) {
+    throw erroMfa(erro);
+  }
+}
+
+/** Exige AAL2. Remove o conjunto de códigos de recuperação do usuário. */
+export async function removerCodigosRecuperacao() {
+  try {
+    const { error } = await supabase.auth.mfa.recoveryCodes.unenroll();
+    if (error) throw error;
   } catch (erro) {
     throw erroMfa(erro);
   }

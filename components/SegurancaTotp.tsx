@@ -14,6 +14,7 @@ import {
   gerarCodigosRecuperacao,
   listarFatores,
   regenerarCodigosRecuperacao,
+  removerCodigosRecuperacao,
   removerFator,
   statusRecuperacao,
   type FatorTotp,
@@ -61,6 +62,9 @@ export function SegurancaTotp({ className }: { className?: string }) {
     if (!removerAlvo || removendo) return;
     setRemovendo(true);
     try {
+      if (recuperacao?.situacao === 'ok') {
+        await removerCodigosRecuperacao();
+      }
       await removerFator(removerAlvo.id);
       setRemoverAlvo(null);
       mostrar('Autenticador removido. O próximo login não pedirá código.', 'sucesso');
@@ -170,6 +174,11 @@ export function SegurancaTotp({ className }: { className?: string }) {
                     {recuperacao.situacao === 'sem_codigos' ? 'Gerar códigos' : 'Gerar novos códigos'}
                   </Button>
                 )}
+                {recuperacao?.situacao === 'erro' && (
+                  <Button variant='secondary' size='small' onClick={carregar} className='mt-2'>
+                    Tentar de novo
+                  </Button>
+                )}
               </div>
             </>
           )}
@@ -199,7 +208,7 @@ export function SegurancaTotp({ className }: { className?: string }) {
         titulo='Remover o segundo fator?'
       >
         <p className='mt-2 text-body-2-regular text-text-tertiary'>
-          Os próximos logins vão pedir apenas a senha ou o passkey. Os códigos de recuperação deixam de valer. Você pode ativar de novo quando quiser.
+          O autenticador e os códigos de recuperação serão removidos. Os próximos logins vão pedir apenas a senha ou o passkey.
         </p>
         <div className='mt-5 flex gap-2'>
           <Button variant='secondary' className='flex-1' onClick={() => setRemoverAlvo(null)} disabled={removendo}>
