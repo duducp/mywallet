@@ -7,6 +7,11 @@ export type FatorTotp = {
   atualizadoEm: string | null;
 };
 
+export type StatusRecuperacao = {
+  total: number;
+  restantes: number;
+};
+
 type DadosErro = { mensagem: string; codigo: string };
 
 function dadosErro(error: unknown): DadosErro {
@@ -16,6 +21,18 @@ function dadosErro(error: unknown): DadosErro {
 
 export function traduzirErroMfa(error: unknown): string {
   const { mensagem, codigo } = dadosErro(error);
+  if (codigo.includes('mfa_recovery_codes_locked')) {
+    return 'Muitos códigos errados. Aguarde alguns minutos e tente de novo.';
+  }
+  if (
+    codigo.includes('mfa_recovery_codes_enroll_not_enabled') ||
+    codigo.includes('mfa_recovery_codes_verify_not_enabled')
+  ) {
+    return 'Códigos de recuperação não estão disponíveis neste projeto. Remova o fator pelo dashboard do Supabase.';
+  }
+  if (codigo.includes('mfa_recovery_codes_sole_factor')) {
+    return 'Cadastre um autenticador antes de gerar códigos de recuperação.';
+  }
   if (codigo.includes('mfa_verification_failed') || /invalid.*code/i.test(mensagem)) {
     return 'Código incorreto. Confira no app e tente de novo.';
   }
@@ -46,6 +63,18 @@ export function traduzirErroMfa(error: unknown): string {
   }
   console.error('[mfa]', error);
   return 'Não foi possível concluir a verificação.';
+}
+
+export function recuperacaoIndisponivel(error: unknown): boolean {
+  const { codigo } = dadosErro(error);
+  return (
+    codigo.includes('mfa_recovery_codes_enroll_not_enabled') ||
+    codigo.includes('mfa_recovery_codes_verify_not_enabled')
+  );
+}
+
+export function codigosJaExistem(error: unknown): boolean {
+  return dadosErro(error).codigo.includes('mfa_verified_factor_exists');
 }
 
 type Nivel = 'aal1' | 'aal2' | (string & {});
@@ -129,7 +158,30 @@ export async function removerFator(factorId: string) {
   if (error) throw new Error(traduzirErroMfa(error));
 }
 
-export async function removerTodosFatores() {
-  const fatores = await listarFatores();
-  for (const fator of fatores) await removerFator(fator.id);
+export async function statusRecuperacao(): Promise<StatusRecuperacao | null> {
+  const { data, error } = await supabase.auth.mfa.recoveryCodes.getStatus();
+  if (error) return null;
+  return { total: data.total, restantes: data.remaining };
+}
+
+export async function gerarCodigosRecuperacao(): Promise<string[]> {
+  const { data, error } = await supabase.auth.mfa.recoveryCodes.generate({
+    friendlyName: 'Códigos de recuperação',
+  });
+  if (error) throw new Error(traduzirErroMfa(error));
+  return data.codes;
+}
+
+// Invalida o conjunto anterior. Só chamar depois de confirmação explícita.
+export async function regenerarCodigosRecuperacao(): Promise<string[]> {
+  const { data, error } = await supabase.auth.mfa.recoveryCodes.regenerate();
+  if (error) throw new Error(traduzirErroMfa(error));
+  return data.codes;
+}
+
+export async function verificarCodigoRecuperacao(codigo: string) {
+  const limpo = codigo.trim();
+  if (!limpo) throw new Error('Digite um código de recuperação.');
+  const { error } = await supabase.auth.mfa.recoveryCodes.verify({ code: limpo });
+  if (error) throw new Error(traduzirErroMfa(error));
 }
