@@ -181,18 +181,12 @@ const SUGESTOES = [
 Substituir a função `Vazio()` inteira por:
 
 ```tsx
-function Pilula({
-  children,
-  onClick,
-}: {
-  children: ReactNode;
-  onClick?: () => void;
-}) {
+function Pilula({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type='button'
-      onClick={onClick}
       className='rounded-full border border-border-button-default px-4 py-2.5 text-body-2-medium text-text-primary transition hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:outline-none active:scale-[0.98]'
+      {...props}
     >
       {children}
     </button>
@@ -223,11 +217,9 @@ function Vazio() {
 }
 ```
 
-Adicionar `type ReactNode` ao import do React no topo do arquivo:
-
-```tsx
-import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
-```
+`Pilula` repassa props (`...props`) para o `<button>`: é o que permite o
+`ComposerPrimitive.AddAttachment asChild` injetar o `onClick` de abrir o
+seletor de arquivo. `ButtonHTMLAttributes` já está importado no arquivo.
 
 - [ ] **Step 3: Checar tipos**
 
