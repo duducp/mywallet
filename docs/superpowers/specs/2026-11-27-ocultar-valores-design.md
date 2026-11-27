@@ -21,7 +21,8 @@ posição e desempenho.
   mercado, RSI, suporte/resistência, confiança e ticker **continuam visíveis**.
   Contagens e limites (“5 ativos”, “3/200”) também continuam visíveis.
 - **Como mascara**: pontos (`R$ ••••••`, `••••`, `••••%`), não blur. O valor
-  real sai do DOM; print, zoom e leitor de tela não vazam o número.
+  real só fica no DOM enquanto segurado ou visível; fora isso o DOM contém a
+  máscara de verdade, então print, zoom e leitor de tela não vazam o número.
 - **Controle**: botão de olho no `PageHeader` de todas as telas autenticadas e
   no header do `Chat`, com o mesmo estado.
 - **Preferência do dispositivo**: `localStorage` (`mywallet:valores-ocultos`),
@@ -31,7 +32,9 @@ posição e desempenho.
   que está sendo digitado.
 - **Chat**: mascara apenas os cards estruturados (`ChatBlocos`); o texto livre
   das mensagens continua legível.
-- **Sem “segurar para espiar”**: só o toggle, para evitar vazamento acidental.
+- **Segurar para espiar**: com o olho fechado, manter pressionado um valor
+  revela o número enquanto o toque/clique durar; o toggle de olho continua
+  sendo o controle principal para revelar tudo de uma vez.
 
 ## Dados do usuário vs mercado
 
@@ -94,7 +97,8 @@ Arquivos que exibem valores:
   (quantidade, valor, saldo, preço médio, custo, valor atual, lucro/realizado
   e % do usuário), dialogs de atualização (totais e impacto), histórico de
   resumos e detalhes. **Cotação e variação de preço ficam visíveis.**
-- `components/TickerPrecos.tsx`: permanece visível (dado de mercado).
+- `components/TickerPrecos.tsx`: preço e variação de mercado ficam visíveis;
+  a variação da posição do usuário usa a máscara (sem gesto de espiar).
 - `components/DicasAnalise.tsx`: apenas a quantidade de “25% da posição”
   (dado do usuário); preço atual fica visível.
 - `app/analise/page.tsx`: preço médio, peso na carteira, saldo, valor atual e
@@ -113,9 +117,15 @@ uso, datas, IDs).
 
 ## Comportamento
 
+- **Segurar para espiar**: com o olho fechado, pressionar e manter um valor
+  por **250 ms** revela o número real; soltar, sair do elemento, cancelar o
+  ponteiro ou mover mais de 6 px (scroll/swipe) esconde de novo. Teclado:
+  `Enter`/`Espaço` segurados revelam e soltam para esconder. O gesto é por
+  ponteiro, um valor por vez, sem foco compartilhado entre valores. O botão de
+  olho continua disponível para revelar tudo.
 - **Cor neutra quando oculto**: `Money`/`Delta`/`DeltaPill` perdem o
   verde/vermelho enquanto o olho está fechado; caso contrário a cor revelaria
-  lucro/prejuízo.
+  lucro/prejuízo. A cor também fica neutra enquanto se espia, para não piscar.
 - **Tooltips e `title`**: valores exibidos em `title` também usam o formatador
   mascarado.
 - **Acessibilidade**: componentes mascarados expõem
@@ -125,13 +135,18 @@ uso, datas, IDs).
 - **Sincronização**: mudar em uma aba reflete nas outras via `storage`.
 - **Sem mudança de dados**: cálculos, ordenação de tabelas, requisições e
   persistência continuam usando números reais. Nada novo vai ao Supabase.
+- **Limitações do gesto**: `<option>` nativo do formulário e a faixa de
+  cotações (ticker) não têm “segurar para espiar” — no ticker o gesto
+  conflitaria com pausa/arraste. Leitores de tela e outros usuários de
+  tecnologia assistiva revelam pelo botão de olho global; valores nulos ou
+  inválidos (`-`) não são mascarados nem capturam o gesto.
 
 ## Fora de escopo
 
 - Mascarar números dentro de texto livre (conversa, descrições).
 - Mascarar inputs do formulário.
 - Preferência por usuário/dispositivo sincronizada na nuvem.
-- “Segurar para espiar” ou revelação por hover.
+- Revelação por hover.
 - Exportação/print com valores reais.
 
 ## Verificação

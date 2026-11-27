@@ -363,7 +363,7 @@ export default function FormLancamento({ id }: Props) {
               )}
               {tipo === 'venda' && (
                 <Button variant='secondary' size='small' onClick={() => editarCampo('quantidade', paraCampo(saldoAtual))} className='mt-3'>
-                  Vender tudo (<Valor tipo='qtd' valor={saldoAtual} />)
+                  Vender tudo ({v.qtd(saldoAtual)})
                 </Button>
               )}
 

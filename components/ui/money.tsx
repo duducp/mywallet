@@ -10,9 +10,10 @@ export function Money({ valor, tom = 'auto', className }: {
   className?: string;
 }) {
   const { oculto, brl, brlMercado } = useValores();
-  const { espiando, props } = useEspiar(oculto);
-  // Só há máscara (e rótulo oculto) quando existir valor real para esconder.
-  const mascarado = oculto && !espiando && valor != null && Number.isFinite(valor);
+  // Só há máscara (e gesto) quando existir valor real para esconder.
+  const mascaravel = oculto && valor != null && Number.isFinite(valor);
+  const { espiando, props } = useEspiar(mascaravel);
+  const mascarado = mascaravel && !espiando;
   // Oculto: sempre neutro para não vazar o sinal (lucro/prejuízo). Mesmo
   // espiando, mantém neutro para evitar um flash de cor.
   const cor = oculto || tom === 'neutro'
@@ -36,7 +37,8 @@ export function Money({ valor, tom = 'auto', className }: {
       title={mascarado ? 'Mantenha pressionado para ver' : undefined}
       className={cx(
         'tabular-nums',
-        mascarado && 'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2',
+        mascarado &&
+          'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
         cor,
         className,
       )}
@@ -48,9 +50,10 @@ export function Money({ valor, tom = 'auto', className }: {
 
 export function Delta({ valor, className }: { valor: number | null; className?: string }) {
   const { oculto, pct, pctMercado } = useValores();
-  const { espiando, props } = useEspiar(oculto);
+  const mascaravel = oculto && valor != null && Number.isFinite(valor);
+  const { espiando, props } = useEspiar(mascaravel);
   if (valor == null) return <span className={cx('text-text-tertiary', className)}>-</span>;
-  const mascarado = oculto && !espiando;
+  const mascarado = mascaravel && !espiando;
   return (
     <span
       {...props}
@@ -61,7 +64,8 @@ export function Delta({ valor, className }: { valor: number | null; className?: 
       className={cx(
         'tabular-nums',
         oculto ? 'text-text-primary' : valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary',
-        mascarado && 'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2',
+        mascarado &&
+          'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
         className,
       )}
     >
@@ -72,14 +76,15 @@ export function Delta({ valor, className }: { valor: number | null; className?: 
 
 export function DeltaPill({ valor, className }: { valor: number | null; className?: string }) {
   const { oculto, pct, pctMercado } = useValores();
-  const { espiando, props } = useEspiar(oculto);
+  const mascaravel = oculto && valor != null && Number.isFinite(valor);
+  const { espiando, props } = useEspiar(mascaravel);
 
   if (valor == null) {
     return <span className={cx('inline-flex rounded-full border border-border-button-default bg-background-tertiary-default px-2 py-0.5 text-caption-1-semibold text-text-tertiary', className)}>-</span>;
   }
 
   const positivo = valor >= 0;
-  const mascarado = oculto && !espiando;
+  const mascarado = mascaravel && !espiando;
   return (
     <span
       {...props}
@@ -94,7 +99,8 @@ export function DeltaPill({ valor, className }: { valor: number | null; classNam
           : positivo
             ? 'bg-state-success-base text-state-success-text'
             : 'bg-background-tertiary-error text-text-error-primary',
-        mascarado && 'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2',
+        mascarado &&
+          'cursor-pointer touch-manipulation select-none underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
         className,
       )}
     >
