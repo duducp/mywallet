@@ -1,6 +1,6 @@
 'use client';
 
-import { MagicStickLinear } from 'solar-icon-set';
+import { ArrowRightLinear, MagicStickLinear } from 'solar-icon-set';
 import type { AnaliseMercado, AtivoAnalise, Sugestao, Tendencia } from '@/lib/analise';
 import type { Posicao } from '@/lib/carteira';
 import { EPS } from '@/lib/carteira';
@@ -96,7 +96,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
   }
 
   const vistos = new Set<string>();
-  const dicas = (analise?.ativos ?? [])
+  const todasDicas = (analise?.ativos ?? [])
     .filter((a) => (saldo.get(a.simbolo.toUpperCase()) ?? 0) > EPS)
     .sort((a, b) => ORDEM[a.sugestao] - ORDEM[b.sugestao] || b.confianca - a.confianca)
     .filter((a) => {
@@ -104,8 +104,10 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
       if (vistos.has(s)) return false;
       vistos.add(s);
       return true;
-    })
-    .slice(0, 3);
+    });
+
+  const dicas = todasDicas.slice(0, 3);
+  const restantes = todasDicas.length - dicas.length;
 
   const desatualizada = analise ? Date.now() - new Date(analise.geradoEm).getTime() > 6 * 3600000 : false;
   const [principalDica, ...outrasDicas] = dicas;
@@ -215,6 +217,17 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
                 </div>
               ))}
             </div>
+          ) : null}
+
+          {restantes > 0 ? (
+            <button
+              type='button'
+              onClick={onAbrir}
+              className='mt-1 flex w-full items-center justify-between gap-3 rounded-xl px-1 py-2 text-caption-1-medium text-text-tertiary transition-colors hover:text-text-primary'
+            >
+              <span>+{restantes} {restantes === 1 ? 'ativo' : 'ativos'} na análise completa</span>
+              <ArrowRightLinear size={14} aria-hidden className='shrink-0' />
+            </button>
           ) : null}
         </>
       ) : (
