@@ -139,10 +139,10 @@ export default function Chat({
   if (!pagina && !aberto) return null;
 
   const raiz = pagina
-    ? 'chat-entrada fixed inset-0 z-50 flex flex-col bg-background-full lg:left-60'
+    ? 'chat-entrada fixed inset-0 z-50 flex flex-col bg-background-full lg:left-60 max-lg:h-[var(--vv-height,100dvh)] max-lg:top-[var(--vv-top,0px)] max-lg:bottom-auto'
     : painel
-      ? 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-xl'
-      : 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-xl';
+      ? 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-xl max-sm:h-[var(--vv-height,100dvh)] max-sm:top-[var(--vv-top,0px)] max-sm:bottom-auto'
+      : 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-xl max-sm:h-[var(--vv-height,100dvh)] max-sm:top-[var(--vv-top,0px)] max-sm:bottom-auto';
 
   const largura = pagina ? 'mx-auto w-full max-w-[1180px] px-0 lg:px-8 lg:pt-9' : '';
   const coluna = pagina ? 'mx-auto w-full max-w-[900px]' : '';

@@ -9,6 +9,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import { Conexao } from '@/components/ui/conexao';
 import { ShellGate } from '@/components/ui/shell-gate';
 import { TemaProvider } from '@/components/ui/tema-provider';
+import { ViewportVars } from '@/components/ui/viewport-vars';
 import { PwaRegister } from '@/components/pwa-register';
 import { RolagemAutoOculta } from '@/components/ui/rolagem';
 import { ContasProvider } from '@/lib/contas';
@@ -71,6 +72,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Suspense>
           </ContasProvider>
           <PwaRegister />
+          <ViewportVars />
           <RolagemAutoOculta />
           <TemaProvider />
         </ToastProvider>
