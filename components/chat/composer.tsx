@@ -125,7 +125,7 @@ export function Composer() {
   return (
     <ComposerPrimitive.Root className='px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
       <ComposerPrimitive.AttachmentDropzone asChild>
-        <div className='flex flex-col rounded-[20px] border border-border-button-default bg-background-secondary-default p-3 transition-[box-shadow,border-color] focus-within:ring-2 focus-within:ring-border-focus-ring'>
+        <div className='flex flex-col rounded-[20px] border border-border-button-default bg-background-tertiary-default p-3 transition-[box-shadow,border-color] focus-within:ring-2 focus-within:ring-border-focus-ring'>
           <Anexos />
 
           <ComposerPrimitive.Input
@@ -174,7 +174,7 @@ export function Composer() {
                   type='button'
                   aria-label='Enviar'
                   title='Enviar'
-                  className='grid size-9 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95 disabled:pointer-events-none disabled:opacity-40'
+                  className='grid size-9 shrink-0 place-items-center rounded-full bg-button-primary text-text-white shadow-sm transition outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95 disabled:pointer-events-none disabled:opacity-40'
                 >
                   <ArrowUpLinear size={18} aria-hidden />
                 </button>
@@ -186,7 +186,7 @@ export function Composer() {
                   type='button'
                   aria-label='Parar resposta'
                   title='Parar'
-                  className='grid size-9 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95'
+                  className='grid size-9 shrink-0 place-items-center rounded-full bg-button-primary text-text-white shadow-sm transition outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95'
                 >
                   <StopCircleLinear size={18} aria-hidden />
                 </button>
