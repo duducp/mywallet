@@ -4,16 +4,17 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, ChartSquareLinear, ListCheckLinear, Logout3Linear, MagicStickLinear, UserCircleLinear, WalletLinear } from 'solar-icon-set';
-import { supabase } from '@/lib/supabase';
-import { limparSessaoLocal } from '@/lib/cache';
+import { AddCircleLinear, AltArrowRightLinear, ChartSquareLinear, ListCheckLinear, MagicStickLinear, UserCircleLinear, UsersGroupTwoRoundedLinear, WalletLinear } from 'solar-icon-set';
 import { atualizarDados } from '@/lib/atualizar';
 import { PrivacidadeProvider } from '@/lib/privacidade';
+import { useContas } from '@/lib/contas';
 import { cx } from '@/utils/cx';
+import { Button } from '@/components/base/buttons/button';
 import { PullToRefresh } from '@/components/ui/pull-to-refresh';
 import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
 import { ComTooltip } from '@/components/ui/icone-botao';
+import { Dialog } from '@/components/ui/dialog';
 
 const ChatDinamico = dynamic(() => import('@/components/Chat'), {
   ssr: false,
@@ -43,12 +44,14 @@ const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: Ch
 const Ctx = createContext<{ abrirChat: () => void }>({ abrirChat: () => {} });
 export const useShell = () => useContext(Ctx);
 
-export function AppShell({ email, children }: { email: string; children: React.ReactNode }) {
+export function AppShell({ email, uid, children }: { email: string; uid: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
+  const { contas, ativa, trocar } = useContas();
   const [chatAberto, setChatAberto] = useState(false);
-  const [saindo, setSaindo] = useState(false);
+  const [contasAberto, setContasAberto] = useState(false);
+  const [trocandoConta, setTrocandoConta] = useState<string | null>(null);
 
   const naCarteira = pathname === '/';
   const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
@@ -71,6 +74,11 @@ export function AppShell({ email, children }: { email: string; children: React.R
       document.body.style.overflow = anterior;
     };
   }, [secundaria]);
+
+  // Ao trocar de conta, o chat de outra conta não pode continuar aberto.
+  useEffect(() => {
+    setChatAberto(false);
+  }, [uid]);
 
   function ativo(chave: ChaveNav) {
     if (chave === 'carteira') return naCarteira && abaAtual !== 'lancamentos';
@@ -102,12 +110,16 @@ export function AppShell({ email, children }: { email: string; children: React.R
     );
   }
 
-  async function sair() {
-    if (saindo) return;
-    setSaindo(true);
-    limparSessaoLocal();
-    await supabase.auth.signOut();
-    router.replace('/');
+  async function trocarPara(uidAlvo: string) {
+    if (trocandoConta) return;
+    if (uidAlvo === ativa) {
+      setContasAberto(false);
+      return;
+    }
+    setTrocandoConta(uidAlvo);
+    const ok = await trocar(uidAlvo);
+    setTrocandoConta(null);
+    if (ok) setContasAberto(false);
   }
 
   const abrirChat = () => {
@@ -173,39 +185,24 @@ export function AppShell({ email, children }: { email: string; children: React.R
 
           <div className='mt-auto'>
             <div className='mb-2 h-px bg-separator-border' />
-            <div className='flex items-center gap-1'>
-              <Link
-                href='/conta'
-                aria-current={ativo('conta') ? 'page' : undefined}
-                title='Minha conta'
-                className={cx(
-                  'flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-2 transition-colors',
-                  ativo('conta') ? 'bg-accent-50 dark:bg-accent-900/60' : 'hover:bg-background-tertiary-hover',
-                )}
-              >
-                <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
-                  {(email[0] ?? '?').toUpperCase()}
-                </span>
-                <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={email}>{email}</span>
-              </Link>
-              <ComTooltip rotulo='Sair'>
-                <button
-                  type='button'
-                  onClick={sair}
-                  disabled={saindo}
-                  aria-label='Sair'
-                  className='grid size-8 shrink-0 place-items-center rounded-lg text-text-secondary transition hover:bg-background-tertiary-hover hover:text-text-primary disabled:opacity-60'
-                >
-                  {saindo ? <Spinner className='size-4' /> : <Logout3Linear size={18} />}
-                </button>
-              </ComTooltip>
-            </div>
+            <button
+              type='button'
+              onClick={() => setContasAberto(true)}
+              aria-label='Trocar de conta'
+              className='flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start transition-colors hover:bg-background-tertiary-hover'
+            >
+              <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
+                {(email[0] ?? '?').toUpperCase()}
+              </span>
+              <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={email}>{email}</span>
+              <AltArrowRightLinear size={16} aria-hidden className='shrink-0 text-text-tertiary' />
+            </button>
           </div>
         </aside>
 
         <div className={cx('lg:pl-60', secundaria && 'tela-app max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:bg-background-full')}>
           <div className={cx('mx-auto w-full max-w-[1180px] px-4 pt-0 lg:px-8 lg:pt-9', secundaria ? 'pb-8 lg:pb-16' : 'pb-[calc(7rem_+_env(safe-area-inset-bottom))] lg:pb-16')}>
-            <div key={pathname} className={cx(!secundaria && 'animate-[page-in_220ms_ease-out] motion-reduce:animate-none')}>
+            <div key={`${uid}:${pathname}`} className={cx(!secundaria && 'animate-[page-in_220ms_ease-out] motion-reduce:animate-none')}>
               {secundaria
                 ? children
                 : <PullToRefresh onRefresh={atualizarDados}>{children}</PullToRefresh>}
@@ -280,6 +277,52 @@ export function AppShell({ email, children }: { email: string; children: React.R
             />
           </>
         ) : null}
+
+        <Dialog aberto={contasAberto} onFechar={() => setContasAberto(false)} titulo='Contas'>
+          <p className='mt-1 text-body-2-regular text-text-secondary'>
+            Troque de conta sem digitar a senha de novo.
+          </p>
+          <ul className='mt-4 flex flex-col gap-2'>
+            {contas.map((conta) => {
+              const atual = conta.uid === ativa;
+              return (
+                <li key={conta.uid}>
+                  <button
+                    type='button'
+                    onClick={() => trocarPara(conta.uid)}
+                    disabled={!!trocandoConta}
+                    aria-current={atual ? 'true' : undefined}
+                    className={cx(
+                      'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors',
+                      atual
+                        ? 'border-accent-200 bg-accent-50 dark:border-accent-900 dark:bg-accent-900/60'
+                        : 'border-border-button-default hover:bg-background-tertiary-hover disabled:opacity-60',
+                    )}
+                  >
+                    <span className='grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
+                      {(conta.email[0] ?? '?').toUpperCase()}
+                    </span>
+                    <span className='min-w-0 flex-1'>
+                      <span className='block truncate text-body-2-medium text-text-primary' title={conta.email}>{conta.email}</span>
+                      <span className='block text-caption-1-regular text-text-tertiary'>
+                        {atual ? 'Conta atual' : 'Trocar para esta conta'}
+                      </span>
+                    </span>
+                    {trocandoConta === conta.uid ? <Spinner className='size-4' /> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <Button
+            variant='secondary'
+            className='mt-4 w-full'
+            leadingIcon={UsersGroupTwoRoundedLinear}
+            onClick={() => { setContasAberto(false); router.push('/conta'); }}
+          >
+            Gerenciar contas
+          </Button>
+        </Dialog>
       </Ctx.Provider>
     </PrivacidadeProvider>
   );

@@ -42,5 +42,5 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
   }
 
   if (SEM_SHELL.includes(pathname) || !session) return <>{children}</>;
-  return <AppShell email={session.user.email ?? ''}>{children}</AppShell>;
+  return <AppShell email={session.user.email ?? ''} uid={session.user.id}>{children}</AppShell>;
 }
