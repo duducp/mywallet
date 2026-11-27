@@ -11,6 +11,7 @@ export type PosicaoBloco = {
 
 export type BlocoConfirmacao = {
   tipo: 'confirmacao';
+  id?: string;
   operacao: 'compra' | 'venda' | 'ganho';
   simbolo: string;
   plataforma: string;

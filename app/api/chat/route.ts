@@ -322,6 +322,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'compra', plataforma, nome: nomeAtivo, simbolo,
         ...(m ? { coingecko_id: m.id } : {}),
+        ...(input.confirmacao_id ? { confirmacao_id: String(input.confirmacao_id) } : {}),
         data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), taxa, cotacao: q8(c.cot),
       }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
@@ -390,6 +391,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'venda', plataforma: pos.plataforma, nome: pos.nome, simbolo,
         ...(coingecko ? { coingecko_id: coingecko } : {}),
+        ...(input.confirmacao_id ? { confirmacao_id: String(input.confirmacao_id) } : {}),
         data, quantidade: novo.quantidade, valor: novo.valor, taxa: novo.taxa, cotacao: novo.cotacao,
       }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
@@ -454,6 +456,7 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'ganho', plataforma, nome: nomeAtivo, simbolo,
         ...(m ? { coingecko_id: m.id } : {}),
+        ...(input.confirmacao_id ? { confirmacao_id: String(input.confirmacao_id) } : {}),
         data, quantidade, valor: valorFinal, cotacao: cotacaoFinal,
       }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
@@ -482,10 +485,12 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       if (operacao === 'venda' && taxa >= Number(r2(c.valor))) {
         return { texto: 'A taxa nao pode ser maior ou igual ao valor da venda.' };
       }
+      const id = crypto.randomUUID();
       return {
         texto: `Confirme o lancamento de ${q8(c.qtd)} ${simbolo} na ${plataforma} em ${data}.`,
         ui: [{
           tipo: 'confirmacao',
+          id,
           operacao,
           simbolo,
           plataforma,
@@ -595,11 +600,23 @@ export async function POST(req: Request) {
       cotacao: c.cotacao,
       taxa: operacao === 'ganho' ? 0 : Number(c.taxa ?? 0),
     };
+    const confirmacaoId = txt(c.id);
+    if (confirmacaoId) entrada.confirmacao_id = confirmacaoId;
     if (operacao === 'compra') entrada.valor_investido = c.valor;
     else if (operacao === 'venda') entrada.valor_recebido = c.valor;
     else entrada.valor = c.valor;
     if (operacao === 'venda' && Number(c.taxa ?? 0) >= Number(c.valor)) {
       return Response.json({ erro: 'A taxa não pode ser maior ou igual ao valor da venda.' }, { status: 400 });
+    }
+    if (confirmacaoId) {
+      const { data: existente } = await sb
+        .from('lancamentos')
+        .select('id')
+        .eq('confirmacao_id', confirmacaoId)
+        .maybeSingle();
+      if (existente) {
+        return Response.json({ resposta: 'Este lançamento já foi confirmado.', mudou: false, jaConfirmado: true });
+      }
     }
     const res = await executar(sb, uid, nomeFerramenta, entrada, hoje, token);
     return Response.json({ resposta: res.texto, mudou: res.mudou ?? false, ...(res.ui ? { ui: res.ui } : {}) });

@@ -14,6 +14,7 @@ type Props = {
   onCancelar: (b: BlocoConfirmacao) => void;
   onDesfazer: (id: string) => void;
   ocupado: boolean;
+  confirmados?: Set<string>;
 };
 
 function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
@@ -56,13 +57,16 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
   );
 }
 
-function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
+function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado, confirmados }: {
   b: BlocoConfirmacao;
   onConfirmar: (b: BlocoConfirmacao) => void;
   onCancelar: (b: BlocoConfirmacao) => void;
   ocupado: boolean;
+  confirmados?: Set<string>;
 }) {
-  const [estado, setEstado] = useState<'pendente' | 'confirmado' | 'cancelado'>('pendente');
+  const [estado, setEstado] = useState<'pendente' | 'confirmado' | 'cancelado'>(
+    b.id && confirmados?.has(b.id) ? 'confirmado' : 'pendente',
+  );
   const parado = ocupado || estado !== 'pendente';
   const taxa = b.taxa ?? 0;
   const total = b.operacao === 'compra' ? b.valor + taxa : b.operacao === 'venda' ? b.valor - taxa : b.valor;
@@ -93,7 +97,7 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
   );
 }
 
-export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar, onDesfazer, ocupado }: Props) {
+export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar, onDesfazer, ocupado, confirmados }: Props) {
   return (
     <>
       {blocos.map((b, i) => {
@@ -145,6 +149,7 @@ export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar,
               onConfirmar={onConfirmar}
               onCancelar={onCancelar}
               ocupado={ocupado}
+              confirmados={confirmados}
             />
           );
         }

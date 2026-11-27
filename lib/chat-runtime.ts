@@ -164,7 +164,7 @@ export function criarModelAdapter({
         yield { content: conteudo('', 'Registrando…') };
 
         let resp: Response;
-        let j: { erro?: string; resposta?: string; mudou?: boolean; ui?: unknown } | null = null;
+        let j: { erro?: string; resposta?: string; mudou?: boolean; jaConfirmado?: boolean; ui?: unknown } | null = null;
         try {
           // Sem abortSignal: é uma escrita. Parar não pode interromper no meio
           // e deixar onMudou/onUso sem disparar (o servidor já pode ter gravado).
@@ -179,7 +179,9 @@ export function criarModelAdapter({
         }
 
         if (!resp.ok) throw new Error(mensagemAmigavel(j?.erro ?? 'Falha ao confirmar o lançamento.'));
-        if (!j?.mudou) throw new Error(mensagemAmigavel(String(j?.resposta ?? 'Não foi possível confirmar o lançamento.')));
+        if (!j?.mudou && !j?.jaConfirmado) {
+          throw new Error(mensagemAmigavel(String(j?.resposta ?? 'Não foi possível confirmar o lançamento.')));
+        }
 
         confirmados.add(ultima.id);
         if (j?.mudou) onMudou();
