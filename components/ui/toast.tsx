@@ -1,0 +1,80 @@
+'use client';
+
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { RiCheckLine, RiCloseLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/react';
+import { cx } from '@/utils/cx';
+
+type Tom = 'sucesso' | 'erro' | 'info';
+type Toast = { id: number; tom: Tom; texto: string };
+
+const Ctx = createContext<{ mostrar: (texto: string, tom?: Tom) => void } | null>(null);
+
+export function useToast() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error('useToast precisa estar dentro de ToastProvider');
+  return ctx;
+}
+
+const ICONE: Record<Tom, typeof RiCheckLine> = {
+  sucesso: RiCheckLine,
+  erro: RiErrorWarningLine,
+  info: RiInformationLine,
+};
+
+const ESTILO: Record<Tom, string> = {
+  sucesso: 'border-state-success-base text-state-success-text',
+  erro: 'border-border-error-default text-text-error-primary',
+  info: 'border-border-button-default text-text-primary',
+};
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const seq = useRef(0);
+
+  const remover = useCallback((id: number) => {
+    setToasts((atuais) => atuais.filter((t) => t.id !== id));
+  }, []);
+
+  const mostrar = useCallback((texto: string, tom: Tom = 'info') => {
+    const id = ++seq.current;
+    setToasts((atuais) => [...atuais.slice(-2), { id, tom, texto }]);
+    window.setTimeout(() => remover(id), 4000);
+  }, [remover]);
+
+  const valor = useMemo(() => ({ mostrar }), [mostrar]);
+
+  return (
+    <Ctx.Provider value={valor}>
+      {children}
+      <div
+        aria-live='polite'
+        className='pointer-events-none fixed inset-x-4 top-4 z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:right-6 sm:items-end'
+      >
+        {toasts.map((t) => {
+          const Icone = ICONE[t.tom];
+          return (
+            <div
+              key={t.id}
+              role='status'
+              className={cx(
+                'pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-xl border bg-background-primary-default px-3.5 py-3 text-body-2-regular shadow-lg',
+                ESTILO[t.tom],
+              )}
+            >
+              <Icone size={18} className='mt-0.5 shrink-0' aria-hidden />
+              <span className='min-w-0 flex-1 text-text-primary'>{t.texto}</span>
+              <button
+                type='button'
+                onClick={() => remover(t.id)}
+                aria-label='Fechar aviso'
+                className='-me-1 grid size-6 shrink-0 place-items-center rounded-md text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
+              >
+                <RiCloseLine size={16} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </Ctx.Provider>
+  );
+}
