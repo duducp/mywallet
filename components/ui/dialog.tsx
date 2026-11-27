@@ -6,12 +6,14 @@ import { CloseCircleLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
 
-export function Dialog({ aberto, onFechar, titulo, children, className }: {
+export function Dialog({ aberto, onFechar, titulo, children, className, acaoCabecalho }: {
   aberto: boolean;
   onFechar: () => void;
   titulo: string;
   children: ReactNode;
   className?: string;
+  /** Ação extra no cabeçalho, antes do botão de fechar. */
+  acaoCabecalho?: ReactNode;
 }) {
   return (
     <ModalOverlay
@@ -26,9 +28,12 @@ export function Dialog({ aberto, onFechar, titulo, children, className }: {
         )}
       >
         <div aria-hidden className='mx-auto mb-3 h-1 w-10 rounded-full bg-background-tertiary-default sm:hidden' />
-        <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} className='absolute right-2 top-2' />
+        <div className='absolute right-2 top-2 flex items-center gap-1'>
+          {acaoCabecalho}
+          <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} />
+        </div>
         <AriaDialog aria-label={titulo} className='outline-none'>
-          <h2 className='pe-10 text-title-3-semibold text-text-primary'>{titulo}</h2>
+          <h2 className={cx('text-title-3-semibold text-text-primary', acaoCabecalho ? 'pe-24' : 'pe-10')}>{titulo}</h2>
           {children}
         </AriaDialog>
       </Modal>

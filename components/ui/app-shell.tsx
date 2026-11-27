@@ -54,6 +54,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
   const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
   const secundaria = pathname.startsWith('/nova')
     || pathname.startsWith('/editar')
+    || pathname.startsWith('/detalhes')
     || pathname.startsWith('/analise');
 
   // No mobile, telas secundárias cobrem o menu e travam o scroll de trás.

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, HistoryLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, HistoryLinear, MaximizeSquareMinimalisticLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, totalLancamento, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -31,6 +31,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import { useShell } from '@/components/ui/app-shell';
 import { DicasAnalise } from '@/components/DicasAnalise';
+import { DadosLancamento, DadosPosicao } from '@/components/Detalhes';
 import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
 import type { AnaliseMercado, Risco } from '@/lib/analise';
@@ -1204,41 +1205,25 @@ export default function Painel() {
         aberto={!!detalheLanc}
         onFechar={() => setDetalheLanc(null)}
         titulo={detalheLanc ? `Lançamento #${detalheLanc.numero ?? '-'}` : 'Lançamento'}
+        acaoCabecalho={detalheLanc ? (
+          <IconeBotao
+            icone={MaximizeSquareMinimalisticLinear}
+            rotulo='Expandir detalhes'
+            onClick={() => {
+              const id = detalheLanc.id;
+              setDetalheLanc(null);
+              router.push(`/detalhes?tipo=lancamento&id=${encodeURIComponent(id)}`);
+            }}
+          />
+        ) : undefined}
       >
         {detalheLanc ? (
           <>
-            <div className='mt-4 flex items-start gap-3'>
-              <IconeCripto simbolo={detalheLanc.simbolo} tamanho={36} />
-              <div className='min-w-0 flex-1'>
-                <p className='truncate text-body-medium text-text-primary'>{detalheLanc.nome}</p>
-                <p className='truncate text-caption-1-regular text-text-tertiary'>
-                  {detalheLanc.simbolo} · {detalheLanc.plataforma}
-                </p>
-              </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold ${badgeTipo(detalheLanc.tipo)}`}>
-                {rotuloTipo(detalheLanc.tipo)}
-              </span>
-            </div>
-
-            <dl className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-border-button-default bg-background-tertiary-default/50 p-4'>
-              <Campo rotulo='Data'>{fmtData(detalheLanc.data)}</Campo>
-              <Campo rotulo='Quantidade'><Valor tipo='qtd' valor={detalheLanc.quantidade} /></Campo>
-              <Campo rotulo='Cotação'>{v.brlMercado(detalheLanc.cotacao)}</Campo>
-              <Campo rotulo='Valor bruto'><Valor tipo='brl' valor={detalheLanc.valor} /></Campo>
-              <Campo rotulo='Taxa'><Valor tipo='brl' valor={detalheLanc.taxa} /></Campo>
-              <Campo rotulo='Total efetivo'><Valor tipo='brl' valor={totalLancamento(detalheLanc)} /></Campo>
-              {detalheLanc.tipo === 'venda' ? (
-                <Campo rotulo='Resultado'><Money valor={resultado.get(detalheLanc.id) ?? null} /></Campo>
-              ) : null}
-              <Campo rotulo='Registrado em'>
-                {new Date(detalheLanc.created_at).toLocaleString('pt-BR', {
-                  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-                })}
-              </Campo>
-            </dl>
-
+            <DadosLancamento
+              lancamento={detalheLanc}
+              resultado={resultado.get(detalheLanc.id) ?? null}
+            />
             <div className='mt-5 flex flex-col gap-2 sm:flex-row'>
-              <Button variant='secondary' className='flex-1' onClick={() => setDetalheLanc(null)}>Fechar</Button>
               <Button
                 variant='secondary'
                 className='flex-1'
@@ -1272,56 +1257,41 @@ export default function Painel() {
         aberto={!!detalhePos}
         onFechar={() => setDetalhePos(null)}
         titulo={detalhePos ? `${detalhePos.simbolo} · ${detalhePos.plataforma}` : 'Posição'}
+        acaoCabecalho={detalhePos ? (
+          <IconeBotao
+            icone={MaximizeSquareMinimalisticLinear}
+            rotulo='Expandir detalhes'
+            onClick={() => {
+              const q = new URLSearchParams({
+                tipo: 'posicao',
+                simbolo: detalhePos.simbolo,
+                plataforma: detalhePos.plataforma,
+              });
+              setDetalhePos(null);
+              router.push('/detalhes?' + q.toString());
+            }}
+          />
+        ) : undefined}
       >
-        {detalhePos ? (() => {
-          const patrimonio = posicoes.reduce((s, p) => s + (p.valorAtual ?? 0), 0);
-          const peso = patrimonio > 0 && detalhePos.valorAtual != null
-            ? (detalhePos.valorAtual / patrimonio) * 100
-            : null;
-          return (
-            <>
-              <div className='mt-4 flex items-start gap-3'>
-                <IconeCripto simbolo={detalhePos.simbolo} tamanho={36} />
-                <div className='min-w-0 flex-1'>
-                  <p className='truncate text-body-medium text-text-primary'>{detalhePos.nome}</p>
-                  <p className='truncate text-caption-1-regular text-text-tertiary'>
-                    {detalhePos.simbolo} · {detalhePos.plataforma}
-                  </p>
-                </div>
-                <DeltaPill valor={detalhePos.pct} />
-              </div>
-
-              <dl className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-border-button-default bg-background-tertiary-default/50 p-4'>
-                <Campo rotulo='Saldo'><Valor tipo='qtd' valor={detalhePos.saldo} /></Campo>
-                <Campo rotulo='Preço médio'><Valor tipo='brl' valor={detalhePos.medio} /></Campo>
-                <Campo rotulo='Cotação'>
-                  {detalhePos.cotacao != null ? v.brlMercado(detalhePos.cotacao) : '-'}
-                </Campo>
-                <Campo rotulo='Valor atual'><Valor tipo='brl' valor={detalhePos.valorAtual} /></Campo>
-                <Campo rotulo='Custo total'><Valor tipo='brl' valor={detalhePos.custo} /></Campo>
-                <Campo rotulo='Lucro / Prejuízo'><Money valor={detalhePos.lucro} /></Campo>
-                <Campo rotulo='Variação'><Delta valor={detalhePos.pct} /></Campo>
-                <Campo rotulo='Realizado'><Money valor={detalhePos.realizado} tom='neutro' /></Campo>
-                <Campo rotulo='Peso na carteira'><Valor tipo='pct' valor={peso} sinal={false} casas={1} /></Campo>
-              </dl>
-
-              <div className='mt-5 flex flex-col gap-2 sm:flex-row'>
-                <Button variant='secondary' className='flex-1' onClick={() => setDetalhePos(null)}>Fechar</Button>
-                <Button
-                  className='flex-1'
-                  leadingIcon={MoneyBagLinear}
-                  onClick={() => {
-                    const p = detalhePos;
-                    setDetalhePos(null);
-                    irVender(p.simbolo, p.plataforma);
-                  }}
-                >
-                  Vender
-                </Button>
-              </div>
-            </>
-          );
-        })() : null}
+        {detalhePos ? (
+          <>
+            <DadosPosicao
+              posicao={detalhePos}
+              patrimonio={posicoes.reduce((s, p) => s + (p.valorAtual ?? 0), 0)}
+            />
+            <Button
+              className='mt-5 w-full'
+              leadingIcon={MoneyBagLinear}
+              onClick={() => {
+                const p = detalhePos;
+                setDetalhePos(null);
+                irVender(p.simbolo, p.plataforma);
+              }}
+            >
+              Vender
+            </Button>
+          </>
+        ) : null}
       </Dialog>
 
       <p className='py-7 text-center text-caption-1-regular text-text-tertiary'>
