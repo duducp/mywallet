@@ -224,8 +224,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 
 - Rotas autenticadas renderizam dentro de `AppShell` (`components/ui/app-shell.tsx`):
   sidebar no desktop e barra inferior no mobile
-- A barra inferior tem 3 posições: Carteira, Novo (botão central) e Conta.
-  Lançamentos continua como aba dentro da Carteira
+- A barra inferior tem 4 itens com o botão central “+”: Carteira, Lançamentos,
+  Análises e Conta (o ícone fica maior e o rótulo menor)
+- Lançamentos e Análises também aparecem no menu lateral do desktop
 - O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
   e em `/assistente` em tela cheia
 - No mobile, telas secundárias (`/nova`, `/editar/[id]`, `/analise`) abrem em

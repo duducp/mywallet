@@ -13,11 +13,12 @@ import { PullToRefresh } from '@/components/ui/pull-to-refresh';
 import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
 
-type ChaveNav = 'carteira' | 'lancamentos' | 'conta';
+type ChaveNav = 'carteira' | 'lancamentos' | 'analises' | 'conta';
 
 const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: ChaveNav }[] = [
   { href: '/', rotulo: 'Carteira', Icone: WalletLinear, chave: 'carteira' },
   { href: '/?aba=lancamentos', rotulo: 'Lançamentos', Icone: ListCheckLinear, chave: 'lancamentos' },
+  { href: '/analise', rotulo: 'Análises', Icone: MagicStickLinear, chave: 'analises' },
   { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
 ];
 
@@ -54,9 +55,33 @@ export function AppShell({ email, children }: { email: string; children: React.R
   }, [secundaria]);
 
   function ativo(chave: ChaveNav) {
-    if (chave === 'carteira') return (naCarteira && abaAtual !== 'lancamentos') || pathname.startsWith('/analise');
+    if (chave === 'carteira') return naCarteira && abaAtual !== 'lancamentos';
     if (chave === 'lancamentos') return naCarteira && abaAtual === 'lancamentos';
+    if (chave === 'analises') return pathname.startsWith('/analise');
     return pathname.startsWith('/conta');
+  }
+
+  function itemNav(item: typeof NAV[number]) {
+    const { href, rotulo, Icone, chave } = item;
+    const selecionado = ativo(chave);
+    return (
+      <Link
+        key={chave}
+        href={href}
+        aria-current={selecionado ? 'page' : undefined}
+        className={cx(
+          'relative mx-0.5 flex min-w-0 flex-col items-center gap-0.5 pb-2 pt-1.5 transition-colors',
+          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary',
+        )}
+      >
+        <Icone size={23} aria-hidden />
+        <span className='w-full truncate text-center text-[11px] font-medium leading-none'>{rotulo}</span>
+        <span
+          aria-hidden
+          className={cx('absolute bottom-0 h-[3px] w-6 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
+        />
+      </Link>
+    );
   }
 
   async function sair() {
@@ -143,19 +168,9 @@ export function AppShell({ email, children }: { email: string; children: React.R
         inert={secundaria || undefined}
         className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default pb-[max(0.35rem,env(safe-area-inset-bottom))] lg:hidden'
       >
-        <div className='grid grid-cols-3 items-end px-2'>
-          <Link
-            href='/'
-            aria-current={ativo('carteira') ? 'page' : undefined}
-            className={cx('relative mx-1 flex flex-col items-center gap-1 pb-2 pt-1.5 text-caption-1-medium transition-colors', ativo('carteira') ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary')}
-          >
-            <WalletLinear size={20} aria-hidden />
-            <span className='truncate'>Carteira</span>
-            <span
-              aria-hidden
-              className={cx('absolute bottom-0 h-[3px] w-6 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', ativo('carteira') ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
-            />
-          </Link>
+        <div className='grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_44px_minmax(0,1fr)_minmax(0,1fr)] items-end px-1'>
+          {itemNav(NAV[0])}
+          {itemNav(NAV[1])}
 
           <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
             <span className='-mt-4 grid size-11 place-items-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-background-primary-default'>
@@ -163,18 +178,8 @@ export function AppShell({ email, children }: { email: string; children: React.R
             </span>
           </Link>
 
-          <Link
-            href='/conta'
-            aria-current={ativo('conta') ? 'page' : undefined}
-            className={cx('relative mx-1 flex flex-col items-center gap-1 pb-2 pt-1.5 text-caption-1-medium transition-colors', ativo('conta') ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary')}
-          >
-            <UserCircleLinear size={20} aria-hidden />
-            <span className='truncate'>Conta</span>
-            <span
-              aria-hidden
-              className={cx('absolute bottom-0 h-[3px] w-6 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', ativo('conta') ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
-            />
-          </Link>
+          {itemNav(NAV[2])}
+          {itemNav(NAV[3])}
         </div>
       </nav>
 
