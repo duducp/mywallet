@@ -166,12 +166,20 @@ export function AppShell({ email, children }: { email: string; children: React.R
       ) : null}
 
       {chatAberto && pathname !== '/assistente' ? (
-        <Chat
-          aberto
-          painel
-          onFechar={() => setChatAberto(false)}
-          onMudou={() => window.dispatchEvent(new Event('mywallet:atualizar-dados'))}
-        />
+        <>
+          <button
+            type='button'
+            aria-label='Fechar assistente'
+            onClick={() => setChatAberto(false)}
+            className='fixed inset-0 z-[55] hidden animate-[fade-in_180ms_ease-out] bg-black/30 backdrop-blur-[1px] motion-reduce:animate-none sm:block'
+          />
+          <Chat
+            aberto
+            painel
+            onFechar={() => setChatAberto(false)}
+            onMudou={() => window.dispatchEvent(new Event('mywallet:atualizar-dados'))}
+          />
+        </>
       ) : null}
     </Ctx.Provider>
   );
