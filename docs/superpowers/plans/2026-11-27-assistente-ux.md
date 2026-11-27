@@ -477,9 +477,16 @@ function Topo({
         </div>
         <div className='min-w-0'>
           <strong className='block text-body-medium text-text-primary'>Assistente</strong>
-          <div className='truncate text-caption-1-regular text-text-tertiary'>
+          <div
+            className='truncate text-caption-1-regular text-text-tertiary'
+            title={
+              restanteHora != null && restanteHora <= 8
+                ? `Restam ${restanteHora} mensagens nesta hora`
+                : 'Lançamentos e carteira'
+            }
+          >
             {restanteHora != null && restanteHora <= 8
-              ? `Restam ${restanteHora} mensagens nesta hora`
+              ? `Restam ${restanteHora} nesta hora`
               : 'Lançamentos e carteira'}
           </div>
         </div>
@@ -497,8 +504,9 @@ function Topo({
         {onExpandir ? (
           <IconeBotao
             icone={MaximizeLinear}
-            rotulo='Expandir para a página do assistente'
+            rotulo={rodando ? 'Expandir (indisponível durante a resposta)' : 'Expandir para a página do assistente'}
             onClick={onExpandir}
+            disabled={rodando}
             className='hidden sm:grid'
           />
         ) : null}
@@ -535,6 +543,14 @@ E passar o handler no render:
               onFechar={onFechar}
               onExpandir={pagina ? undefined : expandir}
             />
+```
+
+E prefetch da página enquanto o painel está montado (depois dos efeitos):
+
+```tsx
+  useEffect(() => {
+    if (!pagina) router.prefetch('/assistente');
+  }, [pagina, router]);
 ```
 
 - [ ] **Step 4: Checar tipos**
@@ -580,7 +596,8 @@ Com `npm run dev`, em `Conta → Aparência` alternar tema e repetir:
 4. Confirmar um lançamento e desfazê-lo pelo card do chat.
 5. “Nova conversa” pelo ícone de lápis limpa a conversa.
 6. “Expandir” fecha o painel, abre `/assistente` com o histórico e, ao voltar,
-   a Carteira aparece sem o painel reaberto.
+   a Carteira aparece sem o painel reaberto; durante a resposta o botão fica
+   desabilitado.
 7. Olho de privacidade no header continua alternando os valores.
 8. Hover/focus nos metadados de uma mensagem antiga.
 9. Mobile (DevTools 390×844, com teclado simulado): dica de teclado oculta, composer acima da safe area, estado vazio rolando se necessário.

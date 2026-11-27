@@ -42,6 +42,10 @@ Redesenhar a experiência do assistente para:
   cantos) entre “nova conversa” e “fechar”. Fecha o painel e navega para
   `/assistente`, que já existe; o histórico salvo reaparece. Fica oculto no
   mobile (o painel já ocupa a tela toda) e não aparece na própria página.
+  Fica desabilitado enquanto a resposta está sendo gerada (como “nova
+  conversa”), porque desmontar o painel aborta o stream, e o app faz
+  `router.prefetch('/assistente')` ao montar o painel para reduzir o intervalo
+  entre fechar e abrir.
   O botão de privacidade (olho) continua à esquerda dos demais.
 - **Tema:** somente tokens BoardUI, sem literais. Verificado nos dois temas.
 
@@ -122,15 +126,19 @@ Redesenhar a experiência do assistente para:
 ### `components/Chat.tsx`
 
 - Subtítulo do header: “Lançamentos e carteira”.
-- “Restam N mensagens nesta hora” continua aparecendo apenas quando
-  `restanteHora <= 8`.
+- “Restam N nesta hora” (texto completo “Restam N mensagens nesta hora” no
+  `title`) continua aparecendo apenas quando `restanteHora <= 8`; o texto
+  encurtado evita truncar no painel de 400px com quatro ações no header.
 - `Topo` passa a receber `onExpandir?: () => void`. Quando presente, renderiza
   `IconeBotao` com `MaximizeLinear` e rótulo “Expandir para a página do
-  assistente”, com `className='hidden sm:grid'`.
+  assistente”, com `className='hidden sm:grid'` e `disabled={rodando}`
+  (enquanto gera, o rótulo vira “Expandir (indisponível durante a resposta)”).
 - Ordem à direita: `PrivacidadeBotao`, nova conversa (`PenNewSquareLinear`),
   expandir, fechar/voltar.
 - `Chat` usa `useRouter()`; `expandir()` chama `onFechar()` e em seguida
   `router.push('/assistente')`. O botão só é passado quando `!pagina`.
+- Um efeito chama `router.prefetch('/assistente')` quando `!pagina`, para o
+  chunk da página já estar carregado no clique.
 - Cascas de loading/sessão expirada e o botão de voltar da página não mudam.
 
 ### `components/chat/acoes.tsx`
