@@ -10,6 +10,7 @@ import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
 import { registrarAtualizacao } from '@/lib/atualizar';
 import { DURACOES_SILENCIO, lerModoAlerta, precosSilenciados, reativarPrecos, salvarModoAlerta, silenciarPrecos, silenciadoAte, type ModoAlertaPrecos } from '@/lib/alertas-precos';
+import { guardarHistoricoPrecos, lerHistoricoPrecos, LIMITE_HISTORICO_PRECOS, type MudancaPreco, type ResumoPrecos } from '@/lib/historico-precos';
 import { IconeBotao } from '@/components/ui/icone-botao';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
@@ -62,16 +63,6 @@ const badgeTipo = (t: string) => t === 'compra'
   : t === 'ganho'
     ? 'bg-status-lime-background text-status-lime-text'
     : 'bg-background-tertiary-default text-text-secondary';
-
-type MudancaPreco = { simbolo: string; nome: string; anterior: number; novo: number; variacao: number; saldo: number; impacto: number };
-type ResumoPrecos = {
-  mudancas: MudancaPreco[];
-  antes: { atual: number; naoReal: number; pct: number };
-  depois: { atual: number; naoReal: number; pct: number };
-  quando: number;
-};
-
-const LIMITE_HISTORICO_PRECOS = 10;
 
 const ESTILO_RISCO: Record<Risco, string> = {
   baixo: 'bg-state-success-base text-state-success-text',
@@ -164,6 +155,7 @@ export default function Painel() {
   const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
   const atualizacoesRef = useRef<ResumoPrecos[]>([]);
   const modalPrecosAbertoRef = useRef(false);
+  const ultimoAutoAbertoRef = useRef<number | null>(null);
   const lancsRef = useRef<Lancamento[]>(lancs);
   const cotsRef = useRef<Cotacao[]>(cots);
   const primeiraCarga = useRef(true);
@@ -311,6 +303,14 @@ export default function Painel() {
   useEffect(() => {
     setSilencioAte(silenciadoAte());
     setModoAlerta(lerModoAlerta());
+  }, []);
+
+  useEffect(() => {
+    const historico = lerHistoricoPrecos();
+    if (!historico.length) return;
+    ultimoAutoAbertoRef.current = historico[historico.length - 1]?.quando ?? null;
+    atualizacoesRef.current = historico;
+    setAtualizacoes(historico);
   }, []);
 
   function reativarNoPainel() {
