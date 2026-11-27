@@ -5,13 +5,7 @@ import { MOEDAS } from '@/lib/util';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: Request) {
-  const segredo = process.env.CRON_SECRET;
-  if (!segredo) return NextResponse.json({ error: 'CRON_SECRET não configurado.' }, { status: 503 });
-  if (req.headers.get('authorization') !== `Bearer ${segredo}`) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
-  }
-
+export async function GET() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const chave = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !chave) {
@@ -19,6 +13,20 @@ export async function GET(req: Request) {
   }
 
   const sb = createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  // Auto-limite: se o cache foi atualizado há menos de 5 min, não chama a CoinGecko.
+  const { data: ultimo } = await sb
+    .from('precos_mercado')
+    .select('atualizado_em')
+    .order('atualizado_em', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (ultimo?.atualizado_em) {
+    const idade = Date.now() - new Date(ultimo.atualizado_em).getTime();
+    if (idade < 5 * 60 * 1000) {
+      return NextResponse.json({ ok: true, pulou: true, atualizado_em: ultimo.atualizado_em });
+    }
+  }
 
   const [lancs, cots] = await Promise.all([
     sb.from('lancamentos').select('simbolo, coingecko_id'),
