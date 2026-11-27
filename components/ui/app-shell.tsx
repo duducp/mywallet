@@ -150,6 +150,21 @@ export function AppShell({ email, children }: { email: string; children: React.R
             })}
           </nav>
 
+          <Link
+            href='/assistente'
+            aria-current={pathname.startsWith('/assistente') ? 'page' : undefined}
+            className={cx(
+              'relative mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
+              pathname.startsWith('/assistente')
+                ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'
+                : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
+            )}
+          >
+            {pathname.startsWith('/assistente') ? <span aria-hidden className='absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400' /> : null}
+            <MagicStickLinear size={18} aria-hidden />
+            Assistente
+          </Link>
+
           <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-accent-600 px-3 py-2.5 text-body-2-medium text-white shadow-sm transition hover:opacity-90'>
             <AddCircleLinear size={18} aria-hidden />
             Novo lançamento
@@ -167,10 +182,10 @@ export function AppShell({ email, children }: { email: string; children: React.R
                   ativo('conta') ? 'bg-accent-50 dark:bg-accent-950/60' : 'hover:bg-background-tertiary-hover',
                 )}
               >
-                <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-secondary'>
+                <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
                   {(email[0] ?? '?').toUpperCase()}
                 </span>
-                <span className='min-w-0 flex-1 truncate text-caption-1-regular text-text-tertiary' title={email}>{email}</span>
+                <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={email}>{email}</span>
               </Link>
               <button
                 type='button'
@@ -178,7 +193,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
                 disabled={saindo}
                 aria-label='Sair'
                 title='Sair'
-                className='grid size-8 shrink-0 place-items-center rounded-lg text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary disabled:opacity-60'
+                className='grid size-8 shrink-0 place-items-center rounded-lg text-text-secondary transition hover:bg-background-tertiary-hover hover:text-text-primary disabled:opacity-60'
               >
                 {saindo ? <Spinner className='size-4' /> : <Logout3Linear size={18} />}
               </button>
