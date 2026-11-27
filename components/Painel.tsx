@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
 import { registrarAtualizacao } from '@/lib/atualizar';
+import { DURACOES_SILENCIO, lerModoAlerta, precosSilenciados, reativarPrecos, salvarModoAlerta, silenciarPrecos, silenciadoAte, type ModoAlertaPrecos } from '@/lib/alertas-precos';
+import { IconeBotao } from '@/components/ui/icone-botao';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -157,6 +159,8 @@ export default function Painel() {
   const [modalPrecosAberto, setModalPrecosAberto] = useState(false);
   const [mostrarTodosAtivos, setMostrarTodosAtivos] = useState(false);
   const [visivel, setVisivel] = useState(true);
+  const [silencioAte, setSilencioAte] = useState(0);
+  const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
   const atualizacoesRef = useRef<ResumoPrecos[]>([]);
   const modalPrecosAbertoRef = useRef(false);
   const lancsRef = useRef<Lancamento[]>(lancs);
@@ -178,8 +182,14 @@ export default function Painel() {
   const [erroApagar, setErroApagar] = useState('');
   const [apagando, setApagando] = useState(false);
 
-  const carregar = useCallback(async (comSkeleton = false) => {
-    if (comSkeleton) setCarregando(true);
+  const abrirResumoPrecos = useCallback(() => {
+    if (!atualizacoesRef.current.length) return;
+    modalPrecosAbertoRef.current = true;
+    setIndiceAtualizacao(atualizacoesRef.current.length - 1);
+    setModalPrecosAberto(true);
+  }, []);
+
+  const carregar = useCallback(async (comSkeleton = false) => {    if (comSkeleton) setCarregando(true);
     setErroCarga(false);
     const antesL = lancsRef.current;
     const antesC = cotsRef.current;
@@ -240,16 +250,25 @@ export default function Painel() {
             && ultima.mudancas.length === resumo.mudancas.length
             && ultima.mudancas.every((m, i) => m.simbolo === resumo.mudancas[i].simbolo && m.novo === resumo.mudancas[i].novo);
 
-          if (!repetida) {
+          if (!repetida && !precosSilenciados()) {
             const lista = [...atualizacoesRef.current, resumo].slice(-LIMITE_HISTORICO_PRECOS);
             atualizacoesRef.current = lista;
             setAtualizacoes(lista);
             setIndiceAtualizacao(lista.length - 1);
-            const podeAbrir = document.visibilityState === 'visible'
-              && (!document.querySelector('[role="dialog"]') || modalPrecosAbertoRef.current);
-            if (podeAbrir) {
-              modalPrecosAbertoRef.current = true;
-              setModalPrecosAberto(true);
+
+            if (lerModoAlerta() === 'modal') {
+              const podeAbrir = document.visibilityState === 'visible'
+                && (!document.querySelector('[role="dialog"]') || modalPrecosAbertoRef.current);
+              if (podeAbrir) {
+                modalPrecosAbertoRef.current = true;
+                setModalPrecosAberto(true);
+              }
+            } else {
+              const primeiro = resumo.mudancas[0];
+              const texto = resumo.mudancas.length === 1 && primeiro
+                ? `Preços atualizados: ${primeiro.simbolo} agora ${brl(primeiro.novo)}`
+                : `Preços atualizados: ${resumo.mudancas.length} ativos`;
+              mostrar(texto, 'info', { acao: { rotulo: 'Ver', onClick: abrirResumoPrecos } });
             }
           }
         }
@@ -266,7 +285,7 @@ export default function Painel() {
     } finally {
       setCarregando(false);
     }
-  }, [mostrar]);
+  }, [mostrar, abrirResumoPrecos]);
 
   useEffect(() => { carregar(); }, [carregar]);
 
@@ -282,10 +301,42 @@ export default function Painel() {
   useEffect(() => {
     if (modalPrecosAberto || !visivel || !atualizacoes.length) return;
     if (filtrosAbertos || apagarAlvo || modalAnaliseAberto) return;
+    if (lerModoAlerta() !== 'modal') return;
     modalPrecosAbertoRef.current = true;
     setIndiceAtualizacao(atualizacoes.length - 1);
     setModalPrecosAberto(true);
   }, [atualizacoes, visivel, filtrosAbertos, apagarAlvo, modalPrecosAberto, modalAnaliseAberto]);
+
+  useEffect(() => {
+    setSilencioAte(silenciadoAte());
+    setModoAlerta(lerModoAlerta());
+  }, []);
+
+  function reativarNoPainel() {
+    reativarPrecos();
+    setSilencioAte(0);
+    mostrar('Alertas de preço reativados.', 'info');
+  }
+
+  function silenciarNoPainel(ms: number, rotulo: string) {
+    silenciarPrecos(ms);
+    setSilencioAte(Date.now() + ms);
+    fecharPrecos();
+    mostrar(`Alertas de preço silenciados por ${rotulo}.`, 'info', {
+      acao: { rotulo: 'Reativar', onClick: reativarNoPainel },
+    });
+  }
+
+  function alternarModoNoModal() {
+    const novo: ModoAlertaPrecos = modoAlerta === 'modal' ? 'toast' : 'modal';
+    setModoAlerta(novo);
+    salvarModoAlerta(novo);
+    fecharPrecos();
+    mostrar(
+      novo === 'toast' ? 'Alertas de preço agora aparecem como resumo.' : 'Alertas de preço voltam a abrir o modal.',
+      'info',
+    );
+  }
 
   function fecharPrecos() {
     modalPrecosAbertoRef.current = false;
@@ -645,14 +696,25 @@ export default function Painel() {
         titulo='Carteira'
         subtitulo='Visão por ativo e plataforma'
         acoes={atualizadoEm ? (
-          <p
-            className='flex items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary'
-            title={new Date(atualizadoEm).toLocaleString('pt-BR')}
-          >
-            <RefreshLinear size={13} className='shrink-0' aria-hidden />
-            <span className='tabular-nums lg:hidden'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
-            <span className='hidden lg:inline'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
-          </p>
+          <div className='flex items-center gap-1'>
+            <p
+              className='flex items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary'
+              title={new Date(atualizadoEm).toLocaleString('pt-BR')}
+            >
+              <RefreshLinear size={13} className='shrink-0' aria-hidden />
+              <span className='tabular-nums lg:hidden'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
+              <span className='hidden lg:inline'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
+            </p>
+            {silencioAte > Date.now() ? (
+              <IconeBotao
+                icone={BellOffLinear}
+                rotulo={`Alertas silenciados até ${new Date(silencioAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Reativar`}
+                onClick={reativarNoPainel}
+                tamanho={18}
+                className='size-8'
+              />
+            ) : null}
+          </div>
         ) : null}
       />
 
@@ -1037,6 +1099,29 @@ export default function Painel() {
                   {mostrarTodosAtivos ? 'Mostrar menos' : `Ver todos os ${resumoAtual.mudancas.length} ativos`}
                 </Button>
               ) : null}
+            </div>
+
+            <div className='mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-separator-border pt-3 text-caption-1-regular text-text-tertiary'>
+              <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                <span className='font-medium'>Silenciar:</span>
+                {DURACOES_SILENCIO.map((d) => (
+                  <button
+                    key={d.rotulo}
+                    type='button'
+                    onClick={() => silenciarNoPainel(d.ms, d.rotulo)}
+                    className='text-accent-600 transition hover:underline dark:text-accent-400'
+                  >
+                    {d.rotulo}
+                  </button>
+                ))}
+              </div>
+              <button
+                type='button'
+                onClick={alternarModoNoModal}
+                className='text-caption-1-semibold text-accent-600 transition hover:underline dark:text-accent-400'
+              >
+                {modoAlerta === 'modal' ? 'Usar toast' : 'Usar modal'}
+              </button>
             </div>
 
             <Button className='mt-3 w-full' onClick={fecharPrecos}>Entendi</Button>

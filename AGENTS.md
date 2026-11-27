@@ -72,6 +72,7 @@ lib/
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
   precos.ts      chama a Edge Function `precos` (cache global)
+  alertas-precos.ts  preferência modal/toast e silêncio (sessionStorage)
   chat-blocos.ts tipos dos blocos de UI do chat
   useSessao.ts   guarda de sessão no cliente
   util.ts        formatação, moedas conhecidas, resolverId (cliente)
@@ -284,6 +285,13 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   com “-” até a função conseguir resolver o identificador
 - A Carteira mostra a data/hora de `precos_mercado.atualizado_em` mais recente
   (“Atualizado em dd/mm às hh:mm”)
+- Alertas de preço: a preferência **modal** ou **toast** fica no `localStorage`
+  (`mywallet:alertas-precos`) e pode ser ajustada em **Conta → Alertas de
+  preço** ou no próprio modal. No modo toast, um aviso curto abre o resumo ao
+  tocar em “Ver”
+- O silêncio é por sessão (`sessionStorage`, `mywallet:silenciar-precos`), com
+  30 min / 1 h / 4 h / 24 h; enquanto silenciado, os resumos não são guardados
+  e nenhum alerta aparece. O header mostra um sino cortado para reativar
 
 ## Segurança
 

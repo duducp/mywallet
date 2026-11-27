@@ -12,7 +12,17 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { Spinner } from '@/components/ui/spinner';
 import { TemaControl } from '@/components/ui/tema-control';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useToast } from '@/components/ui/toast';
+import {
+  DURACOES_SILENCIO,
+  lerModoAlerta,
+  salvarModoAlerta,
+  silenciarPrecos,
+  reativarPrecos,
+  silenciadoAte,
+  type ModoAlertaPrecos,
+} from '@/lib/alertas-precos';
 
 export default function Conta() {
   const router = useRouter();
@@ -25,6 +35,13 @@ export default function Conta() {
   const [aviso, setAviso] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [saindo, setSaindo] = useState(false);
+  const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
+  const [silencio, setSilencio] = useState(0);
+
+  useEffect(() => {
+    setModoAlerta(lerModoAlerta());
+    setSilencio(silenciadoAte());
+  }, []);
 
   useEffect(() => {
     if (!pronto) return;
@@ -65,6 +82,23 @@ export default function Conta() {
     router.replace('/');
   }
 
+  function mudarModoAlerta(valor: ModoAlertaPrecos) {
+    setModoAlerta(valor);
+    salvarModoAlerta(valor);
+  }
+
+  function silenciar(ms: number, rotulo: string) {
+    silenciarPrecos(ms);
+    setSilencio(Date.now() + ms);
+    mostrar(`Alertas de preço silenciados por ${rotulo}.`, 'sucesso');
+  }
+
+  function reativar() {
+    reativarPrecos();
+    setSilencio(0);
+    mostrar('Alertas de preço reativados.', 'info');
+  }
+
   if (!pronto) return null;
 
   return (
@@ -92,6 +126,54 @@ export default function Conta() {
         <p className='text-body-medium text-text-primary'>Aparência</p>
         <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Claro, escuro ou seguir o sistema.</p>
         <TemaControl className='mt-3' expandir />
+      </Surface>
+
+      <Surface className='mt-4 p-4'>
+        <p className='text-body-medium text-text-primary'>Alertas de preço</p>
+        <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Escolha como avisar quando os preços mudarem.</p>
+
+        <SegmentedControl
+          className='mt-3'
+          expandir
+          rotulo='Formato do alerta de preço'
+          valor={modoAlerta}
+          onChange={mudarModoAlerta}
+          opcoes={[
+            { valor: 'modal', rotulo: 'Modal' },
+            { valor: 'toast', rotulo: 'Toast' },
+          ]}
+        />
+        <p className='mt-2 text-caption-1-regular text-text-tertiary'>
+          {modoAlerta === 'modal'
+            ? 'O resumo abre sozinho a cada mudança.'
+            : 'Um aviso aparece; toque nele para abrir o resumo.'}
+        </p>
+
+        <div className='mt-4 border-t border-separator-border pt-3'>
+          <div className='flex items-center justify-between gap-2'>
+            <p className='text-caption-1-semibold text-text-secondary'>Silenciar por</p>
+            {silencio > Date.now() ? (
+              <span className='rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-tertiary'>
+                Até {new Date(silencio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            ) : null}
+          </div>
+
+          <div className='mt-2 flex flex-wrap gap-2'>
+            {DURACOES_SILENCIO.map((d) => (
+              <Button key={d.rotulo} variant='secondary' size='small' onClick={() => silenciar(d.ms, d.rotulo)}>
+                {d.rotulo}
+              </Button>
+            ))}
+            {silencio > Date.now() ? (
+              <Button variant='ghost' size='small' onClick={reativar}>Reativar</Button>
+            ) : null}
+          </div>
+
+          <p className='mt-2 text-caption-1-regular text-text-tertiary'>
+            O silêncio vale só nesta sessão do navegador. A preferência de Modal/Toast fica neste aparelho.
+          </p>
+        </div>
       </Surface>
 
       <Surface className='mt-4 flex items-center justify-between gap-3 p-4'>
