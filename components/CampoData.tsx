@@ -39,7 +39,7 @@ export default function CampoData({ value, onChange }: { value: string; onChange
   return (
     <div className='relative'>
       <input
-        className={`h-9 w-full rounded-2lg bg-background-tertiary-default px-3 pr-11 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent transition placeholder:text-text-tertiary focus-visible:ring-border-focus-ring ${invalido ? 'ring-border-error-default' : ''}`}
+        className={`h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 pr-11 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent transition placeholder:text-text-placeholder focus-visible:ring-border-focus-ring ${invalido ? 'ring-border-error-default' : ''}`}
         type='text'
         inputMode='numeric'
         autoComplete='off'
