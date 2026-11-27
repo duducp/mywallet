@@ -40,7 +40,9 @@ type Privacidade = {
   alternar: () => void;
 };
 
-const Ctx = createContext<Privacidade | null>(null);
+const PADRAO: Privacidade = { oculto: false, alternar: () => {} };
+
+const Ctx = createContext<Privacidade>(PADRAO);
 
 export function PrivacidadeProvider({ children }: { children: ReactNode }) {
   const [oculto, setOculto] = useState(lerOculto);
@@ -67,9 +69,7 @@ export function PrivacidadeProvider({ children }: { children: ReactNode }) {
 }
 
 export function usePrivacidade(): Privacidade {
-  const valor = useContext(Ctx);
-  if (!valor) throw new Error('usePrivacidade precisa estar dentro de PrivacidadeProvider');
-  return valor;
+  return useContext(Ctx);
 }
 
 export type FormatoPct = {

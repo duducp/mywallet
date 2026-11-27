@@ -10,6 +10,7 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
   voltar?: boolean;
   onVoltar?: () => void;
   acoes?: ReactNode;
+  // Use false em telas sem valores exibidos.
   privacidade?: boolean;
   className?: string;
 }) {
