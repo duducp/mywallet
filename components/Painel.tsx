@@ -9,6 +9,7 @@ import { guardarCache, lerCache, limparCache } from '@/lib/cache';
 import { hoje, resolverId, fmtData, fmtQtd } from '@/lib/util';
 import Chat from '@/components/Chat';
 import FormLancamento from '@/components/FormLancamento';
+import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
@@ -111,6 +112,20 @@ export default function Painel({ email }: { email: string }) {
   }, [novo]);
 
   const { posicoes, resultado } = useMemo(() => calcularCarteira(lancs, cots), [lancs, cots]);
+  const ticker = useMemo(() => {
+    const vistos = new Set<string>();
+    const itens: { simbolo: string; preco: number; variacao: number | null }[] = [];
+    for (const p of posicoes) {
+      if (p.saldo <= EPS || p.cotacao == null || vistos.has(p.simbolo)) continue;
+      vistos.add(p.simbolo);
+      itens.push({
+        simbolo: p.simbolo,
+        preco: p.cotacao,
+        variacao: p.medio > 0 ? ((p.cotacao - p.medio) / p.medio) * 100 : null,
+      });
+    }
+    return itens;
+  }, [posicoes]);
   const ativos = useMemo(() => [...new Set(lancs.map((l) => l.simbolo))].sort(), [lancs]);
   const plataformas = useMemo(() => [...new Set(lancs.map((l) => l.plataforma))].sort(), [lancs]);
 
@@ -257,6 +272,8 @@ export default function Painel({ email }: { email: string }) {
           <Button variant='secondary' size='small' leadingIcon={LogOut} onClick={() => { limparCache(); supabase.auth.signOut(); }}>Sair</Button>
         </div>
       </div>
+
+      <TickerPrecos itens={ticker} />
 
       <div className='mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
         <div className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>

@@ -280,4 +280,8 @@ tbody tr:hover { background:var(--surface-2); }
 .tabela-board td { text-align:left; padding:12px; font-size:13px; border-bottom:1px solid var(--borda); }
 .tabela-board tbody tr:last-child td { border-bottom:0; }
 .tabela-board tbody tr:hover { background:var(--surface-2); }
+.ticker-track { display:flex; width:max-content; animation:ticker 28s linear infinite; }
+.ticker:hover .ticker-track { animation-play-state:paused; }
+@keyframes ticker { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker-track { animation:none; } }
 }
