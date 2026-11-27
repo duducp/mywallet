@@ -6,6 +6,7 @@ import { ArrowDown, ArrowLeft, Check, Copy, ImagePlus, Mic, Send, Sparkles, X } 
 import { supabase } from '@/lib/supabase';
 import { hoje } from '@/lib/util';
 import ChatBlocos from '@/components/ChatBlocos';
+import { Button } from '@/components/base/buttons/button';
 import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
 
 type Msg = { role: 'user' | 'assistant'; content: string; erro?: boolean; imagem?: string; ui?: Bloco[]; hora?: number };
@@ -201,15 +202,16 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
   }
 
   return (
-    <div className={`chat${pagina ? ' pagina' : ''}${!pagina && !aberto ? ' oculto' : ''}`}>
-      <div className='chat-topo'>
+    <div className={`chat${pagina ? ' pagina' : ''}${!pagina && !aberto ? ' oculto' : ''} ${pagina ? 'bg-background-full' : 'bg-background-primary-default'} border-border-button-default`}>
+      <div className='chat-topo border-separator-border'>
         <div className='titulo'>
-          <div className='selo'><Sparkles size={16} /></div>
-          <div><strong>Assistente</strong><div className='sub'>Seus lançamentos e dúvidas sobre cripto</div></div>
+          <div className='selo bg-accent-600 text-white'><Sparkles size={16} /></div>
+          <div>
+            <strong className='text-body-medium text-text-primary'>Assistente</strong>
+            <div className='text-caption-1-regular text-text-tertiary'>Seus lançamentos e dúvidas sobre cripto</div>
+          </div>
         </div>
-        <button className='sec fechar' onClick={onFechar} aria-label={pagina ? 'Voltar' : 'Fechar'}>
-          {pagina ? <ArrowLeft size={16} /> : <X size={16} />}
-        </button>
+        <Button variant='secondary' size='small' iconOnly leadingIcon={pagina ? ArrowLeft : X} onClick={onFechar} aria-label={pagina ? 'Voltar' : 'Fechar'} />
       </div>
 
       <div
@@ -222,22 +224,24 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
       >
         {msgs.length === 0 && (
           <>
-            <div className='bolha ia'>Oi! Me conta o que você comprou ou vendeu, ou envie a foto de um comprovante, e eu faço o lançamento. Se faltar alguma informação, eu pergunto.</div>
-            <div className='sugestoes'>
-              {SUGESTOES.map((s) => <button key={s} className='sec' onClick={() => enviar(s)}>{s}</button>)}
+            <div className='max-w-[85%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3 py-2.5 text-body-regular text-text-primary'>Oi! Me conta o que você comprou ou vendeu, ou envie a foto de um comprovante, e eu faço o lançamento. Se faltar alguma informação, eu pergunto.</div>
+            <div className='flex flex-col items-start gap-2'>
+              {SUGESTOES.map((s) => (
+                <Button key={s} variant='secondary' size='small' className='h-auto justify-start whitespace-normal py-2 text-left' onClick={() => enviar(s)}>{s}</Button>
+              ))}
             </div>
           </>
         )}
         {msgs.map((m, i) => (
           <Fragment key={i}>
-            <div className={`bolha ${m.role === 'user' ? 'eu' : 'ia'} ${m.erro ? 'erro' : ''}`}>
-              {m.imagem && <img src={m.imagem} alt='Comprovante enviado' />}
+            <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2.5 text-body-regular ${m.role === 'user' ? 'self-end rounded-br-sm bg-accent-600 text-white' : 'self-start rounded-bl-sm bg-background-tertiary-default text-text-primary'} ${m.erro ? 'bg-background-tertiary-error text-text-error-primary' : ''}`}>
+              {m.imagem && <img src={m.imagem} alt='Comprovante enviado' className='mb-1.5 block max-h-[220px] max-w-full rounded-lg' />}
               {m.content}
             </div>
-            <div className={`msg-meta${m.role === 'user' ? ' direita' : ''}`}>
+            <div className={`flex items-center gap-2 text-caption-1-regular text-text-tertiary ${m.role === 'user' ? 'justify-end' : ''}`}>
               {m.hora ? <time>{horaCurta(m.hora)}</time> : null}
               {m.role === 'assistant' && !m.erro ? (
-                <button className='copiar' onClick={() => copiar(m.content, i)} aria-label='Copiar resposta'>
+                <button className='inline-flex items-center gap-1 text-text-tertiary hover:text-text-primary' onClick={() => copiar(m.content, i)} aria-label='Copiar resposta'>
                   {copiado === i ? <Check size={13} /> : <Copy size={13} />}
                   {copiado === i ? 'Copiado' : 'Copiar'}
                 </button>
@@ -255,21 +259,21 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
             ) : null}
           </Fragment>
         ))}
-        {enviando && <div className='bolha ia'><span className='digitando'><i /><i /><i /></span></div>}
+        {enviando && <div className='max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3 py-2.5'><span className='digitando'><i /><i /><i /></span></div>}
         <div ref={fim} />
       </div>
 
       {imagem && (
-        <div className='anexo'>
-          <img src={imagem} alt='Comprovante anexado' />
-          <span>Comprovante anexado</span>
-          <button className='sec' onClick={() => setImagem(null)} aria-label='Remover imagem'><X size={14} /></button>
+        <div className='flex items-center gap-2.5 border-t border-separator-border px-3 py-2 text-body-2-regular text-text-tertiary'>
+          <img src={imagem} alt='Comprovante anexado' className='size-11 rounded-lg border border-border-button-default object-cover' />
+          <span className='flex-1'>Comprovante anexado</span>
+          <Button variant='secondary' size='small' iconOnly leadingIcon={X} onClick={() => setImagem(null)} aria-label='Remover imagem' />
         </div>
       )}
 
       {!noFim && (
         <button
-          className='ir-fim'
+          className='absolute bottom-[74px] right-3 z-10 grid size-9 place-items-center rounded-full border border-border-button-default bg-background-primary-default shadow-lg'
           onClick={() => fim.current?.scrollIntoView({ behavior: 'smooth' })}
           aria-label='Ir para o fim'
         >
@@ -277,13 +281,17 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
         </button>
       )}
 
-      <div className='chat-entrada'>
+      <div className='flex items-center gap-2 border-t border-separator-border p-3'>
         <input ref={arquivoRef} type='file' accept='image/*' hidden onChange={escolherImagem} />
-        <button className='sec' onClick={() => arquivoRef.current?.click()} disabled={enviando} aria-label='Anexar comprovante'><ImagePlus size={16} /></button>
+        <Button variant='secondary' size='small' iconOnly leadingIcon={ImagePlus} onClick={() => arquivoRef.current?.click()} disabled={enviando} aria-label='Anexar comprovante' />
         {temVoz && (
-          <button className={`sec ${ouvindo ? 'gravando' : ''}`} onClick={ouvir} aria-label='Falar'><Mic size={16} /></button>
+          <Button
+            variant='secondary' size='small' iconOnly leadingIcon={Mic} onClick={ouvir} aria-label='Falar'
+            className={ouvindo ? 'bg-background-tertiary-error text-text-error-primary' : ''}
+          />
         )}
         <input
+          className='h-9 min-w-0 flex-1 rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent placeholder:text-text-tertiary focus-visible:ring-border-focus-ring'
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           onPaste={colar}
@@ -292,7 +300,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
           title='Você também pode colar uma imagem (Ctrl+V)'
           disabled={enviando}
         />
-        <button onClick={() => enviar()} disabled={enviando} aria-label='Enviar'><Send size={16} /></button>
+        <Button size='small' iconOnly leadingIcon={Send} onClick={() => enviar()} disabled={enviando} aria-label='Enviar' />
       </div>
     </div>
   );
