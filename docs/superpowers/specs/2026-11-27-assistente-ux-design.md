@@ -72,7 +72,9 @@ Redesenhar a experiência do assistente para:
   `text-caption-1-regular text-text-tertiary`. Usa `s.message.isLast` para
   manter `opacity-100` no último turno; nos demais,
   `opacity-0 group-hover:opacity-100 focus-within:opacity-100` com
-  `transition-opacity`. O `ActionBarPrimitive` mantém `autohide='not-last'`.
+  `transition-opacity`, exceto em ponteiro grosso (`pointer-coarse:opacity-100`,
+  ou seja, toque), onde os metadados ficam sempre visíveis.
+  O `ActionBarPrimitive` mantém `autohide='not-last'`.
 - `MessagePrimitive.Root` ganha `group` para o hover funcionar.
 - Cards de lançamento, etapas e erro permanecem inalterados.
 
@@ -87,11 +89,11 @@ Redesenhar a experiência do assistente para:
 - Input: `bg-transparent`, sem anel próprio, `text-body-regular`,
   `placeholder:text-text-tertiary`, `minRows={1}`, `maxRows={6}`.
 - Rodapé do card (`flex items-center gap-2`):
-  - `AddAttachment` como `BotaoIcone` (paperclip/galeria) à esquerda, 34px.
+  - `AddAttachment` como `BotaoIcone` (paperclip/galeria) à esquerda, 36px.
   - Dica `Enter envia · Shift+Enter nova linha` em
     `text-caption-1-regular text-text-tertiary`, `hidden sm:block`, com
     `flex-1`.
-  - Ditado (microfone/parar) e enviar/parar em círculos de 34px.
+  - Ditado (microfone/parar) e enviar/parar em círculos de 36px.
   - Enviar: `bg-accent-600 text-text-white` com `ArrowUpLinear` (troca do
     `PlainLinear`). Parar resposta mantém `StopCircleLinear` no mesmo círculo.
 - Anexos continuam acima do input, dentro do card, com o mesmo visual.
@@ -131,7 +133,7 @@ Redesenhar a experiência do assistente para:
   leitores de tela; `focus-within` os revela. Nada é removido do DOM.
 - Contraste: pares `text-primary`/`background-secondary` e
   `text-white`/`accent-600` nos dois temas.
-- Área de toque dos círculos ≥ 32px (34px), com `aria-label` já existentes.
+- Área de toque dos círculos ≥ 32px (36px), com `aria-label` já existentes.
 
 ## Fora de escopo
 
