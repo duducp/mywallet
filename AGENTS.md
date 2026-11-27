@@ -136,7 +136,9 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 - Reutilize os primitivos de `components/ui` (`Surface`, `DataView`,
   `PageHeader`, `Stat`, `Money`, `SegmentedControl`, `Dialog`, `EmptyState`);
   antes de montar um elemento à mão, prefira o componente de `components/base`
-- Feedback ao usuário com toast (`components/ui/toast`), não `alert()`
+- Feedback ao usuário com toast (`components/ui/toast`), não `alert()`; toasts
+  duram 8s por padrão, mostram contagem regressiva/barra e têm botão de fechar
+  (ações persistentes usam `duracao: null`)
 - Carregamento com `Skeleton`/`Spinner`, não com texto solto; toda ação
   assíncrona desabilita o botão e mostra `Spinner`
 - No mobile, ações de ícone usam `IconeBotao` (sem borda, área de toque
