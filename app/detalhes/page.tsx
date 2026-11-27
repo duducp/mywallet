@@ -13,6 +13,10 @@ import { Button } from '@/components/base/buttons/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DadosLancamento, DadosPosicao } from '@/components/Detalhes';
+import { DicaAtivo } from '@/components/DicaAtivo';
+import { RelacionadosLancamento, RelacionadosPosicao } from '@/components/Relacionados';
+import { InsightsLancamento, InsightsPosicao } from '@/components/Insights';
+import { buscarAnaliseSalva, type AnaliseMercado } from '@/lib/analise';
 
 function Conteudo() {
   const router = useRouter();
@@ -28,6 +32,8 @@ function Conteudo() {
   const [carregando, setCarregando] = useState(() => !lerCache());
   const [erro, setErro] = useState('');
   const [tentativa, setTentativa] = useState(0);
+  const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
+  const [analiseCarregando, setAnaliseCarregando] = useState(true);
 
   useEffect(() => {
     if (!pronto) return;
@@ -53,12 +59,32 @@ function Conteudo() {
     return () => { vivo = false; };
   }, [pronto, tentativa]);
 
+  useEffect(() => {
+    if (!pronto) return;
+    let vivo = true;
+    setAnaliseCarregando(true);
+    buscarAnaliseSalva()
+      .then((nova) => { if (vivo) setAnalise(nova); })
+      .catch(() => { if (vivo) setAnalise(null); })
+      .finally(() => { if (vivo) setAnaliseCarregando(false); });
+    return () => { vivo = false; };
+  }, [pronto, tentativa]);
+
   const carteira = useMemo(() => calcularCarteira(lancs, cots), [lancs, cots]);
   const lancamento = tipo === 'lancamento' ? lancs.find((l) => l.id === id) ?? null : null;
   const posicao = tipo === 'posicao'
     ? carteira.posicoes.find((p) => p.simbolo.toUpperCase() === simbolo && p.plataforma === plataforma) ?? null
     : null;
   const patrimonio = carteira.posicoes.reduce((s, p) => s + (p.valorAtual ?? 0), 0);
+  const posicaoDoLancamento = lancamento
+    ? carteira.posicoes.find(
+      (p) => p.simbolo === lancamento.simbolo && p.plataforma === lancamento.plataforma,
+    ) ?? null
+    : null;
+  const simboloDetalhe = (lancamento?.simbolo ?? posicao?.simbolo ?? '').toUpperCase();
+  const ativoAnalise = simboloDetalhe
+    ? analise?.ativos.find((a) => a.simbolo.toUpperCase() === simboloDetalhe) ?? null
+    : null;
 
   if (!pronto || carregando) {
     return (
@@ -111,38 +137,75 @@ function Conteudo() {
           <Button variant='secondary' onClick={() => router.push('/')}>Voltar à carteira</Button>
         </EmptyState>
       ) : (
-        <Surface className='p-5 lg:p-6'>
-          {lancamento ? (
-            <>
-              <DadosLancamento
-                lancamento={lancamento}
-                resultado={carteira.resultado.get(lancamento.id) ?? null}
-                pagina
+        <>
+          <Surface className='p-5 lg:p-6'>
+            {lancamento ? (
+              <>
+                <DadosLancamento
+                  lancamento={lancamento}
+                  resultado={carteira.resultado.get(lancamento.id) ?? null}
+                  pagina
+                />
+                <Button
+                  className='mt-6 w-full'
+                  leadingIcon={PenLinear}
+                  onClick={() => router.push('/editar/' + lancamento.id)}
+                >
+                  Editar lançamento
+                </Button>
+              </>
+            ) : posicao ? (
+              <>
+                <DadosPosicao posicao={posicao} patrimonio={patrimonio} pagina />
+                <Button
+                  className='mt-6 w-full'
+                  leadingIcon={MoneyBagLinear}
+                  onClick={() => {
+                    const q = new URLSearchParams({ tipo: 'venda', simbolo: posicao.simbolo, plataforma: posicao.plataforma });
+                    router.push('/nova?' + q.toString());
+                  }}
+                >
+                  Vender
+                </Button>
+              </>
+            ) : null}
+          </Surface>
+
+          {simboloDetalhe ? (
+            <Surface className='mt-4 p-5 lg:p-6'>
+              <DicaAtivo
+                ativo={ativoAnalise}
+                geradoEm={analise?.geradoEm ?? null}
+                carregando={analiseCarregando}
+                onAbrir={() => router.push('/analise')}
               />
-              <Button
-                className='mt-6 w-full'
-                leadingIcon={PenLinear}
-                onClick={() => router.push('/editar/' + lancamento.id)}
-              >
-                Editar lançamento
-              </Button>
-            </>
-          ) : posicao ? (
-            <>
-              <DadosPosicao posicao={posicao} patrimonio={patrimonio} pagina />
-              <Button
-                className='mt-6 w-full'
-                leadingIcon={MoneyBagLinear}
-                onClick={() => {
-                  const q = new URLSearchParams({ tipo: 'venda', simbolo: posicao.simbolo, plataforma: posicao.plataforma });
-                  router.push('/nova?' + q.toString());
-                }}
-              >
-                Vender
-              </Button>
-            </>
+            </Surface>
           ) : null}
-        </Surface>
+
+          <Surface className='mt-4 p-5 lg:p-6'>
+            {lancamento ? (
+              <InsightsLancamento
+                lancamento={lancamento}
+                lancs={lancs}
+                posicao={posicaoDoLancamento}
+              />
+            ) : posicao ? (
+              <InsightsPosicao posicao={posicao} lancs={lancs} patrimonio={patrimonio} />
+            ) : null}
+          </Surface>
+
+          <Surface className='mt-4 p-5 lg:p-6'>
+            {lancamento ? (
+              <RelacionadosLancamento
+                lancamento={lancamento}
+                lancs={lancs}
+                posicao={posicaoDoLancamento}
+              />
+            ) : posicao ? (
+              <RelacionadosPosicao posicao={posicao} lancs={lancs} />
+            ) : null}
+          </Surface>
+        </>
       )}
     </div>
   );

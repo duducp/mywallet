@@ -38,3 +38,15 @@ export type AnaliseMercado = {
   ativos: AtivoAnalise[];
   aviso: string;
 };
+
+// Última análise salva do usuário (RLS filtra por user_id). Usada pelas telas
+// que só querem exibir a dica já gerada, sem disparar uma nova análise.
+export async function buscarAnaliseSalva(): Promise<AnaliseMercado | null> {
+  const { supabase } = await import('@/lib/supabase');
+  const { data, error } = await supabase
+    .from('analises_mercado')
+    .select('analise')
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data?.analise as AnaliseMercado | undefined) ?? null;
+}
