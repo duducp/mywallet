@@ -255,22 +255,31 @@ export function criarModelAdapter({
   };
 }
 
-export function criarAnexos(): AttachmentAdapter {
+export function criarAnexos({
+  onErro,
+}: {
+  onErro?: (erro: unknown) => void;
+} = {}): AttachmentAdapter {
   const comprimidos = new Map<string, string>();
 
   return {
     accept: 'image/*',
     async add({ file }) {
-      const id = crypto.randomUUID();
-      comprimidos.set(id, await comprimirImagem(file));
-      return {
-        id,
-        type: 'image',
-        name: file.name || 'comprovante.jpg',
-        contentType: 'image/jpeg',
-        file,
-        status: { type: 'requires-action' as const, reason: 'composer-send' as const },
-      };
+      try {
+        const id = crypto.randomUUID();
+        comprimidos.set(id, await comprimirImagem(file));
+        return {
+          id,
+          type: 'image',
+          name: file.name || 'comprovante.jpg',
+          contentType: 'image/jpeg',
+          file,
+          status: { type: 'requires-action' as const, reason: 'composer-send' as const },
+        };
+      } catch (erro) {
+        onErro?.(erro);
+        throw erro;
+      }
     },
     async send(attachment) {
       const image = comprimidos.get(attachment.id);

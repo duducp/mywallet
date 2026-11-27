@@ -9,6 +9,7 @@ import {
 } from '@assistant-ui/react';
 import { assinarHistorico, criarHistorico, type Salvo } from '@/lib/chat-store';
 import { criarAnexos, criarModelAdapter } from '@/lib/chat-runtime';
+import { useToast } from '@/components/ui/toast';
 
 type Props = {
   uid: string;
@@ -45,6 +46,17 @@ export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
     callbacks.current = { onMudou, onUso };
   });
 
+  const { mostrar } = useToast();
+  const erroAnexo = useRef<(erro: unknown) => void>(() => {});
+  useLayoutEffect(() => {
+    erroAnexo.current = (erro) => {
+      const mensagem = erro instanceof Error && erro.message
+        ? erro.message
+        : 'Não consegui preparar essa imagem. Tente outra foto.';
+      mostrar(mensagem, 'erro');
+    };
+  });
+
   const adapter = useMemo(
     () => criarModelAdapter({
       onMudou: () => callbacks.current.onMudou(),
@@ -53,7 +65,10 @@ export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
     [],
   );
   const historico = useMemo(() => criarHistorico(uid), [uid]);
-  const anexos = useMemo(() => criarAnexos(), []);
+  const anexos = useMemo(
+    () => criarAnexos({ onErro: (erro) => erroAnexo.current(erro) }),
+    [],
+  );
   const ditado = useMemo(
     () => (WebSpeechDictationAdapter.isSupported()
       ? new WebSpeechDictationAdapter({ language: 'pt-BR', interimResults: false })
