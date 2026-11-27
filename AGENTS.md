@@ -89,6 +89,8 @@ docs/superpowers/specs|plans  designs e planos de features não triviais
 | `DEEPSEEK_BASE_URL` | servidor | opcional, padrão `https://api.deepseek.com` |
 | `DEEPSEEK_MODEL` | servidor | opcional, padrão `deepseek-flash` |
 | `COINGECKO_API_KEY` | servidor | opcional; header `x-cg-demo-api-key` |
+| `SUPABASE_SERVICE_ROLE_KEY` | servidor | cron de preços (bypassa RLS) |
+| `CRON_SECRET` | servidor | protege `/api/cron/precos` |
 
 Regras:
 

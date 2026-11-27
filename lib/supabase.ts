@@ -49,9 +49,31 @@ export async function buscarLancamentos(cliente: SupabaseClient = supabase): Pro
 }
 
 export async function buscarCotacoes(cliente: SupabaseClient = supabase): Promise<Cotacao[]> {
-  const { data, error } = await cliente.from('cotacoes_atuais').select('simbolo, cotacao, data_cotacao, coingecko_id');
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((c: any) => ({ ...c, cotacao: Number(c.cotacao) }));
+  const [manual, global] = await Promise.all([
+    cliente.from('cotacoes_atuais').select('simbolo, cotacao, data_cotacao, coingecko_id'),
+    cliente.from('precos_mercado').select('simbolo, preco_brl, atualizado_em, coingecko_id'),
+  ]);
+  if (manual.error) throw new Error(manual.error.message);
+  const mapa = new Map<string, Cotacao>();
+  if (!global.error) {
+    for (const g of global.data ?? []) {
+      mapa.set(g.simbolo.toUpperCase(), {
+        simbolo: g.simbolo,
+        cotacao: Number(g.preco_brl),
+        data_cotacao: String(g.atualizado_em).slice(0, 10),
+        coingecko_id: g.coingecko_id,
+      });
+    }
+  }
+  for (const m of manual.data ?? []) {
+    mapa.set(m.simbolo.toUpperCase(), {
+      simbolo: m.simbolo,
+      cotacao: Number(m.cotacao),
+      data_cotacao: m.data_cotacao,
+      coingecko_id: m.coingecko_id,
+    });
+  }
+  return [...mapa.values()];
 }
 
 export function completarCompra(valor: number | null, qtd: number | null, cot: number | null) {
