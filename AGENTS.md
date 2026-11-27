@@ -191,6 +191,10 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   Lançamentos continua como aba dentro da Carteira
 - O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
   e em `/assistente` em tela cheia
+- No mobile, telas secundárias (`/nova`, `/editar/[id]`, `/cotacao/[simbolo]`,
+  `/analise`) abrem em **overlay sobre o menu**, com header sticky e botão de
+  voltar; o menu reaparece ao voltar
+- Dialogs (filtros, exclusão) viram **bottom sheets** no mobile
 - `/redefinir-senha` fica **fora** do shell autenticado
 - `/nova` é uma página própria; não abre mais modal
 - Pull-to-refresh no conteúdo autenticado: `PullToRefresh` dispara a rotina

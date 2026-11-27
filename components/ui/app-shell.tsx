@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, ListCheckLinear, MagicStickLinear, UserCircleLinear, WalletLinear } from 'solar-icon-set';
@@ -34,6 +34,26 @@ export function AppShell({ email, children }: { email: string; children: React.R
 
   const naCarteira = pathname === '/';
   const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
+  const secundaria = pathname.startsWith('/nova')
+    || pathname.startsWith('/editar')
+    || pathname.startsWith('/cotacao')
+    || pathname.startsWith('/analise');
+
+  // No mobile, telas secundárias cobrem o menu e travam o scroll de trás.
+  useEffect(() => {
+    if (!secundaria) return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const anterior = document.body.style.overflow;
+    const aplicar = () => {
+      document.body.style.overflow = mq.matches ? 'hidden' : anterior;
+    };
+    aplicar();
+    mq.addEventListener('change', aplicar);
+    return () => {
+      mq.removeEventListener('change', aplicar);
+      document.body.style.overflow = anterior;
+    };
+  }, [secundaria]);
 
   function ativo(chave: ChaveNav) {
     if (chave === 'carteira') return (naCarteira && abaAtual !== 'lancamentos') || pathname.startsWith('/analise');
@@ -106,16 +126,19 @@ export function AppShell({ email, children }: { email: string; children: React.R
         </div>
       </aside>
 
-      <div className='lg:pl-60'>
-        <div className='mx-auto w-full max-w-[1180px] px-4 pb-[calc(7rem_+_env(safe-area-inset-bottom))] pt-[calc(1.25rem_+_env(safe-area-inset-top))] lg:px-8 lg:pb-16 lg:pt-9'>
-          <div key={pathname} className='animate-[page-in_220ms_ease-out] motion-reduce:animate-none'>
-            <PullToRefresh onRefresh={atualizarDados}>{children}</PullToRefresh>
+      <div className={cx('lg:pl-60', secundaria && 'tela-app max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:bg-background-full')}>
+        <div className={cx('mx-auto w-full max-w-[1180px] px-4 pt-0 lg:px-8 lg:pt-9', secundaria ? 'pb-8 lg:pb-16' : 'pb-[calc(7rem_+_env(safe-area-inset-bottom))] lg:pb-16')}>
+          <div key={pathname} className={cx(!secundaria && 'animate-[page-in_220ms_ease-out] motion-reduce:animate-none')}>
+            {secundaria
+              ? children
+              : <PullToRefresh onRefresh={atualizarDados}>{children}</PullToRefresh>}
           </div>
         </div>
       </div>
 
       <nav
         aria-label='Navegação principal'
+        inert={secundaria || undefined}
         className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default pb-[max(0.35rem,env(safe-area-inset-bottom))] lg:hidden'
       >
         <div className='grid grid-cols-3 items-end px-2'>
@@ -153,7 +176,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
         </div>
       </nav>
 
-      {pathname !== '/assistente' ? (
+      {!secundaria && pathname !== '/assistente' ? (
         <button
           type='button'
           onClick={() => setChatAberto(true)}

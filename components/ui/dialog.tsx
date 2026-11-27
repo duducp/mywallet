@@ -15,14 +15,15 @@ export function Dialog({ aberto, onFechar, titulo, children, className }: {
     <ModalOverlay
       isOpen={aberto}
       onOpenChange={(v) => { if (!v) onFechar(); }}
-      className='fixed inset-0 z-[70] grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]'
+      className='fixed inset-0 z-[70] flex items-end justify-center bg-black/50 backdrop-blur-[2px] sm:items-center sm:p-4'
     >
       <Modal
         className={cx(
-          'max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-border-button-default bg-background-primary-default p-6 shadow-2xl outline-none',
+          'sheet-entrada max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-border-button-default bg-background-primary-default px-5 pb-[calc(1.5rem_+_env(safe-area-inset-bottom))] pt-2 shadow-2xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-3xl sm:p-6',
           className,
         )}
       >
+        <div aria-hidden className='mx-auto mb-3 h-1 w-10 rounded-full bg-background-tertiary-default sm:hidden' />
         <AriaDialog aria-label={titulo} className='outline-none'>
           <h2 className='text-title-3-semibold text-text-primary'>{titulo}</h2>
           {children}

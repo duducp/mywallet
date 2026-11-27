@@ -12,7 +12,13 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, classNa
   className?: string;
 }) {
   return (
-    <header className={cx('mb-5 flex items-start justify-between gap-3', className)}>
+    <header
+      className={cx(
+        'sticky top-0 z-30 -mx-4 mb-4 flex items-start justify-between gap-3 border-b border-separator-border bg-background-full/90 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur',
+        'lg:static lg:mx-0 lg:mb-5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none',
+        className,
+      )}
+    >
       <div className='flex min-w-0 flex-1 items-start gap-2.5'>
         {voltar ? (
           <Button variant='secondary' size='small' iconOnly leadingIcon={ArrowLeftLinear} onClick={onVoltar} aria-label='Voltar' />
