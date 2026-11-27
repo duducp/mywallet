@@ -2,13 +2,15 @@ import type { ReactNode } from 'react';
 import { ArrowLeftLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
+import { PrivacidadeBotao } from '@/components/ui/privacidade-botao';
 
-export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, className }: {
+export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privacidade = true, className }: {
   titulo: string;
   subtitulo?: ReactNode;
   voltar?: boolean;
   onVoltar?: () => void;
   acoes?: ReactNode;
+  privacidade?: boolean;
   className?: string;
 }) {
   return (
@@ -28,7 +30,10 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, classNa
           {subtitulo ? <div className='mt-0.5 text-body-2-regular leading-snug text-text-tertiary'>{subtitulo}</div> : null}
         </div>
       </div>
-      {acoes ? <div className='flex shrink-0 flex-wrap items-center gap-2'>{acoes}</div> : null}
+      <div className='flex shrink-0 flex-wrap items-center gap-2'>
+        {privacidade ? <PrivacidadeBotao /> : null}
+        {acoes}
+      </div>
     </header>
   );
 }

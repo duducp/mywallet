@@ -12,6 +12,7 @@ import { useAuiState } from '@assistant-ui/react';
 import { supabase } from '@/lib/supabase';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
+import { PrivacidadeBotao } from '@/components/ui/privacidade-botao';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChatRuntimeProvider } from '@/components/chat/runtime-provider';
 import { AcoesProvider, useAcoes, type Uso } from '@/components/chat/acoes';
@@ -47,6 +48,7 @@ function Topo({ pagina, onFechar }: { pagina: boolean; onFechar: () => void }) {
         </div>
       </div>
       <div className='flex shrink-0 items-center gap-1'>
+        <PrivacidadeBotao />
         {temMensagens ? (
           <IconeBotao
             icone={TrashBinMinimalisticLinear}
