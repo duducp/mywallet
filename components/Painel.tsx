@@ -304,6 +304,7 @@ export default function Painel() {
     if (modalPrecosAberto || !visivel || !atualizacoes.length) return;
     if (filtrosAbertos || apagarAlvo || modalAnaliseAberto) return;
     if (lerModoAlerta() !== 'modal') return;
+    if (precosSilenciados()) return;
     const ultima = atualizacoes[atualizacoes.length - 1];
     if (!ultima || ultima.quando === ultimoResumoVistoRef.current) return;
     ultimoResumoVistoRef.current = ultima.quando;
