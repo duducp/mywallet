@@ -44,12 +44,15 @@ const ESTILO_RISCO: Record<Risco, string> = {
   alto: 'bg-background-tertiary-error text-text-error-primary',
 };
 
-function Pct({ valor }: { valor: number | null }) {
+function Pct({ valor, usuario = false }: { valor: number | null; usuario?: boolean }) {
   const v = useValores();
   if (valor == null) return <span className='text-text-tertiary'>—</span>;
+  const cor = usuario && v.oculto
+    ? 'text-text-primary'
+    : valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary';
   return (
-    <span className={`tabular-nums ${v.oculto ? 'text-text-primary' : valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
-      {v.pct(valor)}
+    <span className={`tabular-nums ${cor}`}>
+      {usuario ? v.pct(valor) : v.pctMercado(valor)}
     </span>
   );
 }
@@ -81,7 +84,7 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
       </div>
 
       <div className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-caption-1-regular'>
-        <div><p className='text-text-tertiary'>Preço atual</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.brl(a.precoAtual)}</p></div>
+        <div><p className='text-text-tertiary'>Preço atual</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.brlMercado(a.precoAtual)}</p></div>
         <div><p className='text-text-tertiary'>Seu preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.brl(a.precoMedio)}</p></div>
         <div><p className='text-text-tertiary'>7 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao7d} /></p></div>
         <div><p className='text-text-tertiary'>30 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao30d} /></p></div>
@@ -96,18 +99,18 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
         </div>
         <div className='text-right'>
           <p className='text-caption-1-regular text-text-tertiary'>Resultado</p>
-          <p className='text-body-2-medium'><Pct valor={a.lucroPct} /></p>
+          <p className='text-body-2-medium'><Pct valor={a.lucroPct} usuario /></p>
         </div>
       </div>
 
       <div className='mt-3 grid grid-cols-2 gap-2'>
         <div className='rounded-xl bg-background-primary-default p-2.5'>
           <p className='text-caption-1-regular text-text-tertiary'>Suporte</p>
-          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.suporte != null ? v.brl(a.suporte) : '—'}</p>
+          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.suporte != null ? v.brlMercado(a.suporte) : '—'}</p>
         </div>
         <div className='rounded-xl bg-background-primary-default p-2.5'>
           <p className='text-caption-1-regular text-text-tertiary'>Resistência</p>
-          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.resistencia != null ? v.brl(a.resistencia) : '—'}</p>
+          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.resistencia != null ? v.brlMercado(a.resistencia) : '—'}</p>
         </div>
       </div>
 

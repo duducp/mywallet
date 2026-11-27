@@ -91,10 +91,10 @@ function LinhaMudanca({ m }: { m: MudancaPreco }) {
         </div>
       </div>
       <div className='shrink-0 text-right'>
-        <p className='text-caption-1-regular text-text-tertiary line-through'>{v.brl(m.anterior)}</p>
-        <p className='text-body-2-semibold tabular-nums text-text-primary'>{v.brl(m.novo)}</p>
-        <p className={`text-caption-1-semibold tabular-nums ${v.oculto ? 'text-text-primary' : m.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
-          {v.pct(m.variacao)}
+        <p className='text-caption-1-regular text-text-tertiary line-through'>{v.brlMercado(m.anterior)}</p>
+        <p className='text-body-2-semibold tabular-nums text-text-primary'>{v.brlMercado(m.novo)}</p>
+        <p className={`text-caption-1-semibold tabular-nums ${m.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+          {v.pctMercado(m.variacao)}
         </p>
       </div>
     </div>
@@ -163,7 +163,8 @@ export default function Painel() {
   const cotsRef = useRef<Cotacao[]>(cots);
   const primeiraCarga = useRef(true);
   // Mantém o formatador de moeda atual sem recriar `carregar` ao alternar a privacidade.
-  const brlRef = useRef(v.brl);
+  // É dado de mercado (preço do ativo), então nunca é mascarado.
+  const brlRef = useRef(v.brlMercado);
   const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
   const [analiseNova, setAnaliseNova] = useState<AnaliseMercado | null>(null);
   const [analiseCarregando, setAnaliseCarregando] = useState(true);
@@ -297,7 +298,7 @@ export default function Painel() {
   useEffect(() => { carregar(); }, [carregar]);
 
   useEffect(() => {
-    brlRef.current = v.brl;
+    brlRef.current = v.brlMercado;
   }, [v]);
 
   // Mantém o histórico de preços alinhado com a visibilidade da aba e libera
@@ -675,7 +676,7 @@ export default function Painel() {
     },
     { chave: 'plataforma', titulo: 'Plataforma', render: (l) => l.plataforma },
     { chave: 'quantidade', titulo: 'Quantidade', alinhamento: 'direita', render: (l) => v.qtd(l.quantidade) },
-    { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (l) => v.brl(l.cotacao) },
+    { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (l) => v.brlMercado(l.cotacao) },
     { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => v.brl(l.valor) },
     {
       chave: 'resultado',
@@ -705,7 +706,7 @@ export default function Painel() {
     },
     { chave: 'saldo', titulo: 'Saldo', alinhamento: 'direita', render: (p) => v.qtd(p.saldo) },
     { chave: 'medio', titulo: 'Preço médio', alinhamento: 'direita', render: (p) => v.brl(p.medio) },
-    { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (p) => (p.cotacao != null ? v.brl(p.cotacao) : '-') },
+    { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (p) => (p.cotacao != null ? v.brlMercado(p.cotacao) : '-') },
     { chave: 'valorAtual', titulo: 'Valor atual', alinhamento: 'direita', render: (p) => v.brl(p.valorAtual) },
     { chave: 'lucro', titulo: 'Lucro / Prejuízo', alinhamento: 'direita', render: (p) => <Money valor={p.lucro} /> },
     { chave: 'pct', titulo: '%', alinhamento: 'direita', render: (p) => <Delta valor={p.pct} /> },
@@ -917,7 +918,7 @@ export default function Painel() {
                   <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-separator-border pt-3'>
                     <Campo rotulo='Data'>{fmtData(l.data)}</Campo>
                     <Campo rotulo='Quantidade'>{v.qtd(l.quantidade)}</Campo>
-                    <Campo rotulo='Cotação'>{v.brl(l.cotacao)}</Campo>
+                    <Campo rotulo='Cotação'>{v.brlMercado(l.cotacao)}</Campo>
                   </dl>
                   {acoes}
                 </article>
@@ -972,7 +973,7 @@ export default function Painel() {
               <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-separator-border pt-3'>
                 <Campo rotulo='Saldo'>{v.qtd(p.saldo)}</Campo>
                 <Campo rotulo='Preço médio'>{v.brl(p.medio)}</Campo>
-                <Campo rotulo='Cotação'>{p.cotacao != null ? v.brl(p.cotacao) : '-'}</Campo>
+                <Campo rotulo='Cotação'>{p.cotacao != null ? v.brlMercado(p.cotacao) : '-'}</Campo>
                 <Campo rotulo='Realizado'><Money valor={p.realizado} tom='neutro' /></Campo>
               </dl>
 

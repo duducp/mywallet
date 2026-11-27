@@ -400,7 +400,7 @@ export default function FormLancamento({ id }: Props) {
               </div>
               <div className='grid grid-cols-2 gap-3'>
                 <Stat rotulo='Quantidade' valor={calc ? v.qtd(calc.qtd) : '-'} />
-                <Stat rotulo='Cotação' valor={calc ? v.brl(calc.cot) : '-'} />
+                <Stat rotulo='Cotação' valor={calc ? v.brlMercado(calc.cot) : '-'} />
               </div>
               {tipo === 'venda' && resultadoVenda != null && (
                 <div className='flex items-center justify-between border-t border-separator-border pt-3'>

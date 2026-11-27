@@ -161,7 +161,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
                     <p className='mt-0.5 line-clamp-2 text-caption-1-regular text-text-tertiary'>{dica.detalhe}</p>
                     {a.precoAtual != null ? (
                       <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
-                        Preço atual: {v.brl(a.precoAtual)}
+                        Preço atual: {v.brlMercado(a.precoAtual)}
                       </p>
                     ) : null}
                   </div>

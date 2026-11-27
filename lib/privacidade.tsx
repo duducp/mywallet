@@ -79,6 +79,13 @@ export type FormatoPct = {
   casas?: number;
 };
 
+function formatarPct(n: number, { sinal = true, casas = 2 }: FormatoPct = {}) {
+  return `${sinal && n >= 0 ? '+' : ''}${(n === 0 ? 0 : n).toLocaleString('pt-BR', {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  })}%`;
+}
+
 export function useValores() {
   const { oculto } = usePrivacidade();
 
@@ -93,9 +100,10 @@ export function useValores() {
         ? '-'
         : oculto
           ? MASCARA_PCT
-          : `${sinal && n >= 0 ? '+' : ''}${(n === 0 ? 0 : n).toLocaleString('pt-BR', {
-              minimumFractionDigits: casas,
-              maximumFractionDigits: casas,
-            })}%`,
+          : formatarPct(n, { sinal, casas }),
+    // Dados de mercado nunca são mascarados.
+    brlMercado: (n: number | null) => (n == null || isNaN(n) ? '-' : brlOriginal(n)),
+    pctMercado: (n: number | null, opcoes?: FormatoPct) =>
+      n == null || isNaN(n) ? '-' : formatarPct(n, opcoes),
   }), [oculto]);
 }

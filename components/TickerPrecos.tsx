@@ -125,10 +125,10 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
             className='flex shrink-0 items-center gap-2.5 rounded-xl bg-background-primary-default px-3 py-2'
           >
             <span className='text-caption-1-semibold text-text-tertiary'>{it.simbolo}</span>
-            <span className='text-body-2-medium tabular-nums text-text-primary'>{v.brl(it.preco)}</span>
+            <span className='text-body-2-medium tabular-nums text-text-primary'>{v.brlMercado(it.preco)}</span>
             {it.variacao != null ? (
-              <span className={`text-caption-1-semibold tabular-nums ${v.oculto ? 'text-text-primary' : it.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
-                {v.pct(it.variacao)}
+              <span className={`text-caption-1-semibold tabular-nums ${it.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+                {v.pctMercado(it.variacao)}
               </span>
             ) : null}
           </div>
