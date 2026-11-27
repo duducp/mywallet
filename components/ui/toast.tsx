@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { RiCheckLine, RiCloseLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/react';
+import { CheckCircleLinear, CloseCircleLinear, DangerTriangleLinear, InfoCircleLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 
 type Tom = 'sucesso' | 'erro' | 'info';
@@ -17,10 +17,10 @@ export function useToast() {
   return ctx;
 }
 
-const ICONE: Record<Tom, typeof RiCheckLine> = {
-  sucesso: RiCheckLine,
-  erro: RiErrorWarningLine,
-  info: RiInformationLine,
+const ICONE: Record<Tom, typeof CheckCircleLinear> = {
+  sucesso: CheckCircleLinear,
+  erro: DangerTriangleLinear,
+  info: InfoCircleLinear,
 };
 
 const ESTILO: Record<Tom, string> = {
@@ -81,7 +81,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 aria-label='Fechar aviso'
                 className='-me-1 grid size-6 shrink-0 place-items-center rounded-md text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
               >
-                <RiCloseLine size={16} />
+                <CloseCircleLinear size={16} />
               </button>
             </div>
           );

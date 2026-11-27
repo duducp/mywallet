@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowLeft, Check, Copy, ImagePlus, Mic, Send, Sparkles, X } from 'lucide-react';
+import { AltArrowDownLinear, ArrowLeftLinear, CheckCircleLinear, CloseCircleLinear, CopyLinear, GalleryLinear, MagicStickLinear, MicrophoneLinear, PlainLinear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { hoje } from '@/lib/util';
 import ChatBlocos from '@/components/ChatBlocos';
@@ -217,13 +217,13 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
     <div className={raiz} data-no-ptr>
       <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]', largura)}>
         <div className='flex items-center gap-2.5'>
-          <div className='grid size-8 place-items-center rounded-lg bg-accent-600 text-white'><Sparkles size={16} /></div>
+          <div className='grid size-8 place-items-center rounded-lg bg-accent-600 text-white'><MagicStickLinear size={16} /></div>
           <div>
             <strong className='text-body-medium text-text-primary'>Assistente</strong>
             <div className='text-caption-1-regular text-text-tertiary'>Seus lançamentos e dúvidas sobre cripto</div>
           </div>
         </div>
-        <Button variant='secondary' size='small' iconOnly leadingIcon={pagina ? ArrowLeft : X} onClick={onFechar} aria-label={pagina ? 'Voltar' : 'Fechar'} />
+        <Button variant='secondary' size='small' iconOnly leadingIcon={pagina ? ArrowLeftLinear : CloseCircleLinear} onClick={onFechar} aria-label={pagina ? 'Voltar' : 'Fechar'} />
       </div>
 
       <div
@@ -260,7 +260,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
               {m.hora ? <time>{horaCurta(m.hora)}</time> : null}
               {m.role === 'assistant' && !m.erro ? (
                 <button className='inline-flex items-center gap-1 text-text-tertiary transition hover:text-text-primary' onClick={() => copiar(m.content, i)} aria-label='Copiar resposta'>
-                  {copiado === i ? <Check size={13} /> : <Copy size={13} />}
+                  {copiado === i ? <CheckCircleLinear size={13} /> : <CopyLinear size={13} />}
                   {copiado === i ? 'Copiado' : 'Copiar'}
                 </button>
               ) : null}
@@ -293,7 +293,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
         <div className={cx('flex items-center gap-2.5 border-t border-separator-border px-3 py-2 text-body-2-regular text-text-tertiary', largura)}>
           <img src={imagem} alt='Comprovante anexado' className='size-11 rounded-lg border border-border-button-default object-cover' />
           <span className='flex-1'>Comprovante anexado</span>
-          <Button variant='secondary' size='small' iconOnly leadingIcon={X} onClick={() => setImagem(null)} aria-label='Remover imagem' />
+          <Button variant='secondary' size='small' iconOnly leadingIcon={CloseCircleLinear} onClick={() => setImagem(null)} aria-label='Remover imagem' />
         </div>
       )}
 
@@ -303,16 +303,16 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
           onClick={() => fim.current?.scrollIntoView({ behavior: 'smooth' })}
           aria-label='Ir para o fim'
         >
-          <ArrowDown size={16} />
+          <AltArrowDownLinear size={16} />
         </button>
       )}
 
       <div className={cx('flex items-center gap-2 border-t border-separator-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]', largura)}>
         <input ref={arquivoRef} type='file' accept='image/*' hidden onChange={escolherImagem} />
-        <Button variant='secondary' size='small' iconOnly leadingIcon={ImagePlus} onClick={() => arquivoRef.current?.click()} disabled={enviando} aria-label='Anexar comprovante' />
+        <Button variant='secondary' size='small' iconOnly leadingIcon={GalleryLinear} onClick={() => arquivoRef.current?.click()} disabled={enviando} aria-label='Anexar comprovante' />
         {temVoz && (
           <Button
-            variant='secondary' size='small' iconOnly leadingIcon={Mic} onClick={ouvir} aria-label='Falar'
+            variant='secondary' size='small' iconOnly leadingIcon={MicrophoneLinear} onClick={ouvir} aria-label='Falar'
             className={ouvindo ? 'bg-background-tertiary-error text-text-error-primary' : ''}
           />
         )}
@@ -326,7 +326,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
           title='Você também pode colar uma imagem (Ctrl+V)'
           disabled={enviando}
         />
-        <Button size='small' iconOnly leadingIcon={Send} onClick={() => enviar()} disabled={enviando} aria-label='Enviar' />
+        <Button size='small' iconOnly leadingIcon={PlainLinear} onClick={() => enviar()} disabled={enviando} aria-label='Enviar' />
       </div>
     </div>
   );

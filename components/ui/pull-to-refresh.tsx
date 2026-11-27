@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { RiArrowDownLine, RiLoader4Line } from '@remixicon/react';
+import { AltArrowDownLinear, RefreshLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 
 const LIMITE = 64;
@@ -94,9 +94,9 @@ export function PullToRefresh({ children, onRefresh }: { children: ReactNode; on
           )}
         >
           {atualizando ? (
-            <RiLoader4Line size={18} className='animate-spin motion-reduce:animate-none' aria-hidden />
+            <RefreshLinear size={18} className='animate-spin motion-reduce:animate-none' aria-hidden />
           ) : (
-            <RiArrowDownLine
+            <AltArrowDownLinear
               size={18}
               aria-hidden
               className={cx('transition-transform duration-150', dist >= LIMITE && 'rotate-180')}

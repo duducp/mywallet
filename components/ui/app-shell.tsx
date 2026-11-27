@@ -3,21 +3,22 @@
 import { createContext, useContext, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { RiAddLine, RiFileList3Line, RiSparklingLine, RiUser3Line, RiWallet3Line } from '@remixicon/react';
+import { AddCircleLinear, ListCheckLinear, MagicStickLinear, UserCircleLinear, WalletLinear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { limparCache } from '@/lib/cache';
 import { atualizarDados } from '@/lib/atualizar';
 import { cx } from '@/utils/cx';
 import Chat from '@/components/Chat';
 import { PullToRefresh } from '@/components/ui/pull-to-refresh';
+import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
 
 type ChaveNav = 'carteira' | 'lancamentos' | 'assistente' | 'conta';
 
-const NAV: { href: string; rotulo: string; Icone: typeof RiWallet3Line; chave: ChaveNav }[] = [
-  { href: '/', rotulo: 'Carteira', Icone: RiWallet3Line, chave: 'carteira' },
-  { href: '/?aba=lancamentos', rotulo: 'Lançamentos', Icone: RiFileList3Line, chave: 'lancamentos' },
-  { href: '/assistente', rotulo: 'Assistente', Icone: RiSparklingLine, chave: 'assistente' },
-  { href: '/conta', rotulo: 'Conta', Icone: RiUser3Line, chave: 'conta' },
+const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: ChaveNav }[] = [
+  { href: '/', rotulo: 'Carteira', Icone: WalletLinear, chave: 'carteira' },
+  { href: '/?aba=lancamentos', rotulo: 'Lançamentos', Icone: ListCheckLinear, chave: 'lancamentos' },
+  { href: '/assistente', rotulo: 'Assistente', Icone: MagicStickLinear, chave: 'assistente' },
+  { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
 ];
 
 const Ctx = createContext<{ abrirChat: () => void }>({ abrirChat: () => {} });
@@ -49,7 +50,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
     <Ctx.Provider value={{ abrirChat: () => setChatAberto(true) }}>
       <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
         <Link href='/' className='mb-6 flex items-center gap-2.5 rounded-xl px-2 py-1.5'>
-          <span className='grid size-9 place-items-center rounded-xl bg-accent-600 text-white'><RiWallet3Line size={18} /></span>
+          <span className='grid size-9 place-items-center rounded-xl bg-accent-600 text-white'><LogoMyWallet size={18} /></span>
           <span>
             <span className='block text-title-3-semibold text-text-primary'>MyWallet</span>
             <span className='block max-w-[10rem] truncate text-caption-1-regular text-text-tertiary'>{email}</span>
@@ -74,7 +75,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
         </nav>
 
         <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-accent-600 px-3 py-2.5 text-body-2-medium text-white shadow-sm transition hover:opacity-90'>
-          <RiAddLine size={18} aria-hidden />
+          <AddCircleLinear size={18} aria-hidden />
           Novo lançamento
         </Link>
 
@@ -84,7 +85,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
             onClick={() => setChatAberto(true)}
             className='mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-body-2-medium text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
           >
-            <RiSparklingLine size={18} aria-hidden />
+            <MagicStickLinear size={18} aria-hidden />
             Abrir assistente
           </button>
         )}
@@ -113,22 +114,21 @@ export function AppShell({ email, children }: { email: string; children: React.R
         <div className='grid grid-cols-5 items-end px-1'>
           {NAV.slice(0, 2).map(({ href, rotulo, Icone, chave }) => (
             <Link key={chave} href={href} aria-current={ativo(chave) ? 'page' : undefined}
-              className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo(chave) ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary')}>
+              className={cx('mx-0.5 flex flex-col items-center gap-1 rounded-xl py-1.5 text-caption-1-medium transition-colors', ativo(chave) ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/70 dark:text-accent-300' : 'text-text-tertiary')}>
               <Icone size={20} aria-hidden />
               <span className='truncate'>{rotulo}</span>
             </Link>
           ))}
 
-          <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1.5'>
-            <span className='-mt-5 grid size-12 place-items-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-background-primary-default'>
-              <RiAddLine size={24} aria-hidden />
+          <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
+            <span className='-mt-4 grid size-11 place-items-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-background-primary-default'>
+              <IconeMais size={22} />
             </span>
-            <span className='mt-0.5 text-caption-1-medium text-text-tertiary'>Novo</span>
           </Link>
 
           {NAV.slice(2).map(({ href, rotulo, Icone, chave }) => (
             <Link key={chave} href={href} aria-current={ativo(chave) ? 'page' : undefined}
-              className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo(chave) ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary')}>
+              className={cx('mx-0.5 flex flex-col items-center gap-1 rounded-xl py-1.5 text-caption-1-medium transition-colors', ativo(chave) ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/70 dark:text-accent-300' : 'text-text-tertiary')}>
               <Icone size={20} aria-hidden />
               <span className='truncate'>{rotulo}</span>
             </Link>

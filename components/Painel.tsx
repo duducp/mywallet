@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowDown, ArrowUp, Banknote, Filter, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { AddCircleLinear, AltArrowDownLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -16,7 +16,7 @@ import CampoData from '@/components/CampoData';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { Stat } from '@/components/ui/stat';
-import { Money, Delta } from '@/components/ui/money';
+import { Money, Delta, DeltaPill } from '@/components/ui/money';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Dialog } from '@/components/ui/dialog';
 import { Skeleton, SkeletonLinhas } from '@/components/ui/skeleton';
@@ -51,6 +51,20 @@ const OPCOES_P: { v: CampoP; t: string }[] = [
 ];
 
 const rotuloTipo = (t: string) => (t === 'compra' ? 'Compra' : t === 'venda' ? 'Venda' : 'Ganho');
+const badgeTipo = (t: string) => t === 'compra'
+  ? 'bg-status-blue-background text-status-blue-text'
+  : t === 'ganho'
+    ? 'bg-status-lime-background text-status-lime-text'
+    : 'bg-background-tertiary-default text-text-secondary';
+
+function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <div className='min-w-0'>
+      <dt className='text-caption-1-regular text-text-tertiary'>{rotulo}</dt>
+      <dd className='truncate text-body-2-medium text-text-primary'>{children}</dd>
+    </div>
+  );
+}
 
 // vazios ficam sempre no fim, qualquer que seja a direção
 function comparar(a: number | string | null, b: number | string | null, dir: Dir): number {
@@ -376,7 +390,7 @@ export default function Painel() {
       chave: 'tipo',
       titulo: 'Tipo',
       render: (l) => (
-        <span className={`inline-flex rounded-full px-2 py-0.5 text-caption-1-semibold ${l.tipo === 'compra' ? 'bg-status-blue-background text-status-blue-text' : l.tipo === 'ganho' ? 'bg-status-lime-background text-status-lime-text' : 'bg-background-tertiary-default text-text-secondary'}`}>
+        <span className={`inline-flex rounded-full px-2 py-0.5 text-caption-1-semibold ${badgeTipo(l.tipo)}`}>
           {rotuloTipo(l.tipo)}
         </span>
       ),
@@ -411,10 +425,8 @@ export default function Painel() {
         </div>
       ),
     },
-    { chave: 'plataforma', titulo: 'Plataforma', render: (p) => p.plataforma },
     { chave: 'saldo', titulo: 'Saldo', alinhamento: 'direita', render: (p) => fmtQtd(p.saldo) },
     { chave: 'medio', titulo: 'Preço médio', alinhamento: 'direita', render: (p) => brl(p.medio) },
-    { chave: 'custo', titulo: 'Custo', alinhamento: 'direita', render: (p) => brl(p.custo) },
     { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (p) => (p.cotacao != null ? brl(p.cotacao) : '-') },
     { chave: 'valorAtual', titulo: 'Valor atual', alinhamento: 'direita', render: (p) => brl(p.valorAtual) },
     { chave: 'lucro', titulo: 'Lucro / Prejuízo', alinhamento: 'direita', render: (p) => <Money valor={p.lucro} /> },
@@ -426,9 +438,9 @@ export default function Painel() {
     <div className='pb-4'>
       <PageHeader
         titulo='Carteira'
-        subtitulo='Sua posição consolidada por ativo e plataforma'
+        subtitulo='Visão por ativo e plataforma'
         acoes={
-          <Button variant='secondary' size='small' leadingIcon={RefreshCw} onClick={buscarPrecos} disabled={salvandoPrecos || carregando}>
+          <Button variant='secondary' size='small' leadingIcon={RefreshLinear} onClick={buscarPrecos} disabled={salvandoPrecos || carregando}>
             {salvandoPrecos ? <><Spinner className='me-1.5' /> Atualizando</> : 'Atualizar preços'}
           </Button>
         }
@@ -442,33 +454,34 @@ export default function Painel() {
 
       <TickerPrecos itens={ticker} />
 
-      <Surface className='mb-4 overflow-hidden p-5 lg:p-7'>
+      <Surface className='relative mb-4 overflow-hidden p-5 lg:p-7'>
+        <div aria-hidden className='pointer-events-none absolute inset-0 bg-gradient-to-br from-accent-600/12 via-transparent to-transparent' />
         {carregando ? (
-          <div className='grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center' aria-busy>
+          <div className='relative grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center' aria-busy>
             <div className='space-y-2'>
-              <Skeleton className='h-4 w-40' />
+              <Skeleton className='h-3 w-32' />
               <Skeleton className='h-10 w-56 lg:h-12' />
-              <Skeleton className='h-4 w-44' />
+              <Skeleton className='h-5 w-40' />
             </div>
             <div className='grid grid-cols-2 gap-4 border-t border-separator-border pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0'>
-              <div className='space-y-2'><Skeleton className='h-4 w-20' /><Skeleton className='h-7 w-28' /></div>
-              <div className='space-y-2'><Skeleton className='h-4 w-24' /><Skeleton className='h-7 w-28' /></div>
+              <div className='space-y-2'><Skeleton className='h-3 w-20' /><Skeleton className='h-6 w-28' /></div>
+              <div className='space-y-2'><Skeleton className='h-3 w-24' /><Skeleton className='h-6 w-28' /></div>
             </div>
           </div>
         ) : (
-          <div className='grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center'>
+          <div className='relative grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center'>
             <div className='min-w-0'>
-              <p className='text-body-2-medium text-text-tertiary'>Patrimônio em carteira</p>
-              <p className='mt-1 text-title-1-semibold text-text-primary lg:text-display-3-semibold'>
+              <p className='text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Patrimônio em carteira</p>
+              <p className='mt-1.5 text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-text-primary lg:text-[2.75rem]'>
                 {semDados ? '—' : brl(atual)}
               </p>
               {semDados ? (
-                <p className='mt-2 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
+                <p className='mt-3 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
               ) : (
-                <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-2-regular'>
-                  <Delta valor={pctTotal} className='text-body-2-semibold' />
+                <div className='mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5'>
+                  <DeltaPill valor={pctTotal} />
                   <Money valor={naoReal} tom='auto' className='text-body-2-semibold' />
-                  <span className='text-text-tertiary'>não realizado</span>
+                  <span className='text-body-2-regular text-text-tertiary'>não realizado</span>
                 </div>
               )}
             </div>
@@ -486,21 +499,22 @@ export default function Painel() {
         </p>
       )}
 
-      <div className='mb-3 flex flex-wrap items-center gap-2'>
+      <div className='mb-3 flex flex-col gap-2 sm:flex-row sm:items-center'>
         <SegmentedControl
           rotulo='Seção da carteira'
           valor={aba}
           onChange={mudarAba}
+          className='w-full sm:w-auto'
           opcoes={[
             { valor: 'lancamentos', rotulo: 'Lançamentos' },
             { valor: 'posicoes', rotulo: 'Posições' },
           ]}
         />
-        <div className='flex w-full items-center gap-2 sm:ms-auto sm:w-auto'>
-          <Button variant='secondary' size='small' leadingIcon={Filter} onClick={() => setFiltrosAbertos(true)} className='flex-1 sm:flex-none'>
+        <div className='flex items-center gap-2 sm:ms-auto'>
+          <Button variant='secondary' size='small' leadingIcon={FilterLinear} onClick={() => setFiltrosAbertos(true)} className='rounded-full'>
             Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
           </Button>
-          <Button variant='secondary' size='small' leadingIcon={ordemAtual.dir === 'desc' ? ArrowDown : ArrowUp} onClick={inverterOrdem} aria-label='Inverter ordenação' className='flex-1 sm:flex-none'>
+          <Button variant='secondary' size='small' leadingIcon={ordemAtual.dir === 'desc' ? AltArrowDownLinear : AltArrowUpLinear} onClick={inverterOrdem} aria-label='Inverter ordenação' className='rounded-full'>
             Ordem
           </Button>
         </div>
@@ -520,11 +534,11 @@ export default function Painel() {
 
       {erroCarga && lancs.length === 0 ? (
         <EmptyState
-          icone={RefreshCw}
+          icone={RefreshLinear}
           titulo='Não consegui carregar sua carteira'
           descricao='Verifique sua conexão e tente de novo.'
         >
-          <Button onClick={carregar} leadingIcon={RefreshCw}>Tentar de novo</Button>
+          <Button onClick={carregar} leadingIcon={RefreshLinear}>Tentar de novo</Button>
         </EmptyState>
       ) : carregando ? (
         <div className='space-y-3' aria-busy>
@@ -534,13 +548,13 @@ export default function Painel() {
       ) : aba === 'lancamentos' ? (
         lista.length === 0 ? (
           <EmptyState
-            icone={lancs.length === 0 ? Plus : Filter}
+            icone={lancs.length === 0 ? AddCircleLinear : FilterLinear}
             titulo={lancs.length === 0 ? 'Nenhum lançamento ainda' : 'Nada com esses filtros'}
             descricao={lancs.length === 0 ? 'Registre sua primeira compra ou peça ajuda ao assistente.' : 'Ajuste ou limpe os filtros para ver seus lançamentos.'}
           >
             {lancs.length === 0 ? (
               <>
-                <Button onClick={() => router.push('/nova')} leadingIcon={Plus}>Novo lançamento</Button>
+                <Button onClick={() => router.push('/nova')} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
                 <Button variant='secondary' onClick={abrirChat}>Falar com o assistente</Button>
               </>
             ) : (
@@ -554,19 +568,60 @@ export default function Painel() {
             chave={(l) => l.id}
             acoes={(l) => (
               <>
-                <Button variant='secondary' size='small' iconOnly leadingIcon={Pencil} title='Editar' aria-label={`Editar lançamento #${l.numero ?? '-'}`} onClick={() => router.push('/editar/' + l.id)} />
-                <Button variant='secondary' size='small' iconOnly leadingIcon={Trash2} title='Apagar' aria-label={`Apagar lançamento #${l.numero ?? '-'}`} onClick={() => apagar(l)} />
+                <Button variant='secondary' size='small' iconOnly leadingIcon={PenLinear} title='Editar' aria-label={`Editar lançamento #${l.numero ?? '-'}`} onClick={() => router.push('/editar/' + l.id)} />
+                <Button variant='secondary' size='small' iconOnly leadingIcon={TrashBinTrashLinear} title='Apagar' aria-label={`Apagar lançamento #${l.numero ?? '-'}`} onClick={() => apagar(l)} />
               </>
             )}
+            card={(l, acoes) => {
+              const res = resultado.get(l.id) ?? null;
+              return (
+                <article className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
+                  <div className='flex items-center justify-between gap-3'>
+                    <div className='flex min-w-0 items-center gap-2.5'>
+                      <IconeCripto simbolo={l.simbolo} />
+                      <div className='min-w-0'>
+                        <p className='truncate text-body-medium text-text-primary'>{l.nome}</p>
+                        <p className='truncate text-caption-1-regular text-text-tertiary'>#{l.numero ?? '-'} · {l.simbolo} · {l.plataforma}</p>
+                      </div>
+                    </div>
+                    <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold ${badgeTipo(l.tipo)}`}>
+                      {rotuloTipo(l.tipo)}
+                    </span>
+                  </div>
+
+                  <div className='mt-4 flex items-end justify-between gap-3'>
+                    <div className='min-w-0'>
+                      <p className='text-caption-1-medium text-text-tertiary'>
+                        {l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}
+                      </p>
+                      <p className='text-title-2-semibold tabular-nums text-text-primary'>{brl(l.valor)}</p>
+                    </div>
+                    {l.tipo === 'venda' && res != null ? (
+                      <div className='shrink-0 text-right'>
+                        <p className='text-caption-1-medium text-text-tertiary'>Resultado</p>
+                        <Money valor={res} className='text-body-medium' />
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-separator-border pt-3'>
+                    <Campo rotulo='Data'>{fmtData(l.data)}</Campo>
+                    <Campo rotulo='Quantidade'>{fmtQtd(l.quantidade)}</Campo>
+                    <Campo rotulo='Cotação'>{brl(l.cotacao)}</Campo>
+                  </dl>
+                  {acoes}
+                </article>
+              );
+            }}
           />
         )
       ) : abertas.length === 0 ? (
         <EmptyState
-          icone={Filter}
+          icone={FilterLinear}
           titulo={temSaldo ? 'Nada com esses filtros' : 'Você não tem saldo em nenhum ativo'}
           descricao={temSaldo ? 'Ajuste os filtros para ver suas posições.' : 'Registre uma compra para começar a acompanhar suas posições.'}
         >
-          <Button onClick={() => router.push('/nova')} leadingIcon={Plus}>Novo lançamento</Button>
+          <Button onClick={() => router.push('/nova')} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
         </EmptyState>
       ) : (
         <DataView
@@ -575,9 +630,56 @@ export default function Painel() {
           chave={(p) => p.simbolo + '|' + p.plataforma}
           acoes={(p) => (
             <>
-              <Button variant='secondary' size='small' leadingIcon={Banknote} aria-label={`Vender ${p.simbolo} na ${p.plataforma}`} onClick={() => irVender(p.simbolo, p.plataforma)}>Vender</Button>
-              <Button variant='secondary' size='small' iconOnly leadingIcon={RefreshCw} title='Atualizar cotação' aria-label={`Atualizar cotação de ${p.simbolo}`} onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))} />
+              <Button variant='secondary' size='small' leadingIcon={MoneyBagLinear} aria-label={`Vender ${p.simbolo} na ${p.plataforma}`} onClick={() => irVender(p.simbolo, p.plataforma)} className='flex-1'>Vender</Button>
+              <Button variant='secondary' size='small' iconOnly leadingIcon={RefreshLinear} title='Atualizar cotação' aria-label={`Atualizar cotação de ${p.simbolo}`} onClick={() => router.push('/cotacao/' + encodeURIComponent(p.simbolo))} />
             </>
+          )}
+          card={(p, acoes) => (
+            <article className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
+              <div className='flex items-center justify-between gap-3'>
+                <div className='flex min-w-0 items-center gap-2.5'>
+                  <IconeCripto simbolo={p.simbolo} />
+                  <div className='min-w-0'>
+                    <p className='truncate text-body-medium text-text-primary'>{p.nome}</p>
+                    <p className='truncate text-caption-1-regular text-text-tertiary'>{p.simbolo} · {p.plataforma}</p>
+                  </div>
+                </div>
+                <DeltaPill valor={p.pct} />
+              </div>
+
+              <div className='mt-4 flex items-end justify-between gap-3'>
+                <div className='min-w-0'>
+                  <p className='text-caption-1-medium text-text-tertiary'>Valor atual</p>
+                  <p className='text-title-2-semibold tabular-nums text-text-primary'>
+                    {p.valorAtual != null ? brl(p.valorAtual) : '—'}
+                  </p>
+                </div>
+                <div className='shrink-0 text-right'>
+                  <p className='text-caption-1-medium text-text-tertiary'>Lucro</p>
+                  <Money valor={p.lucro} className='text-body-medium' />
+                </div>
+              </div>
+
+              <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-separator-border pt-3'>
+                <Campo rotulo='Saldo'>{fmtQtd(p.saldo)}</Campo>
+                <Campo rotulo='Preço médio'>{brl(p.medio)}</Campo>
+                <Campo rotulo='Cotação'>{p.cotacao != null ? brl(p.cotacao) : '-'}</Campo>
+                <Campo rotulo='Realizado'><Money valor={p.realizado} tom='neutro' /></Campo>
+              </dl>
+
+              <details className='group mt-1'>
+                <summary className='flex cursor-pointer list-none items-center justify-between border-t border-separator-border py-2.5 text-caption-1-medium text-text-tertiary transition hover:text-text-primary [&::-webkit-details-marker]:hidden'>
+                  Detalhes
+                  <AltArrowDownLinear size={14} className='transition-transform group-open:rotate-180' />
+                </summary>
+                <dl className='grid grid-cols-2 gap-x-4 gap-y-2 pb-1'>
+                  <Campo rotulo='Plataforma'>{p.plataforma}</Campo>
+                  <Campo rotulo='Custo'>{brl(p.custo)}</Campo>
+                </dl>
+              </details>
+
+              {acoes}
+            </article>
           )}
         />
       )}
@@ -657,7 +759,7 @@ function Chip({ children, onLimpar }: { children: React.ReactNode; onLimpar: () 
     <span className='inline-flex items-center gap-1 rounded-full border border-border-button-default bg-background-secondary-default pe-1 ps-2.5 py-1 text-caption-1-medium text-text-secondary'>
       {children}
       <button type='button' onClick={onLimpar} aria-label='Remover filtro' className='grid size-4 place-items-center rounded-full hover:bg-background-tertiary-hover'>
-        <X size={12} />
+        <CloseCircleLinear size={12} />
       </button>
     </span>
   );

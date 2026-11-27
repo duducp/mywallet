@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { RiLogoutBoxRLine } from '@remixicon/react';
+import { Logout3Linear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { limparCache } from '@/lib/cache';
 import { useSessao } from '@/lib/useSessao';
@@ -64,7 +64,7 @@ export default function Conta() {
   if (!pronto) return null;
 
   return (
-    <div className='mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-[560px] flex-col pb-4'>
+    <div className='mx-auto w-full max-w-[560px] pb-4'>
       <PageHeader titulo='Minha conta' subtitulo={email || undefined} voltar onVoltar={() => router.push('/')} />
 
       <Surface className='p-6'>
@@ -78,6 +78,10 @@ export default function Conta() {
         </div>
 
         {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+
+        <Button onClick={trocar} disabled={salvando} className='mt-5 w-full'>
+          {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}
+        </Button>
       </Surface>
 
       <Surface className='mt-4 flex items-center justify-between gap-3 p-4'>
@@ -85,14 +89,8 @@ export default function Conta() {
           <p className='text-body-medium text-text-primary'>Sessão</p>
           <p className='text-body-2-regular text-text-tertiary'>Encerrar a conta neste aparelho.</p>
         </div>
-        <Button variant='secondary' leadingIcon={RiLogoutBoxRLine} onClick={sair}>Sair</Button>
+        <Button variant='secondary' leadingIcon={Logout3Linear} onClick={sair}>Sair</Button>
       </Surface>
-
-      <div className='mt-auto pt-6'>
-        <Button onClick={trocar} disabled={salvando} className='w-full'>
-          {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}
-        </Button>
-      </div>
     </div>
   );
 }

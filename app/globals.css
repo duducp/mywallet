@@ -1,8 +1,3 @@
-@keyframes ticker {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
 /* O pull-to-refresh é próprio; evita o gesto nativo do navegador. */
 html,
 body {

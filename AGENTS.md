@@ -19,8 +19,8 @@ App web de controle de carteira de criptomoedas, em português (pt-BR):
 - Tailwind CSS v4 + componentes BoardUI source-owned (`components/base`, tokens em
   `styles/theme.css`, tipografia em `styles/typography.css`)
 - `react-aria-components` para os componentes de formulário/coleção do BoardUI
-- `@remixicon/react` para ícones do BoardUI (o app ainda usa `lucide-react` em
-  pontos próprios)
+- `@remixicon/react` para ícones internos do BoardUI
+- `solar-icon-set` para os ícones do app (estilo linear)
 - `@supabase/supabase-js` para auth e dados
 - DeepSeek (API compatível com OpenAI) no assistente
 - CoinGecko (produto Demo) para preços
@@ -56,7 +56,7 @@ app/
   editar/[id]/page.tsx     editar lançamento
   cotacao/[simbolo]/page.tsx  atualizar cotação
   redefinir-senha/page.tsx fora do shell autenticado
-  globals.css              só as keyframes do ticker (TickerPrecos)
+  globals.css              overrides do tema escuro, safe-area e keyframes
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
   api/coingecko/           proxies server-side de preços/busca
 components/
@@ -138,7 +138,9 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 - Carregamento com `Skeleton`/`Spinner`, não com texto solto
 - Acessibilidade: `aria-current` na navegação, `aria-label` em ações só de
   ícone e diálogos com foco/escape corretos (`Dialog`)
-- Ícones via `lucide-react` (apps) ou `@remixicon/react` (BoardUI)
+- Ícones via `solar-icon-set` (linear); `@remixicon/react` só dentro de
+  `components/base`. A marca usa `LogoMyWallet`/`IconeMais` de
+  `components/ui/logo`
 - Formatação: `brl` (moeda) e `fmtQtd` (quantidade); comparar saldo com `EPS`
 - Commits no formato Conventional Commits (`feat:`, `fix:`, `refactor:`,
   `style:`, `docs:`, `chore:`), em inglês, imperativo, ≤72 caracteres

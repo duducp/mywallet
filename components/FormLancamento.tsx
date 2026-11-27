@@ -229,7 +229,7 @@ export default function FormLancamento({ id }: Props) {
   );
 
   return (
-    <div className='pb-4'>
+    <div className='pb-44 lg:pb-4'>
       <PageHeader
         titulo={titulo}
         subtitulo={id ? 'Edite os valores e salve' : 'Compra, venda ou ganho em um só lugar'}
@@ -382,10 +382,26 @@ export default function FormLancamento({ id }: Props) {
               )}
             </div>
 
-            <Button onClick={salvar} disabled={salvando} className='mt-5 w-full'>
-              {salvando ? <><Spinner className='me-1.5' /> Salvando</> : id ? 'Salvar alterações' : tipo === 'compra' ? 'Salvar compra' : tipo === 'venda' ? 'Salvar venda' : 'Salvar ganho'}
-            </Button>
-            <Button variant='secondary' onClick={fechar} disabled={salvando} className='mt-2 w-full'>Cancelar</Button>
+            <div className='mt-5 hidden flex-col gap-2 lg:flex'>
+              <Button onClick={salvar} disabled={salvando} className='w-full'>
+                {salvando ? <><Spinner className='me-1.5' /> Salvando</> : id ? 'Salvar alterações' : tipo === 'compra' ? 'Salvar compra' : tipo === 'venda' ? 'Salvar venda' : 'Salvar ganho'}
+              </Button>
+              <Button variant='secondary' onClick={fechar} disabled={salvando} className='w-full'>Cancelar</Button>
+            </div>
+
+            <div className='fixed inset-x-0 bottom-[calc(3.5rem_+_env(safe-area-inset-bottom))] z-30 border-t border-separator-border bg-background-primary-default/95 px-4 py-3 backdrop-blur lg:hidden'>
+              <div className='mx-auto flex max-w-[560px] items-center gap-3'>
+                <div className='min-w-0 flex-1'>
+                  <p className='text-caption-1-medium text-text-tertiary'>
+                    {tipo === 'compra' ? 'Total investido' : tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição'}
+                  </p>
+                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{calc ? brl(calc.valor) : '—'}</p>
+                </div>
+                <Button onClick={salvar} disabled={salvando}>
+                  {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar'}
+                </Button>
+              </div>
+            </div>
           </Surface>
         </div>
       )}

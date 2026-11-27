@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarLinear } from 'solar-icon-set';
 
 // Data digitada no formato brasileiro (dd/mm/aaaa). O valor que sai daqui é sempre AAAA-MM-DD ou vazio.
 const paraTexto = (iso: string) => (iso && iso.length === 10 ? iso.split('-').reverse().join('/') : '');
@@ -52,7 +52,7 @@ export default function CampoData({ value, onChange }: { value: string; onChange
           onChange(paraISO(t) ?? '');
         }}
       />
-      <span className='pointer-events-none absolute inset-y-0 right-0 grid w-11 place-items-center text-foreground-icon-tertiary'><CalendarDays size={18} /></span>
+      <span className='pointer-events-none absolute inset-y-0 right-0 grid w-11 place-items-center text-foreground-icon-tertiary'><CalendarLinear size={18} /></span>
       <input
         className='absolute inset-y-0 right-0 h-9 w-11 cursor-pointer border-0 p-0 opacity-0'
         type='date'
