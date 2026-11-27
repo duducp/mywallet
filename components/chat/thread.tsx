@@ -91,7 +91,7 @@ function BotaoAcao({
       type='button'
       aria-label={rotulo}
       title={rotulo}
-      className='inline-flex items-center gap-1 text-caption-1-regular text-text-tertiary transition hover:text-text-primary'
+      className='inline-flex items-center gap-1 rounded text-caption-1-regular text-text-tertiary transition hover:text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
       {...props}
     >
       {children}
@@ -159,7 +159,7 @@ function MensagemUsuario() {
         dateTime={hora.toISOString()}
         className={cx(
           'flex justify-end text-caption-1-regular text-text-tertiary transition-opacity',
-          !ultima && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100',
+          !ultima && 'opacity-0 group-hover:opacity-100 any-pointer-coarse:opacity-100',
         )}
       >
         {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -180,7 +180,7 @@ function MensagemAssistente() {
 
   return (
     <MessagePrimitive.Root className='group flex max-w-[85%] flex-col gap-1 self-start'>
-      <div className='break-words rounded-2xl rounded-bl-sm bg-background-secondary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
+      <div className='break-words rounded-2xl rounded-bl-sm border border-border-button-default bg-background-secondary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
         <MessagePrimitive.Parts>
           {({ part }) => {
             const p = part as unknown as ParteLike;
@@ -200,7 +200,7 @@ function MensagemAssistente() {
       <div
         className={cx(
           'flex items-center gap-2 text-caption-1-regular text-text-tertiary transition-opacity',
-          !ultima && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100',
+          !ultima && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 any-pointer-coarse:opacity-100',
         )}
       >
         <time dateTime={hora.toISOString()}>
@@ -235,7 +235,7 @@ function MensagemAssistente() {
             <button
               type='button'
               aria-label='Versão anterior'
-              className='text-text-tertiary hover:text-text-primary'
+              className='rounded text-text-tertiary hover:text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
             >
               ‹
             </button>
@@ -247,7 +247,7 @@ function MensagemAssistente() {
             <button
               type='button'
               aria-label='Próxima versão'
-              className='text-text-tertiary hover:text-text-primary'
+              className='rounded text-text-tertiary hover:text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
             >
               ›
             </button>
