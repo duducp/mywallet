@@ -13,11 +13,18 @@ export default function IconeCripto({ simbolo, tamanho = 30 }: { simbolo: string
   useEffect(() => { setI(0); }, [simbolo]);
 
   if (!s || i >= fontes.length) {
-    return <div className='moeda' style={{ width: tamanho, height: tamanho }}>{simbolo.slice(0, 3)}</div>;
+    return (
+      <div
+        className='grid place-items-center rounded-full border border-border-button-default bg-background-tertiary-default text-[10px] font-bold text-text-primary'
+        style={{ width: tamanho, height: tamanho }}
+      >
+        {simbolo.slice(0, 3)}
+      </div>
+    );
   }
   return (
     <img
-      className='moeda-img'
+      className='shrink-0 rounded-full border border-border-button-default bg-background-tertiary-default object-cover'
       src={fontes[i]}
       alt={simbolo}
       width={tamanho}
