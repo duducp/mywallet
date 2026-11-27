@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LogoMyWallet } from '@/components/ui/logo';
 import { supabase } from '@/lib/supabase';
+import { entrarComPasskey, suportaPasskey } from '@/lib/passkeys';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
@@ -15,7 +16,12 @@ export default function Login() {
   const senhaRef = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState('');
   const [info, setInfo] = useState('');
-  const [acao, setAcao] = useState<'entrar' | 'criar' | 'link' | null>(null);
+  const [acao, setAcao] = useState<'entrar' | 'criar' | 'link' | 'passkey' | null>(null);
+  const [passkey, setPasskey] = useState(false);
+
+  useEffect(() => {
+    setPasskey(suportaPasskey());
+  }, []);
 
   // Lê direto do campo (funciona também com preenchimento automático do navegador)
   function valores() {
@@ -34,6 +40,19 @@ export default function Login() {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.senha });
       if (error) setAviso('Não foi possível entrar: ' + error.message);
+    } finally {
+      setAcao(null);
+    }
+  }
+
+  async function entrarComPasskeyAcao() {
+    if (acao) return;
+    setAviso(''); setInfo('');
+    setAcao('passkey');
+    try {
+      await entrarComPasskey();
+    } catch (erro) {
+      setAviso(erro instanceof Error ? erro.message : 'Não foi possível entrar com passkey.');
     } finally {
       setAcao(null);
     }
@@ -118,6 +137,12 @@ export default function Login() {
           <Button onClick={entrar} disabled={!!acao} className='mt-6 w-full'>
             {acao === 'entrar' ? <><Spinner className='me-1.5' /> Entrando…</> : 'Entrar'}
           </Button>
+
+          {passkey && (
+            <Button variant='secondary' onClick={entrarComPasskeyAcao} disabled={!!acao} className='mt-3 w-full'>
+              {acao === 'passkey' ? <><Spinner className='me-1.5' /> Verificando…</> : 'Entrar com passkey'}
+            </Button>
+          )}
 
           <div className='my-5 flex items-center gap-3'>
             <span className='h-px flex-1 bg-separator-border' />
