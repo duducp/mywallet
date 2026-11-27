@@ -347,7 +347,7 @@ export default function Painel() {
           <div className='grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center'>
             <div className='min-w-0'>
               <p className='text-body-2-medium text-text-tertiary'>Patrimônio em carteira</p>
-              <p className='mt-1 text-display-3-semibold text-text-primary'>
+              <p className='mt-1 text-title-1-semibold text-text-primary lg:text-display-3-semibold'>
                 {brl(atual)}
               </p>
               <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-2-regular'>
