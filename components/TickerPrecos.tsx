@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { brl } from '@/lib/supabase';
 import { cx } from '@/utils/cx';
 
@@ -17,6 +17,7 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
   const grupoRef = useRef<HTMLDivElement>(null);
   const [larguraGrupo, setLarguraGrupo] = useState(0);
   const [larguraFaixa, setLarguraFaixa] = useState(0);
+  const [repeticoes, setRepeticoes] = useState(1);
   const [pausado, setPausado] = useState(false);
   const [arrastando, setArrastando] = useState(false);
   const [reduzido, setReduzido] = useState(false);
@@ -24,10 +25,7 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
   const arrastandoRef = useRef(false);
 
   const parado = pausado || arrastando || reduzido;
-  // Só vale animar quando uma cópia é mais larga que a faixa. Com uma cópia
-  // menor, o scrollLeft bate no limite (scrollWidth - clientWidth) antes da
-  // emenda e a faixa fica parada até a posição lógica alcançar a cópia.
-  const animar = larguraGrupo > 0 && larguraGrupo > larguraFaixa;
+  const animar = !reduzido;
 
   useEffect(() => {
     setReduzido(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -39,8 +37,13 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
     if (!faixa || !grupoEl) return;
 
     const medir = () => {
-      setLarguraGrupo(grupoEl.offsetWidth);
-      setLarguraFaixa(faixa.clientWidth);
+      const grupo = grupoEl.offsetWidth;
+      const visivel = faixa.clientWidth;
+      setLarguraGrupo(grupo);
+      setLarguraFaixa(visivel);
+      // Repetir a lista o suficiente para a emenda (uma "metade") ficar sempre
+      // além do limite de rolagem; senão o scrollLeft bate no fim e trava.
+      setRepeticoes(grupo > 0 && visivel > 0 ? Math.max(1, Math.ceil(visivel / grupo)) : 1);
     };
 
     medir();
@@ -52,25 +55,25 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
 
   useEffect(() => {
     const el = faixaRef.current;
-    if (!el || parado || !animar || larguraGrupo <= 0) return;
+    const ciclo = larguraGrupo * repeticoes;
+    if (!el || parado || !animar || ciclo <= 0) return;
     let raf = 0;
     let anterior = performance.now();
-    // A emenda é na largura de uma cópia, não em scrollWidth / 2, que erra
-    // quando o conteúdo cabe na faixa.
-    let posicao = el.scrollLeft % larguraGrupo;
+    // A emenda é no fim de uma "metade" (as repetições), não em scrollWidth / 2.
+    let posicao = el.scrollLeft % ciclo;
 
     const passo = (agora: number) => {
       const dt = Math.min(64, agora - anterior);
       anterior = agora;
       posicao += (VELOCIDADE * dt) / 1000;
-      if (posicao >= larguraGrupo) posicao -= larguraGrupo;
+      if (posicao >= ciclo) posicao -= ciclo;
       el.scrollLeft = posicao;
       raf = requestAnimationFrame(passo);
     };
 
     raf = requestAnimationFrame(passo);
     return () => cancelAnimationFrame(raf);
-  }, [parado, animar, larguraGrupo]);
+  }, [parado, animar, larguraGrupo, repeticoes]);
 
   if (!itens.length) return null;
 
@@ -112,9 +115,9 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
     }
   }
 
-  function grupo(oculto: boolean) {
+  function grupo(oculto: boolean, primeiro = false) {
     return (
-      <div ref={oculto ? undefined : grupoRef} className='flex shrink-0 items-center gap-2 py-2 ps-2' aria-hidden={oculto || undefined}>
+      <div ref={primeiro ? grupoRef : undefined} className='flex shrink-0 items-center gap-2 py-2 ps-2' aria-hidden={oculto || undefined}>
         {itens.map((it) => (
           <div
             key={it.simbolo}
@@ -156,8 +159,12 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
         style={{ touchAction: 'pan-x' }}
       >
         <div className='flex w-max'>
-          {grupo(false)}
-          {animar ? grupo(true) : null}
+          {Array.from({ length: repeticoes }, (_, i) => (
+            <Fragment key={`a${i}`}>{grupo(i !== 0, i === 0)}</Fragment>
+          ))}
+          {Array.from({ length: repeticoes }, (_, i) => (
+            <Fragment key={`b${i}`}>{grupo(true)}</Fragment>
+          ))}
         </div>
       </div>
 
