@@ -30,7 +30,9 @@ function semMidia(message: ThreadMessage): ThreadMessage {
   return {
     ...message,
     content: Array.isArray(message.content)
-      ? message.content.filter((p) => SEGUROS.has(p.type))
+      ? message.content.filter(
+          (p) => SEGUROS.has(p.type) && !(p.type === 'data' && p.name === 'etapa'),
+        )
       : message.content,
     attachments: undefined,
   } as ThreadMessage;
@@ -94,9 +96,9 @@ export function limparHistorico(uid: string) {
 
 function migrarLegado(uid: string) {
   if (typeof window === 'undefined') return;
-  const antigo = localStorage.getItem(chaveAntiga(uid));
-  if (!antigo) return;
   try {
+    const antigo = localStorage.getItem(chaveAntiga(uid));
+    if (!antigo) return;
     const lista = JSON.parse(antigo) as MensagemAntiga[];
     const likes: ThreadMessageLike[] = lista.map((m) => ({
       role: m.role,
@@ -118,7 +120,7 @@ function migrarLegado(uid: string) {
       localStorage.removeItem(chaveAntiga(uid));
     }
   } catch {
-    // Conversão falhou: mantém a chave antiga intacta.
+    // Conversão falhou ou storage bloqueado: mantém a chave antiga intacta.
   }
 }
 
