@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { limparCache } from '@/lib/cache';
+import { limparSessaoLocal } from '@/lib/cache';
 import { precisaSegundoFator } from '@/lib/mfa';
 import { AppShell } from '@/components/ui/app-shell';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,23 +21,25 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [estado, setEstado] = useState<Estado>('carregando');
   const [revisao, setRevisao] = useState(0);
+  const geracao = useRef(0);
 
   useEffect(() => {
     let vivo = true;
 
     async function avaliar(s: Session | null) {
       if (!vivo) return;
+      const minha = ++geracao.current;
       setSession(s);
       if (!s) { setEstado('anonimo'); return; }
       const precisa = await precisaSegundoFator();
-      if (!vivo) return;
+      if (!vivo || minha !== geracao.current) return;
       setEstado(precisa === null ? 'indefinido' : precisa ? 'mfa' : 'pronto');
     }
 
     supabase.auth.getSession().then(({ data }) => avaliar(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((evento, s) => {
       if (evento === 'PASSWORD_RECOVERY') router.replace('/redefinir-senha');
-      if (!s) limparCache();
+      if (!s) limparSessaoLocal();
       avaliar(s);
     });
     return () => { vivo = false; sub.subscription.unsubscribe(); };
