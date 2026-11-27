@@ -4,7 +4,7 @@
 
 **Goal:** Deixar todas as barras de rolagem invisíveis em repouso e visíveis apenas enquanto a área correspondente está sendo rolada.
 
-**Architecture:** Um componente cliente sem UI (`RolagemAutoOculta`) escuta `scroll` em fase de captura no `document`, marca o elemento rolado com `data-rolagem="ativa"` e remove a marca após 900 ms sem rolagem. O CSS em `app/globals.css` mantém o polegar transparente por padrão e o pinta com `--cor-scrollbar` apenas sob esse atributo. `.ticker-scroll` fica de fora.
+**Architecture:** Um componente cliente sem UI (`RolagemAutoOculta`) escuta `scroll` em fase de captura no `document`, marca o elemento rolado com `data-rolagem="ativa"` e remove a marca após 900 ms sem rolagem. Enquanto o observer está montado, ele marca `<html>` com `data-rolagem-auto="ativa"`; o CSS em `app/globals.css` só esconde as barras sob esse atributo (sem JS, o navegador mantém as barras nativas) e pinta o polegar com o token `--color-text-tertiary` apenas sob `data-rolagem="ativa"`. `.ticker-scroll` fica de fora.
 
 **Tech Stack:** Next.js 15, React 19, TypeScript, CSS puro sobre tokens do BoardUI.
 
@@ -69,6 +69,11 @@ export function RolagemAutoOculta() {
 }
 ```
 
+> No código final, o efeito também mantém os timers em um `Set` para limpar tudo
+> no unmount, ignora `.ticker-scroll` e marca `<html>` com
+> `data-rolagem-auto="ativa"` logo após registrar o listener (o CSS depende
+> desse atributo; ver Task 2).
+
 - [ ] **Step 2: Rodar o typecheck**
 
 Run: `npx tsc --noEmit`
@@ -102,40 +107,42 @@ o seguinte conteúdo:
 
 ```css
 /* Barras de rolagem só aparecem enquanto a área está sendo rolada.
- * O componente RolagemAutoOculta marca o elemento com data-rolagem="ativa". */
-:root {
-  --cor-scrollbar: var(--color-neutral-400);
-}
+ * O componente RolagemAutoOculta marca o elemento com data-rolagem="ativa".
+ * A cor vem do token de texto terciário (neutro claro no tema claro e escuro
+ * no tema escuro).
+ * O seletor html[data-rolagem-auto] é o fallback: sem JS, as barras nativas
+ * continuam visíveis. */
+@layer base {
+  html[data-rolagem-auto] {
+    scrollbar-gutter: stable;
+  }
 
-.dark {
-  --cor-scrollbar: var(--color-neutral-600);
-}
+  html[data-rolagem-auto] *:not(.ticker-scroll) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
 
-*:not(.ticker-scroll) {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
+  html[data-rolagem-auto] *:not(.ticker-scroll)[data-rolagem='ativa'] {
+    scrollbar-color: var(--color-text-tertiary) transparent;
+  }
 
-*:not(.ticker-scroll)[data-rolagem='ativa'] {
-  scrollbar-color: var(--cor-scrollbar) transparent;
-}
+  html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-*:not(.ticker-scroll)::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+  html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-*:not(.ticker-scroll)::-webkit-scrollbar-track {
-  background: transparent;
-}
+  html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    border-radius: 9999px;
+  }
 
-*:not(.ticker-scroll)::-webkit-scrollbar-thumb {
-  background-color: transparent;
-  border-radius: 9999px;
-}
-
-*:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
-  background-color: var(--cor-scrollbar);
+  html[data-rolagem-auto] *:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
+    background-color: var(--color-text-tertiary);
+  }
 }
 ```
 
@@ -183,6 +190,10 @@ por:
           <RolagemAutoOculta />
           <TemaProvider />
 ```
+
+> Ao montar, o efeito do componente liga `data-rolagem-auto="ativa"` no `<html>`
+> (e o remove no unmount), que é o que habilita as regras de barra de rolagem
+> da Task 2.
 
 - [ ] **Step 3: Rodar o typecheck**
 

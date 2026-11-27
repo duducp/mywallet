@@ -9,6 +9,7 @@ import { Conexao } from '@/components/ui/conexao';
 import { ShellGate } from '@/components/ui/shell-gate';
 import { TemaProvider } from '@/components/ui/tema-provider';
 import { PwaRegister } from '@/components/pwa-register';
+import { RolagemAutoOculta } from '@/components/ui/rolagem';
 
 export const metadata: Metadata = {
   title: 'MyWallet',
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <ShellGate>{children}</ShellGate>
           </Suspense>
           <PwaRegister />
+          <RolagemAutoOculta />
           <TemaProvider />
         </ToastProvider>
       </body>

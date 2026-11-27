@@ -66,8 +66,14 @@ export function RolagemAutoOculta() {
 - `scroll` não borbulha, por isso o listener usa `capture: true`; assim pega o
   documento e qualquer container interno com um único listener.
 - O `WeakMap` garante um timer por elemento sem vazar referências.
-- O atributo fica no próprio elemento rolável (`data-rolagem="ativa"`), não no
-  `<html>`, para não acender barras de áreas que não estão rolando.
+- O atributo fica no próprio elemento rolável (`data-rolagem="ativa"`), não em
+  todos os ancestrais, para não acender barras de áreas que não estão rolando.
+  Como o app rola no documento, a rolagem do viewport escreve
+  `data-rolagem="ativa"` no próprio `<html>`, e é ele que pinta a barra da
+  página. Na montagem o observer também marca `<html>` com
+  `data-rolagem-auto="ativa"` (removido no unmount); esse atributo é o que
+  habilita as regras de barra do CSS — sem JS, o navegador mantém as barras
+  nativas.
 
 ### `app/layout.tsx`
 
@@ -80,33 +86,60 @@ existentes. Fica fora do `AppShell` de propósito, para cobrir também
 Regras novas, depois das regras do ticker para não sobrescrevê-lo:
 
 ```css
-:root { --cor-scrollbar: var(--color-neutral-400); }
-.dark { --cor-scrollbar: var(--color-neutral-600); }
+@layer base {
+  html[data-rolagem-auto] {
+    scrollbar-gutter: stable;
+  }
 
-*:not(.ticker-scroll) {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
+  html[data-rolagem-auto],
+  html[data-rolagem-auto] *:not(.ticker-scroll) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
 
-*:not(.ticker-scroll)[data-rolagem='ativa'] {
-  scrollbar-color: var(--cor-scrollbar) transparent;
-}
+  html[data-rolagem-auto][data-rolagem='ativa'],
+  html[data-rolagem-auto] *:not(.ticker-scroll)[data-rolagem='ativa'] {
+    scrollbar-color: var(--color-text-tertiary) transparent;
+  }
 
-*:not(.ticker-scroll)::-webkit-scrollbar { width: 8px; height: 8px; }
-*:not(.ticker-scroll)::-webkit-scrollbar-track { background: transparent; }
-*:not(.ticker-scroll)::-webkit-scrollbar-thumb {
-  background-color: transparent;
-  border-radius: 9999px;
-}
-*:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
-  background-color: var(--cor-scrollbar);
+  html[data-rolagem-auto]::-webkit-scrollbar,
+  html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  html[data-rolagem-auto]::-webkit-scrollbar-track,
+  html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  html[data-rolagem-auto]::-webkit-scrollbar-thumb,
+  html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    border-radius: 9999px;
+  }
+
+  html[data-rolagem-auto][data-rolagem='ativa']::-webkit-scrollbar-thumb,
+  html[data-rolagem-auto] *:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
+    background-color: var(--color-text-tertiary);
+  }
 }
 ```
 
-O polegar transparente em repouso mantém a geometria (sem salto de layout). No
-Firefox, `scrollbar-color` faz o mesmo papel. Safari e Chrome usam os
-pseudo-elementos. Em iOS/Android as barras já são overlay e o resultado é o
-mesmo de hoje.
+- **Cor por token semântico**: `--color-text-tertiary` já é `neutral-400` no
+  claro e `neutral-600` no escuro (`styles/theme.css`). Não criar variável
+  própria nem usar a paleta crua (`AGENTS.md`).
+- **`@layer base`**: deixa utilitários e componentes futuros sobrescreverem. O
+  `.ticker-scroll` fica fora da camada, como hoje, e continua ganhando.
+- **`scrollbar-gutter: stable` só no `html`**: o vão da barra da página fica
+  sempre reservado, então navegar entre telas curtas e longas não desloca o
+  conteúdo. Containers internos (thread do chat, dialog, listas) aceitam o
+  deslocamento de 8px quando passam a transbordar; reservar o vão deles
+  criaria uma faixa vazia permanente dentro dos painéis.
+- O polegar transparente em repouso mantém a geometria do scrollbar em si. No
+  Firefox, `scrollbar-color` faz o mesmo papel; Safari e Chrome usam os
+  pseudo-elementos. Em iOS/Android as barras já são overlay e o resultado é o
+  mesmo de hoje.
 
 ## Casos e limites
 
@@ -115,8 +148,10 @@ mesmo de hoje.
 - Rolagem programática (`scrollTo`, `scrollIntoView`) também dispara.
 - `prefers-reduced-motion`: nada a fazer, não há animação.
 - O componente não pode quebrar a hidratação: é `null` e só age em efeito.
-- Se o navegador não suportar `data-*` no alvo (ex.: `Document` em algum
-  evento), o handler ignora e nada quebra.
+- Alvos que não são `Document` nem `HTMLElement` (SVG inline, outro realm) são
+  ignorados; o handler não lança.
+- O elemento do ticker (`.ticker-scroll`) é ignorado pelo handler: ele rola
+  sozinho e não deve gerar escrita no DOM a cada quadro.
 
 ## Fora de escopo
 
