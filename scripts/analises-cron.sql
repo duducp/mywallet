@@ -46,6 +46,10 @@ begin
 end;
 $function$;
 
+-- Ninguém além do dono (postgres, que roda o pg_cron) executa a função.
+revoke execute on function public.solicitar_analises() from public, anon, authenticated;
+grant execute on function public.solicitar_analises() to postgres;
+
 select cron.unschedule('analises-horaria')
 where exists (select 1 from cron.job where jobname = 'analises-horaria');
 

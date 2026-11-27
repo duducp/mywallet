@@ -295,6 +295,16 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 
 ## Segurança
 
+- RLS é obrigatório em todas as tabelas; o app sempre filtra por `user_id`/RLS
+- Funções de cron (`public.solicitar_analises`, `public.solicitar_precos_edge`)
+  são `SECURITY DEFINER`: o `execute` fica revogado de `public`, `anon` e
+  `authenticated` (só o dono/postgres executa). Nunca remova esse revoke
+- Edge Functions `analises` e `precos` rodam com `verify_jwt: false`, mas fazem
+  a própria autenticação (JWT do usuário ou `x-cron-secret`); não as torne
+  públicas sem auth
+- Segredos (DeepSeek/cron) ficam em `public.app_config`, com RLS e sem grants
+  para `anon`/`authenticated`; nunca os exponha em `NEXT_PUBLIC_*`
+
 - Nunca commite `.env`, tokens ou chaves
 - Não use `service_role` no cliente
 - Não exponha dados de um usuário para outro: sempre filtrar por `user_id`/RLS

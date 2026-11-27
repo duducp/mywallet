@@ -66,6 +66,10 @@ begin
 end;
 $function$;
 
+-- Ninguém além do dono (postgres, que roda o pg_cron) executa a função.
+revoke execute on function public.solicitar_precos_edge() from public, anon, authenticated;
+grant execute on function public.solicitar_precos_edge() to postgres;
+
 -- Desliga o fluxo antigo, se ainda existir.
 select cron.unschedule('precos-solicitar')
 where exists (select 1 from cron.job where jobname = 'precos-solicitar');
