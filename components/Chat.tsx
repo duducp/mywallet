@@ -20,6 +20,7 @@ import { hoje } from '@/lib/util';
 import { cx } from '@/utils/cx';
 import ChatBlocos from '@/components/ChatBlocos';
 import { Button } from '@/components/base/buttons/button';
+import { IconeBotao } from '@/components/ui/icone-botao';
 import { TextoRico } from '@/components/ui/texto-rico';
 import { useToast } from '@/components/ui/toast';
 import { useMensagens, definirMensagens, limparMensagens, type Mensagem } from '@/lib/chat-store';
@@ -397,9 +398,9 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
         </div>
         <div className='flex shrink-0 items-center gap-1'>
           {msgs.length > 0 ? (
-            <Button variant='secondary' size='small' iconOnly leadingIcon={TrashBinMinimalisticLinear} onClick={limparConversa} aria-label='Nova conversa' title='Nova conversa' />
+            <IconeBotao icone={TrashBinMinimalisticLinear} rotulo='Nova conversa' onClick={limparConversa} />
           ) : null}
-          <Button variant='secondary' size='small' iconOnly leadingIcon={pagina ? ArrowLeftLinear : CloseCircleLinear} onClick={() => { abortRef.current?.abort(); onFechar(); }} aria-label={pagina ? 'Voltar' : 'Fechar'} />
+          <IconeBotao icone={pagina ? ArrowLeftLinear : CloseCircleLinear} rotulo={pagina ? 'Voltar' : 'Fechar'} onClick={() => { abortRef.current?.abort(); onFechar(); }} />
         </div>
       </div>
 
@@ -507,16 +508,18 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
 
       <div className={cx('flex items-center gap-2 border-t border-separator-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]', largura)}>
         <input ref={arquivoRef} type='file' accept='image/*' hidden onChange={escolherImagem} />
-        <Button variant='secondary' size='small' iconOnly leadingIcon={GalleryLinear} onClick={() => arquivoRef.current?.click()} disabled={enviando} aria-label='Anexar comprovante' />
+        <IconeBotao icone={GalleryLinear} rotulo='Anexar comprovante' onClick={() => arquivoRef.current?.click()} disabled={enviando} />
         {temVoz && (
-          <Button
-            variant='secondary' size='small' iconOnly leadingIcon={MicrophoneLinear} onClick={ouvir} aria-label='Falar'
+          <IconeBotao
+            icone={MicrophoneLinear}
+            rotulo='Falar'
+            onClick={ouvir}
             className={ouvindo ? 'bg-background-tertiary-error text-text-error-primary' : ''}
           />
         )}
         <input
           ref={inputRef}
-          className='h-9 min-w-0 flex-1 rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent placeholder:text-text-tertiary focus-visible:ring-border-focus-ring'
+          className='h-10 min-w-0 flex-1 rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent placeholder:text-text-tertiary focus-visible:ring-border-focus-ring'
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           onPaste={colar}
@@ -526,9 +529,26 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
           disabled={enviando}
         />
         {enviando ? (
-          <Button size='small' iconOnly leadingIcon={StopCircleLinear} onClick={parar} aria-label='Parar resposta' title='Parar' />
+          <button
+            type='button'
+            onClick={parar}
+            aria-label='Parar resposta'
+            title='Parar'
+            className='grid size-10 shrink-0 place-items-center rounded-full bg-accent-600 text-white shadow-sm transition hover:opacity-90 active:scale-95'
+          >
+            <StopCircleLinear size={20} aria-hidden />
+          </button>
         ) : (
-          <Button size='small' iconOnly leadingIcon={PlainLinear} onClick={() => enviar()} disabled={!texto.trim() && !imagem} aria-label='Enviar' />
+          <button
+            type='button'
+            onClick={() => enviar()}
+            disabled={!texto.trim() && !imagem}
+            aria-label='Enviar'
+            title='Enviar'
+            className='grid size-10 shrink-0 place-items-center rounded-full bg-accent-600 text-white shadow-sm transition hover:opacity-90 active:scale-95 disabled:pointer-events-none disabled:opacity-40'
+          >
+            <PlainLinear size={20} aria-hidden />
+          </button>
         )}
       </div>
     </div>

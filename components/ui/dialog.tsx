@@ -2,7 +2,9 @@
 
 import type { ReactNode } from 'react';
 import { Dialog as AriaDialog, Modal, ModalOverlay } from 'react-aria-components';
+import { CloseCircleLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
+import { IconeBotao } from '@/components/ui/icone-botao';
 
 export function Dialog({ aberto, onFechar, titulo, children, className }: {
   aberto: boolean;
@@ -19,13 +21,14 @@ export function Dialog({ aberto, onFechar, titulo, children, className }: {
     >
       <Modal
         className={cx(
-          'sheet-entrada max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-border-button-default bg-background-primary-default px-5 pb-[calc(1.5rem_+_env(safe-area-inset-bottom))] pt-2 shadow-2xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-3xl sm:p-6',
+          'sheet-entrada relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-border-button-default bg-background-primary-default px-5 pb-[calc(1.5rem_+_env(safe-area-inset-bottom))] pt-2 shadow-2xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-3xl sm:p-6',
           className,
         )}
       >
         <div aria-hidden className='mx-auto mb-3 h-1 w-10 rounded-full bg-background-tertiary-default sm:hidden' />
+        <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} className='absolute right-2 top-2' />
         <AriaDialog aria-label={titulo} className='outline-none'>
-          <h2 className='text-title-3-semibold text-text-primary'>{titulo}</h2>
+          <h2 className='pe-10 text-title-3-semibold text-text-primary'>{titulo}</h2>
           {children}
         </AriaDialog>
       </Modal>

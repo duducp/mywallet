@@ -137,6 +137,8 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 - Feedback ao usuário com toast (`components/ui/toast`), não `alert()`
 - Carregamento com `Skeleton`/`Spinner`, não com texto solto; toda ação
   assíncrona desabilita o botão e mostra `Spinner`
+- No mobile, ações de ícone usam `IconeBotao` (sem borda, área de toque
+  generosa); o root usa 18px para textos/controles maiores
 - Navegação tem barra de progresso (`NextTopLoader` no layout), `app/loading.tsx`
   e transição `page-in` no `AppShell`; use `router.prefetch` para rotas
   programáticas

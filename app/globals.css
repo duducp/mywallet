@@ -4,6 +4,19 @@ body {
   overscroll-behavior-y: contain;
 }
 
+/* Mobile com cara de app: escala geral e toque sem highlight do navegador. */
+@media (max-width: 1023px) {
+  html {
+    font-size: 18px;
+  }
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 /* Faixa de cotações: rolagem contínua e suave. */
 @keyframes ticker {
   from { transform: translateX(0); }

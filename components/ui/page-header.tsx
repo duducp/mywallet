@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeftLinear } from 'solar-icon-set';
-import { Button } from '@/components/base/buttons/button';
 import { cx } from '@/utils/cx';
+import { IconeBotao } from '@/components/ui/icone-botao';
 
 export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, className }: {
   titulo: string;
@@ -21,7 +21,7 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, classNa
     >
       <div className='flex min-w-0 flex-1 items-start gap-2.5'>
         {voltar ? (
-          <Button variant='secondary' size='small' iconOnly leadingIcon={ArrowLeftLinear} onClick={onVoltar} aria-label='Voltar' />
+          <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onVoltar} />
         ) : null}
         <div className='min-w-0'>
           <h1 className='truncate text-title-2-semibold text-text-primary'>{titulo}</h1>
