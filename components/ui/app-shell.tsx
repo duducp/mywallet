@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, ListCheckLinear, Logout3Linear, MagicStickLinear, UserCircleLinear, WalletLinear } from 'solar-icon-set';
+import { AddCircleLinear, ChartSquareLinear, ListCheckLinear, Logout3Linear, MagicStickLinear, UserCircleLinear, WalletLinear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { atualizarDados } from '@/lib/atualizar';
@@ -36,7 +36,7 @@ type ChaveNav = 'carteira' | 'lancamentos' | 'analises' | 'conta';
 const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: ChaveNav }[] = [
   { href: '/', rotulo: 'Carteira', Icone: WalletLinear, chave: 'carteira' },
   { href: '/?aba=lancamentos', rotulo: 'Lançamentos', Icone: ListCheckLinear, chave: 'lancamentos' },
-  { href: '/analise', rotulo: 'Análises', Icone: MagicStickLinear, chave: 'analises' },
+  { href: '/analise', rotulo: 'Análises', Icone: ChartSquareLinear, chave: 'analises' },
   { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
 ];
 
