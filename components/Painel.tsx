@@ -27,7 +27,7 @@ import { useToast } from '@/components/ui/toast';
 import { useShell } from '@/components/ui/app-shell';
 import { DicasAnalise } from '@/components/DicasAnalise';
 import { cx } from '@/utils/cx';
-import type { AnaliseMercado } from '@/lib/analise';
+import type { AnaliseMercado, Risco } from '@/lib/analise';
 
 type Aba = 'lancamentos' | 'posicoes';
 type Dir = 'asc' | 'desc';
@@ -69,6 +69,12 @@ type ResumoPrecos = {
 };
 
 const LIMITE_HISTORICO_PRECOS = 10;
+
+const ESTILO_RISCO: Record<Risco, string> = {
+  baixo: 'bg-state-success-base text-state-success-text',
+  medio: 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300',
+  alto: 'bg-background-tertiary-error text-text-error-primary',
+};
 
 function resumoCarteira(posicoes: Posicao[]) {
   const comCotacao = posicoes.filter((p) => p.valorAtual != null);
@@ -157,7 +163,10 @@ export default function Painel() {
   const cotsRef = useRef<Cotacao[]>(cots);
   const primeiraCarga = useRef(true);
   const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
+  const [analiseNova, setAnaliseNova] = useState<AnaliseMercado | null>(null);
   const [analiseCarregando, setAnaliseCarregando] = useState(true);
+  const [modalAnaliseAberto, setModalAnaliseAberto] = useState(false);
+  const geradoAnaliseRef = useRef<string | null>(null);
   const [erroCarga, setErroCarga] = useState(false);
   const [aba, setAba] = useState<Aba>(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
@@ -272,11 +281,11 @@ export default function Painel() {
 
   useEffect(() => {
     if (modalPrecosAberto || !visivel || !atualizacoes.length) return;
-    if (filtrosAbertos || apagarAlvo) return;
+    if (filtrosAbertos || apagarAlvo || modalAnaliseAberto) return;
     modalPrecosAbertoRef.current = true;
     setIndiceAtualizacao(atualizacoes.length - 1);
     setModalPrecosAberto(true);
-  }, [atualizacoes, visivel, filtrosAbertos, apagarAlvo, modalPrecosAberto]);
+  }, [atualizacoes, visivel, filtrosAbertos, apagarAlvo, modalPrecosAberto, modalAnaliseAberto]);
 
   function fecharPrecos() {
     modalPrecosAbertoRef.current = false;
@@ -298,7 +307,12 @@ export default function Painel() {
   const carregarAnalise = useCallback(async () => {
     try {
       const { data } = await supabase.from('analises_mercado').select('analise').maybeSingle();
-      if (data?.analise) setAnalise(data.analise as AnaliseMercado);
+      if (!data?.analise) return;
+      const nova = data.analise as AnaliseMercado;
+      setAnalise(nova);
+      const anterior = geradoAnaliseRef.current;
+      if (anterior && nova.geradoEm !== anterior) setAnaliseNova(nova);
+      geradoAnaliseRef.current = nova.geradoEm;
     } finally {
       setAnaliseCarregando(false);
     }
@@ -310,6 +324,17 @@ export default function Painel() {
     return () => window.clearInterval(timer);
   }, [carregarAnalise]);
 
+  useEffect(() => {
+    if (!analiseNova || modalAnaliseAberto) return;
+    if (!visivel || filtrosAbertos || apagarAlvo || modalPrecosAberto) return;
+    setModalAnaliseAberto(true);
+  }, [analiseNova, modalAnaliseAberto, visivel, filtrosAbertos, apagarAlvo, modalPrecosAberto]);
+
+  function fecharAnaliseNova() {
+    setModalAnaliseAberto(false);
+    setAnaliseNova(null);
+  }
+
   // Deixa as telas mais usadas pré-carregadas para a navegação parecer instantânea.
   useEffect(() => {
     router.prefetch('/nova');
@@ -318,10 +343,10 @@ export default function Painel() {
   }, [router]);
 
   useEffect(() => {
-    const atualizar = () => { carregar(); };
+    const atualizar = () => { void carregar(); void carregarAnalise(); };
     window.addEventListener('mywallet:atualizar-dados', atualizar);
     return () => window.removeEventListener('mywallet:atualizar-dados', atualizar);
-  }, [carregar]);
+  }, [carregar, carregarAnalise]);
 
   // Mantém a aba sincronizada com a navegação inferior (Carteira / Lançamentos).
   useEffect(() => {
@@ -1015,6 +1040,47 @@ export default function Painel() {
             </div>
 
             <Button className='mt-3 w-full' onClick={fecharPrecos}>Entendi</Button>
+          </div>
+        ) : null}
+      </Dialog>
+
+      <Dialog aberto={modalAnaliseAberto && !!analiseNova} onFechar={fecharAnaliseNova} titulo='Análise atualizada' className='max-w-lg'>
+        {analiseNova ? (
+          <div className='mt-3'>
+            <p className='text-caption-1-regular text-text-tertiary'>
+              Gerada em {new Date(analiseNova.geradoEm).toLocaleString('pt-BR', {
+                day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+              })}
+            </p>
+
+            <div className='mt-3 flex flex-wrap items-center gap-2'>
+              <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_RISCO[analiseNova.risco]}`}>
+                Risco {analiseNova.risco}
+              </span>
+              <span className='text-caption-1-regular text-text-tertiary'>
+                {analiseNova.ativos.length} ativo(s) analisado(s)
+              </span>
+            </div>
+
+            <p className='mt-3 text-body-2-regular text-text-secondary'>{analiseNova.resumo}</p>
+
+            {analiseNova.alertas.length ? (
+              <ul className='mt-3 space-y-1.5'>
+                {analiseNova.alertas.slice(0, 3).map((alerta, i) => (
+                  <li key={i} className='flex gap-2 text-caption-1-regular text-text-tertiary'>
+                    <span className='mt-1.5 size-1.5 shrink-0 rounded-full bg-accent-500' />
+                    <span>{alerta}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
+            <p className='mt-3 text-caption-1-regular text-text-tertiary'>{analiseNova.aviso}</p>
+
+            <div className='mt-4 flex gap-2'>
+              <Button variant='secondary' className='flex-1' onClick={fecharAnaliseNova}>Entendi</Button>
+              <Button className='flex-1' onClick={() => { fecharAnaliseNova(); router.push('/analise'); }}>Ver análise</Button>
+            </div>
           </div>
         ) : null}
       </Dialog>

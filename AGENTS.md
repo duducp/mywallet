@@ -191,6 +191,9 @@ protegendo por `user_id`.
 - A Carteira lê a análise salva e mostra dicas por ativo
   (`components/DicasAnalise.tsx`), reconsultando a tabela a cada 5 min; acima
   de 6h o card avisa que está desatualizada e o CTA vira “Atualizar análise”
+- Quando a análise muda com a Carteira aberta, um Dialog mostra o resumo novo
+  (risco, resumo e alertas) com “Ver análise”, sem abrir na primeira carga e
+  esperando o modal de preços/filtros fechar para não empilhar
 - O agendamento fica em `scripts/analises-cron.sql`. Como o armazenamento de
   secrets das Edge Functions está pausado no projeto, a chave DeepSeek e o
   segredo do cron ficam em `public.app_config` (RLS sem grants para o cliente;
