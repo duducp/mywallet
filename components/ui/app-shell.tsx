@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, ListCheckLinear, MagicStickLinear, UserCircleLinear, WalletLinear } from 'solar-icon-set';
+import { AddCircleLinear, ListCheckLinear, Logout3Linear, MagicStickLinear, UserCircleLinear, WalletLinear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { limparCache } from '@/lib/cache';
 import { atualizarDados } from '@/lib/atualizar';
@@ -13,12 +13,11 @@ import { PullToRefresh } from '@/components/ui/pull-to-refresh';
 import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
 
-type ChaveNav = 'carteira' | 'lancamentos' | 'assistente' | 'conta';
+type ChaveNav = 'carteira' | 'lancamentos' | 'conta';
 
 const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: ChaveNav }[] = [
   { href: '/', rotulo: 'Carteira', Icone: WalletLinear, chave: 'carteira' },
   { href: '/?aba=lancamentos', rotulo: 'Lançamentos', Icone: ListCheckLinear, chave: 'lancamentos' },
-  { href: '/assistente', rotulo: 'Assistente', Icone: MagicStickLinear, chave: 'assistente' },
   { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
 ];
 
@@ -58,7 +57,6 @@ export function AppShell({ email, children }: { email: string; children: React.R
   function ativo(chave: ChaveNav) {
     if (chave === 'carteira') return (naCarteira && abaAtual !== 'lancamentos') || pathname.startsWith('/analise');
     if (chave === 'lancamentos') return naCarteira && abaAtual === 'lancamentos';
-    if (chave === 'assistente') return pathname.startsWith('/assistente');
     return pathname.startsWith('/conta');
   }
 
@@ -73,29 +71,36 @@ export function AppShell({ email, children }: { email: string; children: React.R
   return (
     <Ctx.Provider value={{ abrirChat: () => setChatAberto(true) }}>
       <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
-        <Link href='/' className='mb-6 flex items-center gap-2.5 rounded-xl px-2 py-1.5'>
-          <span className='grid size-9 place-items-center rounded-xl bg-accent-600 text-white'><LogoMyWallet size={18} /></span>
-          <span>
+        <Link href='/' className='mb-7 flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-background-tertiary-hover'>
+          <span className='grid size-10 place-items-center rounded-2xl bg-accent-600 text-white shadow-sm'><LogoMyWallet size={20} /></span>
+          <span className='min-w-0'>
             <span className='block text-title-3-semibold text-text-primary'>MyWallet</span>
-            <span className='block max-w-[10rem] truncate text-caption-1-regular text-text-tertiary'>{email}</span>
+            <span className='block truncate text-caption-1-regular text-text-tertiary'>Cripto em reais</span>
           </span>
         </Link>
 
+        <p className='mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-text-tertiary'>Menu</p>
         <nav aria-label='Principal' className='flex flex-col gap-1'>
-          {NAV.map(({ href, rotulo, Icone, chave }) => (
-            <Link
-              key={chave}
-              href={href}
-              aria-current={ativo(chave) ? 'page' : undefined}
-              className={cx(
-                'flex items-center gap-2.5 rounded-xl px-3 py-2 text-body-2-medium transition-colors',
-                ativo(chave) ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:bg-background-tertiary-hover hover:text-text-primary',
-              )}
-            >
-              <Icone size={18} aria-hidden />
-              {rotulo}
-            </Link>
-          ))}
+          {NAV.map(({ href, rotulo, Icone, chave }) => {
+            const selecionado = ativo(chave);
+            return (
+              <Link
+                key={chave}
+                href={href}
+                aria-current={selecionado ? 'page' : undefined}
+                className={cx(
+                  'relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
+                  selecionado
+                    ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'
+                    : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
+                )}
+              >
+                {selecionado ? <span aria-hidden className='absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400' /> : null}
+                <Icone size={18} aria-hidden />
+                {rotulo}
+              </Link>
+            );
+          })}
         </nav>
 
         <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-accent-600 px-3 py-2.5 text-body-2-medium text-white shadow-sm transition hover:opacity-90'>
@@ -103,26 +108,24 @@ export function AppShell({ email, children }: { email: string; children: React.R
           Novo lançamento
         </Link>
 
-        {pathname !== '/assistente' && (
-          <button
-            type='button'
-            onClick={() => setChatAberto(true)}
-            className='mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-body-2-medium text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
-          >
-            <MagicStickLinear size={18} aria-hidden />
-            Abrir assistente
-          </button>
-        )}
-
-        <div className='mt-auto pt-4'>
-          <button
-            type='button'
-            onClick={sair}
-            disabled={saindo}
-            className='flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-body-2-medium text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary disabled:opacity-60'
-          >
-            {saindo ? <><Spinner className='size-3.5' /> Saindo…</> : 'Sair'}
-          </button>
+        <div className='mt-auto'>
+          <div className='mb-2 h-px bg-separator-border' />
+          <div className='flex items-center gap-2 rounded-xl px-2 py-2'>
+            <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-secondary'>
+              {(email[0] ?? '?').toUpperCase()}
+            </span>
+            <span className='min-w-0 flex-1 truncate text-caption-1-regular text-text-tertiary' title={email}>{email}</span>
+            <button
+              type='button'
+              onClick={sair}
+              disabled={saindo}
+              aria-label='Sair'
+              title='Sair'
+              className='grid size-8 shrink-0 place-items-center rounded-lg text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary disabled:opacity-60'
+            >
+              {saindo ? <Spinner className='size-4' /> : <Logout3Linear size={18} />}
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -185,6 +188,17 @@ export function AppShell({ email, children }: { email: string; children: React.R
           className='fixed bottom-[calc(4.75rem_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-950/80 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
         >
           <MagicStickLinear size={22} aria-hidden />
+        </button>
+      ) : null}
+
+      {pathname !== '/assistente' ? (
+        <button
+          type='button'
+          onClick={() => setChatAberto(true)}
+          className='fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full border border-accent-200 bg-accent-50 px-4 py-3 text-body-2-medium text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-950/80 dark:text-accent-300 dark:hover:bg-accent-900 lg:flex'
+        >
+          <MagicStickLinear size={18} aria-hidden />
+          Assistente
         </button>
       ) : null}
 
