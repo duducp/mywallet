@@ -132,7 +132,7 @@ export default function Conta() {
                 className={cx(
                   'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
                   ativo
-                    ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'
+                    ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
                     : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
                 )}
               >
@@ -155,7 +155,7 @@ export default function Conta() {
                 <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
               </div>
 
-              {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+              {aviso && <div role='alert' className='mt-4 rounded-xl border border-border-error-default/40 bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
 
               <Button onClick={trocar} disabled={salvando} className='mt-5 w-full'>
                 {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}

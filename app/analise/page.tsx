@@ -40,7 +40,7 @@ const ESTILO_SUGESTAO: Record<Sugestao, string> = {
   manter: 'bg-background-tertiary-default text-text-secondary',
   comprar_aos_poucos: 'bg-state-success-base text-state-success-text',
   vender_parcial: 'bg-background-tertiary-error text-text-error-primary',
-  aguardar: 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300',
+  aguardar: 'bg-state-warning-base text-state-warning-text',
 };
 
 const ESTILO_TENDENCIA: Record<Tendencia, string> = {
@@ -51,7 +51,7 @@ const ESTILO_TENDENCIA: Record<Tendencia, string> = {
 
 const ESTILO_RISCO: Record<Risco, string> = {
   baixo: 'bg-state-success-base text-state-success-text',
-  medio: 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300',
+  medio: 'bg-state-warning-base text-state-warning-text',
   alto: 'bg-background-tertiary-error text-text-error-primary',
 };
 
@@ -115,22 +115,22 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
       </div>
 
       <div className='mt-3 grid grid-cols-2 gap-2'>
-        <div className='rounded-xl bg-background-primary-default p-2.5'>
+        <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
           <p className='text-caption-1-regular text-text-tertiary'>Suporte</p>
           <p className='text-body-2-medium tabular-nums text-text-primary'>{a.suporte != null ? v.brlMercado(a.suporte) : '—'}</p>
         </div>
-        <div className='rounded-xl bg-background-primary-default p-2.5'>
+        <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
           <p className='text-caption-1-regular text-text-tertiary'>Resistência</p>
           <p className='text-body-2-medium tabular-nums text-text-primary'>{a.resistencia != null ? v.brlMercado(a.resistencia) : '—'}</p>
         </div>
       </div>
 
       <div className='mt-3 grid gap-2 sm:grid-cols-2'>
-        <div className='rounded-xl bg-background-primary-default p-2.5'>
+        <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
           <p className='text-caption-1-semibold text-state-success-text'>Cenário positivo</p>
           <p className='mt-1 text-caption-1-regular text-text-secondary'>{a.cenario_positivo}</p>
         </div>
-        <div className='rounded-xl bg-background-primary-default p-2.5'>
+        <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
           <p className='text-caption-1-semibold text-text-error-primary'>Cenário de risco</p>
           <p className='mt-1 text-caption-1-regular text-text-secondary'>{a.cenario_negativo}</p>
         </div>
@@ -283,7 +283,7 @@ export default function AnalisePage() {
                   className={cx(
                     'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
                     ativa
-                      ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'
+                      ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
                       : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
                   )}
                 >
@@ -305,7 +305,7 @@ export default function AnalisePage() {
       </Surface>
 
       {erro ? (
-        <div role='alert' className='mb-4 rounded-2xl bg-background-tertiary-error px-4 py-3 text-body-2-regular text-text-error-primary'>{erro}</div>
+        <div role='alert' className='mb-4 rounded-2xl border border-border-error-default/40 bg-background-tertiary-error px-4 py-3 text-body-2-regular text-text-error-primary'>{erro}</div>
       ) : null}
 
       {carregandoInicial ? (

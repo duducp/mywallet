@@ -76,13 +76,13 @@ export default function RedefinirSenha() {
 
         {estado === 'ok' && (
           <Surface className='p-6 sm:p-7'>
-            <p className='mb-5 text-body-2-regular text-text-tertiary'>Escolha uma nova senha para sua conta.</p>
+            <p className='mb-5 text-body-2-regular text-text-secondary'>Escolha uma nova senha para sua conta.</p>
             <div className='flex flex-col gap-4'>
               <Input ref={senhaRef} label='Nova senha' type='password' autoComplete='new-password' placeholder='Mínimo 8 caracteres' />
               <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
             </div>
 
-            {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+            {aviso && <div role='alert' className='mt-4 rounded-xl border border-border-error-default/40 bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
 
             <Button onClick={salvar} disabled={salvando} className='mt-6 w-full'>
               {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar nova senha'}
