@@ -524,17 +524,16 @@ export default function Painel() {
       <PageHeader
         titulo='Carteira'
         subtitulo='Visão por ativo e plataforma'
+        acoes={atualizadoEm ? (
+          <p
+            className='flex items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary'
+            title={new Date(atualizadoEm).toLocaleString('pt-BR')}
+          >
+            <RefreshLinear size={13} className='shrink-0' aria-hidden />
+            <span>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
+          </p>
+        ) : null}
       />
-
-      {atualizadoEm && (
-        <p
-          className='mb-3 flex items-center gap-1.5 text-caption-1-regular text-text-tertiary'
-          title={new Date(atualizadoEm).toLocaleString('pt-BR')}
-        >
-          <RefreshLinear size={13} aria-hidden />
-          Atualizado em {formatarAtualizacao(atualizadoEm)}
-        </p>
-      )}
 
       <TickerPrecos itens={ticker} />
 
