@@ -170,7 +170,10 @@ export function SegurancaTotp({ className }: { className?: string }) {
 
       <DialogTotp
         aberto={dialogAberto}
-        onFechar={() => setDialogAberto(false)}
+        onFechar={() => {
+          setDialogAberto(false);
+          carregar();
+        }}
         onAtivado={async () => {
           setDialogAberto(false);
           mostrar('Segundo fator ativado.', 'sucesso');

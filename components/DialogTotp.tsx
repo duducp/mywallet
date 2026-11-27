@@ -51,6 +51,13 @@ export function DialogTotp({ aberto, onFechar, onAtivado }: {
     return () => { vivo = false; };
   }, [aberto]);
 
+  // Navegar para fora com o dialog aberto não pode deixar fator pendente.
+  useEffect(() => () => {
+    const id = criadoRef.current;
+    if (id) removerFator(id).catch(() => {});
+    criadoRef.current = null;
+  }, []);
+
   async function confirmar(e: React.FormEvent) {
     e.preventDefault();
     if (!inscricao || salvando) return;
