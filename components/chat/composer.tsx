@@ -8,10 +8,10 @@ import {
 } from '@assistant-ui/react';
 import { useEffect, useState, type ComponentType, type Ref } from 'react';
 import {
+  ArrowUpLinear,
   CloseCircleLinear,
   GalleryLinear,
   MicrophoneLinear,
-  PlainLinear,
   StopCircleLinear,
 } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
@@ -102,7 +102,7 @@ function AnexoComposer() {
 
 function Anexos() {
   return (
-    <div className='flex flex-wrap items-center gap-2 px-1 pt-1 empty:hidden'>
+    <div className='flex flex-wrap items-center gap-2 pb-2 empty:hidden'>
       <ComposerPrimitive.Attachments>
         {() => <AnexoComposer />}
       </ComposerPrimitive.Attachments>
@@ -123,29 +123,38 @@ export function Composer() {
   });
 
   return (
-    <ComposerPrimitive.Root className='flex flex-col border-t border-separator-border'>
+    <ComposerPrimitive.Root className='px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
       <ComposerPrimitive.AttachmentDropzone asChild>
-        <div className='flex flex-col'>
+        <div className='flex flex-col rounded-[20px] border border-border-button-default bg-background-secondary-default p-3 transition-[box-shadow,border-color] focus-within:ring-2 focus-within:ring-border-focus-ring'>
           <Anexos />
-          <div className='flex items-end gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
+
+          <ComposerPrimitive.Input
+            className='max-h-32 min-h-10 w-full resize-none bg-transparent py-1 text-body-regular text-text-primary outline-none placeholder:text-text-tertiary'
+            placeholder='Pergunte sobre sua carteira…'
+            minRows={1}
+            maxRows={6}
+            aria-label='Mensagem para o assistente'
+            enterKeyHint='send'
+            cancelOnEscape={!confirmando}
+          />
+
+          <div className='mt-1 flex items-center gap-1'>
             <ComposerPrimitive.AddAttachment asChild>
-              <BotaoIcone icone={GalleryLinear} rotulo='Anexar comprovante' />
+              <BotaoIcone
+                icone={GalleryLinear}
+                rotulo='Anexar comprovante'
+                className='size-9'
+              />
             </ComposerPrimitive.AddAttachment>
 
-            <ComposerPrimitive.Input
-              className='max-h-32 min-h-10 min-w-0 flex-1 resize-none rounded-2lg bg-background-tertiary-default px-3 py-2 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent placeholder:text-text-tertiary focus-visible:ring-border-focus-ring'
-              placeholder='Ex.: comprei 0,5 ETH na Binance por 6 mil'
-              minRows={1}
-              maxRows={5}
-              aria-label='Mensagem para o assistente'
-              enterKeyHint='send'
-              cancelOnEscape={!confirmando}
-            />
+            <span className='flex-1 text-caption-1-regular text-text-tertiary'>
+              <span className='hidden sm:inline'>Enter envia · Shift+Enter nova linha</span>
+            </span>
 
             <AuiIf condition={(s) => s.thread.capabilities.dictation}>
               <AuiIf condition={(s) => !ditando}>
                 <ComposerPrimitive.Dictate asChild>
-                  <BotaoIcone icone={MicrophoneLinear} rotulo='Falar' />
+                  <BotaoIcone icone={MicrophoneLinear} rotulo='Falar' className='size-9' />
                 </ComposerPrimitive.Dictate>
               </AuiIf>
               <AuiIf condition={(s) => ditando}>
@@ -153,7 +162,7 @@ export function Composer() {
                   <BotaoIcone
                     icone={StopCircleLinear}
                     rotulo='Parar ditado'
-                    className='bg-background-tertiary-error text-text-error-primary'
+                    className='size-9 bg-background-tertiary-error text-text-error-primary'
                   />
                 </ComposerPrimitive.StopDictation>
               </AuiIf>
@@ -165,9 +174,9 @@ export function Composer() {
                   type='button'
                   aria-label='Enviar'
                   title='Enviar'
-                  className='grid size-10 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95 disabled:pointer-events-none disabled:opacity-40'
+                  className='grid size-9 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95 disabled:pointer-events-none disabled:opacity-40'
                 >
-                  <PlainLinear size={20} aria-hidden />
+                  <ArrowUpLinear size={18} aria-hidden />
                 </button>
               </ComposerPrimitive.Send>
             </AuiIf>
@@ -177,9 +186,9 @@ export function Composer() {
                   type='button'
                   aria-label='Parar resposta'
                   title='Parar'
-                  className='grid size-10 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95'
+                  className='grid size-9 shrink-0 place-items-center rounded-full bg-accent-600 text-text-white shadow-sm transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95'
                 >
-                  <StopCircleLinear size={20} aria-hidden />
+                  <StopCircleLinear size={18} aria-hidden />
                 </button>
               </ComposerPrimitive.Cancel>
             </AuiIf>
