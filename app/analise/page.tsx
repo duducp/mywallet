@@ -209,7 +209,7 @@ export default function AnalisePage() {
   if (!pronto) return null;
 
   return (
-    <div className='mx-auto w-full max-w-[900px] pb-4'>
+    <div className='w-full pb-4'>
       <PageHeader
         titulo='Análise de mercado'
         subtitulo='Cenários a partir das suas posições e dos preços'
@@ -229,6 +229,7 @@ export default function AnalisePage() {
         }
       />
 
+      <div className='mx-auto w-full max-w-[900px]'>
       <Surface className='mb-4 flex items-start gap-2.5 p-4'>
         <MagicStickLinear size={18} className='mt-0.5 shrink-0 text-accent-600 dark:text-accent-400' />
         <p className='text-caption-1-regular text-text-secondary'>
@@ -303,6 +304,7 @@ export default function AnalisePage() {
           <Button onClick={gerar} leadingIcon={MagicStickLinear}>Gerar análise agora</Button>
         </EmptyState>
       )}
+      </div>
     </div>
   );
 }

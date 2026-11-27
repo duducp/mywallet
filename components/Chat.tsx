@@ -33,7 +33,7 @@ function Topo({ pagina, onFechar }: { pagina: boolean; onFechar: () => void }) {
   const restanteHora = uso ? uso.hora.limite - uso.hora.usadas : null;
 
   return (
-    <div className='flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]'>
+    <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]', pagina && 'lg:border-0 lg:px-0 lg:pb-4 lg:pt-0')}>
       <div className='flex min-w-0 items-center gap-2.5'>
         <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
           <MagicStickLinear size={16} />
@@ -105,7 +105,8 @@ export default function Chat({
       ? 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-2xl'
       : 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-2xl';
 
-  const largura = pagina ? 'mx-auto w-full max-w-3xl' : '';
+  const largura = pagina ? 'mx-auto w-full max-w-[1180px] px-0 lg:px-8 lg:pt-9' : '';
+  const coluna = pagina ? 'mx-auto w-full max-w-[900px]' : '';
 
   // Sessão ainda resolvendo ou ausente: mantém o casco com uma saída visível
   // em vez de sumir silenciosamente.
@@ -113,7 +114,7 @@ export default function Chat({
     return (
       <div className={raiz} data-no-ptr>
         <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
-          <div className='flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]'>
+          <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]', pagina && 'lg:border-0 lg:px-0 lg:pb-4 lg:pt-0')}>
             <div className='flex min-w-0 items-center gap-2.5'>
               <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
                 <MagicStickLinear size={16} />
@@ -126,6 +127,7 @@ export default function Chat({
               onClick={onFechar}
             />
           </div>
+          <div className={cx('flex min-h-0 flex-1 flex-col', coluna)}>
           {uid === undefined ? (
             <div role='status' className='flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6'>
               <Skeleton className='h-4 w-40' />
@@ -143,6 +145,7 @@ export default function Chat({
               </Link>
             </div>
           )}
+          </div>
         </div>
       </div>
     );
@@ -154,7 +157,9 @@ export default function Chat({
         <div className={raiz} data-no-ptr>
           <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
             <Topo pagina={pagina} onFechar={onFechar} />
-            <Thread />
+            <div className={cx('flex min-h-0 flex-1 flex-col', coluna)}>
+              <Thread />
+            </div>
           </div>
         </div>
       </AcoesProvider>
