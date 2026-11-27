@@ -121,7 +121,13 @@ protegendo por `user_id`.
 - `Painel` assina `postgres_changes` com filtro `user_id` e, como fallback,
   atualiza ao recuperar foco/visibilidade e a cada 60s
 - Quando os preços mudam depois da primeira carga, um Dialog mostra preço
-  anterior/novo, variação e o impacto no valor total da carteira
+  anterior/novo, variação e o impacto no valor total da carteira. Ele guarda
+  até 10 resumos com navegação “Atualização X de Y” (o mais recente por
+  padrão); se outro diálogo estiver aberto, o resumo fica pendente e aparece
+  quando ele fechar, sem empilhar modais
+- A faixa de cotações (`TickerPrecos`) rola sozinha, pausa no clique (o clique
+  alterna pausado/retomado), pode ser arrastada na horizontal e respeita
+  `prefers-reduced-motion`
 
 ## Convenções de código
 

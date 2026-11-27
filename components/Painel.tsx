@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowDownLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -64,7 +64,10 @@ type ResumoPrecos = {
   mudancas: MudancaPreco[];
   antes: { atual: number; naoReal: number; pct: number };
   depois: { atual: number; naoReal: number; pct: number };
+  quando: number;
 };
+
+const LIMITE_HISTORICO_PRECOS = 10;
 
 function resumoCarteira(posicoes: Posicao[]) {
   const comCotacao = posicoes.filter((p) => p.valorAtual != null);
@@ -80,6 +83,16 @@ function formatarAtualizacao(iso: string): string {
   const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   return `${dia} às ${hora}`;
+}
+
+// Versão compacta para o mobile: só a hora quando é de hoje, senão data + hora.
+function atualizacaoCurta(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '-';
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return `às ${hora}`;
+  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return `${dia} ${hora}`;
 }
 
 function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
@@ -111,7 +124,12 @@ export default function Painel() {
   const [precosDestaque, setPrecosDestaque] = useState<Record<string, { preco: number; variacao: number | null }>>({});
   const [carregando, setCarregando] = useState(() => !lerCache());
   const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
-  const [atualizacao, setAtualizacao] = useState<ResumoPrecos | null>(null);
+  const [atualizacoes, setAtualizacoes] = useState<ResumoPrecos[]>([]);
+  const [indiceAtualizacao, setIndiceAtualizacao] = useState(0);
+  const [modalPrecosAberto, setModalPrecosAberto] = useState(false);
+  const [visivel, setVisivel] = useState(true);
+  const atualizacoesRef = useRef<ResumoPrecos[]>([]);
+  const modalPrecosAbertoRef = useRef(false);
   const lancsRef = useRef<Lancamento[]>(lancs);
   const cotsRef = useRef<Cotacao[]>(cots);
   const primeiraCarga = useRef(true);
@@ -177,12 +195,31 @@ export default function Painel() {
         }
         mudancas.sort((a, b) => Math.abs(b.impacto) - Math.abs(a.impacto));
 
-        if (mudancas.length && document.visibilityState === 'visible' && !document.querySelector('[role="dialog"]')) {
-          setAtualizacao({
+        if (mudancas.length) {
+          const resumo: ResumoPrecos = {
             mudancas,
             antes: resumoCarteira(posAntes),
             depois: resumoCarteira(posDepois),
-          });
+            quando: Date.now(),
+          };
+          const ultima = atualizacoesRef.current[atualizacoesRef.current.length - 1];
+          const repetida = ultima != null
+            && ultima.depois.atual === resumo.depois.atual
+            && ultima.mudancas.length === resumo.mudancas.length
+            && ultima.mudancas.every((m, i) => m.simbolo === resumo.mudancas[i].simbolo && m.novo === resumo.mudancas[i].novo);
+
+          if (!repetida) {
+            const lista = [...atualizacoesRef.current, resumo].slice(-LIMITE_HISTORICO_PRECOS);
+            atualizacoesRef.current = lista;
+            setAtualizacoes(lista);
+            setIndiceAtualizacao(lista.length - 1);
+            const podeAbrir = document.visibilityState === 'visible'
+              && (!document.querySelector('[role="dialog"]') || modalPrecosAbertoRef.current);
+            if (podeAbrir) {
+              modalPrecosAbertoRef.current = true;
+              setModalPrecosAberto(true);
+            }
+          }
         }
       }
 
@@ -200,6 +237,31 @@ export default function Painel() {
   }, [mostrar]);
 
   useEffect(() => { carregar(); }, [carregar]);
+
+  // Mantém o histórico de preços alinhado com a visibilidade da aba e libera
+  // o modal pendente assim que o outro diálogo (filtros/apagar) fecha.
+  useEffect(() => {
+    const aoMudar = () => setVisivel(document.visibilityState === 'visible');
+    aoMudar();
+    document.addEventListener('visibilitychange', aoMudar);
+    return () => document.removeEventListener('visibilitychange', aoMudar);
+  }, []);
+
+  useEffect(() => {
+    if (modalPrecosAberto || !visivel || !atualizacoes.length) return;
+    if (filtrosAbertos || apagarAlvo) return;
+    modalPrecosAbertoRef.current = true;
+    setIndiceAtualizacao(atualizacoes.length - 1);
+    setModalPrecosAberto(true);
+  }, [atualizacoes, visivel, filtrosAbertos, apagarAlvo, modalPrecosAberto]);
+
+  function fecharPrecos() {
+    modalPrecosAbertoRef.current = false;
+    atualizacoesRef.current = [];
+    setModalPrecosAberto(false);
+    setAtualizacoes([]);
+    setIndiceAtualizacao(0);
+  }
 
   // Carrega a última análise salva para mostrar dicas na tela principal.
   useEffect(() => {
@@ -403,8 +465,9 @@ export default function Painel() {
   const semCot = abertas.length - comCot.length;
   const temSaldo = posicoes.some((p) => Math.abs(p.saldo) > EPS);
   const semDados = erroCarga && lancs.length === 0;
-  const deltaAtualizacao = atualizacao ? atualizacao.depois.atual - atualizacao.antes.atual : 0;
-  const pctAtualizacao = atualizacao && atualizacao.antes.atual > 0 ? (deltaAtualizacao / atualizacao.antes.atual) * 100 : 0;
+  const resumoAtual = atualizacoes[indiceAtualizacao] ?? null;
+  const deltaAtualizacao = resumoAtual ? resumoAtual.depois.atual - resumoAtual.antes.atual : 0;
+  const pctAtualizacao = resumoAtual && resumoAtual.antes.atual > 0 ? (deltaAtualizacao / resumoAtual.antes.atual) * 100 : 0;
 
   const opcoesOrdem = aba === 'lancamentos' ? OPCOES_L : OPCOES_P;
   const ordemAtual = aba === 'lancamentos' ? ordemL : ordemP;
@@ -530,7 +593,8 @@ export default function Painel() {
             title={new Date(atualizadoEm).toLocaleString('pt-BR')}
           >
             <RefreshLinear size={13} className='shrink-0' aria-hidden />
-            <span>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
+            <span className='tabular-nums lg:hidden'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
+            <span className='hidden lg:inline'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
           </p>
         ) : null}
       />
@@ -838,21 +902,52 @@ export default function Painel() {
         </div>
       </Dialog>
 
-      <Dialog aberto={!!atualizacao} onFechar={() => setAtualizacao(null)} titulo='Preços atualizados' className='max-w-lg'>
-        {atualizacao ? (
+      <Dialog aberto={modalPrecosAberto && !!resumoAtual} onFechar={fecharPrecos} titulo='Preços atualizados' className='max-w-lg'>
+        {resumoAtual ? (
           <div className='mt-3'>
+            {atualizacoes.length > 1 ? (
+              <div className='mb-4 flex items-center justify-between gap-2 rounded-xl bg-background-tertiary-default p-1.5'>
+                <Button
+                  variant='secondary'
+                  size='small'
+                  iconOnly
+                  leadingIcon={AltArrowLeftLinear}
+                  aria-label='Atualização anterior'
+                  disabled={indiceAtualizacao === 0}
+                  onClick={() => setIndiceAtualizacao((i) => Math.max(0, i - 1))}
+                />
+                <div className='min-w-0 text-center'>
+                  <p className='text-caption-1-semibold text-text-secondary'>
+                    Atualização {indiceAtualizacao + 1} de {atualizacoes.length}
+                  </p>
+                  <p className='text-caption-1-regular tabular-nums text-text-tertiary'>
+                    {new Date(resumoAtual.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  </p>
+                </div>
+                <Button
+                  variant='secondary'
+                  size='small'
+                  iconOnly
+                  leadingIcon={AltArrowRightLinear}
+                  aria-label='Próxima atualização'
+                  disabled={indiceAtualizacao >= atualizacoes.length - 1}
+                  onClick={() => setIndiceAtualizacao((i) => Math.min(atualizacoes.length - 1, i + 1))}
+                />
+              </div>
+            ) : null}
+
             <p className='text-body-2-regular text-text-tertiary'>
-              {atualizacao.mudancas.length === 1
+              {resumoAtual.mudancas.length === 1
                 ? '1 ativo teve o preço atualizado.'
-                : `${atualizacao.mudancas.length} ativos tiveram o preço atualizado.`}
+                : `${resumoAtual.mudancas.length} ativos tiveram o preço atualizado.`}
             </p>
 
             <div className='mt-4 rounded-2xl bg-background-primary-default p-3.5'>
               <div className='flex items-start justify-between gap-3'>
                 <div className='min-w-0'>
                   <p className='text-caption-1-regular text-text-tertiary'>Valor da carteira</p>
-                  <p className='text-caption-1-regular text-text-tertiary line-through'>{brl(atualizacao.antes.atual)}</p>
-                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{brl(atualizacao.depois.atual)}</p>
+                  <p className='text-caption-1-regular text-text-tertiary line-through'>{brl(resumoAtual.antes.atual)}</p>
+                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{brl(resumoAtual.depois.atual)}</p>
                 </div>
                 <div className='shrink-0 text-right'>
                   <DeltaPill valor={pctAtualizacao} />
@@ -862,7 +957,7 @@ export default function Painel() {
             </div>
 
             <div className='mt-3 flex flex-col gap-2'>
-              {atualizacao.mudancas.map((m) => (
+              {resumoAtual.mudancas.map((m) => (
                 <div key={m.simbolo} className='flex items-center justify-between gap-3 rounded-xl bg-background-primary-default p-3'>
                   <div className='flex min-w-0 items-center gap-2.5'>
                     <IconeCripto simbolo={m.simbolo} tamanho={28} />
@@ -882,7 +977,7 @@ export default function Painel() {
               ))}
             </div>
 
-            <Button className='mt-4 w-full' onClick={() => setAtualizacao(null)}>Entendi</Button>
+            <Button className='mt-4 w-full' onClick={fecharPrecos}>Entendi</Button>
           </div>
         ) : null}
       </Dialog>
