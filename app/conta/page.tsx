@@ -28,7 +28,7 @@ import {
 } from '@/lib/alertas-precos';
 
 const SECOES = [
-  { id: 'senha', rotulo: 'Conta e senha', icone: LockKeyholeLinear },
+  { id: 'senha', rotulo: 'Conta e segurança', icone: LockKeyholeLinear },
   { id: 'aparencia', rotulo: 'Aparência', icone: PaletteLinear },
   { id: 'alertas', rotulo: 'Alertas de preço', icone: BellLinear },
   { id: 'sessao', rotulo: 'Sessão', icone: Logout3Linear },
