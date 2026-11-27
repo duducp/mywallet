@@ -68,7 +68,7 @@ export default function Painel() {
   const { mostrar } = useToast();
   const [lancs, setLancs] = useState<Lancamento[]>(() => lerCache()?.lancs ?? []);
   const [cots, setCots] = useState<Cotacao[]>(() => lerCache()?.cots ?? []);
-  const [precosDestaque, setPrecosDestaque] = useState<Record<string, number>>({});
+  const [precosDestaque, setPrecosDestaque] = useState<Record<string, { preco: number; variacao: number | null }>>({});
   const [carregando, setCarregando] = useState(() => !lerCache());
   const [salvandoPrecos, setSalvandoPrecos] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
@@ -122,12 +122,15 @@ export default function Painel() {
         if (!r.ok) return;
         const j = await r.json();
         if (!vivo) return;
-        const proximo: Record<string, number> = {};
+        const proximo: Record<string, { preco: number; variacao: number | null }> = {};
         for (const s of DESTAQUES) {
           const id = MOEDAS[s]?.id;
           if (!id) continue;
           const preco = Number(j[id]?.brl);
-          if (isFinite(preco) && preco > 0) proximo[s] = preco;
+          const variacao = Number(j[id]?.brl_24h_change);
+          if (isFinite(preco) && preco > 0) {
+            proximo[s] = { preco, variacao: isFinite(variacao) ? variacao : null };
+          }
         }
         setPrecosDestaque(proximo);
       } catch {
@@ -163,10 +166,10 @@ export default function Painel() {
     }
     for (const s of DESTAQUES) {
       if (vistos.has(s)) continue;
-      const preco = precosDestaque[s];
-      if (preco == null) continue;
+      const destaque = precosDestaque[s];
+      if (destaque == null) continue;
       vistos.add(s);
-      itens.push({ simbolo: s, preco, variacao: null });
+      itens.push({ simbolo: s, preco: destaque.preco, variacao: destaque.variacao });
     }
     return itens;
   }, [posicoes, precosDestaque]);

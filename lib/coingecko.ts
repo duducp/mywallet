@@ -13,7 +13,7 @@ function pegar(caminho: string): Promise<Response> {
 
 export function precos(ids: string[]): Promise<Response> {
   const lista = [...new Set(ids)].map(encodeURIComponent).join(',');
-  return pegar(`/simple/price?ids=${lista}&vs_currencies=brl`);
+  return pegar(`/simple/price?ids=${lista}&vs_currencies=brl&include_24hr_change=true`);
 }
 
 export function buscar(termo: string): Promise<Response> {
