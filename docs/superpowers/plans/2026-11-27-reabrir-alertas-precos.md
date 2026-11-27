@@ -141,7 +141,7 @@ const LIMITE_HISTORICO_PRECOS = 10;
 Logo abaixo de `const modalPrecosAbertoRef = useRef(false);` (linha ~166), adicione:
 
 ```ts
-const ultimoAutoAbertoRef = useRef<number | null>(null);
+const ultimoResumoVistoRef = useRef<number | null>(null);
 ```
 
 - [ ] **Step 3: Carregar o histórico no mount**
@@ -161,7 +161,7 @@ adicione:
   useEffect(() => {
     const historico = lerHistoricoPrecos();
     if (!historico.length) return;
-    ultimoAutoAbertoRef.current = historico[historico.length - 1]?.quando ?? null;
+    ultimoResumoVistoRef.current = historico[historico.length - 1]?.quando ?? null;
     atualizacoesRef.current = historico;
     setAtualizacoes(historico);
   }, []);
@@ -227,7 +227,7 @@ por:
             const silenciado = precosSilenciados();
             if (silenciado || lerModoAlerta() === 'toast') {
               // Silenciado: só grava para consulta manual. Toast: já avisou.
-              ultimoAutoAbertoRef.current = resumo.quando;
+              ultimoResumoVistoRef.current = resumo.quando;
               if (!silenciado) {
                 const primeiro = resumo.mudancas[0];
                 const texto = resumo.mudancas.length === 1 && primeiro
@@ -239,7 +239,7 @@ por:
               const podeAbrir = document.visibilityState === 'visible'
                 && (!document.querySelector('[role="dialog"]') || modalPrecosAbertoRef.current);
               if (podeAbrir) {
-                ultimoAutoAbertoRef.current = resumo.quando;
+                ultimoResumoVistoRef.current = resumo.quando;
                 modalPrecosAbertoRef.current = true;
                 setModalPrecosAberto(true);
               }
@@ -270,8 +270,8 @@ por:
     if (filtrosAbertos || apagarAlvo || modalAnaliseAberto) return;
     if (lerModoAlerta() !== 'modal') return;
     const ultima = atualizacoes[atualizacoes.length - 1];
-    if (!ultima || ultima.quando === ultimoAutoAbertoRef.current) return;
-    ultimoAutoAbertoRef.current = ultima.quando;
+    if (!ultima || ultima.quando === ultimoResumoVistoRef.current) return;
+    ultimoResumoVistoRef.current = ultima.quando;
     modalPrecosAbertoRef.current = true;
     setIndiceAtualizacao(atualizacoes.length - 1);
     setModalPrecosAberto(true);
@@ -332,51 +332,43 @@ import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightL
 
 - [ ] **Step 2: Renderizar o botão antes do sino de silêncio**
 
-Dentro de `acoes={atualizadoEm ? ( ... )}`, antes do bloco `{silencioAte > Date.now() ? ( ... ) : null}`, adicione:
+As ações do header aparecem quando houver timestamp, histórico ou silêncio ativo. O botão de histórico vem antes do sino de silêncio, com 8px de separação; no mobile o timestamp empilha acima dos botões.
 
 ```tsx
-            {atualizacoes.length ? (
-              <IconeBotao
-                icone={HistoryLinear}
-                rotulo={atualizacoes.length > 1 ? `Ver últimas alterações de preço (${atualizacoes.length})` : 'Ver última alteração de preço'}
-                onClick={abrirResumoPrecos}
-                tamanho={18}
-                className='size-8'
-              />
+        acoes={atualizadoEm || atualizacoes.length || silencioAte > Date.now() ? (
+          <div className='flex flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2'>
+            {atualizadoEm ? (
+              <p
+                className='flex items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary'
+                title={new Date(atualizadoEm).toLocaleString('pt-BR')}
+              >
+                <RefreshLinear size={13} className='shrink-0' aria-hidden />
+                <span className='tabular-nums lg:hidden'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
+                <span className='hidden lg:inline'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
+              </p>
             ) : null}
-```
-
-O resultado deve ficar:
-
-```tsx
-          <div className='flex items-center gap-1'>
-            <p
-              className='flex items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary'
-              title={new Date(atualizadoEm).toLocaleString('pt-BR')}
-            >
-              <RefreshLinear size={13} className='shrink-0' aria-hidden />
-              <span className='tabular-nums lg:hidden'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
-              <span className='hidden lg:inline'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
-            </p>
-            {atualizacoes.length ? (
-              <IconeBotao
-                icone={HistoryLinear}
-                rotulo={atualizacoes.length > 1 ? `Ver últimas alterações de preço (${atualizacoes.length})` : 'Ver última alteração de preço'}
-                onClick={abrirResumoPrecos}
-                tamanho={18}
-                className='size-8'
-              />
-            ) : null}
-            {silencioAte > Date.now() ? (
-              <IconeBotao
-                icone={BellOffLinear}
-                rotulo={`Alertas silenciados até ${new Date(silencioAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Reativar`}
-                onClick={reativarNoPainel}
-                tamanho={18}
-                className='size-8'
-              />
+            {atualizacoes.length || silencioAte > Date.now() ? (
+              <div className='flex items-center gap-2'>
+                {atualizacoes.length ? (
+                  <IconeBotao
+                    icone={HistoryLinear}
+                    rotulo={atualizacoes.length > 1 ? `Ver últimas alterações de preço (${atualizacoes.length})` : 'Ver última alteração de preço'}
+                    onClick={abrirResumoPrecos}
+                    tamanho={18}
+                  />
+                ) : null}
+                {silencioAte > Date.now() ? (
+                  <IconeBotao
+                    icone={BellOffLinear}
+                    rotulo={`Alertas silenciados até ${new Date(silencioAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Reativar`}
+                    onClick={reativarNoPainel}
+                    tamanho={18}
+                  />
+                ) : null}
+              </div>
             ) : null}
           </div>
+        ) : null}
 ```
 
 - [ ] **Step 3: Verificar tipos e build**
