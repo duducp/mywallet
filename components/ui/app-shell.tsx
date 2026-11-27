@@ -1,0 +1,129 @@
+'use client';
+
+import { createContext, useContext, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { RiAddLine, RiSparklingLine, RiUser3Line, RiWallet3Line } from '@remixicon/react';
+import { supabase } from '@/lib/supabase';
+import { limparCache } from '@/lib/cache';
+import { cx } from '@/utils/cx';
+import Chat from '@/components/Chat';
+
+const NAV = [
+  { href: '/', rotulo: 'Carteira', Icone: RiWallet3Line },
+  { href: '/assistente', rotulo: 'Assistente', Icone: RiSparklingLine },
+  { href: '/conta', rotulo: 'Conta', Icone: RiUser3Line },
+];
+
+const Ctx = createContext<{ abrirChat: () => void }>({ abrirChat: () => {} });
+export const useShell = () => useContext(Ctx);
+
+export function AppShell({ email, children }: { email: string; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [chatAberto, setChatAberto] = useState(false);
+
+  const ativo = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+
+  async function sair() {
+    limparCache();
+    await supabase.auth.signOut();
+    router.replace('/');
+  }
+
+  return (
+    <Ctx.Provider value={{ abrirChat: () => setChatAberto(true) }}>
+      <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
+        <Link href='/' className='mb-6 flex items-center gap-2.5 rounded-xl px-2 py-1.5'>
+          <span className='grid size-9 place-items-center rounded-xl bg-accent-600 text-white'><RiWallet3Line size={18} /></span>
+          <span>
+            <span className='block text-title-3-semibold text-text-primary'>MyWallet</span>
+            <span className='block max-w-[10rem] truncate text-caption-1-regular text-text-tertiary'>{email}</span>
+          </span>
+        </Link>
+
+        <nav aria-label='Principal' className='flex flex-col gap-1'>
+          {NAV.map(({ href, rotulo, Icone }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={ativo(href) ? 'page' : undefined}
+              className={cx(
+                'flex items-center gap-2.5 rounded-xl px-3 py-2 text-body-2-medium transition-colors',
+                ativo(href) ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:bg-background-tertiary-hover hover:text-text-primary',
+              )}
+            >
+              <Icone size={18} aria-hidden />
+              {rotulo}
+            </Link>
+          ))}
+        </nav>
+
+        <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-accent-600 px-3 py-2.5 text-body-2-medium text-white shadow-sm transition hover:opacity-90'>
+          <RiAddLine size={18} aria-hidden />
+          Novo lançamento
+        </Link>
+
+        <button
+          type='button'
+          onClick={() => setChatAberto(true)}
+          className='mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-body-2-medium text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
+        >
+          <RiSparklingLine size={18} aria-hidden />
+          Abrir assistente
+        </button>
+
+        <div className='mt-auto pt-4'>
+          <button
+            type='button'
+            onClick={sair}
+            className='w-full rounded-xl px-3 py-2 text-left text-body-2-medium text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
+          >
+            Sair
+          </button>
+        </div>
+      </aside>
+
+      <div className='lg:pl-60'>
+        <div className='mx-auto w-full max-w-[1180px] px-4 pb-28 pt-5 lg:px-8 lg:pb-16 lg:pt-9'>{children}</div>
+      </div>
+
+      <nav
+        aria-label='Navegação principal'
+        className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default pb-[env(safe-area-inset-bottom)] lg:hidden'
+      >
+        <div className='grid grid-cols-4 items-end px-2'>
+          {NAV.slice(0, 2).map(({ href, rotulo, Icone }) => (
+            <Link key={href} href={href} aria-current={ativo(href) ? 'page' : undefined}
+              className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo(href) ? 'text-accent-600' : 'text-text-tertiary')}>
+              <Icone size={20} aria-hidden />
+              {rotulo}
+            </Link>
+          ))}
+
+          <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1.5'>
+            <span className='-mt-5 grid size-12 place-items-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-background-primary-default'>
+              <RiAddLine size={24} aria-hidden />
+            </span>
+            <span className='mt-0.5 text-caption-1-medium text-text-tertiary'>Novo</span>
+          </Link>
+
+          <Link href='/conta' aria-current={ativo('/conta') ? 'page' : undefined}
+            className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo('/conta') ? 'text-accent-600' : 'text-text-tertiary')}>
+            <RiUser3Line size={20} aria-hidden />
+            Conta
+          </Link>
+        </div>
+      </nav>
+
+      {chatAberto ? (
+        <Chat
+          aberto
+          painel
+          onFechar={() => setChatAberto(false)}
+          onMudou={() => window.dispatchEvent(new Event('mywallet:atualizar-dados'))}
+        />
+      ) : null}
+    </Ctx.Provider>
+  );
+}
