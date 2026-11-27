@@ -19,6 +19,7 @@ const MASCARA_QTD = '••••';
 const MASCARA_PCT = '••••%';
 
 function lerOculto(): boolean {
+  if (typeof window === 'undefined') return false;
   try {
     return localStorage.getItem(CHAVE_VALORES) === '1';
   } catch {
@@ -46,7 +47,7 @@ export function PrivacidadeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const aoMudar = (e: StorageEvent) => {
-      if (e.key === CHAVE_VALORES) setOculto(lerOculto());
+      if (e.key === CHAVE_VALORES || e.key === null) setOculto(lerOculto());
     };
     window.addEventListener('storage', aoMudar);
     return () => window.removeEventListener('storage', aoMudar);
@@ -72,7 +73,7 @@ export function usePrivacidade(): Privacidade {
 }
 
 export type FormatoPct = {
-  /** Mostra "+" para valores positivos. Padrão: true. */
+  /** Mostra "+" para valores maiores ou iguais a zero (inclui zero). Padrão: true. */
   sinal?: boolean;
   /** Casas decimais. Padrão: 2. */
   casas?: number;
@@ -85,12 +86,16 @@ export function useValores() {
     oculto,
     brl: (n: number | null) =>
       n == null || isNaN(n) ? '-' : oculto ? MASCARA_BRL : brlOriginal(n),
-    qtd: (n: number) => (oculto ? MASCARA_QTD : fmtQtd(n)),
+    qtd: (n: number | null) =>
+      n == null || isNaN(n) ? '-' : oculto ? MASCARA_QTD : fmtQtd(n),
     pct: (n: number | null, { sinal = true, casas = 2 }: FormatoPct = {}) =>
       n == null || isNaN(n)
         ? '-'
         : oculto
           ? MASCARA_PCT
-          : `${sinal && n >= 0 ? '+' : ''}${n.toFixed(casas)}%`,
+          : `${sinal && n >= 0 ? '+' : ''}${(n === 0 ? 0 : n).toLocaleString('pt-BR', {
+              minimumFractionDigits: casas,
+              maximumFractionDigits: casas,
+            })}%`,
   }), [oculto]);
 }
