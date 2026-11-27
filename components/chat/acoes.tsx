@@ -68,6 +68,7 @@ export function AcoesProvider({
     },
     navegar: (destino) => router.push(destino),
     novaConversa: () => {
+      if (aui.thread.getState().isRunning) aui.thread.cancelRun();
       limparHistorico(uid);
       aui.thread.reset();
     },

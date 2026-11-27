@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   AssistantRuntimeProvider,
   useAui,
   useLocalRuntime,
   WebSpeechDictationAdapter,
 } from '@assistant-ui/react';
-import { assinarHistorico, criarHistorico } from '@/lib/chat-store';
+import { assinarHistorico, criarHistorico, type Salvo } from '@/lib/chat-store';
 import { criarAnexos, criarModelAdapter } from '@/lib/chat-runtime';
 
 type Props = {
@@ -21,8 +21,17 @@ function SincroniaAbas({ uid }: { uid: string }) {
   const aui = useAui();
 
   useEffect(
-    () => assinarHistorico(uid, (salvo) => {
-      aui.thread.import({ headId: salvo.headId, messages: salvo.messages });
+    () => assinarHistorico(uid, (salvo: Salvo) => {
+      // Durante um run a importação substituiria o repositório e a resposta em
+      // andamento sumiria sem ser persistida. Ignora o evento: o próximo
+      // storage event relê o valor mais recente.
+      const estado = aui.thread.getState();
+      if (estado.isRunning || estado.isLoading) return;
+      try {
+        aui.thread.import({ headId: salvo.headId, messages: salvo.messages });
+      } catch {
+        // Payload inconsistente (head/ids): ignora e mantém a conversa atual.
+      }
     }),
     [aui, uid],
   );
@@ -32,7 +41,9 @@ function SincroniaAbas({ uid }: { uid: string }) {
 
 export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
   const callbacks = useRef({ onMudou, onUso });
-  callbacks.current = { onMudou, onUso };
+  useLayoutEffect(() => {
+    callbacks.current = { onMudou, onUso };
+  });
 
   const adapter = useMemo(
     () => criarModelAdapter({
@@ -43,16 +54,18 @@ export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
   );
   const historico = useMemo(() => criarHistorico(uid), [uid]);
   const anexos = useMemo(() => criarAnexos(), []);
+  const ditado = useMemo(
+    () => (WebSpeechDictationAdapter.isSupported()
+      ? new WebSpeechDictationAdapter({ language: 'pt-BR', interimResults: false })
+      : undefined),
+    [],
+  );
+  const adapters = useMemo(
+    () => ({ history: historico, attachments: anexos, dictation: ditado }),
+    [historico, anexos, ditado],
+  );
 
-  const runtime = useLocalRuntime(adapter, {
-    adapters: {
-      history: historico,
-      attachments: anexos,
-      dictation: WebSpeechDictationAdapter.isSupported()
-        ? new WebSpeechDictationAdapter({ language: 'pt-BR', interimResults: false })
-        : undefined,
-    },
-  });
+  const runtime = useLocalRuntime(adapter, { adapters });
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
