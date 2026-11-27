@@ -50,27 +50,23 @@ export default function Conta() {
   const pronto = useSessao();
   const { mostrar } = useToast();
   const { contas, ativa, trocar: trocarPara, remover } = useContas();
+  const email = contas.find((c) => c.uid === ativa)?.email ?? '';
   const atualRef = useRef<HTMLInputElement>(null);
   const novaRef = useRef<HTMLInputElement>(null);
   const confRef = useRef<HTMLInputElement>(null);
-  const [email, setEmail] = useState('');
+  const trocandoRef = useRef(false);
   const [aviso, setAviso] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [saindo, setSaindo] = useState(false);
   const [trocando, setTrocando] = useState<string | null>(null);
   const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
   const [silencio, setSilencio] = useState(0);
-  const [secao, setSecao] = useState<Secao>('senha');
+  const [secao, setSecao] = useState<Secao>('contas');
 
   useEffect(() => {
     setModoAlerta(lerModoAlerta());
     setSilencio(silenciadoAte());
   }, []);
-
-  useEffect(() => {
-    if (!pronto) return;
-    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? ''));
-  }, [pronto]);
 
   async function trocar() {
     setAviso('');
@@ -107,10 +103,15 @@ export default function Conta() {
   }
 
   async function trocarConta(uid: string) {
-    if (trocando) return;
+    if (trocandoRef.current) return;
+    trocandoRef.current = true;
     setTrocando(uid);
-    await trocarPara(uid);
-    setTrocando(null);
+    try {
+      await trocarPara(uid);
+    } finally {
+      trocandoRef.current = false;
+      setTrocando(null);
+    }
   }
 
   function mudarModoAlerta(valor: ModoAlertaPrecos) {
@@ -178,6 +179,7 @@ export default function Conta() {
                   variant='secondary'
                   leadingIcon={AddCircleLinear}
                   onClick={() => router.push('/adicionar-conta')}
+                  disabled={trocando !== null}
                 >
                   Adicionar conta
                 </Button>
@@ -213,6 +215,8 @@ export default function Conta() {
                               variant='secondary'
                               onClick={() => trocarConta(conta.uid)}
                               disabled={trocando !== null}
+                              aria-busy={trocando === conta.uid}
+                              aria-label={`Trocar para ${conta.email}`}
                             >
                               {trocando === conta.uid ? (
                                 <><Spinner className='me-1.5' /> Trocando</>
