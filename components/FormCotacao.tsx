@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { RiArrowLeftLine } from '@remixicon/react';
 import { supabase, buscarCotacoes, buscarLancamentos } from '@/lib/supabase';
 import { lerCache } from '@/lib/cache';
 import { MOEDAS, hoje, lerNumero, paraCampo, soNumeros } from '@/lib/util';
@@ -11,6 +10,10 @@ import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Surface } from '@/components/ui/surface';
+import { Spinner } from '@/components/ui/spinner';
+import { useToast } from '@/components/ui/toast';
 
 function ler(simbolo: string) {
   try { return decodeURIComponent(simbolo).toUpperCase(); } catch { return simbolo.toUpperCase(); }
@@ -20,6 +23,7 @@ export default function FormCotacao({ simbolo }: { simbolo: string }) {
   const s = ler(simbolo);
   const router = useRouter();
   const pronto = useSessao();
+  const { mostrar } = useToast();
   const [cot, setCot] = useState(() => {
     const c = lerCache()?.cots.find((x) => x.simbolo === s);
     return c ? paraCampo(c.cotacao) : '';
@@ -58,20 +62,20 @@ export default function FormCotacao({ simbolo }: { simbolo: string }) {
       { onConflict: 'user_id,simbolo' }
     );
     if (error) { setAviso('Erro ao salvar: ' + error.message); setSalvando(false); return; }
+    mostrar('Cotação atualizada.', 'sucesso');
     router.push('/');
   }
 
   return (
-    <div className='mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[560px] flex-col'>
-      <div className='mb-6 flex items-center gap-3'>
-        <Button variant='secondary' size='small' iconOnly leadingIcon={RiArrowLeftLine} onClick={() => router.push('/')} aria-label='Voltar' />
-        <div>
-          <h1 className='text-title-3-semibold text-text-primary'>Atualizar cotação</h1>
-          <p className='text-body-2-regular text-text-tertiary'>{nome} ({s})</p>
-        </div>
-      </div>
+    <div className='mx-auto w-full max-w-[560px] pb-4'>
+      <PageHeader
+        titulo='Atualizar cotação'
+        subtitulo={`${nome} (${s})`}
+        voltar
+        onVoltar={() => router.push('/')}
+      />
 
-      <div className='rounded-3xl border border-border-button-default bg-background-secondary-default p-6 shadow-card'>
+      <Surface className='p-6'>
         <div className='mb-5 flex items-center gap-3'>
           <IconeCripto simbolo={s} />
           <div>
@@ -96,7 +100,7 @@ export default function FormCotacao({ simbolo }: { simbolo: string }) {
             onChange={(v) => { tocou.current = true; setCot(soNumeros(v)); }}
           />
           <div>
-            <span className='mb-1 block text-body-medium text-text-primary'>Data da cotação</span>
+            <span className='mb-1 block text-body-2-medium text-text-primary'>Data da cotação</span>
             <CampoData value={data} onChange={setData} />
           </div>
         </div>
@@ -106,11 +110,11 @@ export default function FormCotacao({ simbolo }: { simbolo: string }) {
             {aviso}
           </div>
         )}
-      </div>
+      </Surface>
 
-      <div className='mt-auto pt-6'>
+      <div className='mt-5'>
         <Button onClick={salvar} disabled={salvando} className='w-full'>
-          {salvando ? 'Salvando...' : 'Salvar'}
+          {salvando ? <><Spinner className='me-1.5' /> Salvar</> : 'Salvar'}
         </Button>
       </div>
     </div>
