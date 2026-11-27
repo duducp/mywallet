@@ -60,7 +60,7 @@ function Pct({ valor, usuario = false }: { valor: number | null; usuario?: boole
   if (valor == null) return <span className='text-text-tertiary'>—</span>;
   const cor = usuario && v.oculto
     ? 'text-text-primary'
-    : valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary';
+    : valor > 0 ? 'text-state-success-text' : valor < 0 ? 'text-text-error-primary' : 'text-text-tertiary';
   return (
     <span className={`tabular-nums ${cor}`}>
       {usuario ? <Valor tipo='pct' valor={valor} /> : v.pctMercado(valor)}

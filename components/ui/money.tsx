@@ -24,9 +24,11 @@ export function Money({ valor, tom = 'auto', className }: {
         ? 'text-text-error-primary'
         : valor == null
           ? 'text-text-primary'
-          : valor >= 0
+          : valor > 0
             ? 'text-state-success-text'
-            : 'text-text-error-primary';
+            : valor < 0
+              ? 'text-text-error-primary'
+              : 'text-text-secondary';
 
   return (
     <span
@@ -58,7 +60,7 @@ export function Delta({ valor, className }: { valor: number | null; className?: 
       title={mascarado ? 'Mantenha pressionado para ver' : undefined}
       className={cx(
         'tabular-nums',
-        oculto ? 'text-text-primary' : valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary',
+        oculto ? 'text-text-primary' : valor > 0 ? 'text-state-success-text' : valor < 0 ? 'text-text-error-primary' : 'text-text-secondary',
         mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
         mascarado && 'underline decoration-dotted underline-offset-2',
         className,
@@ -79,7 +81,8 @@ export function DeltaPill({ valor, className }: { valor: number | null; classNam
     return <span className={cx('inline-flex rounded-full border border-border-button-default bg-background-tertiary-default px-2 py-0.5 text-caption-1-semibold text-text-tertiary', className)}>-</span>;
   }
 
-  const positivo = valor >= 0;
+  const positivo = valor > 0;
+  const neutro = valor === 0;
   const mascarado = mascaravel && !espiando;
   return (
     <span
@@ -89,9 +92,11 @@ export function DeltaPill({ valor, className }: { valor: number | null; classNam
         'inline-flex items-center rounded-full px-2 py-0.5 text-caption-1-semibold tabular-nums',
         oculto
           ? 'border border-border-button-default bg-background-tertiary-default text-text-primary'
-          : positivo
-            ? 'bg-state-success-base text-state-success-text'
-            : 'bg-background-tertiary-error text-text-error-primary',
+          : neutro
+            ? 'border border-border-button-default bg-background-tertiary-default text-text-secondary'
+            : positivo
+              ? 'bg-state-success-base text-state-success-text'
+              : 'bg-background-tertiary-error text-text-error-primary',
         mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
         mascarado && 'underline decoration-dotted underline-offset-2',
         className,
