@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase, buscarLancamentos, completarCompra, brl, type Lancamento } from '@/lib/supabase';
+import { supabase, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { atualizarPrecos } from '@/lib/precos';
-import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, fmtQtd, canonPlataforma, resolverId } from '@/lib/util';
+import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, canonPlataforma, resolverId } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
 import { useSessao } from '@/lib/useSessao';
 import IconeCripto from '@/components/IconeCripto';
@@ -22,6 +22,7 @@ import { CampoSugestoes } from '@/components/ui/campo-sugestoes';
 import { Spinner } from '@/components/ui/spinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
+import { useValores } from '@/lib/privacidade';
 
 type Tipo = 'compra' | 'venda' | 'ganho';
 type Campo = 'valor' | 'quantidade' | 'cotacao';
@@ -39,6 +40,7 @@ export default function FormLancamento({ id }: Props) {
   const router = useRouter();
   const pronto = useSessao();
   const { mostrar } = useToast();
+  const v = useValores();
   const fechar = () => router.push('/');
   const [tipo, setTipo] = useState<Tipo>(() => {
     const t = consulta()?.get('tipo');
@@ -312,7 +314,7 @@ export default function FormLancamento({ id }: Props) {
                       >
                         <option value={-1}>Selecione...</option>
                         {opcoes.map((p, i) => (
-                          <option key={i} value={i}>{p.simbolo} · {p.plataforma} (saldo {fmtQtd(p.saldo)})</option>
+                          <option key={i} value={i}>{p.simbolo} · {p.plataforma} (saldo {v.qtd(p.saldo)})</option>
                         ))}
                       </select>
                     </div>
@@ -360,7 +362,7 @@ export default function FormLancamento({ id }: Props) {
               )}
               {tipo === 'venda' && (
                 <Button variant='secondary' size='small' onClick={() => editarCampo('quantidade', paraCampo(saldoAtual))} className='mt-3'>
-                  Vender tudo ({fmtQtd(saldoAtual)})
+                  Vender tudo ({v.qtd(saldoAtual)})
                 </Button>
               )}
 
@@ -390,15 +392,15 @@ export default function FormLancamento({ id }: Props) {
               {tipo === 'venda' && (
                 <div className='flex items-center justify-between gap-3'>
                   <span className='text-body-2-regular text-text-tertiary'>Saldo atual</span>
-                  <span className='text-body-2-medium tabular-nums text-text-primary'>{fmtQtd(saldoAtual)}</span>
+                  <span className='text-body-2-medium tabular-nums text-text-primary'>{v.qtd(saldoAtual)}</span>
                 </div>
               )}
               <div className='border-t border-separator-border pt-3'>
-                <Stat rotulo={tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'} valor={<span className='tabular-nums'>{calc ? brl(calc.valor) : '-'}</span>} />
+                <Stat rotulo={tipo === 'compra' ? 'Valor investido' : tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'} valor={<span className='tabular-nums'>{calc ? v.brl(calc.valor) : '-'}</span>} />
               </div>
               <div className='grid grid-cols-2 gap-3'>
-                <Stat rotulo='Quantidade' valor={calc ? fmtQtd(calc.qtd) : '-'} />
-                <Stat rotulo='Cotação' valor={calc ? brl(calc.cot) : '-'} />
+                <Stat rotulo='Quantidade' valor={calc ? v.qtd(calc.qtd) : '-'} />
+                <Stat rotulo='Cotação' valor={calc ? v.brl(calc.cot) : '-'} />
               </div>
               {tipo === 'venda' && resultadoVenda != null && (
                 <div className='flex items-center justify-between border-t border-separator-border pt-3'>
@@ -421,7 +423,7 @@ export default function FormLancamento({ id }: Props) {
                   <p className='text-caption-1-medium text-text-tertiary'>
                     {tipo === 'compra' ? 'Total investido' : tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição'}
                   </p>
-                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{calc ? brl(calc.valor) : '—'}</p>
+                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{calc ? v.brl(calc.valor) : '—'}</p>
                 </div>
                 <Button onClick={salvar} disabled={salvando}>
                   {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar'}
