@@ -65,7 +65,7 @@ const styles = sortCx({
     "font-sans select-none cursor-pointer rounded-sm",
     "underline-offset-3 hover:underline",
     "transition-colors duration-150 ease",
-    "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus-ring",
+    "outline-none focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:ring-border-focus-ring",
     "disabled:cursor-not-allowed disabled:no-underline aria-disabled:cursor-not-allowed aria-disabled:no-underline",
   ].join(" "),
 

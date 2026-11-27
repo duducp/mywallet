@@ -135,6 +135,7 @@ const inputStyles = sortCx({
   field: [
     "relative flex w-full items-center",
     "rounded-2lg",
+    "border border-border-button-default",
     "bg-background-tertiary-default text-foreground-icon-tertiary",
     "ring-2 ring-inset ring-transparent",
     "transition-[background-color,box-shadow,color] duration-[var(--input-transition-ms)] ease",
@@ -201,7 +202,7 @@ export function inputFieldClassName(
     // Disabled
     isDisabled && "bg-input-disabled-background text-input-disabled-foreground",
     // Invalid
-    isInvalid && "bg-background-tertiary-error text-foreground-icon-error",
+    isInvalid && "bg-background-tertiary-error text-foreground-icon-error ring-border-error-default",
   );
 }
 
