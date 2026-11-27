@@ -17,7 +17,10 @@ export function useVisualViewport(): ViewportVisivel | null {
     const vv = window.visualViewport;
     if (!vv) return;
 
-    const atualizar = () => setViewport({ height: vv.height, offsetTop: vv.offsetTop });
+    const atualizar = () => {
+      if (vv.height <= 0) return;
+      setViewport({ height: vv.height, offsetTop: vv.offsetTop });
+    };
     atualizar();
     vv.addEventListener('resize', atualizar);
     vv.addEventListener('scroll', atualizar);
