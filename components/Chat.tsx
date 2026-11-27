@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeftLinear,
   CloseCircleLinear,
   MagicStickLinear,
-  TrashBinMinimalisticLinear,
+  MaximizeLinear,
+  PenNewSquareLinear,
 } from 'solar-icon-set';
 import { useAuiState } from '@assistant-ui/react';
 import { supabase } from '@/lib/supabase';
@@ -26,7 +28,15 @@ type ChatProps = {
   painel?: boolean;
 };
 
-function Topo({ pagina, onFechar }: { pagina: boolean; onFechar: () => void }) {
+function Topo({
+  pagina,
+  onFechar,
+  onExpandir,
+}: {
+  pagina: boolean;
+  onFechar: () => void;
+  onExpandir?: () => void;
+}) {
   const { uso, novaConversa } = useAcoes();
   const rodando = useAuiState((s) => s.thread.isRunning);
   const temMensagens = useAuiState((s) => s.thread.messages.length > 0);
@@ -43,7 +53,7 @@ function Topo({ pagina, onFechar }: { pagina: boolean; onFechar: () => void }) {
           <div className='truncate text-caption-1-regular text-text-tertiary'>
             {restanteHora != null && restanteHora <= 8
               ? `Restam ${restanteHora} mensagens nesta hora`
-              : 'Lançamentos e dúvidas'}
+              : 'Lançamentos e carteira'}
           </div>
         </div>
       </div>
@@ -51,10 +61,18 @@ function Topo({ pagina, onFechar }: { pagina: boolean; onFechar: () => void }) {
         <PrivacidadeBotao />
         {temMensagens ? (
           <IconeBotao
-            icone={TrashBinMinimalisticLinear}
+            icone={PenNewSquareLinear}
             rotulo={rodando ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
             onClick={novaConversa}
             disabled={rodando}
+          />
+        ) : null}
+        {onExpandir ? (
+          <IconeBotao
+            icone={MaximizeLinear}
+            rotulo='Expandir para a página do assistente'
+            onClick={onExpandir}
+            className='hidden sm:grid'
           />
         ) : null}
         <IconeBotao
@@ -76,6 +94,13 @@ export default function Chat({
 }: ChatProps) {
   const [uid, setUid] = useState<string | null | undefined>(undefined);
   const [uso, setUso] = useState<Uso | null>(null);
+
+  const router = useRouter();
+
+  const expandir = () => {
+    onFechar();
+    router.push('/assistente');
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUid(data.session?.user.id ?? null));
@@ -153,7 +178,11 @@ export default function Chat({
       <AcoesProvider uid={uid} uso={uso} onMudou={onMudou}>
         <div className={raiz} data-no-ptr>
           <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
-            <Topo pagina={pagina} onFechar={onFechar} />
+            <Topo
+              pagina={pagina}
+              onFechar={onFechar}
+              onExpandir={pagina ? undefined : expandir}
+            />
             <Thread />
           </div>
         </div>
