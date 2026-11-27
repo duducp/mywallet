@@ -293,23 +293,22 @@ export default function Painel() {
   }, [indiceAtualizacao]);
 
   // Carrega a última análise salva para mostrar dicas na tela principal.
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      try {
-        const { data } = await supabase.auth.getSession();
-        const token = data.session?.access_token;
-        if (!token) return;
-        const r = await fetch('/api/analise', { headers: { Authorization: `Bearer ${token}` } });
-        if (!r.ok) return;
-        const j = await r.json();
-        if (vivo && j?.analise) setAnalise(j.analise as AnaliseMercado);
-      } finally {
-        if (vivo) setAnaliseCarregando(false);
-      }
-    })();
-    return () => { vivo = false; };
+  // A edge function `analises` atualiza a tabela de hora em hora; aqui só
+  // relemos o registro de tempos em tempos (o RLS já filtra pelo usuário).
+  const carregarAnalise = useCallback(async () => {
+    try {
+      const { data } = await supabase.from('analises_mercado').select('analise').maybeSingle();
+      if (data?.analise) setAnalise(data.analise as AnaliseMercado);
+    } finally {
+      setAnaliseCarregando(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void carregarAnalise();
+    const timer = window.setInterval(() => { void carregarAnalise(); }, 5 * 60_000);
+    return () => window.clearInterval(timer);
+  }, [carregarAnalise]);
 
   // Deixa as telas mais usadas pré-carregadas para a navegação parecer instantânea.
   useEffect(() => {

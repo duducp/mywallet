@@ -75,6 +75,7 @@ lib/
   chat-blocos.ts tipos dos blocos de UI do chat
   useSessao.ts   guarda de sessão no cliente
   util.ts        formatação, moedas conhecidas, resolverId (cliente)
+supabase/functions/analises  edge function (Deno) que gera e salva a análise
 docs/superpowers/specs|plans  designs e planos de features não triviais
 ```
 
@@ -98,6 +99,11 @@ docs/superpowers/specs|plans  designs e planos de features não triviais
 | `DEEPSEEK_BASE_URL` | servidor | opcional, padrão `https://api.deepseek.com` |
 | `DEEPSEEK_MODEL` | servidor | opcional, padrão `deepseek-flash` |
 | `COINGECKO_API_KEY` | servidor | opcional; header `x-cg-demo-api-key` |
+
+A Edge Function `analises` não usa secrets do runtime: lê `deepseek_api_key`,
+`analises_secret` e (opcional) `coingecko_api_key` da tabela privada
+`public.app_config`, porque o armazenamento de secrets das Edge Functions está
+pausado no projeto.
 
 Regras:
 
@@ -169,16 +175,24 @@ protegendo por `user_id`.
 
 ## Análise de mercado
 
-- `POST /api/analise` (autenticado) cruza as posições com `market_chart` de
-  30 dias (variação 7/30d, RSI, faixa) e pede ao DeepSeek cenários e sugestões
-  em JSON
+- A geração roda na edge function `supabase/functions/analises` (Deno), que
+  cruza as posições com `market_chart` de 30 dias (variação 7/30d, RSI, faixa)
+  e pede ao DeepSeek cenários e sugestões em JSON
+- A mesma função atende dois modos: o usuário autenticado (JWT) pede a própria
+  análise ao abrir/atualizar a tela; o `pg_cron` de hora em hora chama a função
+  com o header `x-cron-secret` para atualizar todos os usuários com posições
+  (pulando quem já foi atualizado nos últimos 55 min)
 - A última análise fica em `public.analises_mercado` (uma linha por usuário,
-  RLS por `user_id`; script `scripts/analises.sql`). `GET /api/analise`
-  devolve a última salva e a página carrega ao abrir, sem gastar IA
-- Tela em `/analise`, com entrada pelo card “Análise do assistente” na Carteira
-- A Carteira busca a última análise no `GET /api/analise` e mostra dicas por
-  ativo (`components/DicasAnalise.tsx`); acima de 6h o card avisa que está
-  desatualizada e o CTA vira “Atualizar análise”
+  RLS por `user_id`; script `scripts/analises.sql`). O front lê a tabela direto
+  pelo Supabase, sem passar pela API do Next
+- Tela em `/analise`, com entrada pelo card “Dicas do assistente” na Carteira
+- A Carteira lê a análise salva e mostra dicas por ativo
+  (`components/DicasAnalise.tsx`), reconsultando a tabela a cada 5 min; acima
+  de 6h o card avisa que está desatualizada e o CTA vira “Atualizar análise”
+- O agendamento fica em `scripts/analises-cron.sql`. Como o armazenamento de
+  secrets das Edge Functions está pausado no projeto, a chave DeepSeek e o
+  segredo do cron ficam em `public.app_config` (RLS sem grants para o cliente;
+  lida só pela service role da função e pela função SQL `security definer`)
 - O texto é educativo e deve sempre deixar claro que **não é recomendação de
   investimento**; nunca prometer retorno
 

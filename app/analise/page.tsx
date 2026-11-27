@@ -154,13 +154,11 @@ export default function AnalisePage() {
     let vivo = true;
     (async () => {
       try {
-        const { data } = await supabase.auth.getSession();
-        const token = data.session?.access_token;
-        if (!token) return;
-        const r = await fetch('/api/analise', { headers: { Authorization: `Bearer ${token}` } });
-        if (!r.ok) return;
-        const j = await r.json();
-        if (vivo && j?.analise) setAnalise(j.analise as AnaliseMercado);
+        const { data } = await supabase
+          .from('analises_mercado')
+          .select('analise')
+          .maybeSingle();
+        if (vivo && data?.analise) setAnalise(data.analise as AnaliseMercado);
       } finally {
         if (vivo) setCarregandoInicial(false);
       }
@@ -180,11 +178,15 @@ export default function AnalisePage() {
     }, 2200);
 
     try {
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      const r = await fetch('/api/analise', {
+      const { data: sessao } = await supabase.auth.getSession();
+      const token = sessao.session?.access_token;
+      if (!token) throw new Error('Sessão inválida. Entre de novo.');
+      const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/analises`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
+        },
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.erro ?? 'Não consegui gerar a análise.');
