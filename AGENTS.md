@@ -160,6 +160,13 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 - `/redefinir-senha` fica **fora** do shell autenticado
 - `/nova` é uma página própria; não abre mais modal
 
+## PWA
+
+- `app/manifest.ts` descreve o app instalável (`display: standalone`)
+- Ícones em `public/icons/` e `app/icon.png` / `app/apple-icon.png`
+- `public/sw.js` é um service worker mínimo (sem cache) e é registrado por
+  `components/pwa-register.tsx` apenas em produção
+
 ## CoinGecko
 
 - Todas as chamadas do app passam por `lib/coingecko.ts` (server-only)

@@ -4,16 +4,28 @@ import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import { ToastProvider } from '@/components/ui/toast';
 import { ShellGate } from '@/components/ui/shell-gate';
+import { PwaRegister } from '@/components/pwa-register';
 
 export const metadata: Metadata = {
   title: 'MyWallet',
   description: 'Acompanhe suas criptos e veja lucro ou prejuízo',
+  applicationName: 'MyWallet',
+  appleWebApp: {
+    capable: true,
+    title: 'MyWallet',
+    statusBarStyle: 'default',
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   colorScheme: 'light dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#121212' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -32,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ShellGate>{children}</ShellGate>
           </Suspense>
         </ToastProvider>
+        <PwaRegister />
       </body>
     </html>
   );
