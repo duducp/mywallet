@@ -42,8 +42,8 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   colorScheme: 'light dark',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#121212' },
+    { media: '(prefers-color-scheme: light)', color: '#f5f6f8' },
+    { media: '(prefers-color-scheme: dark)', color: '#101114' },
   ],
 };
 
@@ -60,7 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body className='bg-background-full text-text-primary antialiased'>
-        <NextTopLoader color='#2563eb' height={2} showSpinner={false} crawlSpeed={180} speed={240} zIndex={100} />
+        <NextTopLoader color='#3478f6' height={2} showSpinner={false} crawlSpeed={180} speed={240} zIndex={100} />
         <ToastProvider>
           <Conexao />
           <Suspense fallback={null}>

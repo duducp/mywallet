@@ -319,9 +319,9 @@ export default function FormLancamento({ id }: Props) {
                     </p>
                   ) : (
                     <div>
-                      <label className='mb-1 block text-body-2-medium text-text-primary'>Ativo e plataforma</label>
+                      <label className='mb-1 block text-body-2-medium text-text-secondary'>Ativo e plataforma</label>
                       <select
-                        className='h-9 w-full rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent focus-visible:ring-border-focus-ring'
+                        className='h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent transition-colors focus-visible:ring-border-focus-ring'
                         value={selIdx}
                         onChange={(ev) => {
                           const p = opcoes[Number(ev.target.value)];
@@ -363,7 +363,7 @@ export default function FormLancamento({ id }: Props) {
               <h2 className='text-title-3-semibold text-text-primary'>Valores</h2>
               <div className='mt-4 grid gap-4 sm:grid-cols-2'>
                 <div className='sm:col-span-2'>
-                  <span className='mb-1 block text-body-2-medium text-text-primary'>{tipo === 'ganho' ? 'Data do ganho' : `Data da ${tipo}`}</span>
+                  <span className='mb-1 block text-body-2-medium text-text-secondary'>{tipo === 'ganho' ? 'Data do ganho' : `Data da ${tipo}`}</span>
                   <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
                 </div>
                 {campoNum('valor', tipo === 'compra' ? 'Valor da operação (R$) — sem taxa' : tipo === 'venda' ? 'Valor bruto da venda (R$) — sem taxa' : 'Valor de aquisição (R$)', '0,00')}

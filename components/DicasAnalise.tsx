@@ -28,7 +28,7 @@ const TOM: Record<Sugestao, string> = {
   manter: 'bg-background-tertiary-default text-text-secondary',
   comprar_aos_poucos: 'bg-state-success-base text-state-success-text',
   vender_parcial: 'bg-background-tertiary-error text-text-error-primary',
-  aguardar: 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300',
+  aguardar: 'bg-state-warning-base text-state-warning-text',
 };
 
 function textoDica(a: AtivoAnalise, saldo: number) {
@@ -75,7 +75,7 @@ function rotuloRsi(rsi: number | null) {
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className='rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-secondary'>
+    <span className='rounded-full bg-background-tertiary-default px-2.5 py-0.5 text-caption-1-regular text-text-secondary'>
       {children}
     </span>
   );
@@ -132,7 +132,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
     return (
       <Surface className='mb-4 p-4'>
         <div className='flex items-start gap-2.5'>
-          <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'>
+          <span className='grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
             <MagicStickLinear size={18} />
           </span>
           <div className='min-w-0 flex-1'>
@@ -151,7 +151,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
     <Surface className='mb-4 p-4'>
       <div className='flex items-start justify-between gap-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
-          <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'>
+          <span className='grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
             <MagicStickLinear size={18} />
           </span>
           <div className='min-w-0'>
@@ -169,10 +169,10 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
 
       {principalDica ? (
         <>
-          <div className='mt-3 rounded-2xl border border-border-button-default bg-background-primary-default p-3.5'>
+          <div className='mt-3.5 rounded-2xl border border-border-button-default bg-background-primary-default p-4'>
             <div className='flex items-start justify-between gap-3'>
               <div className='flex min-w-0 items-center gap-2'>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold ${TOM[principalDica.sugestao]}`}>
+                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold ${TOM[principalDica.sugestao]}`}>
                   {ROTULO[principalDica.sugestao]}
                 </span>
                 <span className='truncate text-body-medium text-text-primary'>{principalDica.simbolo}</span>
@@ -202,7 +202,7 @@ export function DicasAnalise({ analise, carregando, posicoes, onAbrir }: {
             <div className='mt-1'>
               {outrasDicas.map((a) => (
                 <div key={a.simbolo} className='flex items-center gap-2.5 py-2'>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold ${TOM[a.sugestao]}`}>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold ${TOM[a.sugestao]}`}>
                     {ROTULO[a.sugestao]}
                   </span>
                   <span className='shrink-0 text-body-2-medium text-text-primary'>{a.simbolo}</span>

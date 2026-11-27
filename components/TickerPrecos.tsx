@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { AltArrowDownLinear, AltArrowUpLinear } from 'solar-icon-set';
 import { useValores } from '@/lib/privacidade';
 import { cx } from '@/utils/cx';
 
@@ -127,12 +128,17 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
         {itens.map((it) => (
           <div
             key={it.simbolo}
-            className='flex shrink-0 items-center gap-2.5 rounded-xl bg-background-primary-default px-3 py-2'
+            className='flex shrink-0 items-center gap-2.5 rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2'
           >
-            <span className='text-caption-1-semibold text-text-tertiary'>{it.simbolo}</span>
-            <span className='text-body-2-medium tabular-nums text-text-primary'>{v.brlMercado(it.preco)}</span>
+            <span className='text-body-2-semibold text-text-primary'>{it.simbolo}</span>
+            <span className='text-caption-1-regular tabular-nums text-text-secondary'>{v.brlMercado(it.preco)}</span>
             {it.variacao != null ? (
-              <span className={`text-caption-1-semibold tabular-nums ${it.usuario && v.oculto ? 'text-text-primary' : it.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+              <span className={`inline-flex items-center gap-0.5 text-caption-1-semibold tabular-nums ${it.usuario && v.oculto ? 'text-text-primary' : it.variacao > 0 ? 'text-state-success-text' : it.variacao < 0 ? 'text-text-error-primary' : 'text-text-tertiary'}`}>
+                {it.variacao > 0
+                  ? <AltArrowUpLinear size={12} aria-hidden />
+                  : it.variacao < 0
+                    ? <AltArrowDownLinear size={12} aria-hidden />
+                    : null}
                 {it.usuario ? v.pct(it.variacao) : v.pctMercado(it.variacao)}
               </span>
             ) : null}

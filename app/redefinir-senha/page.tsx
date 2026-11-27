@@ -59,7 +59,7 @@ export default function RedefinirSenha() {
     <div className='flex min-h-dvh w-full items-center justify-center px-4 pb-[calc(2.5rem_+_env(safe-area-inset-bottom))] pt-[calc(2.5rem_+_env(safe-area-inset-top))]'>
       <div className='w-full max-w-[400px]'>
         <div className='mb-8 flex flex-col items-center text-center'>
-          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-white shadow-sm'>
+          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'>
             <LogoMyWallet size={24} />
           </div>
           <h1 className='text-title-2-semibold text-text-primary'>Redefinir senha</h1>
@@ -76,13 +76,13 @@ export default function RedefinirSenha() {
 
         {estado === 'ok' && (
           <Surface className='p-6 sm:p-7'>
-            <p className='mb-5 text-body-2-regular text-text-tertiary'>Escolha uma nova senha para sua conta.</p>
+            <p className='mb-5 text-body-2-regular text-text-secondary'>Escolha uma nova senha para sua conta.</p>
             <div className='flex flex-col gap-4'>
               <Input ref={senhaRef} label='Nova senha' type='password' autoComplete='new-password' placeholder='Mínimo 8 caracteres' />
               <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
             </div>
 
-            {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+            {aviso && <div role='alert' className='mt-4 rounded-xl border border-border-error-default/40 bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
 
             <Button onClick={salvar} disabled={salvando} className='mt-6 w-full'>
               {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar nova senha'}

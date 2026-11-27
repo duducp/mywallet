@@ -26,7 +26,7 @@ export function DataView<T>({ itens, colunas, chave, acoes, card, className }: {
 
   return (
     <div className={className}>
-      <div className='hidden overflow-hidden rounded-2xl border border-border-button-default bg-background-secondary-default md:block'>
+      <div className='hidden overflow-hidden rounded-3xl border border-border-button-default bg-background-secondary-default md:block'>
         <div className='overflow-x-auto'>
           <table className='w-full min-w-[880px] border-collapse'>
             <thead>
@@ -35,7 +35,7 @@ export function DataView<T>({ itens, colunas, chave, acoes, card, className }: {
                   <th
                     key={c.chave}
                     className={cx(
-                      'whitespace-nowrap px-4 py-3 text-caption-1-medium text-text-tertiary',
+                      'whitespace-nowrap px-4 py-3 text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary',
                       c.alinhamento === 'direita' ? 'text-right' : 'text-left',
                     )}
                   >
@@ -76,7 +76,7 @@ export function DataView<T>({ itens, colunas, chave, acoes, card, className }: {
           const acoesItem = acoes ? <div className='mt-4 flex gap-2'>{acoes(item)}</div> : null;
           if (card) return <div key={chave(item)}>{card(item, acoesItem)}</div>;
           return (
-            <div key={chave(item)} className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'>
+            <div key={chave(item)} className='rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'>
               {principais.map((c) => <div key={c.chave} className='mb-3'>{c.render(item)}</div>)}
               <dl className='grid grid-cols-2 gap-x-4 gap-y-2.5'>
                 {detalhes.map((c) => (

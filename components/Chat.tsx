@@ -141,8 +141,8 @@ export default function Chat({
   const raiz = pagina
     ? 'chat-entrada fixed inset-0 z-50 flex flex-col bg-background-full lg:left-60'
     : painel
-      ? 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-2xl'
-      : 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-2xl';
+      ? 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-xl'
+      : 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-xl';
 
   const largura = pagina ? 'mx-auto w-full max-w-[1180px] px-0 lg:px-8 lg:pt-9' : '';
   const coluna = pagina ? 'mx-auto w-full max-w-[900px]' : '';
@@ -180,7 +180,7 @@ export default function Chat({
               <p className='text-caption-1-regular text-text-tertiary'>Entre de novo para continuar.</p>
               <Link
                 href='/'
-                className='rounded-full bg-accent-600 px-4 py-2 text-body-2-medium text-text-white transition hover:opacity-90'
+                className='rounded-full bg-button-primary px-4 py-2 text-body-2-medium text-text-white'
               >
                 Entrar de novo
               </Link>
