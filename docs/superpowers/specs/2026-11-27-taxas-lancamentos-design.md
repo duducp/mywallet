@@ -46,12 +46,15 @@ alter table public.lancamentos
 - `completarCompra` não muda: a taxa não participa da relação
   valor × quantidade × cotação.
 
-### Cálculo (`lib/carteira.ts`)
+### Cálculo (`lib/carteira.ts` e edge function)
 
 - Compra (e ganho): `p.custo += l.valor + l.taxa`.
 - Venda: `lucro = l.valor - l.taxa - custoVendido`.
 - Nada mais muda; `resultado` por lançamento e `Posicao.custo/medio/lucro`
   passam a refletir a taxa.
+- A edge function `analises` tem uma cópia própria do cálculo e do tipo
+  `Lancamento` (`supabase/functions/analises/`); ela é atualizada do mesmo jeito
+  para a tela `/analise` não divergir.
 
 ### Formulário (`components/FormLancamento.tsx`)
 

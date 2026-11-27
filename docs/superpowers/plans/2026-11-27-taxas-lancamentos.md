@@ -94,6 +94,68 @@ git commit -m "feat: add fee column and include it in portfolio math"
 
 ---
 
+### Task 1b: Mesmo cálculo na edge function de análises
+
+**Files:**
+- Modify: `supabase/functions/analises/tipos.ts`
+- Modify: `supabase/functions/analises/carteira.ts`
+- Modify: `supabase/functions/analises/index.ts`
+
+A edge function `analises` tem uma cópia própria de `Lancamento` e de
+`calcularCarteira`. Sem este ajuste, a tela `/analise` continuaria calculando
+custo/lucro sem a taxa e divergiria da Carteira.
+
+- [ ] **Step 1: Adicionar `taxa` ao tipo local**
+
+Em `supabase/functions/analises/tipos.ts`, no tipo `Lancamento`, após `valor: number;`:
+
+```ts
+  taxa: number;
+```
+
+- [ ] **Step 2: Normalizar no carregamento**
+
+Em `supabase/functions/analises/index.ts`, em `normalizarLancamento`:
+
+```ts
+    valor: Number(l.valor),
+    taxa: Number(l.taxa ?? 0),
+    cotacao: Number(l.cotacao),
+```
+
+- [ ] **Step 3: Aplicar a taxa no cálculo**
+
+Em `supabase/functions/analises/carteira.ts`, no bloco de compra/venda:
+
+```ts
+    if (l.tipo !== 'venda') {
+      p.saldo += l.quantidade;
+      p.custo += l.valor + l.taxa;
+    } else {
+      const medio = p.saldo > EPS ? p.custo / p.saldo : 0;
+      const qtdCoberta = Math.min(l.quantidade, Math.max(p.saldo, 0));
+      const custoVendido = qtdCoberta * medio;
+      const lucro = l.valor - l.taxa - custoVendido;
+      p.realizado += lucro;
+      resultado.set(l.id, lucro);
+      p.saldo -= l.quantidade;
+      p.custo -= custoVendido;
+    }
+```
+
+- [ ] **Step 4: Verificar e commitar**
+
+Run: `npx tsc --noEmit`
+Expected: sem erros (a pasta `supabase/functions` é excluída do tsconfig; a
+checagem principal continua sendo o build do app).
+
+```bash
+git add supabase/functions/analises/tipos.ts supabase/functions/analises/carteira.ts supabase/functions/analises/index.ts
+git commit -m "feat: include fees in analysis portfolio math"
+```
+
+---
+
 ### Task 2: Campo de taxa no formulário
 
 **Files:**
