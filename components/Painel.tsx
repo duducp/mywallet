@@ -264,7 +264,7 @@ export default function Painel() {
       chave: 'tipo',
       titulo: 'Tipo',
       render: (l) => (
-        <span className={`inline-flex rounded-full px-2 py-0.5 text-caption-1-semibold ${l.tipo === 'compra' ? 'bg-accent-50 text-accent-700' : l.tipo === 'ganho' ? 'bg-state-success-base text-state-success-text' : 'bg-background-tertiary-default text-text-secondary'}`}>
+        <span className={`inline-flex rounded-full px-2 py-0.5 text-caption-1-semibold ${l.tipo === 'compra' ? 'bg-status-blue-background text-status-blue-text' : l.tipo === 'ganho' ? 'bg-status-lime-background text-status-lime-text' : 'bg-background-tertiary-default text-text-secondary'}`}>
           {rotuloTipo(l.tipo)}
         </span>
       ),

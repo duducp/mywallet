@@ -17,3 +17,17 @@
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Contraste no tema escuro.
+ * O BoardUI deixa o verde de sucesso e os textos terciários calibrados para
+ * superfícies claras; sobre o fundo quase preto do app eles somem. Estes
+ * overrides mantêm a identidade e só corrigem legibilidade. */
+.dark {
+  --color-text-secondary: var(--color-neutral-400);
+  --color-text-tertiary: var(--color-neutral-500);
+  --color-foreground-icon-tertiary: var(--color-neutral-500);
+  --color-foreground-icon-quaternary: var(--color-neutral-600);
+  --color-state-success-text: var(--color-lime-400);
+  --color-state-success-base: color-mix(in srgb, var(--color-lime-400) 20%, transparent);
+  --color-border-focus-ring: var(--color-accent-400);
+}

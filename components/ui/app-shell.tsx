@@ -97,7 +97,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
         <div className='grid grid-cols-4 items-end px-2'>
           {NAV.slice(0, 2).map(({ href, rotulo, Icone }) => (
             <Link key={href} href={href} aria-current={ativo(href) ? 'page' : undefined}
-              className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo(href) ? 'text-accent-600' : 'text-text-tertiary')}>
+              className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo(href) ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary')}>
               <Icone size={20} aria-hidden />
               {rotulo}
             </Link>
@@ -111,7 +111,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
           </Link>
 
           <Link href='/conta' aria-current={ativo('/conta') ? 'page' : undefined}
-            className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo('/conta') ? 'text-accent-600' : 'text-text-tertiary')}>
+            className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo('/conta') ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary')}>
             <RiUser3Line size={20} aria-hidden />
             Conta
           </Link>

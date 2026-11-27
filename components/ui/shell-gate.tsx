@@ -29,6 +29,13 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [router]);
 
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const aplicar = () => document.documentElement.classList.toggle('dark', mq.matches);
+    mq.addEventListener('change', aplicar);
+    return () => mq.removeEventListener('change', aplicar);
+  }, []);
+
   if (carregando) {
     return (
       <div className='flex min-h-dvh items-center justify-center px-4'>
