@@ -180,7 +180,7 @@ function MensagemAssistente() {
 
   return (
     <MessagePrimitive.Root className='group flex max-w-[85%] flex-col gap-1 self-start'>
-      <div className='break-words rounded-2xl rounded-bl-sm border border-border-button-default bg-background-secondary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
+      <div className='w-fit break-words rounded-2xl rounded-bl-sm border border-border-button-default bg-background-secondary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
         <MessagePrimitive.Parts>
           {({ part }) => {
             const p = part as unknown as ParteLike;
