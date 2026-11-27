@@ -63,13 +63,16 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
     let raf = 0;
     let anterior = performance.now();
     // A emenda é no fim de uma "metade" (as repetições), não em scrollWidth / 2.
+    // Rolar para a direita significa diminuir a posição e recomeçar no fim do
+    // ciclo, para a faixa continuar emendando sem salto.
     let posicao = el.scrollLeft % ciclo;
+    if (posicao <= 0) posicao = ciclo;
 
     const passo = (agora: number) => {
       const dt = Math.min(64, agora - anterior);
       anterior = agora;
-      posicao += (VELOCIDADE * dt) / 1000;
-      if (posicao >= ciclo) posicao -= ciclo;
+      posicao -= (VELOCIDADE * dt) / 1000;
+      if (posicao <= 0) posicao += ciclo;
       el.scrollLeft = posicao;
       raf = requestAnimationFrame(passo);
     };
