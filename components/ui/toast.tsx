@@ -62,7 +62,7 @@ function ToastItem({ t, remover }: { t: Toast; remover: (id: number) => void }) 
     <div
       role='status'
       className={cx(
-        'pointer-events-auto relative flex max-w-sm animate-[toast-in_180ms_ease-out] items-start gap-2.5 overflow-hidden rounded-xl border bg-background-primary-default px-3.5 pb-3.5 pt-3 text-body-2-regular shadow-lg motion-reduce:animate-none',
+        'pointer-events-auto relative flex max-w-sm animate-[toast-in_180ms_ease-out] items-start gap-2.5 overflow-hidden rounded-2xl border bg-background-primary-default px-4 pb-4 pt-3.5 text-body-2-regular shadow-xl motion-reduce:animate-none',
         ESTILO[t.tom],
       )}
     >
@@ -83,7 +83,7 @@ function ToastItem({ t, remover }: { t: Toast; remover: (id: number) => void }) 
         <button
           type='button'
           onClick={() => { t.acao?.onClick(); remover(t.id); }}
-          className='shrink-0 rounded-lg bg-accent-600 px-2.5 py-1 text-caption-1-semibold text-white transition hover:opacity-90'
+          className='shrink-0 rounded-lg bg-button-primary px-2.5 py-1 text-caption-1-semibold text-white'
         >
           {t.acao.rotulo}
         </button>

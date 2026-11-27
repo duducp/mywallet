@@ -89,7 +89,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
         aria-current={selecionado ? 'page' : undefined}
         className={cx(
           'relative mx-0.5 flex min-w-0 flex-col items-center gap-0.5 pb-2 pt-1.5 transition-colors',
-          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary',
+          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-secondary hover:text-text-primary',
         )}
       >
         <Icone size={23} aria-hidden />
@@ -139,7 +139,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
                   className={cx(
                     'relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
                     selecionado
-                      ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'
+                      ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
                       : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
                   )}
                 >
@@ -157,7 +157,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
             className={cx(
               'relative mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
               pathname.startsWith('/assistente')
-                ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'
+                ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
                 : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
             )}
           >
@@ -166,7 +166,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
             Assistente
           </Link>
 
-          <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-accent-600 px-3 py-2.5 text-body-2-medium text-white shadow-sm transition hover:opacity-90'>
+          <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-white shadow-xs'>
             <AddCircleLinear size={18} aria-hidden />
             Novo lançamento
           </Link>
@@ -180,7 +180,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
                 title='Minha conta'
                 className={cx(
                   'flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-2 transition-colors',
-                  ativo('conta') ? 'bg-accent-50 dark:bg-accent-950/60' : 'hover:bg-background-tertiary-hover',
+                  ativo('conta') ? 'bg-accent-50 dark:bg-accent-900/60' : 'hover:bg-background-tertiary-hover',
                 )}
               >
                 <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
@@ -224,7 +224,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
             {itemNav(NAV[1])}
 
             <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
-              <span className='-mt-4 grid size-11 place-items-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-background-primary-default'>
+              <span className='-mt-4 grid size-12 place-items-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-background-primary-default'>
                 <IconeMais size={22} />
               </span>
             </Link>
@@ -243,7 +243,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
             onTouchStart={preaquecerChat}
             aria-label='Abrir assistente'
             title='Abrir assistente'
-            className='fixed bottom-[calc(4.75rem_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-950/80 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
+            className='fixed bottom-[calc(4.75rem_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-900/70 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
           >
             <MagicStickLinear size={22} aria-hidden />
           </button>
@@ -255,7 +255,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
             onClick={abrirChat}
             onPointerEnter={preaquecerChat}
             onFocus={preaquecerChat}
-            className='fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full border border-accent-200 bg-accent-50 px-4 py-3 text-body-2-medium text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-950/80 dark:text-accent-300 dark:hover:bg-accent-900 lg:flex'
+            className='fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full border border-accent-200 bg-accent-50 px-4 py-3 text-body-2-medium text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-900/70 dark:text-accent-300 dark:hover:bg-accent-900 lg:flex'
           >
             <MagicStickLinear size={18} aria-hidden />
             Assistente

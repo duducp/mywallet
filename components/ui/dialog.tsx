@@ -17,11 +17,11 @@ export function Dialog({ aberto, onFechar, titulo, children, className }: {
     <ModalOverlay
       isOpen={aberto}
       onOpenChange={(v) => { if (!v) onFechar(); }}
-      className='fixed inset-0 z-[70] flex items-end justify-center bg-black/50 backdrop-blur-[2px] sm:items-center sm:p-4'
+      className='fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center sm:p-4'
     >
       <Modal
         className={cx(
-          'sheet-entrada relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-border-button-default bg-background-primary-default px-5 pb-[calc(1.5rem_+_env(safe-area-inset-bottom))] pt-2 shadow-2xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-3xl sm:p-6',
+          'sheet-entrada relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-border-button-default bg-background-primary-default px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 shadow-xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-3xl sm:p-6',
           className,
         )}
       >
