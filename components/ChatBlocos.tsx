@@ -14,6 +14,7 @@ type Props = {
   onCancelar: (b: BlocoConfirmacao) => void;
   onDesfazer: (id: string) => void;
   ocupado: boolean;
+  confirmados?: Set<string>;
 };
 
 function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
@@ -24,6 +25,8 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
 }) {
   const [desfeito, setDesfeito] = useState(false);
   const v = useValores();
+  const taxa = b.taxa ?? 0;
+  const total = b.operacao === 'compra' ? b.valor + taxa : b.operacao === 'venda' ? b.valor - taxa : b.valor;
   return (
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
@@ -34,7 +37,8 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'><Valor tipo='qtd' valor={b.quantidade} /></strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'><Valor tipo='brl' valor={b.valor} /></strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>{b.operacao === 'compra' ? 'Total pago' : b.operacao === 'venda' ? 'Total recebido' : 'Valor de aquisição'}</span><strong className='text-text-primary'><Valor tipo='brl' valor={total} /></strong></div>
+        {taxa > 0 ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Taxa</span><strong className='text-text-primary'><Valor tipo='brl' valor={taxa} /></strong></div> : null}
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{v.brlMercado(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>
@@ -54,15 +58,20 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
   );
 }
 
-function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
+function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado, confirmados }: {
   b: BlocoConfirmacao;
   onConfirmar: (b: BlocoConfirmacao) => void;
   onCancelar: (b: BlocoConfirmacao) => void;
   ocupado: boolean;
+  confirmados?: Set<string>;
 }) {
-  const [estado, setEstado] = useState<'pendente' | 'confirmado' | 'cancelado'>('pendente');
+  const [estado, setEstado] = useState<'pendente' | 'confirmado' | 'cancelado'>(
+    b.id && confirmados?.has(b.id) ? 'confirmado' : 'pendente',
+  );
   const v = useValores();
   const parado = ocupado || estado !== 'pendente';
+  const taxa = b.taxa ?? 0;
+  const total = b.operacao === 'compra' ? b.valor + taxa : b.operacao === 'venda' ? b.valor - taxa : b.valor;
   return (
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
@@ -74,7 +83,8 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'><Valor tipo='qtd' valor={b.quantidade} /></strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'><Valor tipo='brl' valor={b.valor} /></strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>{b.operacao === 'compra' ? 'Total pago' : b.operacao === 'venda' ? 'Total recebido' : 'Valor de aquisição'}</span><strong className='text-text-primary'><Valor tipo='brl' valor={total} /></strong></div>
+        {taxa > 0 ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Taxa</span><strong className='text-text-primary'><Valor tipo='brl' valor={taxa} /></strong></div> : null}
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{v.brlMercado(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>
@@ -89,7 +99,7 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
   );
 }
 
-export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar, onDesfazer, ocupado }: Props) {
+export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar, onDesfazer, ocupado, confirmados }: Props) {
   const v = useValores();
   return (
     <>
@@ -142,6 +152,7 @@ export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar,
               onConfirmar={onConfirmar}
               onCancelar={onCancelar}
               ocupado={ocupado}
+              confirmados={confirmados}
             />
           );
         }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, HistoryLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, type Cotacao, type Lancamento } from '@/lib/supabase';
-import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
+import { calcularCarteira, EPS, totalLancamento, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { fmtData, MOEDAS } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
@@ -555,7 +555,7 @@ export default function Painel() {
       switch (ordemL.campo) {
         case 'data': return l.data;
         case 'numero': return l.numero ?? null;
-        case 'valor': return l.valor;
+        case 'valor': return totalLancamento(l);
         case 'resultado': return l.tipo === 'venda' ? (resultado.get(l.id) ?? null) : null;
         case 'cotacao': return l.cotacao;
         default: return l.quantidade;
@@ -679,7 +679,17 @@ export default function Painel() {
     { chave: 'plataforma', titulo: 'Plataforma', render: (l) => l.plataforma },
     { chave: 'quantidade', titulo: 'Quantidade', alinhamento: 'direita', render: (l) => <Valor tipo='qtd' valor={l.quantidade} /> },
     { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (l) => v.brlMercado(l.cotacao) },
-    { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => <Valor tipo='brl' valor={l.valor} /> },
+    {
+      chave: 'valor',
+      titulo: 'Valor total',
+      alinhamento: 'direita',
+      render: (l) => (
+        <span className='tabular-nums'>
+          <Valor tipo='brl' valor={totalLancamento(l)} />
+          {l.taxa > 0 ? <span className='block text-caption-1-regular text-text-tertiary'>taxa <Valor tipo='brl' valor={l.taxa} /></span> : null}
+        </span>
+      ),
+    },
     {
       chave: 'resultado',
       titulo: 'Resultado',
@@ -887,6 +897,7 @@ export default function Painel() {
             )}
             card={(l, acoes) => {
               const res = resultado.get(l.id) ?? null;
+              const total = totalLancamento(l);
               return (
                 <article className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
                   <div className='flex items-center justify-between gap-3'>
@@ -905,9 +916,9 @@ export default function Painel() {
                   <div className='mt-4 flex items-end justify-between gap-3'>
                     <div className='min-w-0'>
                       <p className='text-caption-1-medium text-text-tertiary'>
-                        {l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}
+                        {l.tipo === 'compra' ? 'Total pago' : l.tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição'}
                       </p>
-                      <p className='text-title-2-semibold tabular-nums text-text-primary'><Valor tipo='brl' valor={l.valor} /></p>
+                      <p className='text-title-2-semibold tabular-nums text-text-primary'><Valor tipo='brl' valor={total} /></p>
                     </div>
                     {l.tipo === 'venda' && res != null ? (
                       <div className='shrink-0 text-right'>
@@ -921,6 +932,7 @@ export default function Painel() {
                     <Campo rotulo='Data'>{fmtData(l.data)}</Campo>
                     <Campo rotulo='Quantidade'><Valor tipo='qtd' valor={l.quantidade} /></Campo>
                     <Campo rotulo='Cotação'>{v.brlMercado(l.cotacao)}</Campo>
+                    {l.taxa > 0 ? <Campo rotulo='Taxa'><Valor tipo='brl' valor={l.taxa} /></Campo> : null}
                   </dl>
                   {acoes}
                 </article>

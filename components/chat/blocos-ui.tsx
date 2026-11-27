@@ -8,6 +8,15 @@ import type { Bloco } from '@/lib/chat-blocos';
 export function ParteBloco({ blocos }: { blocos: Bloco[] }) {
   const { confirmar, cancelar, desfazer, navegar } = useAcoes();
   const ocupado = useAuiState((s) => s.thread.isRunning);
+  const idsConfirmados = useAuiState((s) => s.thread.messages
+    .map((m) => {
+      const custom = (m.metadata as { custom?: Record<string, unknown> } | undefined)?.custom;
+      const conf = custom?.confirmacao as { id?: string } | undefined;
+      return conf?.id ?? '';
+    })
+    .filter(Boolean)
+    .join(','));
+  const confirmados = new Set(idsConfirmados ? idsConfirmados.split(',') : []);
 
   return (
     <ChatBlocos
@@ -17,6 +26,7 @@ export function ParteBloco({ blocos }: { blocos: Bloco[] }) {
       onCancelar={() => cancelar()}
       onDesfazer={(id) => void desfazer(id)}
       ocupado={ocupado}
+      confirmados={confirmados}
     />
   );
 }

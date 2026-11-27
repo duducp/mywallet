@@ -1,5 +1,8 @@
 import type { Cotacao, Lancamento, Posicao } from './tipos.ts';
 
+// Cópia intencional de lib/carteira.ts (o Deno não importa o código do app).
+// Ao mudar o cálculo de custo/lucro, atualize os dois arquivos.
+
 export const EPS = 1e-9;
 
 export function ordenar(ls: Lancamento[]): Lancamento[] {
@@ -26,12 +29,12 @@ export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
     p.nome = l.nome;
     if (l.tipo !== 'venda') {
       p.saldo += l.quantidade;
-      p.custo += l.valor;
+      p.custo += l.valor + l.taxa;
     } else {
       const medio = p.saldo > EPS ? p.custo / p.saldo : 0;
       const qtdCoberta = Math.min(l.quantidade, Math.max(p.saldo, 0));
       const custoVendido = qtdCoberta * medio;
-      const lucro = l.valor - custoVendido;
+      const lucro = l.valor - l.taxa - custoVendido;
       p.realizado += lucro;
       resultado.set(l.id, lucro);
       p.saldo -= l.quantidade;

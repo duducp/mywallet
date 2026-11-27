@@ -94,6 +94,68 @@ git commit -m "feat: add fee column and include it in portfolio math"
 
 ---
 
+### Task 1b: Mesmo cálculo na edge function de análises
+
+**Files:**
+- Modify: `supabase/functions/analises/tipos.ts`
+- Modify: `supabase/functions/analises/carteira.ts`
+- Modify: `supabase/functions/analises/index.ts`
+
+A edge function `analises` tem uma cópia própria de `Lancamento` e de
+`calcularCarteira`. Sem este ajuste, a tela `/analise` continuaria calculando
+custo/lucro sem a taxa e divergiria da Carteira.
+
+- [ ] **Step 1: Adicionar `taxa` ao tipo local**
+
+Em `supabase/functions/analises/tipos.ts`, no tipo `Lancamento`, após `valor: number;`:
+
+```ts
+  taxa: number;
+```
+
+- [ ] **Step 2: Normalizar no carregamento**
+
+Em `supabase/functions/analises/index.ts`, em `normalizarLancamento`:
+
+```ts
+    valor: Number(l.valor),
+    taxa: Number(l.taxa ?? 0),
+    cotacao: Number(l.cotacao),
+```
+
+- [ ] **Step 3: Aplicar a taxa no cálculo**
+
+Em `supabase/functions/analises/carteira.ts`, no bloco de compra/venda:
+
+```ts
+    if (l.tipo !== 'venda') {
+      p.saldo += l.quantidade;
+      p.custo += l.valor + l.taxa;
+    } else {
+      const medio = p.saldo > EPS ? p.custo / p.saldo : 0;
+      const qtdCoberta = Math.min(l.quantidade, Math.max(p.saldo, 0));
+      const custoVendido = qtdCoberta * medio;
+      const lucro = l.valor - l.taxa - custoVendido;
+      p.realizado += lucro;
+      resultado.set(l.id, lucro);
+      p.saldo -= l.quantidade;
+      p.custo -= custoVendido;
+    }
+```
+
+- [ ] **Step 4: Verificar e commitar**
+
+Run: `npx tsc --noEmit`
+Expected: sem erros (a pasta `supabase/functions` é excluída do tsconfig; a
+checagem principal continua sendo o build do app).
+
+```bash
+git add supabase/functions/analises/tipos.ts supabase/functions/analises/carteira.ts supabase/functions/analises/index.ts
+git commit -m "feat: include fees in analysis portfolio math"
+```
+
+---
+
 ### Task 2: Campo de taxa no formulário
 
 **Files:**
@@ -246,28 +308,46 @@ git commit -m "feat: add fee field to entry form"
 ### Task 3: Taxa no cartão de lançamento
 
 **Files:**
+- Modify: `lib/carteira.ts`
 - Modify: `components/Painel.tsx`
 
-- [ ] **Step 1: Calcular o total com taxa no cartão**
+- [ ] **Step 1: Centralizar a regra do total**
 
-No `card` da lista de lançamentos (perto de `<article ...>`), antes do `return`, adicione:
+Em `lib/carteira.ts`, depois de `ordenar`, adicione:
 
 ```ts
-                    const total = l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor;
+// Valor total do lançamento: compra paga a taxa, venda recebe o líquido.
+export const totalLancamento = (l: Pick<Lancamento, 'tipo' | 'valor' | 'taxa'>) =>
+  l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor;
 ```
 
-- [ ] **Step 2: Exibir o total e a taxa**
+E use no cálculo:
 
-Troque:
-
-```tsx
-                      <p className='text-caption-1-medium text-text-tertiary'>
-                        {l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}
-                      </p>
-                      <p className='text-title-2-semibold tabular-nums text-text-primary'>{brl(l.valor)}</p>
+```ts
+    if (l.tipo !== 'venda') {
+      p.saldo += l.quantidade;
+      p.custo += totalLancamento(l);
+    } else {
+      const medio = p.saldo > EPS ? p.custo / p.saldo : 0;
+      const qtdCoberta = Math.min(l.quantidade, Math.max(p.saldo, 0));
+      const custoVendido = qtdCoberta * medio;
+      const lucro = totalLancamento(l) - custoVendido;
+      p.realizado += lucro;
+      resultado.set(l.id, lucro);
+      p.saldo -= l.quantidade;
+      p.custo -= custoVendido;
+    }
 ```
 
-por:
+- [ ] **Step 2: Importar e usar no cartão**
+
+Importe `totalLancamento` junto de `calcularCarteira`/`EPS` e, no `card`, use:
+
+```ts
+              const total = totalLancamento(l);
+```
+
+Troque o bloco do valor principal por:
 
 ```tsx
                       <p className='text-caption-1-medium text-text-tertiary'>
@@ -282,14 +362,52 @@ E no `<dl>` de detalhes, depois de `Cotação`:
                     {l.taxa > 0 ? <Campo rotulo='Taxa'>{brl(l.taxa)}</Campo> : null}
 ```
 
-- [ ] **Step 3: Verificar e commitar**
+- [ ] **Step 3: Alinhar a coluna "Valor total" da tabela (desktop)**
+
+Troque a coluna:
+
+```tsx
+    { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => brl(l.valor) },
+```
+
+por:
+
+```tsx
+    {
+      chave: 'valor',
+      titulo: 'Valor total',
+      alinhamento: 'direita',
+      render: (l) => (
+        <span className='tabular-nums'>
+          {brl(totalLancamento(l))}
+          {l.taxa > 0 ? <span className='block text-caption-1-regular text-text-tertiary'>taxa {brl(l.taxa)}</span> : null}
+        </span>
+      ),
+    },
+```
+
+- [ ] **Step 4: Ordenar pelo valor exibido**
+
+Na chave de ordenação da lista, troque:
+
+```ts
+        case 'valor': return l.valor;
+```
+
+por:
+
+```ts
+        case 'valor': return totalLancamento(l);
+```
+
+- [ ] **Step 5: Verificar e commitar**
 
 Run: `npx tsc --noEmit && npm run build`
 Expected: sem erros; build conclui.
 
 ```bash
-git add components/Painel.tsx
-git commit -m "feat: show fee and net total on entry cards"
+git add lib/carteira.ts components/Painel.tsx
+git commit -m "refactor: centralize entry totals with fees"
 ```
 
 ---
@@ -424,7 +542,16 @@ Na seção `COMPROVANTES EM IMAGEM`, troque a linha que manda embutir a taxa no 
   Leia a taxa separadamente, em reais, e preencha taxa. O valor continua bruto (sem taxa); se a nota mostrar apenas o total já com a taxa, derive valor = total - taxa.
 ```
 
-- [ ] **Step 8: Verificar e commitar**
+- [ ] **Step 8: Incluir a taxa no histórico do `consultar_carteira`**
+
+Para o assistente conseguir explicar valores líquidos de lançamentos passados,
+inclua a taxa no payload de `ultimos_lancamentos` em `app/api/chat/route.ts`:
+
+```ts
+        quantidade: l.quantidade, valor: l.valor, taxa: l.taxa, cotacao: l.cotacao,
+```
+
+- [ ] **Step 9: Verificar e commitar**
 
 Run: `npx tsc --noEmit && npm run build`
 Expected: sem erros; build conclui.
@@ -451,10 +578,18 @@ Expected: sem saída de erro.
 Run: `npm run build`
 Expected: build conclui e as rotas `/`, `/nova`, `/editar/[id]`, `/assistente`, `/analise`, `/conta` aparecem.
 
-- [ ] **Step 3: Banco**
+- [ ] **Step 3: Banco e edge function**
 
 Executar `scripts/taxa.sql` no SQL Editor do Supabase (antes de testar lançamentos).
 Expected: coluna `taxa` criada; lançamentos antigos com `0`.
+
+Depois, publicar a edge function que também mudou:
+
+```bash
+npx supabase functions deploy analises
+```
+
+Sem isso, a tela `/analise` continua com o cálculo antigo, sem taxa.
 
 - [ ] **Step 4: Teste manual**
 
