@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, ListCheckLinear, Logout3Linear, MagicStickLinear, UserCircleLinear, WalletLinear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
-import { limparCache } from '@/lib/cache';
+import { limparSessaoLocal } from '@/lib/cache';
 import { atualizarDados } from '@/lib/atualizar';
 import { cx } from '@/utils/cx';
 import Chat from '@/components/Chat';
@@ -87,7 +87,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
   async function sair() {
     if (saindo) return;
     setSaindo(true);
-    limparCache();
+    limparSessaoLocal();
     await supabase.auth.signOut();
     router.replace('/');
   }

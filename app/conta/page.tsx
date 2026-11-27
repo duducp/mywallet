@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Logout3Linear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
-import { limparCache } from '@/lib/cache';
+import { limparSessaoLocal } from '@/lib/cache';
 import { useSessao } from '@/lib/useSessao';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -77,7 +77,7 @@ export default function Conta() {
   async function sair() {
     if (saindo) return;
     setSaindo(true);
-    limparCache();
+    limparSessaoLocal();
     await supabase.auth.signOut();
     router.replace('/');
   }
