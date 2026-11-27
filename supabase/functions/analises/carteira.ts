@@ -1,5 +1,8 @@
 import type { Cotacao, Lancamento, Posicao } from './tipos.ts';
 
+// Cópia intencional de lib/carteira.ts (o Deno não importa o código do app).
+// Ao mudar o cálculo de custo/lucro, atualize os dois arquivos.
+
 export const EPS = 1e-9;
 
 export function ordenar(ls: Lancamento[]): Lancamento[] {

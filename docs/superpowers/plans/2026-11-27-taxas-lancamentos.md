@@ -536,10 +536,18 @@ Expected: sem saída de erro.
 Run: `npm run build`
 Expected: build conclui e as rotas `/`, `/nova`, `/editar/[id]`, `/assistente`, `/analise`, `/conta` aparecem.
 
-- [ ] **Step 3: Banco**
+- [ ] **Step 3: Banco e edge function**
 
 Executar `scripts/taxa.sql` no SQL Editor do Supabase (antes de testar lançamentos).
 Expected: coluna `taxa` criada; lançamentos antigos com `0`.
+
+Depois, publicar a edge function que também mudou:
+
+```bash
+npx supabase functions deploy analises
+```
+
+Sem isso, a tela `/analise` continua com o cálculo antigo, sem taxa.
 
 - [ ] **Step 4: Teste manual**
 
