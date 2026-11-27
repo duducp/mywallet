@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, HistoryLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
-import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
+import { supabase, buscarCotacoes, buscarLancamentos, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
-import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
+import { fmtData, MOEDAS } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
 import { registrarAtualizacao } from '@/lib/atualizar';
 import { DURACOES_SILENCIO, lerModoAlerta, precosSilenciados, reativarPrecos, salvarModoAlerta, silenciarPrecos, silenciadoAte, type ModoAlertaPrecos } from '@/lib/alertas-precos';
@@ -31,6 +31,7 @@ import { useToast } from '@/components/ui/toast';
 import { useShell } from '@/components/ui/app-shell';
 import { DicasAnalise } from '@/components/DicasAnalise';
 import { cx } from '@/utils/cx';
+import { useValores } from '@/lib/privacidade';
 import type { AnaliseMercado, Risco } from '@/lib/analise';
 
 type Aba = 'lancamentos' | 'posicoes';
@@ -79,20 +80,21 @@ function resumoCarteira(posicoes: Posicao[]) {
 }
 
 function LinhaMudanca({ m }: { m: MudancaPreco }) {
+  const v = useValores();
   return (
     <div className='flex items-center justify-between gap-3 rounded-xl bg-background-primary-default px-3 py-2'>
       <div className='flex min-w-0 items-center gap-2.5'>
         <IconeCripto simbolo={m.simbolo} tamanho={28} />
         <div className='min-w-0'>
           <p className='truncate text-body-2-medium text-text-primary'>{m.nome}</p>
-          <p className='truncate text-caption-1-regular text-text-tertiary'>{m.simbolo} · {fmtQtd(m.saldo)}</p>
+          <p className='truncate text-caption-1-regular text-text-tertiary'>{m.simbolo} · {v.qtd(m.saldo)}</p>
         </div>
       </div>
       <div className='shrink-0 text-right'>
-        <p className='text-caption-1-regular text-text-tertiary line-through'>{brl(m.anterior)}</p>
-        <p className='text-body-2-semibold tabular-nums text-text-primary'>{brl(m.novo)}</p>
-        <p className={`text-caption-1-semibold tabular-nums ${m.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
-          {m.variacao >= 0 ? '+' : ''}{m.variacao.toFixed(2)}%
+        <p className='text-caption-1-regular text-text-tertiary line-through'>{v.brl(m.anterior)}</p>
+        <p className='text-body-2-semibold tabular-nums text-text-primary'>{v.brl(m.novo)}</p>
+        <p className={`text-caption-1-semibold tabular-nums ${v.oculto ? 'text-text-primary' : m.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+          {v.pct(m.variacao)}
         </p>
       </div>
     </div>
@@ -141,6 +143,7 @@ export default function Painel() {
   const abaUrl = searchParams.get('aba');
   const { abrirChat } = useShell();
   const { mostrar } = useToast();
+  const v = useValores();
   const [lancs, setLancs] = useState<Lancamento[]>(() => lerCache()?.lancs ?? []);
   const [cots, setCots] = useState<Cotacao[]>(() => lerCache()?.cots ?? []);
   const [precosDestaque, setPrecosDestaque] = useState<Record<string, { preco: number; variacao: number | null }>>({});
@@ -159,6 +162,8 @@ export default function Painel() {
   const lancsRef = useRef<Lancamento[]>(lancs);
   const cotsRef = useRef<Cotacao[]>(cots);
   const primeiraCarga = useRef(true);
+  // Mantém o formatador de moeda atual sem recriar `carregar` ao alternar a privacidade.
+  const brlRef = useRef(v.brl);
   const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
   const [analiseNova, setAnaliseNova] = useState<AnaliseMercado | null>(null);
   const [analiseCarregando, setAnaliseCarregando] = useState(true);
@@ -259,7 +264,7 @@ export default function Painel() {
               if (!silenciado) {
                 const primeiro = resumo.mudancas[0];
                 const texto = resumo.mudancas.length === 1 && primeiro
-                  ? `Preços atualizados: ${primeiro.simbolo} agora ${brl(primeiro.novo)}`
+                  ? `Preços atualizados: ${primeiro.simbolo} agora ${brlRef.current(primeiro.novo)}`
                   : `Preços atualizados: ${resumo.mudancas.length} ativos`;
                 mostrar(texto, 'info', { duracao: 60_000, acao: { rotulo: 'Ver', onClick: abrirResumoPrecos } });
               }
@@ -290,6 +295,10 @@ export default function Painel() {
   }, [mostrar, abrirResumoPrecos]);
 
   useEffect(() => { carregar(); }, [carregar]);
+
+  useEffect(() => {
+    brlRef.current = v.brl;
+  }, [v]);
 
   // Mantém o histórico de preços alinhado com a visibilidade da aba e libera
   // o modal pendente assim que o outro diálogo (filtros/apagar) fecha.
@@ -665,9 +674,9 @@ export default function Painel() {
       ),
     },
     { chave: 'plataforma', titulo: 'Plataforma', render: (l) => l.plataforma },
-    { chave: 'quantidade', titulo: 'Quantidade', alinhamento: 'direita', render: (l) => fmtQtd(l.quantidade) },
-    { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (l) => brl(l.cotacao) },
-    { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => brl(l.valor) },
+    { chave: 'quantidade', titulo: 'Quantidade', alinhamento: 'direita', render: (l) => v.qtd(l.quantidade) },
+    { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (l) => v.brl(l.cotacao) },
+    { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => v.brl(l.valor) },
     {
       chave: 'resultado',
       titulo: 'Resultado',
@@ -694,10 +703,10 @@ export default function Painel() {
         </div>
       ),
     },
-    { chave: 'saldo', titulo: 'Saldo', alinhamento: 'direita', render: (p) => fmtQtd(p.saldo) },
-    { chave: 'medio', titulo: 'Preço médio', alinhamento: 'direita', render: (p) => brl(p.medio) },
-    { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (p) => (p.cotacao != null ? brl(p.cotacao) : '-') },
-    { chave: 'valorAtual', titulo: 'Valor atual', alinhamento: 'direita', render: (p) => brl(p.valorAtual) },
+    { chave: 'saldo', titulo: 'Saldo', alinhamento: 'direita', render: (p) => v.qtd(p.saldo) },
+    { chave: 'medio', titulo: 'Preço médio', alinhamento: 'direita', render: (p) => v.brl(p.medio) },
+    { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (p) => (p.cotacao != null ? v.brl(p.cotacao) : '-') },
+    { chave: 'valorAtual', titulo: 'Valor atual', alinhamento: 'direita', render: (p) => v.brl(p.valorAtual) },
     { chave: 'lucro', titulo: 'Lucro / Prejuízo', alinhamento: 'direita', render: (p) => <Money valor={p.lucro} /> },
     { chave: 'pct', titulo: '%', alinhamento: 'direita', render: (p) => <Delta valor={p.pct} /> },
     { chave: 'realizado', titulo: 'Realizado', alinhamento: 'direita', render: (p) => <Money valor={p.realizado} /> },
@@ -765,7 +774,7 @@ export default function Painel() {
             <div className='min-w-0'>
               <p className='text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Patrimônio em carteira</p>
               <p className='mt-1.5 text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-text-primary lg:text-[2.75rem]'>
-                {semDados ? '—' : brl(atual)}
+                {semDados ? '—' : v.brl(atual)}
               </p>
               {semDados ? (
                 <p className='mt-3 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
@@ -778,7 +787,7 @@ export default function Painel() {
               )}
             </div>
             <div className='grid grid-cols-2 gap-4 border-t border-separator-border pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0'>
-              <Stat rotulo='Investido' valor={semDados ? '—' : <span className='tabular-nums'>{brl(investido)}</span>} />
+              <Stat rotulo='Investido' valor={semDados ? '—' : <span className='tabular-nums'>{v.brl(investido)}</span>} />
               <Stat rotulo='Lucro realizado' valor={semDados ? '—' : <Money valor={realizado} />} />
             </div>
           </div>
@@ -895,7 +904,7 @@ export default function Painel() {
                       <p className='text-caption-1-medium text-text-tertiary'>
                         {l.tipo === 'compra' ? 'Valor investido' : l.tipo === 'venda' ? 'Valor recebido' : 'Valor de aquisição'}
                       </p>
-                      <p className='text-title-2-semibold tabular-nums text-text-primary'>{brl(l.valor)}</p>
+                      <p className='text-title-2-semibold tabular-nums text-text-primary'>{v.brl(l.valor)}</p>
                     </div>
                     {l.tipo === 'venda' && res != null ? (
                       <div className='shrink-0 text-right'>
@@ -907,8 +916,8 @@ export default function Painel() {
 
                   <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-separator-border pt-3'>
                     <Campo rotulo='Data'>{fmtData(l.data)}</Campo>
-                    <Campo rotulo='Quantidade'>{fmtQtd(l.quantidade)}</Campo>
-                    <Campo rotulo='Cotação'>{brl(l.cotacao)}</Campo>
+                    <Campo rotulo='Quantidade'>{v.qtd(l.quantidade)}</Campo>
+                    <Campo rotulo='Cotação'>{v.brl(l.cotacao)}</Campo>
                   </dl>
                   {acoes}
                 </article>
@@ -951,7 +960,7 @@ export default function Painel() {
                 <div className='min-w-0'>
                   <p className='text-caption-1-medium text-text-tertiary'>Valor atual</p>
                   <p className='text-title-2-semibold tabular-nums text-text-primary'>
-                    {p.valorAtual != null ? brl(p.valorAtual) : '—'}
+                    {p.valorAtual != null ? v.brl(p.valorAtual) : '—'}
                   </p>
                 </div>
                 <div className='shrink-0 text-right'>
@@ -961,9 +970,9 @@ export default function Painel() {
               </div>
 
               <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-separator-border pt-3'>
-                <Campo rotulo='Saldo'>{fmtQtd(p.saldo)}</Campo>
-                <Campo rotulo='Preço médio'>{brl(p.medio)}</Campo>
-                <Campo rotulo='Cotação'>{p.cotacao != null ? brl(p.cotacao) : '-'}</Campo>
+                <Campo rotulo='Saldo'>{v.qtd(p.saldo)}</Campo>
+                <Campo rotulo='Preço médio'>{v.brl(p.medio)}</Campo>
+                <Campo rotulo='Cotação'>{p.cotacao != null ? v.brl(p.cotacao) : '-'}</Campo>
                 <Campo rotulo='Realizado'><Money valor={p.realizado} tom='neutro' /></Campo>
               </dl>
 
@@ -974,7 +983,7 @@ export default function Painel() {
                 </summary>
                 <dl className='grid grid-cols-2 gap-x-4 gap-y-2 pb-1'>
                   <Campo rotulo='Plataforma'>{p.plataforma}</Campo>
-                  <Campo rotulo='Custo'>{brl(p.custo)}</Campo>
+                  <Campo rotulo='Custo'>{v.brl(p.custo)}</Campo>
                 </dl>
               </details>
 
@@ -1091,8 +1100,8 @@ export default function Painel() {
               <div className='flex items-start justify-between gap-3'>
                 <div className='min-w-0'>
                   <p className='text-caption-1-regular text-text-tertiary'>Valor da carteira</p>
-                  <p className='text-caption-1-regular text-text-tertiary line-through'>{brl(resumoAtual.antes.atual)}</p>
-                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{brl(resumoAtual.depois.atual)}</p>
+                  <p className='text-caption-1-regular text-text-tertiary line-through'>{v.brl(resumoAtual.antes.atual)}</p>
+                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{v.brl(resumoAtual.depois.atual)}</p>
                 </div>
                 <div className='shrink-0 text-right'>
                   <DeltaPill valor={pctAtualizacao} />
