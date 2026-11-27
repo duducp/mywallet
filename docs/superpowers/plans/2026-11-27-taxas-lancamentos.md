@@ -344,7 +344,21 @@ E no `<dl>` de detalhes, depois de `Cotação`:
                     {l.taxa > 0 ? <Campo rotulo='Taxa'>{brl(l.taxa)}</Campo> : null}
 ```
 
-- [ ] **Step 3: Verificar e commitar**
+- [ ] **Step 3: Alinhar a coluna "Valor" da tabela (desktop)**
+
+Para a tabela não divergir do cartão, troque a coluna:
+
+```tsx
+    { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => brl(l.valor) },
+```
+
+por:
+
+```tsx
+    { chave: 'valor', titulo: 'Valor', alinhamento: 'direita', render: (l) => brl(l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor) },
+```
+
+- [ ] **Step 4: Verificar e commitar**
 
 Run: `npx tsc --noEmit && npm run build`
 Expected: sem erros; build conclui.
@@ -486,7 +500,16 @@ Na seção `COMPROVANTES EM IMAGEM`, troque a linha que manda embutir a taxa no 
   Leia a taxa separadamente, em reais, e preencha taxa. O valor continua bruto (sem taxa); se a nota mostrar apenas o total já com a taxa, derive valor = total - taxa.
 ```
 
-- [ ] **Step 8: Verificar e commitar**
+- [ ] **Step 8: Incluir a taxa no histórico do `consultar_carteira`**
+
+Para o assistente conseguir explicar valores líquidos de lançamentos passados,
+inclua a taxa no payload de `ultimos_lancamentos` em `app/api/chat/route.ts`:
+
+```ts
+        quantidade: l.quantidade, valor: l.valor, taxa: l.taxa, cotacao: l.cotacao,
+```
+
+- [ ] **Step 9: Verificar e commitar**
 
 Run: `npx tsc --noEmit && npm run build`
 Expected: sem erros; build conclui.
