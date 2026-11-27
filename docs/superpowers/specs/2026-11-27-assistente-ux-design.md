@@ -75,17 +75,26 @@ Redesenhar a experiência do assistente para:
 
 - `MensagemUsuario`: bolha `bg-accent-600 text-text-white rounded-2xl
   rounded-br-sm`, `max-w-[85%]`, `px-3.5 py-2.5`.
-- `MensagemAssistente`: bolha `bg-background-secondary-default rounded-2xl
-  rounded-bl-sm` (troca de `tertiary` porque, no tema escuro, `tertiary` é
-  idêntico ao fundo do painel flutuante).
+- `MensagemAssistente`: bolha `bg-background-secondary-default` com hairline
+  `border border-border-button-default`, `rounded-2xl rounded-bl-sm`. A troca de
+  `tertiary` para `secondary` resolve o painel flutuante (no escuro, `tertiary`
+  é idêntico ao fundo); a borda garante separação também na página, onde
+  `secondary` fica a ~1.04:1 do `background-full`.
 - Espaçamento entre turnos: `gap-3`; entre conteúdo e metadados: `gap-1`.
 - Linha de metadados (`time` + `ActionBarPrimitive` + branch picker):
   `text-caption-1-regular text-text-tertiary`. Usa `s.message.isLast` para
   manter `opacity-100` no último turno; nos demais,
   `opacity-0 group-hover:opacity-100 focus-within:opacity-100` com
-  `transition-opacity`, exceto em ponteiro grosso (`pointer-coarse:opacity-100`,
-  ou seja, toque), onde os metadados ficam sempre visíveis.
+  `transition-opacity`, exceto em qualquer ponteiro grosso
+  (`any-pointer-coarse:opacity-100`, cobre notebooks com toque), onde os
+  metadados ficam sempre visíveis.
   O `ActionBarPrimitive` mantém `autohide='not-last'`.
+- A mensagem do usuário tem apenas o horário: ele fica visível no último turno,
+  no hover e em toque (`any-pointer-coarse`); não há `focus-within` porque nada
+  nela é focável. Os metadados do assistente continuam alcançáveis por teclado.
+- `BotaoAcao` e os botões do branch picker ganham
+  `focus-visible:ring-2 focus-visible:ring-border-focus-ring` para foco visível
+  quando a linha é revelada.
 - `MessagePrimitive.Root` ganha `group` para o hover funcionar.
 - Cards de lançamento, etapas e erro permanecem inalterados.
 

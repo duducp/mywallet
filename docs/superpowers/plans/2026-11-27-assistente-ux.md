@@ -307,7 +307,7 @@ Substituir o `<MessagePrimitive.Root>` e o `<time>` de `MensagemUsuario` por:
         dateTime={hora.toISOString()}
         className={cx(
           'flex justify-end text-caption-1-regular text-text-tertiary transition-opacity',
-          !ultima && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100',
+          !ultima && 'opacity-0 group-hover:opacity-100 any-pointer-coarse:opacity-100',
         )}
       >
         {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -321,7 +321,7 @@ Em `MensagemAssistente`, trocar o `<MessagePrimitive.Root>` e a linha de metadad
 
 ```tsx
     <MessagePrimitive.Root className='group flex max-w-[85%] flex-col gap-1 self-start'>
-      <div className='break-words rounded-2xl rounded-bl-sm bg-background-secondary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
+      <div className='break-words rounded-2xl rounded-bl-sm border border-border-button-default bg-background-secondary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
         <MessagePrimitive.Parts>
           {({ part }) => {
             const p = part as unknown as ParteLike;
@@ -341,7 +341,7 @@ Em `MensagemAssistente`, trocar o `<MessagePrimitive.Root>` e a linha de metadad
       <div
         className={cx(
           'flex items-center gap-2 text-caption-1-regular text-text-tertiary transition-opacity',
-          !ultima && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100',
+          !ultima && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 any-pointer-coarse:opacity-100',
         )}
       >
         <time dateTime={hora.toISOString()}>
@@ -396,6 +396,10 @@ Em `MensagemAssistente`, trocar o `<MessagePrimitive.Root>` e a linha de metadad
         </BranchPickerPrimitive.Root>
       </div>
 ```
+
+Também em `BotaoAcao` (base) e nos dois botões do `BranchPicker`, adicionar
+`rounded outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring`
+para que o foco de teclado fique visível quando a linha de metadados é revelada.
 
 - [ ] **Step 4: Checar tipos**
 
