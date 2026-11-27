@@ -52,8 +52,9 @@ Redesenhar a experiência do assistente para:
 **Estado vazio (`Vazio`)**
 
 - Container `flex flex-1 flex-col items-center justify-center text-center` com
-  `gap-2` e `px-6`, centralizado no `Viewport` (quando vazio, o container ocupa
-  a altura disponível; quando há mensagens, não).
+  `gap-2`, `px-6` e `py-8` (padding vertical simétrico para não deslocar o
+  centro). O botão “ir para o fim” só é renderizado quando há mensagens —
+  invisível, ele ainda reservava ~46px e empurrava o conteúdo para cima.
 - Título `text-title-2-semibold text-text-primary` — “Como posso ajudar?”.
   A mesma escala funciona no painel de 400px e na página; nada de escala
   condicional por breakpoint.
@@ -62,8 +63,9 @@ Redesenhar a experiência do assistente para:
   carteira.”
 - Pílulas: `rounded-full border border-border-button-default px-4 py-2.5
   text-body-2-medium text-text-primary`, transparentes, `hover:bg-background-
-  tertiary-hover`, empilhadas com `gap-2` e centralizadas. Em contêiner com
-  `max-w-[320px]` e `flex-wrap` para não estourar em telas baixas.
+  tertiary-hover`, `min-h-11` (44px de toque) e `disabled:opacity-40`,
+  empilhadas com `gap-2` e centralizadas. Em contêiner com `max-w-[320px]` e
+  `flex-wrap` para não estourar em telas baixas.
 - Cada pílula envia via `enviarSugestao(texto)` (comportamento atual).
 - A pílula “Enviar comprovante” usa `ComposerPrimitive.AddAttachment asChild`
   para abrir o seletor, com o mesmo visual das demais.

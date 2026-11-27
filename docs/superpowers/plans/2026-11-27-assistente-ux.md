@@ -181,11 +181,18 @@ const SUGESTOES = [
 Substituir a função `Vazio()` inteira por:
 
 ```tsx
-function Pilula({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+function Pilula({
+  className,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { ref?: Ref<HTMLButtonElement> }) {
   return (
     <button
       type='button'
-      className='rounded-full border border-border-button-default px-4 py-2.5 text-body-2-medium text-text-primary transition hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:outline-none active:scale-[0.98]'
+      className={cx(
+        'min-h-11 rounded-full border border-border-button-default px-4 py-2.5 text-body-2-medium text-text-primary transition hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:outline-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40',
+        className,
+      )}
       {...props}
     >
       {children}
@@ -197,7 +204,7 @@ function Vazio() {
   const { enviarSugestao } = useAcoes();
 
   return (
-    <div className='flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-8 text-center'>
+    <div className='flex flex-1 flex-col items-center justify-center gap-2 px-6 py-8 text-center'>
       <h2 className='text-title-2-semibold text-text-primary'>Como posso ajudar?</h2>
       <p className='max-w-[260px] text-body-2-regular text-text-tertiary'>
         Registre um lançamento, envie um comprovante ou pergunte sobre sua carteira.
@@ -219,23 +226,40 @@ function Vazio() {
 
 `Pilula` repassa props (`...props`) para o `<button>`: é o que permite o
 `ComposerPrimitive.AddAttachment asChild` injetar o `onClick` de abrir o
-seletor de arquivo. `ButtonHTMLAttributes` já está importado no arquivo.
+seletor de arquivo. `className` é mesclado com `cx()` (não sobrescrito),
+`ref` é declarado como em `BotaoAcao` e `min-h-11` garante 44px de área de
+toque. Importar `cx` de `@/utils/cx`; `ButtonHTMLAttributes` e `Ref` já estão
+importados no arquivo.
 
-- [ ] **Step 3: Checar tipos**
+- [ ] **Step 3: Renderizar `RolarParaFim` só com mensagens**
+
+No `Thread`, envolver o botão:
+
+```tsx
+        <AuiIf condition={(s) => s.thread.messages.length > 0}>
+          <RolarParaFim />
+        </AuiIf>
+```
+
+Sem isso o botão (invisível, mas presente) reserva ~46px e desloca o estado
+vazio para cima.
+
+- [ ] **Step 4: Checar tipos**
 
 Run: `npx tsc --noEmit`
 Expected: sem erros.
 
-- [ ] **Step 4: Conferir no navegador**
+- [ ] **Step 5: Conferir no navegador**
 
 Com `npm run dev` rodando, abrir o assistente sem histórico (aba anônima ou “Nova conversa”):
 - saudação e subtítulo centralizados, sem bolha e sem imagem;
 - quatro pílulas centralizadas; as três primeiras enviam a mensagem direto;
 - “Enviar comprovante” abre o seletor de arquivo (não envia texto);
 - contador de uso não aparece no estado vazio;
-- em janela baixa o conteúdo rola em vez de cortar.
+- em janela baixa o conteúdo rola em vez de cortar;
+- ao enviar, o botão “ir para o fim” volta a existir quando há mensagens.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add components/chat/thread.tsx
