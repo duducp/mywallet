@@ -50,9 +50,16 @@ function Topo({
         </div>
         <div className='min-w-0'>
           <strong className='block text-body-medium text-text-primary'>Assistente</strong>
-          <div className='truncate text-caption-1-regular text-text-tertiary'>
+          <div
+            className='truncate text-caption-1-regular text-text-tertiary'
+            title={
+              restanteHora != null && restanteHora <= 8
+                ? `Restam ${restanteHora} mensagens nesta hora`
+                : 'Lançamentos e carteira'
+            }
+          >
             {restanteHora != null && restanteHora <= 8
-              ? `Restam ${restanteHora} mensagens nesta hora`
+              ? `Restam ${restanteHora} nesta hora`
               : 'Lançamentos e carteira'}
           </div>
         </div>
@@ -70,8 +77,9 @@ function Topo({
         {onExpandir ? (
           <IconeBotao
             icone={MaximizeLinear}
-            rotulo='Expandir para a página do assistente'
+            rotulo={rodando ? 'Expandir (indisponível durante a resposta)' : 'Expandir para a página do assistente'}
             onClick={onExpandir}
+            disabled={rodando}
             className='hidden sm:grid'
           />
         ) : null}
@@ -121,6 +129,10 @@ export default function Chat({
   useEffect(() => {
     if (uid) void carregarUso();
   }, [uid, carregarUso]);
+
+  useEffect(() => {
+    if (!pagina) router.prefetch('/assistente');
+  }, [pagina, router]);
 
   if (!pagina && !aberto) return null;
 
