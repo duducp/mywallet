@@ -43,8 +43,21 @@ type ParteLike = {
   data?: { texto?: string; blocos?: unknown };
 };
 
-function Parte({ part, rodando = false }: { part: ParteLike; rodando?: boolean }) {
-  if (part.type === 'text') return <TextoRico texto={part.text ?? ''} />;
+const eBloco = (p: ParteLike) => p.type === 'data' && p.name === 'ui';
+
+function Parte({
+  part,
+  rodando = false,
+  rico = true,
+}: {
+  part: ParteLike;
+  rodando?: boolean;
+  rico?: boolean;
+}) {
+  if (part.type === 'text') {
+    if (!part.text) return null;
+    return rico ? <TextoRico texto={part.text} /> : <span className='whitespace-pre-wrap'>{part.text}</span>;
+  }
   if (part.type === 'image') {
     return (
       <img
@@ -92,7 +105,7 @@ function RolarParaFim() {
       <button
         type='button'
         aria-label='Ir para o fim'
-        className='absolute end-3 bottom-2 z-10 grid size-9 place-items-center rounded-full border border-border-button-default bg-background-primary-default shadow-lg disabled:invisible'
+        className='sticky bottom-2 z-10 me-1 grid size-9 place-items-center self-end rounded-full border border-border-button-default bg-background-primary-default shadow-lg disabled:invisible'
       >
         <ArrowDownLinear size={16} aria-hidden />
       </button>
@@ -105,7 +118,11 @@ function AnexoImagem({ anexo }: { anexo: Attachment }) {
     (p): p is { type: 'image'; image: string } => p.type === 'image',
   )?.image;
 
-  if (!src) return null;
+  if (!src) {
+    return anexo.file ? (
+      <span className='text-body-2-regular text-text-tertiary'>{anexo.name}</span>
+    ) : null;
+  }
 
   return (
     <img
@@ -125,16 +142,24 @@ function AnexosUsuario() {
 }
 
 function MensagemUsuario() {
+  const hora = useAuiState((s) => s.message.createdAt);
+
   return (
-    <MessagePrimitive.Root className='flex w-full max-w-[85%] flex-col items-end gap-1 self-end'>
+    <MessagePrimitive.Root className='flex max-w-[85%] flex-col items-end gap-1 self-end'>
       <AnexosUsuario />
       <AuiIf condition={(s) => s.message.content.some((p) => p.type === 'text')}>
-        <div className='w-full break-words whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent-600 px-3.5 py-2.5 text-body-regular text-text-white'>
+        <div className='break-words whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent-600 px-3.5 py-2.5 text-body-regular text-text-white'>
           <MessagePrimitive.Parts>
-            {({ part }) => <Parte part={part as unknown as ParteLike} />}
+            {({ part }) => <Parte part={part as unknown as ParteLike} rico={false} />}
           </MessagePrimitive.Parts>
         </div>
       </AuiIf>
+      <time
+        dateTime={hora.toISOString()}
+        className='flex justify-end text-caption-1-regular text-text-tertiary'
+      >
+        {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+      </time>
     </MessagePrimitive.Root>
   );
 }
@@ -146,18 +171,31 @@ function MensagemAssistente() {
     return status?.type === 'incomplete' && status.reason === 'cancelled';
   });
   const confirmado = useAuiState((s) => s.message.metadata.custom?.confirmacao === true);
+  const hora = useAuiState((s) => s.message.createdAt);
 
   return (
-    <MessagePrimitive.Root className='flex w-full max-w-[85%] flex-col gap-1 self-start'>
-      <div className='w-full break-words rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3.5 py-2.5 text-body-regular text-text-primary'>
+    <MessagePrimitive.Root className='flex max-w-[85%] flex-col gap-1 self-start'>
+      <div className='break-words rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
         <MessagePrimitive.Parts>
-          {({ part }) => (
-            <Parte part={part as unknown as ParteLike} rodando={rodando} />
-          )}
+          {({ part }) => {
+            const p = part as unknown as ParteLike;
+            return eBloco(p) ? null : <Parte part={p} rodando={rodando} />;
+          }}
         </MessagePrimitive.Parts>
         <Erro />
       </div>
+      <MessagePrimitive.Parts>
+        {({ part }) => {
+          const p = part as unknown as ParteLike;
+          return eBloco(p) && Array.isArray(p.data?.blocos) ? (
+            <ParteBloco blocos={p.data.blocos as Bloco[]} />
+          ) : null;
+        }}
+      </MessagePrimitive.Parts>
       <div className='flex items-center gap-2 text-caption-1-regular text-text-tertiary'>
+        <time dateTime={hora.toISOString()}>
+          {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+        </time>
         <ActionBarPrimitive.Root
           hideWhenRunning
           autohide='not-last'
@@ -219,7 +257,7 @@ function Mensagem() {
       <ComposerPrimitive.Root className='flex flex-col gap-2 rounded-2xl border border-border-button-default p-2'>
         <ComposerPrimitive.Input
           className='min-h-10 w-full resize-none bg-transparent text-body-regular text-text-primary outline-none'
-          rows={2}
+          minRows={2}
         />
         <div className='flex justify-end gap-2'>
           <ComposerPrimitive.Cancel asChild>
@@ -271,10 +309,18 @@ function Vazio() {
 }
 
 export function Thread() {
+  const rodando = useAuiState((s) => s.thread.isRunning);
+
   return (
     <ThreadPrimitive.Root className='flex h-full min-h-0 flex-col'>
       <ThreadPrimitive.Viewport
         turnAnchor='top'
+        autoScroll
+        role='log'
+        aria-live='polite'
+        aria-relevant='additions text'
+        aria-busy={rodando}
+        aria-label='Conversa com o assistente'
         className='relative flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4'
       >
         <AuiIf condition={vazio}>
