@@ -9,7 +9,6 @@ import { Money } from '@/components/ui/money';
 
 type Props = {
   blocos: Bloco[];
-  onAcao: (texto: string) => void;
   onNavegar: (destino: string) => void;
   onConfirmar: (b: BlocoConfirmacao) => void;
   onCancelar: (b: BlocoConfirmacao) => void;
@@ -88,7 +87,7 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
   );
 }
 
-export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onCancelar, onDesfazer, ocupado }: Props) {
+export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar, onDesfazer, ocupado }: Props) {
   return (
     <>
       {blocos.map((b, i) => {
@@ -126,7 +125,6 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onC
                 </div>
               )}
               <div className='mt-3 flex flex-wrap gap-2'>
-                <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onAcao('Atualize os preços de todos os ativos em carteira')}>Atualizar preços</Button>
                 <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar('/nova')}>Novo lançamento</Button>
               </div>
             </div>

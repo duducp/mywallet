@@ -8,7 +8,6 @@ import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
 import { registrarAtualizacao } from '@/lib/atualizar';
-import { atualizarPrecosGlobais } from '@/lib/precos';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -111,7 +110,6 @@ export default function Painel() {
   const [cots, setCots] = useState<Cotacao[]>(() => lerCache()?.cots ?? []);
   const [precosDestaque, setPrecosDestaque] = useState<Record<string, { preco: number; variacao: number | null }>>({});
   const [carregando, setCarregando] = useState(() => !lerCache());
-  const [salvandoPrecos, setSalvandoPrecos] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
   const [atualizacao, setAtualizacao] = useState<ResumoPrecos | null>(null);
   const lancsRef = useRef<Lancamento[]>(lancs);
@@ -451,34 +449,6 @@ export default function Painel() {
     carregar();
   }
 
-  async function buscarPrecos() {
-    if (salvandoPrecos) return;
-    setSalvandoPrecos(true);
-    try {
-      const n = await atualizarPrecosGlobais(supabase);
-
-      if (n > 0) {
-        mostrar('Preços atualizados.', 'sucesso');
-        const { data: ult } = await supabase
-          .from('precos_mercado')
-          .select('atualizado_em')
-          .order('atualizado_em', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (ult?.atualizado_em) setAtualizadoEm(String(ult.atualizado_em));
-        await carregar();
-      } else if (n === 0) {
-        mostrar('A atualização está em andamento. Os preços aparecem em instantes.', 'info');
-      } else {
-        mostrar('Nenhum ativo com identificador para atualizar.', 'info');
-      }
-    } catch (e) {
-      mostrar('Falha ao atualizar: ' + (e as Error).message, 'erro');
-    } finally {
-      setSalvandoPrecos(false);
-    }
-  }
-
   const irVender = (simbolo: string, plataforma: string) => {
     const q = new URLSearchParams({ tipo: 'venda', simbolo, plataforma });
     router.push(`/nova?${q.toString()}`);
@@ -554,11 +524,6 @@ export default function Painel() {
       <PageHeader
         titulo='Carteira'
         subtitulo='Visão por ativo e plataforma'
-        acoes={
-          <Button variant='secondary' size='small' leadingIcon={RefreshLinear} onClick={buscarPrecos} disabled={salvandoPrecos || carregando}>
-            {salvandoPrecos ? <><Spinner className='me-1.5' /> Atualizando</> : 'Atualizar preços'}
-          </Button>
-        }
       />
 
       {atualizadoEm && (
@@ -623,7 +588,7 @@ export default function Painel() {
 
       {!carregando && !semDados && semCot > 0 && (
         <p className='mb-3 text-body-2-regular text-text-tertiary'>
-          {semCot} ativo(s) sem cotação. Use “Atualizar preços” ou registre a cotação na aba Posições.
+          {semCot} ativo(s) sem cotação. O preço aparece quando a CoinGecko reconhece o identificador do ativo.
         </p>
       )}
 

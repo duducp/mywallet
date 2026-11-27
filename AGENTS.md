@@ -246,10 +246,12 @@ protegendo por `user_id`.
   5 min por `pg_cron` + `pg_net` (funções `solicitar_precos_mercado` e
   `processar_precos_mercado`; script em `scripts/precos-cron.sql`).
   O app usa **somente** essa fonte; não há mais cotação manual.
-- O botão “Atualizar preços” e a ferramenta `atualizar_precos` do assistente
-  usam o mesmo helper (`lib/precos.ts`): `solicitar_precos_mercado` e depois
-  `processar_precos_mercado(p_req)` em passos curtos (evita timeout do
-  PostgREST); se a resposta demorar, o Realtime/cron atualiza depois
+- Não há botão de atualização de preços na interface: o cache é atualizado pelo
+  cron a cada 5 min e o app acompanha por Realtime, foco/visibilidade e polling
+  de 60s. A ferramenta `atualizar_precos` do assistente força a mesma
+  atualização sob demanda, usando o helper `lib/precos.ts`
+  (`solicitar_precos_mercado` e depois `processar_precos_mercado(p_req)` em
+  passos curtos, para evitar timeout do PostgREST)
 - Ativos sem preço em `precos_mercado` (sem `coingecko_id` reconhecido) ficam
   com “-”; o assistente resolve o identificador pela CoinGecko quando possível
 - A Carteira mostra a data/hora de `precos_mercado.atualizado_em` mais recente

@@ -461,7 +461,6 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
             {m.ui?.length ? (
               <ChatBlocos
                 blocos={m.ui}
-                onAcao={(texto) => enviar(texto)}
                 onNavegar={(destino) => router.push(destino)}
                 onConfirmar={confirmar}
                 onCancelar={cancelar}
