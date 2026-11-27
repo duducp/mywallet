@@ -25,6 +25,17 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
   const [acao, setAcao] = useState<'entrar' | 'criar' | 'link' | null>(null);
   const [trocandoUid, setTrocandoUid] = useState<string | null>(null);
 
+  const ocupado = !!acao || trocandoUid !== null;
+
+  function limiteDeContas(email: string) {
+    // Sem sessão ativa, entrar é sempre permitido (não existe "conta atual").
+    if (modo !== 'adicionar' || ativa === null) return false;
+    if (contas.length < LIMITE_CONTAS) return false;
+    // Entrar de novo numa conta já salva atualiza a entrada, não cria outra.
+    const alvo = email.trim().toLowerCase();
+    return !contas.some((c) => c.email.toLowerCase() === alvo);
+  }
+
   // Lê direto do campo (funciona também com preenchimento automático do navegador)
   function valores() {
     const email = (emailRef.current?.value ?? '').trim();
@@ -34,24 +45,28 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
   }
 
   async function escolher(conta: ContaSalva) {
-    if (acao || trocandoUid) return;
+    if (ocupado) return;
     if (conta.uid === ativa) return;
     setAviso(''); setInfo('');
     setTrocandoUid(conta.uid);
-    const ok = await trocar(conta.uid);
-    setTrocandoUid(null);
-    if (ok) router.replace('/');
+    try {
+      const ok = await trocar(conta.uid);
+      if (ok) router.replace('/');
+    } finally {
+      setTrocandoUid(null);
+    }
   }
 
   async function entrar() {
-    if (acao) return;
+    if (ocupado) return;
     setAviso(''); setInfo('');
-    const v = valores();
-    if (!v) return;
-    if (modo === 'adicionar' && contas.length >= LIMITE_CONTAS) {
+    const emailDigitado = (emailRef.current?.value ?? '').trim();
+    if (emailDigitado && limiteDeContas(emailDigitado)) {
       setAviso(`Limite de ${LIMITE_CONTAS} contas neste navegador. Remova uma em Minha conta.`);
       return;
     }
+    const v = valores();
+    if (!v) return;
     setAcao('entrar');
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.senha });
@@ -63,8 +78,13 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
   }
 
   async function criarConta() {
-    if (acao) return;
+    if (ocupado) return;
     setAviso(''); setInfo('');
+    const emailDigitado = (emailRef.current?.value ?? '').trim();
+    if (emailDigitado && limiteDeContas(emailDigitado)) {
+      setAviso(`Limite de ${LIMITE_CONTAS} contas neste navegador. Remova uma em Minha conta.`);
+      return;
+    }
     const v = valores();
     if (!v) return;
     if (v.senha.length < 8) { setAviso('Para criar a conta, use uma senha com pelo menos 8 caracteres.'); return; }
@@ -80,7 +100,7 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
   }
 
   async function esqueciSenha() {
-    if (acao) return;
+    if (ocupado) return;
     setAviso(''); setInfo('');
     const email = (emailRef.current?.value ?? '').trim();
     if (!email) { setAviso('Digite seu e-mail acima para receber o link.'); return; }
@@ -100,7 +120,15 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
     <>
       {modo === 'adicionar' ? (
         <div className='fixed left-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-10'>
-          <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={() => router.back()} />
+          <IconeBotao
+            icone={ArrowLeftLinear}
+            rotulo='Voltar'
+            disabled={ocupado}
+            onClick={() => {
+              if (window.history.length > 1) router.back();
+              else router.replace('/');
+            }}
+          />
         </div>
       ) : null}
       <div className='flex min-h-dvh w-full items-center justify-center px-4 pb-[calc(2.5rem_+_env(safe-area-inset-bottom))] pt-[calc(2.5rem_+_env(safe-area-inset-top))]'>
@@ -119,7 +147,9 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
             </h2>
             <p className='mt-1 text-body-2-regular text-text-secondary'>
               {modo === 'adicionar'
-                ? 'Entre com outra conta. A conta atual continua salva neste navegador.'
+                ? (ativa
+                  ? 'Entre com outra conta. A conta atual continua salva neste navegador.'
+                  : 'Entre com sua conta para continuar.')
                 : 'Use seu e-mail e senha para continuar.'}
             </p>
 
@@ -137,9 +167,11 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
                         key={conta.uid}
                         type='button'
                         onClick={() => escolher(conta)}
-                        disabled={atual || !!acao || trocandoUid !== null}
+                        disabled={atual || ocupado}
+                        aria-busy={carregando}
+                        title={conta.email}
                         className={cx(
-                          'flex items-center gap-3 rounded-xl border border-border-button-default px-3 py-2.5 text-start transition-colors',
+                          'flex items-center gap-3 rounded-xl border border-border-button-default px-3 py-2.5 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
                           atual
                             ? 'bg-background-tertiary-default'
                             : 'hover:bg-background-tertiary-hover disabled:opacity-60',
@@ -191,7 +223,7 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
               </div>
             )}
 
-            <Button onClick={entrar} disabled={!!acao} className='mt-6 w-full'>
+            <Button onClick={entrar} disabled={ocupado} className='mt-6 w-full'>
               {acao === 'entrar' ? <><Spinner className='me-1.5' /> Entrando…</> : 'Entrar'}
             </Button>
 
@@ -201,12 +233,12 @@ export default function Login({ modo = 'entrar' }: { modo?: 'entrar' | 'adiciona
               <span className='h-px flex-1 bg-separator-border' />
             </div>
 
-            <Button variant='secondary' onClick={criarConta} disabled={!!acao} className='w-full'>
+            <Button variant='secondary' onClick={criarConta} disabled={ocupado} className='w-full'>
               {acao === 'criar' ? <><Spinner className='me-1.5' /> Criando…</> : 'Criar conta'}
             </Button>
 
             <div className='mt-5 text-center'>
-              <LinkButton variant='secondary' size='small' onClick={esqueciSenha} disabled={!!acao} className='bg-transparent hover:bg-transparent'>
+              <LinkButton variant='secondary' size='small' onClick={esqueciSenha} disabled={ocupado} className='bg-transparent hover:bg-transparent'>
                 {acao === 'link' ? 'Enviando…' : 'Esqueci minha senha'}
               </LinkButton>
             </div>
