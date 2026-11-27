@@ -51,29 +51,35 @@ a {
     scrollbar-gutter: stable;
   }
 
+  html[data-rolagem-auto],
   html[data-rolagem-auto] *:not(.ticker-scroll) {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
   }
 
+  html[data-rolagem-auto][data-rolagem='ativa'],
   html[data-rolagem-auto] *:not(.ticker-scroll)[data-rolagem='ativa'] {
     scrollbar-color: var(--color-text-tertiary) transparent;
   }
 
+  html[data-rolagem-auto]::-webkit-scrollbar,
   html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
 
+  html[data-rolagem-auto]::-webkit-scrollbar-track,
   html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar-track {
     background: transparent;
   }
 
+  html[data-rolagem-auto]::-webkit-scrollbar-thumb,
   html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar-thumb {
     background-color: transparent;
     border-radius: 9999px;
   }
 
+  html[data-rolagem-auto][data-rolagem='ativa']::-webkit-scrollbar-thumb,
   html[data-rolagem-auto] *:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
     background-color: var(--color-text-tertiary);
   }
