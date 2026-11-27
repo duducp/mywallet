@@ -128,7 +128,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
 
           <p className='mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-text-tertiary'>Menu</p>
           <nav aria-label='Principal' className='flex flex-col gap-1'>
-            {NAV.map(({ href, rotulo, Icone, chave }) => {
+            {NAV.filter((item) => item.chave !== 'conta').map(({ href, rotulo, Icone, chave }) => {
               const selecionado = ativo(chave);
               return (
                 <Link
@@ -157,11 +157,21 @@ export function AppShell({ email, children }: { email: string; children: React.R
 
           <div className='mt-auto'>
             <div className='mb-2 h-px bg-separator-border' />
-            <div className='flex items-center gap-2 rounded-xl px-2 py-2'>
-              <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-secondary'>
-                {(email[0] ?? '?').toUpperCase()}
-              </span>
-              <span className='min-w-0 flex-1 truncate text-caption-1-regular text-text-tertiary' title={email}>{email}</span>
+            <div className='flex items-center gap-1'>
+              <Link
+                href='/conta'
+                aria-current={ativo('conta') ? 'page' : undefined}
+                title='Minha conta'
+                className={cx(
+                  'flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-2 transition-colors',
+                  ativo('conta') ? 'bg-accent-50 dark:bg-accent-950/60' : 'hover:bg-background-tertiary-hover',
+                )}
+              >
+                <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-secondary'>
+                  {(email[0] ?? '?').toUpperCase()}
+                </span>
+                <span className='min-w-0 flex-1 truncate text-caption-1-regular text-text-tertiary' title={email}>{email}</span>
+              </Link>
               <button
                 type='button'
                 onClick={sair}
