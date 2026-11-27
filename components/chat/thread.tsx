@@ -143,9 +143,10 @@ function AnexosUsuario() {
 
 function MensagemUsuario() {
   const hora = useAuiState((s) => s.message.createdAt);
+  const ultima = useAuiState((s) => s.message.isLast);
 
   return (
-    <MessagePrimitive.Root className='flex max-w-[85%] flex-col items-end gap-1 self-end'>
+    <MessagePrimitive.Root className='group flex max-w-[85%] flex-col items-end gap-1 self-end'>
       <AnexosUsuario />
       <AuiIf condition={(s) => s.message.content.some((p) => p.type === 'text')}>
         <div className='break-words whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent-600 px-3.5 py-2.5 text-body-regular text-text-white'>
@@ -156,7 +157,10 @@ function MensagemUsuario() {
       </AuiIf>
       <time
         dateTime={hora.toISOString()}
-        className='flex justify-end text-caption-1-regular text-text-tertiary'
+        className={cx(
+          'flex justify-end text-caption-1-regular text-text-tertiary transition-opacity',
+          !ultima && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100',
+        )}
       >
         {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
       </time>
@@ -172,10 +176,11 @@ function MensagemAssistente() {
   });
   const confirmado = useAuiState((s) => s.message.metadata.custom?.confirmacao === true);
   const hora = useAuiState((s) => s.message.createdAt);
+  const ultima = useAuiState((s) => s.message.isLast);
 
   return (
-    <MessagePrimitive.Root className='flex max-w-[85%] flex-col gap-1 self-start'>
-      <div className='break-words rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
+    <MessagePrimitive.Root className='group flex max-w-[85%] flex-col gap-1 self-start'>
+      <div className='break-words rounded-2xl rounded-bl-sm bg-background-secondary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
         <MessagePrimitive.Parts>
           {({ part }) => {
             const p = part as unknown as ParteLike;
@@ -192,7 +197,12 @@ function MensagemAssistente() {
           ) : null;
         }}
       </MessagePrimitive.Parts>
-      <div className='flex items-center gap-2 text-caption-1-regular text-text-tertiary'>
+      <div
+        className={cx(
+          'flex items-center gap-2 text-caption-1-regular text-text-tertiary transition-opacity',
+          !ultima && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100',
+        )}
+      >
         <time dateTime={hora.toISOString()}>
           {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
         </time>
