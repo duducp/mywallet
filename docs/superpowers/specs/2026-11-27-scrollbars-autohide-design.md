@@ -80,33 +80,44 @@ existentes. Fica fora do `AppShell` de propósito, para cobrir também
 Regras novas, depois das regras do ticker para não sobrescrevê-lo:
 
 ```css
-:root { --cor-scrollbar: var(--color-neutral-400); }
-.dark { --cor-scrollbar: var(--color-neutral-600); }
+@layer base {
+  html { scrollbar-gutter: stable; }
 
-*:not(.ticker-scroll) {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
+  *:not(.ticker-scroll) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
 
-*:not(.ticker-scroll)[data-rolagem='ativa'] {
-  scrollbar-color: var(--cor-scrollbar) transparent;
-}
+  *:not(.ticker-scroll)[data-rolagem='ativa'] {
+    scrollbar-color: var(--color-text-tertiary) transparent;
+  }
 
-*:not(.ticker-scroll)::-webkit-scrollbar { width: 8px; height: 8px; }
-*:not(.ticker-scroll)::-webkit-scrollbar-track { background: transparent; }
-*:not(.ticker-scroll)::-webkit-scrollbar-thumb {
-  background-color: transparent;
-  border-radius: 9999px;
-}
-*:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
-  background-color: var(--cor-scrollbar);
+  *:not(.ticker-scroll)::-webkit-scrollbar { width: 8px; height: 8px; }
+  *:not(.ticker-scroll)::-webkit-scrollbar-track { background: transparent; }
+  *:not(.ticker-scroll)::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    border-radius: 9999px;
+  }
+  *:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
+    background-color: var(--color-text-tertiary);
+  }
 }
 ```
 
-O polegar transparente em repouso mantém a geometria (sem salto de layout). No
-Firefox, `scrollbar-color` faz o mesmo papel. Safari e Chrome usam os
-pseudo-elementos. Em iOS/Android as barras já são overlay e o resultado é o
-mesmo de hoje.
+- **Cor por token semântico**: `--color-text-tertiary` já é `neutral-400` no
+  claro e `neutral-600` no escuro (`styles/theme.css`). Não criar variável
+  própria nem usar a paleta crua (`AGENTS.md`).
+- **`@layer base`**: deixa utilitários e componentes futuros sobrescreverem. O
+  `.ticker-scroll` fica fora da camada, como hoje, e continua ganhando.
+- **`scrollbar-gutter: stable` só no `html`**: o vão da barra da página fica
+  sempre reservado, então navegar entre telas curtas e longas não desloca o
+  conteúdo. Containers internos (thread do chat, dialog, listas) aceitam o
+  deslocamento de 8px quando passam a transbordar; reservar o vão deles
+  criaria uma faixa vazia permanente dentro dos painéis.
+- O polegar transparente em repouso mantém a geometria do scrollbar em si. No
+  Firefox, `scrollbar-color` faz o mesmo papel; Safari e Chrome usam os
+  pseudo-elementos. Em iOS/Android as barras já são overlay e o resultado é o
+  mesmo de hoje.
 
 ## Casos e limites
 
@@ -115,8 +126,10 @@ mesmo de hoje.
 - Rolagem programática (`scrollTo`, `scrollIntoView`) também dispara.
 - `prefers-reduced-motion`: nada a fazer, não há animação.
 - O componente não pode quebrar a hidratação: é `null` e só age em efeito.
-- Se o navegador não suportar `data-*` no alvo (ex.: `Document` em algum
-  evento), o handler ignora e nada quebra.
+- Alvos que não são `Document` nem `HTMLElement` (SVG inline, outro realm) são
+  ignorados; o handler não lança.
+- O elemento do ticker (`.ticker-scroll`) é ignorado pelo handler: ele rola
+  sozinho e não deve gerar escrita no DOM a cada quadro.
 
 ## Fora de escopo
 
