@@ -11,17 +11,24 @@ const ESPERA_MS = 900;
 export function RolagemAutoOculta() {
   useEffect(() => {
     const timers = new WeakMap<HTMLElement, number>();
+    // Rastreia timers e elementos marcados para limpar tudo ao desmontar.
+    const idsAtivos = new Set<number>();
+    const marcados = new Set<HTMLElement>();
 
     function limparDepois(elemento: HTMLElement) {
       const anterior = timers.get(elemento);
-      if (anterior) window.clearTimeout(anterior);
-      timers.set(
-        elemento,
-        window.setTimeout(() => {
-          delete elemento.dataset.rolagem;
-          timers.delete(elemento);
-        }, ESPERA_MS),
-      );
+      if (anterior !== undefined) {
+        window.clearTimeout(anterior);
+        idsAtivos.delete(anterior);
+      }
+      const id = window.setTimeout(() => {
+        delete elemento.dataset.rolagem;
+        timers.delete(elemento);
+        idsAtivos.delete(id);
+        marcados.delete(elemento);
+      }, ESPERA_MS);
+      timers.set(elemento, id);
+      idsAtivos.add(id);
     }
 
     function aoRolar(evento: Event) {
@@ -32,12 +39,21 @@ export function RolagemAutoOculta() {
             ? evento.target
             : null;
       if (!alvo) return;
+      // O ticker rola sozinho; o CSS já o exclui e não precisa do atributo.
+      if (alvo.classList.contains('ticker-scroll')) return;
       alvo.dataset.rolagem = 'ativa';
+      marcados.add(alvo);
       limparDepois(alvo);
     }
 
     document.addEventListener('scroll', aoRolar, { passive: true, capture: true });
-    return () => document.removeEventListener('scroll', aoRolar, { capture: true });
+    return () => {
+      document.removeEventListener('scroll', aoRolar, { capture: true });
+      for (const id of idsAtivos) window.clearTimeout(id);
+      idsAtivos.clear();
+      for (const elemento of marcados) delete elemento.dataset.rolagem;
+      marcados.clear();
+    };
   }, []);
 
   return null;
