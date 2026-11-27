@@ -32,12 +32,12 @@ create table if not exists public.app_config (
 alter table public.app_config enable row level security;
 revoke all on public.app_config from anon, authenticated;
 
--- Preencha uma única vez:
+-- Preencha uma única vez (a URL no app_config; os segredos no Vault):
 --   insert into public.app_config (chave, valor) values
---     ('precos_url', 'https://<projeto>.supabase.co/functions/v1/precos'),
---     ('precos_secret', '<PRECOS_SECRET>'),
---     ('coingecko_api_key', '<opcional>')
+--     ('precos_url', 'https://<projeto>.supabase.co/functions/v1/precos')
 --   on conflict (chave) do update set valor = excluded.valor;
+--   select vault.create_secret('<PRECOS_SECRET>', 'precos_secret', 'Segredo do cron de precos');
+--   select vault.create_secret('<COINGECKO_API_KEY opcional>', 'coingecko_api_key', 'Chave CoinGecko');
 
 create or replace function public.solicitar_precos_edge()
 returns bigint
@@ -51,7 +51,7 @@ declare
   v_req bigint;
 begin
   select valor into v_url from public.app_config where chave = 'precos_url';
-  select valor into v_secret from public.app_config where chave = 'precos_secret';
+  select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'precos_secret' limit 1;
   if v_url is null or v_secret is null then
     return null;
   end if;

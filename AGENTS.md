@@ -102,10 +102,9 @@ docs/superpowers/specs|plans  designs e planos de features não triviais
 | `DEEPSEEK_MODEL` | servidor | opcional, padrão `deepseek-flash` |
 | `COINGECKO_API_KEY` | servidor | opcional; header `x-cg-demo-api-key` |
 
-A Edge Function `analises` não usa secrets do runtime: lê `deepseek_api_key`,
-`analises_secret` e (opcional) `coingecko_api_key` da tabela privada
-`public.app_config`, porque o armazenamento de secrets das Edge Functions está
-pausado no projeto.
+A Edge Function `analises` lê a chave DeepSeek e os segredos de cron do Vault
+(criptografados) via a RPC `get_app_secret`, exclusiva da service role.
+`public.app_config` guarda apenas as URLs das funções.
 
 Regras:
 
@@ -194,10 +193,10 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - Quando a análise muda com a Carteira aberta, um Dialog mostra o resumo novo
   (risco, resumo e alertas) com “Ver análise”, sem abrir na primeira carga e
   esperando o modal de preços/filtros fechar para não empilhar
-- O agendamento fica em `scripts/analises-cron.sql`. Como o armazenamento de
-  secrets das Edge Functions está pausado no projeto, a chave DeepSeek e o
-  segredo do cron ficam em `public.app_config` (RLS sem grants para o cliente;
-  lida só pela service role da função e pela função SQL `security definer`)
+- O agendamento fica em `scripts/analises-cron.sql`. As URLs ficam em
+  `public.app_config`; a chave DeepSeek e os segredos de cron ficam no Vault
+  (`vault.secrets`), lidos pela função SQL e pela Edge Function via
+  `get_app_secret` (service role)
 - O texto é educativo e deve sempre deixar claro que **não é recomendação de
   investimento**; nunca prometer retorno
 
@@ -303,8 +302,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - Edge Functions `analises` e `precos` rodam com `verify_jwt: false`, mas fazem
   a própria autenticação (JWT do usuário ou `x-cron-secret`); não as torne
   públicas sem auth
-- Segredos (DeepSeek/cron) ficam em `public.app_config`, com RLS e sem grants
-  para `anon`/`authenticated`; nunca os exponha em `NEXT_PUBLIC_*`
+- Segredos (DeepSeek/cron) ficam no Vault, criptografados; a RPC
+  `get_app_secret` é `SECURITY DEFINER` e só a service role executa.
+  `public.app_config` guarda apenas URLs (não secretas)
 - As rotas `/api/coingecko/*` exigem Bearer do Supabase e aplicam um limite
   básico por usuário; o cliente usa `fetchComSessao` (`lib/api.ts`)
 - O limite do assistente é a RPC atômica `registrar_uso_assistente`

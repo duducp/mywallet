@@ -20,19 +20,14 @@ const admin = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } },
 );
 
-// Segredos ficam em public.app_config (sem grants para anon/authenticated).
-// O runtime de secrets das Edge Functions está pausado no projeto.
-async function getConfig(chave: string): Promise<string | null> {
-  const { data, error } = await admin
-    .from('app_config')
-    .select('valor')
-    .eq('chave', chave)
-    .maybeSingle();
+// Segredos ficam criptografados no Vault; a RPC é exclusiva da service role.
+async function getAppSecret(nome: string): Promise<string | null> {
+  const { data, error } = await admin.rpc('get_app_secret', { p_nome: nome });
   if (error) {
-    console.error('app_config', chave, error.message);
+    console.error('get_app_secret', nome, error.message);
     return null;
   }
-  return data?.valor ?? null;
+  return typeof data === 'string' ? data : null;
 }
 
 type Metrica = Omit<AtivoAnalise, 'tendencia' | 'sugestao' | 'confianca' | 'suporte' | 'resistencia' | 'cenario_positivo' | 'cenario_negativo' | 'motivo'>;
@@ -169,7 +164,7 @@ async function cotacoesGlobais(): Promise<Cotacao[]> {
 }
 
 async function gerarPara(userId: string): Promise<AnaliseMercado> {
-  const chave = await getConfig('deepseek_api_key');
+  const chave = await getAppSecret('deepseek_api_key');
   if (!chave) throw new Error('A análise ainda não foi configurada (falta a chave DeepSeek em app_config).');
 
   const { data: anterior } = await admin
@@ -397,7 +392,7 @@ async function gerarLote() {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors() });
 
-  const cronSecret = (await getConfig('analises_secret')) ?? '';
+  const cronSecret = (await getAppSecret('analises_secret')) ?? '';
   const segredo = req.headers.get('x-cron-secret') ?? '';
   const autorizacao = req.headers.get('authorization') ?? '';
   const token = autorizacao.replace(/^Bearer\s+/i, '');
