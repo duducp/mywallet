@@ -239,9 +239,14 @@ export function ContasProvider({ children }: { children: ReactNode }) {
 
       // Sessão alvo inválida: só ela sai da lista; as demais continuam salvas.
       const { data: atual } = await supabase.auth.getSession();
-      const contas = registroRef.current.contas.filter((c) => c.uid !== uid);
-      if (atual.session) sincronizar(atual.session);
-      else atualizar({ ativa: null, contas });
+      if (atual.session) {
+        sincronizar(atual.session);
+        const depois = registroRef.current;
+        atualizar({ ...depois, contas: depois.contas.filter((c) => c.uid !== uid) });
+      } else {
+        const depois = registroRef.current;
+        atualizar({ ativa: null, contas: depois.contas.filter((c) => c.uid !== uid) });
+      }
       mostrar(`A sessão de ${alvo.email} expirou. Entre com a senha.`, 'erro');
       return false;
     } catch {
