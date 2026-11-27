@@ -11,6 +11,7 @@ import { ShellGate } from '@/components/ui/shell-gate';
 import { TemaProvider } from '@/components/ui/tema-provider';
 import { PwaRegister } from '@/components/pwa-register';
 import { RolagemAutoOculta } from '@/components/ui/rolagem';
+import { ContasProvider } from '@/lib/contas';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -63,9 +64,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <NextTopLoader color='#3478f6' height={2} showSpinner={false} crawlSpeed={180} speed={240} zIndex={100} />
         <ToastProvider>
           <Conexao />
-          <Suspense fallback={null}>
-            <ShellGate>{children}</ShellGate>
-          </Suspense>
+          <ContasProvider>
+            <Suspense fallback={null}>
+              <ShellGate>{children}</ShellGate>
+            </Suspense>
+          </ContasProvider>
           <PwaRegister />
           <RolagemAutoOculta />
           <TemaProvider />
