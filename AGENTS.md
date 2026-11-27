@@ -111,6 +111,14 @@ Regras:
 Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 (telemetria/limites do assistente). O app assume RLS protegendo por `user_id`.
 
+## Tempo real
+
+- `lancamentos`, `cotacoes_atuais` e `precos_mercado` estão na publicação
+  `supabase_realtime` (script `scripts/realtime.sql`; `replica identity full`
+  nas tabelas do usuário para eventos de DELETE)
+- `Painel` assina `postgres_changes` com filtro `user_id` e, como fallback,
+  atualiza ao recuperar foco/visibilidade e a cada 60s
+
 ## Convenções de código
 
 - Texto de UI e mensagens em pt-BR, com acentuação

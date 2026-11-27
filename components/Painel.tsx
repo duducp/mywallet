@@ -148,6 +148,58 @@ export default function Painel() {
     [carregar, buscarDestaques],
   );
 
+  // Tempo real: lançamentos/cotações do usuário e preços globais.
+  useEffect(() => {
+    let cancelado = false;
+    let debounce: number | undefined;
+
+    const agendar = () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => {
+        if (cancelado) return;
+        void carregar();
+        void buscarDestaques();
+      }, 700);
+    };
+
+    const canal = supabase.channel('mywallet-tempo-real');
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (cancelado) return;
+      const uid = data.session?.user.id;
+      const filtro = uid ? { filter: `user_id=eq.${uid}` } : {};
+      canal
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'lancamentos', ...filtro }, agendar)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'cotacoes_atuais', ...filtro }, agendar)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'precos_mercado' }, agendar)
+        .subscribe();
+    });
+
+    return () => {
+      cancelado = true;
+      window.clearTimeout(debounce);
+      void supabase.removeChannel(canal);
+    };
+  }, [carregar, buscarDestaques]);
+
+  // Fallback para quando o Realtime não estiver disponível: foco/visibilidade
+  // e uma verificação leve a cada minuto.
+  useEffect(() => {
+    const atualizar = () => {
+      if (document.visibilityState !== 'visible') return;
+      void carregar();
+      void buscarDestaques();
+    };
+    const timer = window.setInterval(atualizar, 60_000);
+    document.addEventListener('visibilitychange', atualizar);
+    window.addEventListener('focus', atualizar);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', atualizar);
+      window.removeEventListener('focus', atualizar);
+    };
+  }, [carregar, buscarDestaques]);
+
   function mudarAba(nova: Aba) {
     setAba(nova);
     router.replace(nova === 'lancamentos' ? '/?aba=lancamentos' : '/', { scroll: false });
