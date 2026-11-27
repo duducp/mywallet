@@ -9,6 +9,7 @@ const AVISO =
   'Conteúdo educativo gerado por IA a partir de dados históricos. Não é recomendação de investimento. Criptomoedas são voláteis e podem perder valor; a decisão é sua.';
 const INTERVALO_MIN = 50;
 const COOLDOWN_MS = 5 * 60_000;
+const LIMITE_ANALISES_DIA = 24;
 
 class LimiteError extends Error {
   status = 429;
@@ -163,9 +164,9 @@ async function cotacoesGlobais(): Promise<Cotacao[]> {
   }));
 }
 
-async function gerarPara(userId: string): Promise<AnaliseMercado> {
+async function gerarPara(userId: string, manual = true): Promise<AnaliseMercado> {
   const chave = await getAppSecret('deepseek_api_key');
-  if (!chave) throw new Error('A análise ainda não foi configurada (falta a chave DeepSeek em app_config).');
+  if (!chave) throw new Error('A análise ainda não foi configurada (falta a chave DeepSeek no Vault).');
 
   const { data: anterior } = await admin
     .from('analises_mercado')
@@ -174,6 +175,20 @@ async function gerarPara(userId: string): Promise<AnaliseMercado> {
     .maybeSingle();
   if (anterior?.atualizado_em && Date.now() - new Date(anterior.atualizado_em).getTime() < COOLDOWN_MS) {
     throw new LimiteError('A análise foi atualizada há menos de 5 minutos. Tente de novo em instantes.');
+  }
+
+  if (manual) {
+    const desde = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+    const { count, error } = await admin
+      .from('analises_uso')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .gte('criado_em', desde);
+    if (error) {
+      console.error('analises_uso count:', error.message);
+    } else if ((count ?? 0) >= LIMITE_ANALISES_DIA) {
+      throw new LimiteError('Você chegou ao limite diário de 24 análises. Tente de novo amanhã.');
+    }
   }
 
   const [lancs, cots] = await Promise.all([lancamentosDoUsuario(userId), cotacoesGlobais()]);
@@ -335,7 +350,15 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
     gerado_em: analise.geradoEm,
     atualizado_em: new Date().toISOString(),
   }, { onConflict: 'user_id' });
-  if (error) throw new Error('Não consegui salvar a análise: ' + error.message);
+  if (error) {
+    console.error('analise salvar:', error.message);
+    throw new Error('Não consegui salvar a análise agora.');
+  }
+
+  if (manual) {
+    const { error: erroUso } = await admin.from('analises_uso').insert({ user_id: userId });
+    if (erroUso) console.error('analises_uso insert:', erroUso.message);
+  }
 
   return analise;
 }
@@ -373,7 +396,7 @@ async function gerarLote() {
   for (const id of pendentes) {
     if (Date.now() - inicio > 100_000) break;
     try {
-      await gerarPara(id);
+      await gerarPara(id, false);
       gerados++;
     } catch (e) {
       const mensagem = (e as Error).message;

@@ -178,7 +178,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - A geração roda na edge function `supabase/functions/analises` (Deno), que
   cruza as posições com `market_chart` de 30 dias (variação 7/30d, RSI, faixa)
   e pede ao DeepSeek cenários e sugestões em JSON. No modo usuário há cooldown
-  de 5 min (HTTP 429) para conter custo/abuso
+  de 5 min (HTTP 429) e limite de 24 análises por dia (`analises_uso`; só a
+  service role acessa); o cron não consome esse limite
 - A mesma função atende dois modos: o usuário autenticado (JWT) pede a própria
   análise ao abrir/atualizar a tela; o `pg_cron` de hora em hora chama a função
   com o header `x-cron-secret` para atualizar todos os usuários com posições
@@ -310,8 +311,11 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - O limite do assistente é a RPC atômica `registrar_uso_assistente`
   (`scripts/uso-assistente.sql`): advisory lock por usuário + limites de
   40/h, 200/dia e 15 imagens/h
-- `next.config.mjs` aplica CSP/HSTS/nosniff/referrer policy; se adicionar um
-  domínio externo no cliente, ajuste `connect-src`/`img-src`
+- `middleware.ts` gera um nonce por requisição e monta o CSP
+  (`script-src` com nonce + `strict-dynamic`); o layout injeta o nonce no
+  script de tema. `next.config.mjs` mantém HSTS, nosniff, referrer e
+  permissions policy. Se adicionar um domínio externo no cliente, ajuste
+  `connect-src`/`img-src` no middleware
 
 - Nunca commite `.env`, tokens ou chaves
 - Não use `service_role` no cliente
