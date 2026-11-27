@@ -118,6 +118,8 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   nas tabelas do usuário para eventos de DELETE)
 - `Painel` assina `postgres_changes` com filtro `user_id` e, como fallback,
   atualiza ao recuperar foco/visibilidade e a cada 60s
+- Quando os preços mudam depois da primeira carga, um Dialog mostra preço
+  anterior/novo, variação e o impacto no valor total da carteira
 
 ## Convenções de código
 
@@ -202,6 +204,12 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 - Pull-to-refresh no conteúdo autenticado: `PullToRefresh` dispara a rotina
   registrada em `lib/atualizar.ts` (a Carteira registra `carregar` + destaques).
   Chat e diálogos são ignorados via `data-no-ptr`
+
+## Conexão
+
+- `components/ui/conexao.tsx` escuta `online`/`offline`: mostra um aviso fixo
+  enquanto offline, um toast ao reconectar e chama `atualizarDados()` para
+  recarregar a tela atual
 
 ## Tema
 

@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import NextTopLoader from 'nextjs-toploader';
 import { ToastProvider } from '@/components/ui/toast';
+import { Conexao } from '@/components/ui/conexao';
 import { ShellGate } from '@/components/ui/shell-gate';
 import { TemaProvider } from '@/components/ui/tema-provider';
 import { PwaRegister } from '@/components/pwa-register';
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className='bg-background-full text-text-primary antialiased'>
         <NextTopLoader color='#2563eb' height={2} showSpinner={false} crawlSpeed={180} speed={240} zIndex={100} />
         <ToastProvider>
+          <Conexao />
           <Suspense fallback={null}>
             <ShellGate>{children}</ShellGate>
           </Suspense>

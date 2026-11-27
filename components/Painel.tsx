@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AddCircleLinear, AltArrowDownLinear, AltArrowRightLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear, MagicStickLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
@@ -58,6 +58,21 @@ const badgeTipo = (t: string) => t === 'compra'
     ? 'bg-status-lime-background text-status-lime-text'
     : 'bg-background-tertiary-default text-text-secondary';
 
+type MudancaPreco = { simbolo: string; nome: string; anterior: number; novo: number; variacao: number; saldo: number; impacto: number };
+type ResumoPrecos = {
+  mudancas: MudancaPreco[];
+  antes: { atual: number; naoReal: number; pct: number };
+  depois: { atual: number; naoReal: number; pct: number };
+};
+
+function resumoCarteira(posicoes: Posicao[]) {
+  const comCotacao = posicoes.filter((p) => p.valorAtual != null);
+  const atual = comCotacao.reduce((s, p) => s + (p.valorAtual ?? 0), 0);
+  const investido = comCotacao.reduce((s, p) => s + p.custo, 0);
+  const naoReal = atual - investido;
+  return { atual, naoReal, pct: investido ? (naoReal / investido) * 100 : 0 };
+}
+
 function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div className='min-w-0'>
@@ -88,6 +103,10 @@ export default function Painel() {
   const [carregando, setCarregando] = useState(() => !lerCache());
   const [salvandoPrecos, setSalvandoPrecos] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
+  const [atualizacao, setAtualizacao] = useState<ResumoPrecos | null>(null);
+  const lancsRef = useRef<Lancamento[]>(lancs);
+  const cotsRef = useRef<Cotacao[]>(cots);
+  const primeiraCarga = useRef(true);
   const [erroCarga, setErroCarga] = useState(false);
   const [aba, setAba] = useState<Aba>(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
@@ -102,10 +121,55 @@ export default function Painel() {
   const carregar = useCallback(async (comSkeleton = false) => {
     if (comSkeleton) setCarregando(true);
     setErroCarga(false);
+    const antesL = lancsRef.current;
+    const antesC = cotsRef.current;
     try {
       const [l, c] = await Promise.all([buscarLancamentos(), buscarCotacoes()]);
+      const primeira = primeiraCarga.current;
+      primeiraCarga.current = false;
+
+      if (!primeira) {
+        const antigas = new Map(antesC.map((x) => [x.simbolo.toUpperCase(), x.cotacao]));
+        const { posicoes: posAntes } = calcularCarteira(antesL, antesC);
+        const { posicoes: posDepois } = calcularCarteira(l, c);
+        const saldoPor = new Map<string, number>();
+        for (const p of posDepois) {
+          const s = p.simbolo.toUpperCase();
+          saldoPor.set(s, (saldoPor.get(s) ?? 0) + p.saldo);
+        }
+
+        const mudancas: MudancaPreco[] = [];
+        for (const cot of c) {
+          const simbolo = cot.simbolo.toUpperCase();
+          const ant = antigas.get(simbolo);
+          if (ant == null || Math.abs(ant - cot.cotacao) < 1e-9) continue;
+          const saldo = saldoPor.get(simbolo) ?? 0;
+          if (Math.abs(saldo) <= EPS) continue;
+          mudancas.push({
+            simbolo,
+            nome: l.find((x) => x.simbolo.toUpperCase() === simbolo)?.nome ?? MOEDAS[simbolo]?.nome ?? simbolo,
+            anterior: ant,
+            novo: cot.cotacao,
+            variacao: ant > 0 ? ((cot.cotacao - ant) / ant) * 100 : 0,
+            saldo,
+            impacto: (cot.cotacao - ant) * saldo,
+          });
+        }
+        mudancas.sort((a, b) => Math.abs(b.impacto) - Math.abs(a.impacto));
+
+        if (mudancas.length && document.visibilityState === 'visible' && !document.querySelector('[role="dialog"]')) {
+          setAtualizacao({
+            mudancas,
+            antes: resumoCarteira(posAntes),
+            depois: resumoCarteira(posDepois),
+          });
+        }
+      }
+
       setLancs(l);
       setCots(c);
+      lancsRef.current = l;
+      cotsRef.current = c;
       guardarCache(l, c);
     } catch (e) {
       setErroCarga(true);
@@ -301,6 +365,8 @@ export default function Painel() {
   const semCot = abertas.length - comCot.length;
   const temSaldo = posicoes.some((p) => Math.abs(p.saldo) > EPS);
   const semDados = erroCarga && lancs.length === 0;
+  const deltaAtualizacao = atualizacao ? atualizacao.depois.atual - atualizacao.antes.atual : 0;
+  const pctAtualizacao = atualizacao && atualizacao.antes.atual > 0 ? (deltaAtualizacao / atualizacao.antes.atual) * 100 : 0;
 
   const opcoesOrdem = aba === 'lancamentos' ? OPCOES_L : OPCOES_P;
   const ordemAtual = aba === 'lancamentos' ? ordemL : ordemP;
@@ -770,6 +836,55 @@ export default function Painel() {
             {apagando ? <><Spinner className='me-1.5' /> Apagando</> : 'Apagar'}
           </Button>
         </div>
+      </Dialog>
+
+      <Dialog aberto={!!atualizacao} onFechar={() => setAtualizacao(null)} titulo='Preços atualizados' className='max-w-lg'>
+        {atualizacao ? (
+          <div className='mt-3'>
+            <p className='text-body-2-regular text-text-tertiary'>
+              {atualizacao.mudancas.length === 1
+                ? '1 ativo teve o preço atualizado.'
+                : `${atualizacao.mudancas.length} ativos tiveram o preço atualizado.`}
+            </p>
+
+            <div className='mt-4 rounded-2xl bg-background-primary-default p-3.5'>
+              <div className='flex items-start justify-between gap-3'>
+                <div className='min-w-0'>
+                  <p className='text-caption-1-regular text-text-tertiary'>Valor da carteira</p>
+                  <p className='text-caption-1-regular text-text-tertiary line-through'>{brl(atualizacao.antes.atual)}</p>
+                  <p className='text-title-3-semibold tabular-nums text-text-primary'>{brl(atualizacao.depois.atual)}</p>
+                </div>
+                <div className='shrink-0 text-right'>
+                  <DeltaPill valor={pctAtualizacao} />
+                  <Money valor={deltaAtualizacao} className='mt-1 block text-body-2-medium' />
+                </div>
+              </div>
+            </div>
+
+            <div className='mt-3 flex flex-col gap-2'>
+              {atualizacao.mudancas.map((m) => (
+                <div key={m.simbolo} className='flex items-center justify-between gap-3 rounded-xl bg-background-primary-default p-3'>
+                  <div className='flex min-w-0 items-center gap-2.5'>
+                    <IconeCripto simbolo={m.simbolo} tamanho={28} />
+                    <div className='min-w-0'>
+                      <p className='truncate text-body-2-medium text-text-primary'>{m.nome}</p>
+                      <p className='truncate text-caption-1-regular text-text-tertiary'>{m.simbolo} · {fmtQtd(m.saldo)}</p>
+                    </div>
+                  </div>
+                  <div className='shrink-0 text-right'>
+                    <p className='text-caption-1-regular text-text-tertiary line-through'>{brl(m.anterior)}</p>
+                    <p className='text-body-2-semibold tabular-nums text-text-primary'>{brl(m.novo)}</p>
+                    <p className={`text-caption-1-semibold tabular-nums ${m.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+                      {m.variacao >= 0 ? '+' : ''}{m.variacao.toFixed(2)}%
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <Button className='mt-4 w-full' onClick={() => setAtualizacao(null)}>Entendi</Button>
+          </div>
+        ) : null}
       </Dialog>
 
       <p className='py-7 text-center text-caption-1-regular text-text-tertiary'>
