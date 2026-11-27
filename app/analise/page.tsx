@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MagicStickLinear, RefreshLinear } from 'solar-icon-set';
+import { MagicStickLinear, RefreshLinear, WalletLinear, InfoCircleLinear } from 'solar-icon-set';
+import { cx } from '@/utils/cx';
 import { supabase } from '@/lib/supabase';
 import { useSessao } from '@/lib/useSessao';
 import { useValores } from '@/lib/privacidade';
@@ -18,6 +19,14 @@ import { useToast } from '@/components/ui/toast';
 import type { AnaliseMercado, AtivoAnalise, Risco, Sugestao, Tendencia } from '@/lib/analise';
 
 const ETAPAS = ['Lendo suas posições…', 'Buscando o histórico de 30 dias…', 'Analisando com IA…'];
+
+const SECOES_ANALISE = [
+  { id: 'panorama', rotulo: 'Panorama', icone: MagicStickLinear },
+  { id: 'ativos', rotulo: 'Ativos', icone: WalletLinear },
+  { id: 'avisos', rotulo: 'Avisos', icone: InfoCircleLinear },
+] as const;
+
+type SecaoAnalise = (typeof SECOES_ANALISE)[number]['id'];
 
 const ROTULO_SUGESTAO: Record<Sugestao, string> = {
   manter: 'Manter',
@@ -147,7 +156,29 @@ export default function AnalisePage() {
   const [carregandoInicial, setCarregandoInicial] = useState(true);
   const [erro, setErro] = useState('');
   const [etapa, setEtapa] = useState(ETAPAS[0]);
+  const [secaoAtiva, setSecaoAtiva] = useState<SecaoAnalise>('panorama');
   const timer = useRef<number | null>(null);
+
+  // Destaca na sidebar a seção visível enquanto a página rola.
+  useEffect(() => {
+    if (!analise) return;
+    const alvos = SECOES_ANALISE
+      .map(({ id }) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (!alvos.length) return;
+
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        const visivel = entradas
+          .filter((entrada) => entrada.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (visivel) setSecaoAtiva(visivel.target.id as SecaoAnalise);
+      },
+      { rootMargin: '-96px 0px -55% 0px' },
+    );
+    alvos.forEach((el) => observador.observe(el));
+    return () => observador.disconnect();
+  }, [analise]);
 
   useEffect(() => () => {
     if (timer.current) window.clearInterval(timer.current);
@@ -208,6 +239,8 @@ export default function AnalisePage() {
 
   if (!pronto) return null;
 
+  const comSidebar = Boolean(analise) && !carregandoInicial && !carregando;
+
   return (
     <div className='w-full pb-4'>
       <PageHeader
@@ -229,7 +262,36 @@ export default function AnalisePage() {
         }
       />
 
-      <div className='mx-auto w-full max-w-[900px]'>
+      <div className={cx('w-full', comSidebar ? 'lg:grid lg:grid-cols-[220px_minmax(0,720px)] lg:items-start lg:gap-8' : 'mx-auto max-w-[900px]')}>
+        {comSidebar ? (
+          <nav
+            aria-label='Seções da análise'
+            className='-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:sticky lg:top-8 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0'
+          >
+            {SECOES_ANALISE.map(({ id, rotulo, icone: Icone }) => {
+              const ativa = secaoAtiva === id;
+              return (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  onClick={() => setSecaoAtiva(id)}
+                  aria-current={ativa ? 'location' : undefined}
+                  className={cx(
+                    'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
+                    ativa
+                      ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300'
+                      : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
+                  )}
+                >
+                  <Icone size={18} aria-hidden />
+                  {rotulo}
+                </a>
+              );
+            })}
+          </nav>
+        ) : null}
+
+        <div className='min-w-0'>
       <Surface className='mb-4 flex items-start gap-2.5 p-4'>
         <MagicStickLinear size={18} className='mt-0.5 shrink-0 text-accent-600 dark:text-accent-400' />
         <p className='text-caption-1-regular text-text-secondary'>
@@ -266,7 +328,7 @@ export default function AnalisePage() {
         </div>
       ) : analise ? (
         <div className='space-y-4'>
-          <Surface className='p-5'>
+          <Surface id='panorama' className='scroll-mt-24 p-5'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <h2 className='text-title-3-semibold text-text-primary'>Panorama da carteira</h2>
               <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_RISCO[analise.risco]}`}>
@@ -287,11 +349,11 @@ export default function AnalisePage() {
             </p>
           </Surface>
 
-          <div className='grid gap-3 sm:grid-cols-2'>
+          <div id='ativos' className='grid scroll-mt-24 gap-3 sm:grid-cols-2'>
             {analise.ativos.map((a) => <AtivoCard key={a.simbolo + a.plataforma} a={a} />)}
           </div>
 
-          <Surface className='p-4'>
+          <Surface id='avisos' className='scroll-mt-24 p-4'>
             <p className='text-caption-1-regular text-text-tertiary'>{analise.aviso}</p>
           </Surface>
         </div>
@@ -304,6 +366,7 @@ export default function AnalisePage() {
           <Button onClick={gerar} leadingIcon={MagicStickLinear}>Gerar análise agora</Button>
         </EmptyState>
       )}
+        </div>
       </div>
     </div>
   );
