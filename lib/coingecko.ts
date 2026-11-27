@@ -24,6 +24,10 @@ export function historico(id: string, data: string): Promise<Response> {
   return pegar(`/coins/${encodeURIComponent(id)}/history?date=${encodeURIComponent(data)}&localization=false`);
 }
 
+export function mercado(id: string, dias = 30): Promise<Response> {
+  return pegar(`/coins/${encodeURIComponent(id)}/market_chart?vs_currency=brl&days=${dias}`);
+}
+
 // Versão de servidor: fala com a CoinGecko direto, levando a API key.
 export async function resolverIdNoServidor(o: { coingecko_id: string | null; simbolo: string }): Promise<string | null> {
   if (o.coingecko_id) return o.coingecko_id;

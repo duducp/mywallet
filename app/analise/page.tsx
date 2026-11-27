@@ -1,0 +1,272 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { MagicStickLinear, RefreshLinear } from 'solar-icon-set';
+import { supabase } from '@/lib/supabase';
+import { useSessao } from '@/lib/useSessao';
+import { brl } from '@/lib/supabase';
+import { fmtQtd } from '@/lib/util';
+import { PageHeader } from '@/components/ui/page-header';
+import { Surface } from '@/components/ui/surface';
+import { Spinner } from '@/components/ui/spinner';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/base/buttons/button';
+import IconeCripto from '@/components/IconeCripto';
+import { useToast } from '@/components/ui/toast';
+import type { AnaliseMercado, AtivoAnalise, Risco, Sugestao, Tendencia } from '@/lib/analise';
+
+const ETAPAS = ['Lendo suas posições…', 'Buscando o histórico de 30 dias…', 'Analisando com IA…'];
+
+const ROTULO_SUGESTAO: Record<Sugestao, string> = {
+  manter: 'Manter',
+  comprar_aos_poucos: 'Comprar aos poucos',
+  vender_parcial: 'Vender parcial',
+  aguardar: 'Aguardar',
+};
+
+const ESTILO_SUGESTAO: Record<Sugestao, string> = {
+  manter: 'bg-background-tertiary-default text-text-secondary',
+  comprar_aos_poucos: 'bg-state-success-base text-state-success-text',
+  vender_parcial: 'bg-background-tertiary-error text-text-error-primary',
+  aguardar: 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300',
+};
+
+const ESTILO_TENDENCIA: Record<Tendencia, string> = {
+  alta: 'text-state-success-text',
+  baixa: 'text-text-error-primary',
+  lateral: 'text-text-tertiary',
+};
+
+const ESTILO_RISCO: Record<Risco, string> = {
+  baixo: 'bg-state-success-base text-state-success-text',
+  medio: 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300',
+  alto: 'bg-background-tertiary-error text-text-error-primary',
+};
+
+function Pct({ valor }: { valor: number | null }) {
+  if (valor == null) return <span className='text-text-tertiary'>—</span>;
+  return (
+    <span className={`tabular-nums ${valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+      {valor >= 0 ? '+' : ''}{valor.toFixed(2)}%
+    </span>
+  );
+}
+
+function AtivoCard({ a }: { a: AtivoAnalise }) {
+  return (
+    <Surface className='p-4'>
+      <div className='flex items-center justify-between gap-3'>
+        <div className='flex min-w-0 items-center gap-2.5'>
+          <IconeCripto simbolo={a.simbolo} />
+          <div className='min-w-0'>
+            <p className='truncate text-body-medium text-text-primary'>{a.nome}</p>
+            <p className='truncate text-caption-1-regular text-text-tertiary'>{a.simbolo} · {a.plataforma}</p>
+          </div>
+        </div>
+        <span className={`shrink-0 text-caption-1-semibold ${ESTILO_TENDENCIA[a.tendencia]}`}>
+          {a.tendencia === 'alta' ? 'Tendência de alta' : a.tendencia === 'baixa' ? 'Tendência de baixa' : 'Lateral'}
+        </span>
+      </div>
+
+      <div className='mt-3 flex flex-wrap items-center gap-2'>
+        <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_SUGESTAO[a.sugestao]}`}>
+          {ROTULO_SUGESTAO[a.sugestao]}
+        </span>
+        <span className='text-caption-1-regular text-text-tertiary'>
+          {a.confianca}% de confiança
+        </span>
+      </div>
+
+      <div className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-caption-1-regular'>
+        <div><p className='text-text-tertiary'>Preço atual</p><p className='text-body-2-medium tabular-nums text-text-primary'>{brl(a.precoAtual)}</p></div>
+        <div><p className='text-text-tertiary'>Seu preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'>{brl(a.precoMedio)}</p></div>
+        <div><p className='text-text-tertiary'>7 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao7d} /></p></div>
+        <div><p className='text-text-tertiary'>30 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao30d} /></p></div>
+        <div><p className='text-text-tertiary'>RSI (14)</p><p className='text-body-2-medium tabular-nums text-text-primary'>{a.rsi14 != null ? a.rsi14.toFixed(0) : '—'}</p></div>
+        <div><p className='text-text-tertiary'>Peso na carteira</p><p className='text-body-2-medium tabular-nums text-text-primary'>{a.peso.toFixed(1)}%</p></div>
+      </div>
+
+      <div className='mt-3 flex items-end justify-between gap-3 border-t border-separator-border pt-3'>
+        <div>
+          <p className='text-caption-1-regular text-text-tertiary'>Sua posição</p>
+          <p className='text-body-2-medium text-text-primary'>{fmtQtd(a.saldo)} {a.simbolo} · {brl(a.valorAtual)}</p>
+        </div>
+        <div className='text-right'>
+          <p className='text-caption-1-regular text-text-tertiary'>Resultado</p>
+          <p className='text-body-2-medium'><Pct valor={a.lucroPct} /></p>
+        </div>
+      </div>
+
+      <div className='mt-3 grid grid-cols-2 gap-2'>
+        <div className='rounded-xl bg-background-primary-default p-2.5'>
+          <p className='text-caption-1-regular text-text-tertiary'>Suporte</p>
+          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.suporte != null ? brl(a.suporte) : '—'}</p>
+        </div>
+        <div className='rounded-xl bg-background-primary-default p-2.5'>
+          <p className='text-caption-1-regular text-text-tertiary'>Resistência</p>
+          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.resistencia != null ? brl(a.resistencia) : '—'}</p>
+        </div>
+      </div>
+
+      <div className='mt-3 grid gap-2 sm:grid-cols-2'>
+        <div className='rounded-xl bg-background-primary-default p-2.5'>
+          <p className='text-caption-1-semibold text-state-success-text'>Cenário positivo</p>
+          <p className='mt-1 text-caption-1-regular text-text-secondary'>{a.cenario_positivo}</p>
+        </div>
+        <div className='rounded-xl bg-background-primary-default p-2.5'>
+          <p className='text-caption-1-semibold text-text-error-primary'>Cenário de risco</p>
+          <p className='mt-1 text-caption-1-regular text-text-secondary'>{a.cenario_negativo}</p>
+        </div>
+      </div>
+
+      <div className='mt-3'>
+        <p className='text-caption-1-regular text-text-tertiary'>Leitura</p>
+        <p className='mt-0.5 text-caption-1-regular text-text-secondary'>{a.motivo}</p>
+      </div>
+
+      <div className='mt-3 h-1.5 overflow-hidden rounded-full bg-background-tertiary-default'>
+        <div className='h-full rounded-full bg-accent-600' style={{ width: `${Math.max(4, Math.min(100, a.confianca))}%` }} />
+      </div>
+    </Surface>
+  );
+}
+
+export default function AnalisePage() {
+  const router = useRouter();
+  const pronto = useSessao();
+  const { mostrar } = useToast();
+  const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState('');
+  const [etapa, setEtapa] = useState(ETAPAS[0]);
+  const timer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current) window.clearInterval(timer.current);
+  }, []);
+
+  async function gerar() {
+    if (carregando) return;
+    setErro('');
+    setCarregando(true);
+    setEtapa(ETAPAS[0]);
+    let indice = 0;
+    timer.current = window.setInterval(() => {
+      indice = (indice + 1) % ETAPAS.length;
+      setEtapa(ETAPAS[indice]);
+    }, 2200);
+
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      const r = await fetch('/api/analise', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.erro ?? 'Não consegui gerar a análise.');
+      setAnalise(j as AnaliseMercado);
+      mostrar('Análise atualizada.', 'sucesso');
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      if (timer.current) window.clearInterval(timer.current);
+      timer.current = null;
+      setCarregando(false);
+    }
+  }
+
+  if (!pronto) return null;
+
+  return (
+    <div className='mx-auto w-full max-w-[900px] pb-4'>
+      <PageHeader
+        titulo='Análise de mercado'
+        subtitulo='Cenários a partir das suas posições e dos preços'
+        voltar
+        onVoltar={() => router.push('/')}
+        acoes={
+          <Button
+            variant='secondary'
+            size='small'
+            leadingIcon={analise ? RefreshLinear : MagicStickLinear}
+            onClick={gerar}
+            disabled={carregando}
+            aria-label={analise ? 'Atualizar análise' : 'Gerar análise'}
+          >
+            <span className='hidden sm:inline'>{carregando ? 'Analisando' : analise ? 'Atualizar análise' : 'Gerar análise'}</span>
+          </Button>
+        }
+      />
+
+      <Surface className='mb-4 flex items-start gap-2.5 p-4'>
+        <MagicStickLinear size={18} className='mt-0.5 shrink-0 text-accent-600 dark:text-accent-400' />
+        <p className='text-caption-1-regular text-text-secondary'>
+          A IA combina suas posições com preço atual, variação de 7/30 dias, RSI e faixa de 30 dias. São cenários, não garantias.
+          Conteúdo educativo — não é recomendação de investimento.
+        </p>
+      </Surface>
+
+      {erro ? (
+        <div role='alert' className='mb-4 rounded-2xl bg-background-tertiary-error px-4 py-3 text-body-2-regular text-text-error-primary'>{erro}</div>
+      ) : null}
+
+      {carregando ? (
+        <div className='space-y-3' aria-busy>
+          <Surface className='flex items-center gap-3 p-4'>
+            <Spinner className='text-accent-600' />
+            <div>
+              <p className='text-body-medium text-text-primary'>Gerando análise</p>
+              <p className='text-caption-1-regular text-text-tertiary'>{etapa}</p>
+            </div>
+          </Surface>
+          <div className='grid gap-3 sm:grid-cols-2'>
+            <Skeleton className='h-48 w-full rounded-3xl' />
+            <Skeleton className='h-48 w-full rounded-3xl' />
+          </div>
+        </div>
+      ) : analise ? (
+        <div className='space-y-4'>
+          <Surface className='p-5'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <h2 className='text-title-3-semibold text-text-primary'>Panorama da carteira</h2>
+              <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_RISCO[analise.risco]}`}>
+                Risco {analise.risco === 'medio' ? 'médio' : analise.risco}
+              </span>
+            </div>
+            <p className='mt-2 text-body-2-regular text-text-secondary'>{analise.resumo}</p>
+            <p className='mt-2 text-caption-1-regular text-text-tertiary'>{analise.diversificacao}</p>
+            {analise.alertas.length ? (
+              <div className='mt-3 flex flex-wrap gap-1.5'>
+                {analise.alertas.map((alerta) => (
+                  <span key={alerta} className='rounded-full bg-background-tertiary-default px-2.5 py-1 text-caption-1-regular text-text-secondary'>{alerta}</span>
+                ))}
+              </div>
+            ) : null}
+            <p className='mt-3 text-caption-1-regular text-text-tertiary'>
+              Gerado em {new Date(analise.geradoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+            </p>
+          </Surface>
+
+          <div className='grid gap-3 sm:grid-cols-2'>
+            {analise.ativos.map((a) => <AtivoCard key={a.simbolo + a.plataforma} a={a} />)}
+          </div>
+
+          <Surface className='p-4'>
+            <p className='text-caption-1-regular text-text-tertiary'>{analise.aviso}</p>
+          </Surface>
+        </div>
+      ) : (
+        <EmptyState
+          icone={MagicStickLinear}
+          titulo='Entenda o momento dos seus ativos'
+          descricao='A análise usa suas posições, o preço atual e o histórico de 30 dias para montar cenários e sugestões. Nada é enviado sem você pedir.'
+        >
+          <Button onClick={gerar} leadingIcon={MagicStickLinear}>Gerar análise agora</Button>
+        </EmptyState>
+      )}
+    </div>
+  );
+}

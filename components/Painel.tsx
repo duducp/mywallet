@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowDownLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import Link from 'next/link';
+import { AddCircleLinear, AltArrowDownLinear, AltArrowRightLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear, MagicStickLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -492,6 +493,22 @@ export default function Painel() {
           </div>
         )}
       </Surface>
+
+      {abertas.length > 0 ? (
+        <Link
+          href='/analise'
+          className='mb-4 flex items-center gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:bg-background-secondary-hover'
+        >
+          <span className='grid size-10 shrink-0 place-items-center rounded-xl bg-accent-600/10 text-accent-600 dark:text-accent-400'>
+            <MagicStickLinear size={20} />
+          </span>
+          <span className='min-w-0 flex-1'>
+            <span className='block text-body-medium text-text-primary'>Análise do assistente</span>
+            <span className='block truncate text-caption-1-regular text-text-tertiary'>Cenários e sugestões para seus ativos</span>
+          </span>
+          <AltArrowRightLinear size={18} className='shrink-0 text-text-tertiary' />
+        </Link>
+      ) : null}
 
       {!carregando && !semDados && semCot > 0 && (
         <p className='mb-3 text-body-2-regular text-text-tertiary'>

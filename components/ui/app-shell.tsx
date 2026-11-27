@@ -34,7 +34,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
   const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
 
   function ativo(chave: ChaveNav) {
-    if (chave === 'carteira') return naCarteira && abaAtual !== 'lancamentos';
+    if (chave === 'carteira') return (naCarteira && abaAtual !== 'lancamentos') || pathname.startsWith('/analise');
     if (chave === 'lancamentos') return naCarteira && abaAtual === 'lancamentos';
     if (chave === 'assistente') return pathname.startsWith('/assistente');
     return pathname.startsWith('/conta');

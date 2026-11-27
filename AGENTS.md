@@ -146,6 +146,15 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   `style:`, `docs:`, `chore:`), em inglês, imperativo, ≤72 caracteres
 - Commits pequenos e focados; não misture refactor com feature
 
+## Análise de mercado
+
+- `POST /api/analise` (autenticado) cruza as posições com `market_chart` de
+  30 dias (variação 7/30d, RSI, faixa) e pede ao DeepSeek cenários e sugestões
+  em JSON
+- Tela em `/analise`, com entrada pelo card “Análise do assistente” na Carteira
+- O texto é educativo e deve sempre deixar claro que **não é recomendação de
+  investimento**; nunca prometer retorno
+
 ## Assistente (chat)
 
 - `POST /api/chat` recebe `{ hoje, imagem?, messages, resumo? }` e responde em
