@@ -68,8 +68,15 @@ export function PrivacidadeProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
 
+let avisou = false;
+
 export function usePrivacidade(): Privacidade {
-  return useContext(Ctx);
+  const valor = useContext(Ctx);
+  if (process.env.NODE_ENV !== 'production' && valor === PADRAO && !avisou) {
+    avisou = true;
+    console.warn('[privacidade] usePrivacidade fora do PrivacidadeProvider; valores ficam visíveis e o olho fica inerte.');
+  }
+  return valor;
 }
 
 export type FormatoPct = {

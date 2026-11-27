@@ -266,6 +266,27 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   evita flash e `components/ui/tema-provider.tsx` acompanha o sistema e outras abas
 - Controle `TemaControl` aparece no Login e em **Conta → Aparência**
 
+## Privacidade de valores
+
+- O “olho” no `PageHeader` e no header do chat alterna
+  `mywallet:valores-ocultos` (preferência do dispositivo, `lib/privacidade.tsx`)
+- Esconde **somente dados do usuário**: saldos/quantidades em posse, patrimônio,
+  investido, valor atual, preço médio, custo, valor/quantidade de lançamento,
+  lucro/realizado, resultado de venda, impacto e peso na carteira e percentuais
+  de desempenho
+- **Não** esconde dados de mercado: cotação/preço atual, preço anterior/novo,
+  variações de preço, RSI, suporte/resistência, confiança e ticker
+- Use `useValores()` (`v.brl`/`v.qtd`/`v.pct` para usuário,
+  `v.brlMercado`/`v.pctMercado` para mercado) e os componentes `Money`,
+  `Delta`, `DeltaPill` ou `Valor` (`components/ui/valor.tsx`)
+- `Valor` (e os componentes de valor) revelam o número enquanto o usuário
+  **segura** o valor (250 ms, cancela ao rolar; Enter/Espaço no teclado);
+  soltar volta a mascarar. O olho geral continua sendo o caminho de
+  acessibilidade
+- Cores de lucro/prejuízo ficam neutras enquanto oculto; inputs de formulário e
+  texto livre do chat não são mascarados
+- `<option>` nativo e a faixa de cotações não têm “segurar para ver”
+
 ## PWA
 
 - `app/manifest.ts` descreve o app instalável (`display: standalone`)
