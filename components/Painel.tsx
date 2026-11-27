@@ -29,7 +29,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { DataView, type Coluna } from '@/components/ui/data-view';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
-import { useShell } from '@/components/ui/app-shell';
+import { useShell } from '@/components/ui/shell-context';
 import { DicasAnalise } from '@/components/DicasAnalise';
 import { DadosLancamento, DadosPosicao } from '@/components/Detalhes';
 import { cx } from '@/utils/cx';

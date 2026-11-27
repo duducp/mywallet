@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -15,6 +15,7 @@ import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
 import { ComTooltip } from '@/components/ui/icone-botao';
 import { Dialog } from '@/components/ui/dialog';
+import { ShellProvider } from '@/components/ui/shell-context';
 
 const ChatDinamico = dynamic(() => import('@/components/Chat'), {
   ssr: false,
@@ -41,9 +42,6 @@ const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: Ch
   { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
 ];
 
-const Ctx = createContext<{ abrirChat: () => void }>({ abrirChat: () => {} });
-export const useShell = () => useContext(Ctx);
-
 export function AppShell({ email, uid, children }: { email: string; uid: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -52,13 +50,15 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
   const [chatAberto, setChatAberto] = useState(false);
   const [contasAberto, setContasAberto] = useState(false);
   const [trocandoConta, setTrocandoConta] = useState<string | null>(null);
+  const abrirContas = () => setContasAberto(true);
 
   const naCarteira = pathname === '/';
   const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
   const secundaria = pathname.startsWith('/nova')
     || pathname.startsWith('/editar')
     || pathname.startsWith('/detalhes')
-    || pathname.startsWith('/analise');
+    || pathname.startsWith('/analise')
+    || pathname.startsWith('/contas');
 
   // No mobile, telas secundárias cobrem o menu e travam o scroll de trás.
   useEffect(() => {
@@ -133,7 +133,7 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
 
   return (
     <PrivacidadeProvider>
-      <Ctx.Provider value={{ abrirChat }}>
+      <ShellProvider value={{ abrirChat, abrirContas }}>
         <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
           <Link href='/' className='mb-7 flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-background-tertiary-hover'>
             <span className='grid size-10 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'><LogoMyWallet size={20} /></span>
@@ -336,7 +336,7 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
               className='w-full'
               leadingIcon={UsersGroupTwoRoundedLinear}
               disabled={!!trocandoConta}
-              onClick={() => { setContasAberto(false); router.push('/conta'); }}
+              onClick={() => { setContasAberto(false); router.push('/contas'); }}
             >
               Gerenciar contas
             </Button>
@@ -345,13 +345,13 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
               className='w-full'
               leadingIcon={AddCircleLinear}
               disabled={!!trocandoConta}
-              onClick={() => { setContasAberto(false); router.push('/adicionar-conta'); }}
+              onClick={() => { setContasAberto(false); router.push('/contas?adicionar=1'); }}
             >
               Adicionar conta
             </Button>
           </div>
         </Dialog>
-      </Ctx.Provider>
+      </ShellProvider>
     </PrivacidadeProvider>
   );
 }
