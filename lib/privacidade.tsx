@@ -1,0 +1,96 @@
+'use client';
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { brl as brlOriginal } from '@/lib/supabase';
+import { fmtQtd } from '@/lib/util';
+
+export const CHAVE_VALORES = 'mywallet:valores-ocultos';
+
+const MASCARA_BRL = 'R$ ••••••';
+const MASCARA_QTD = '••••';
+const MASCARA_PCT = '••••%';
+
+function lerOculto(): boolean {
+  try {
+    return localStorage.getItem(CHAVE_VALORES) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function salvarOculto(oculto: boolean) {
+  try {
+    localStorage.setItem(CHAVE_VALORES, oculto ? '1' : '0');
+  } catch {
+    // Storage bloqueado: mantém apenas nesta sessão.
+  }
+}
+
+type Privacidade = {
+  oculto: boolean;
+  alternar: () => void;
+};
+
+const Ctx = createContext<Privacidade | null>(null);
+
+export function PrivacidadeProvider({ children }: { children: ReactNode }) {
+  const [oculto, setOculto] = useState(lerOculto);
+
+  useEffect(() => {
+    const aoMudar = (e: StorageEvent) => {
+      if (e.key === CHAVE_VALORES) setOculto(lerOculto());
+    };
+    window.addEventListener('storage', aoMudar);
+    return () => window.removeEventListener('storage', aoMudar);
+  }, []);
+
+  const alternar = useCallback(() => {
+    setOculto((atual) => {
+      const proximo = !atual;
+      salvarOculto(proximo);
+      return proximo;
+    });
+  }, []);
+
+  const valor = useMemo(() => ({ oculto, alternar }), [oculto, alternar]);
+
+  return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
+}
+
+export function usePrivacidade(): Privacidade {
+  const valor = useContext(Ctx);
+  if (!valor) throw new Error('usePrivacidade precisa estar dentro de PrivacidadeProvider');
+  return valor;
+}
+
+export type FormatoPct = {
+  /** Mostra "+" para valores positivos. Padrão: true. */
+  sinal?: boolean;
+  /** Casas decimais. Padrão: 2. */
+  casas?: number;
+};
+
+export function useValores() {
+  const { oculto } = usePrivacidade();
+
+  return useMemo(() => ({
+    oculto,
+    brl: (n: number | null) =>
+      n == null || isNaN(n) ? '-' : oculto ? MASCARA_BRL : brlOriginal(n),
+    qtd: (n: number) => (oculto ? MASCARA_QTD : fmtQtd(n)),
+    pct: (n: number | null, { sinal = true, casas = 2 }: FormatoPct = {}) =>
+      n == null || isNaN(n)
+        ? '-'
+        : oculto
+          ? MASCARA_PCT
+          : `${sinal && n >= 0 ? '+' : ''}${n.toFixed(casas)}%`,
+  }), [oculto]);
+}
