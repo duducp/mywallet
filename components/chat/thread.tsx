@@ -200,7 +200,8 @@ function MensagemAssistente() {
       <div
         className={cx(
           'flex items-center gap-2 text-caption-1-regular text-text-tertiary transition-opacity',
-          !ultima && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 any-pointer-coarse:opacity-100',
+          !ultima &&
+            'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 any-pointer-coarse:pointer-events-auto any-pointer-coarse:opacity-100',
         )}
       >
         <time dateTime={hora.toISOString()}>
@@ -208,7 +209,6 @@ function MensagemAssistente() {
         </time>
         <ActionBarPrimitive.Root
           hideWhenRunning
-          autohide='not-last'
           className='flex items-center gap-2'
         >
           <ActionBarPrimitive.Copy asChild>
