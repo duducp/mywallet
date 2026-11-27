@@ -102,15 +102,7 @@ function LinhaMudanca({ m }: { m: MudancaPreco }) {
   );
 }
 
-function formatarAtualizacao(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '-';
-  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  return `${dia} às ${hora}`;
-}
-
-// Versão compacta para o mobile: só a hora quando é de hoje, senão data + hora.
+// Versão compacta: só a hora quando é de hoje, senão data + hora.
 function atualizacaoCurta(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '-';
@@ -729,53 +721,40 @@ export default function Painel() {
     <div className='pb-4'>
       <PageHeader
         titulo='Carteira'
-        subtitulo={(
-          <>
-            <span className='block'>Visão por ativo e plataforma</span>
-            {atualizadoEm ? (
-              <span className='mt-1 flex items-center gap-1.5 text-caption-1-regular lg:hidden'>
-                <RefreshLinear size={12} className='shrink-0' aria-hidden />
-                <span className='tabular-nums'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
-              </span>
-            ) : null}
-          </>
-        )}
-        acoes={atualizadoEm || atualizacoes.length || silencioAte > Date.now() ? (
+        subtitulo='Visão por ativo e plataforma'
+        acoes={atualizacoes.length || silencioAte > Date.now() ? (
           <div className='flex items-center gap-2'>
-            {atualizadoEm ? (
-              <p
-                className='hidden items-center gap-1.5 text-end text-caption-1-regular text-text-tertiary lg:flex'
-                title={new Date(atualizadoEm).toLocaleString('pt-BR')}
-              >
-                <RefreshLinear size={13} className='shrink-0' aria-hidden />
-                <span className='tabular-nums'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
-              </p>
+            {atualizacoes.length ? (
+              <IconeBotao
+                icone={HistoryLinear}
+                rotulo={atualizacoes.length > 1 ? `Ver últimas alterações de preço (${atualizacoes.length})` : 'Ver última alteração de preço'}
+                onClick={abrirResumoPrecos}
+                tamanho={18}
+              />
             ) : null}
-            {atualizacoes.length || silencioAte > Date.now() ? (
-              <div className='flex items-center gap-2'>
-                {atualizacoes.length ? (
-                  <IconeBotao
-                    icone={HistoryLinear}
-                    rotulo={atualizacoes.length > 1 ? `Ver últimas alterações de preço (${atualizacoes.length})` : 'Ver última alteração de preço'}
-                    onClick={abrirResumoPrecos}
-                    tamanho={18}
-                  />
-                ) : null}
-                {silencioAte > Date.now() ? (
-                  <IconeBotao
-                    icone={BellOffLinear}
-                    rotulo={`Alertas silenciados até ${new Date(silencioAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Reativar`}
-                    onClick={reativarNoPainel}
-                    tamanho={18}
-                  />
-                ) : null}
-              </div>
+            {silencioAte > Date.now() ? (
+              <IconeBotao
+                icone={BellOffLinear}
+                rotulo={`Alertas silenciados até ${new Date(silencioAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Reativar`}
+                onClick={reativarNoPainel}
+                tamanho={18}
+              />
             ) : null}
           </div>
         ) : null}
       />
 
       <TickerPrecos itens={ticker} />
+
+      {atualizadoEm ? (
+        <p
+          className='-mt-2 mb-4 flex items-center justify-end gap-1.5 text-caption-1-regular text-text-tertiary'
+          title={new Date(atualizadoEm).toLocaleString('pt-BR')}
+        >
+          <RefreshLinear size={12} className='shrink-0' aria-hidden />
+          <span className='tabular-nums'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
+        </p>
+      ) : null}
 
       <Surface className='relative mb-4 overflow-hidden p-5 lg:p-7'>
         <div aria-hidden className='pointer-events-none absolute inset-0 bg-gradient-to-br from-accent-600/12 via-transparent to-transparent' />

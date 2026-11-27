@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { useSessao } from '@/lib/useSessao';
 import { useValores } from '@/lib/privacidade';
 import { PageHeader } from '@/components/ui/page-header';
+import { IconeBotao } from '@/components/ui/icone-botao';
 import { Surface } from '@/components/ui/surface';
 import { Valor } from '@/components/ui/valor';
 import { Spinner } from '@/components/ui/spinner';
@@ -249,16 +250,19 @@ export default function AnalisePage() {
         voltar
         onVoltar={() => router.push('/')}
         acoes={
-          <Button
-            variant='secondary'
-            size='small'
-            onClick={gerar}
-            disabled={carregando || carregandoInicial}
-            aria-label={analise ? 'Atualizar análise' : 'Gerar análise'}
-          >
-            {carregando ? <Spinner /> : analise ? <RefreshLinear size={18} /> : <MagicStickLinear size={18} />}
-            <span className='hidden sm:inline'>{carregando ? 'Analisando' : analise ? 'Atualizar análise' : 'Gerar análise'}</span>
-          </Button>
+          carregando ? (
+            <span role='status' aria-label='Gerando análise' className='grid size-10 place-items-center text-text-secondary'>
+              <Spinner className='size-4' />
+            </span>
+          ) : (
+            <IconeBotao
+              icone={analise ? RefreshLinear : MagicStickLinear}
+              rotulo={analise ? 'Atualizar análise' : 'Gerar análise'}
+              onClick={gerar}
+              disabled={carregandoInicial}
+              tamanho={20}
+            />
+          )
         }
       />
 
