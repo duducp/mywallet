@@ -85,11 +85,15 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
   const temRecuperacao = recuperacao?.situacao === 'ok' && recuperacao.restantes > 0;
   const podeDigitar = modo === 'recuperacao' || !!fator;
   const rotulo = modo === 'recuperacao' ? 'Código de recuperação' : 'Código de 6 dígitos';
-  const dica = modo === 'recuperacao'
-    ? 'Um dos 10 códigos que você guardou ao ativar o segundo fator.'
-    : fator
-      ? `Digite o código do ${fator.nome}.`
-      : 'Nenhum autenticador encontrado nesta conta.';
+  const dica = carregando
+    ? 'Carregando suas opções de verificação…'
+    : falhou
+      ? 'Não foi possível carregar seus fatores de segurança.'
+      : modo === 'recuperacao'
+        ? 'Um dos 10 códigos que você guardou ao ativar o segundo fator.'
+        : fator
+          ? `Digite o código do ${fator.nome}.`
+          : 'Nenhum autenticador encontrado nesta conta.';
 
   return (
     <div className='flex min-h-dvh w-full items-center justify-center px-4 pb-[calc(2.5rem_+_env(safe-area-inset-bottom))] pt-[calc(2.5rem_+_env(safe-area-inset-top))]'>
