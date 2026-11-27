@@ -48,7 +48,7 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
-  const { contas, ativa, trocar } = useContas();
+  const { contas, trocar } = useContas();
   const [chatAberto, setChatAberto] = useState(false);
   const [contasAberto, setContasAberto] = useState(false);
   const [trocandoConta, setTrocandoConta] = useState<string | null>(null);
@@ -112,14 +112,17 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
 
   async function trocarPara(uidAlvo: string) {
     if (trocandoConta) return;
-    if (uidAlvo === ativa) {
+    if (uidAlvo === uid) {
       setContasAberto(false);
       return;
     }
     setTrocandoConta(uidAlvo);
-    const ok = await trocar(uidAlvo);
-    setTrocandoConta(null);
-    if (ok) setContasAberto(false);
+    try {
+      const ok = await trocar(uidAlvo);
+      if (ok) setContasAberto(false);
+    } finally {
+      setTrocandoConta(null);
+    }
   }
 
   const abrirChat = () => {
@@ -188,7 +191,9 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
             <button
               type='button'
               onClick={() => setContasAberto(true)}
-              aria-label='Trocar de conta'
+              aria-haspopup='dialog'
+              aria-expanded={contasAberto}
+              aria-label={`Trocar de conta. Conta atual: ${email}`}
               className='flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start transition-colors hover:bg-background-tertiary-hover'
             >
               <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
@@ -282,9 +287,14 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
           <p className='mt-1 text-body-2-regular text-text-secondary'>
             Troque de conta sem digitar a senha de novo.
           </p>
+          {contas.length === 0 ? (
+            <p className='mt-4 text-body-2-regular text-text-tertiary'>
+              Nenhuma conta salva neste navegador ainda.
+            </p>
+          ) : null}
           <ul className='mt-4 flex flex-col gap-2'>
             {contas.map((conta) => {
-              const atual = conta.uid === ativa;
+              const atual = conta.uid === uid;
               return (
                 <li key={conta.uid}>
                   <button
@@ -292,8 +302,9 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
                     onClick={() => trocarPara(conta.uid)}
                     disabled={!!trocandoConta}
                     aria-current={atual ? 'true' : undefined}
+                    aria-busy={trocandoConta === conta.uid}
                     className={cx(
-                      'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors',
+                      'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring',
                       atual
                         ? 'border-accent-200 bg-accent-50 dark:border-accent-900 dark:bg-accent-900/60'
                         : 'border-border-button-default hover:bg-background-tertiary-hover disabled:opacity-60',
@@ -305,7 +316,11 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
                     <span className='min-w-0 flex-1'>
                       <span className='block truncate text-body-2-medium text-text-primary' title={conta.email}>{conta.email}</span>
                       <span className='block text-caption-1-regular text-text-tertiary'>
-                        {atual ? 'Conta atual' : 'Trocar para esta conta'}
+                        {trocandoConta === conta.uid
+                          ? 'Trocando…'
+                          : atual
+                            ? 'Conta atual'
+                            : 'Trocar para esta conta'}
                       </span>
                     </span>
                     {trocandoConta === conta.uid ? <Spinner className='size-4' /> : null}
@@ -314,14 +329,26 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
               );
             })}
           </ul>
-          <Button
-            variant='secondary'
-            className='mt-4 w-full'
-            leadingIcon={UsersGroupTwoRoundedLinear}
-            onClick={() => { setContasAberto(false); router.push('/conta'); }}
-          >
-            Gerenciar contas
-          </Button>
+          <div className='mt-4 flex flex-col gap-2 sm:flex-row'>
+            <Button
+              variant='secondary'
+              className='w-full'
+              leadingIcon={UsersGroupTwoRoundedLinear}
+              disabled={!!trocandoConta}
+              onClick={() => { setContasAberto(false); router.push('/conta'); }}
+            >
+              Gerenciar contas
+            </Button>
+            <Button
+              variant='secondary'
+              className='w-full'
+              leadingIcon={AddCircleLinear}
+              disabled={!!trocandoConta}
+              onClick={() => { setContasAberto(false); router.push('/adicionar-conta'); }}
+            >
+              Adicionar conta
+            </Button>
+          </div>
         </Dialog>
       </Ctx.Provider>
     </PrivacidadeProvider>
