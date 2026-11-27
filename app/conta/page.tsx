@@ -14,6 +14,8 @@ import { Surface } from '@/components/ui/surface';
 import { Spinner } from '@/components/ui/spinner';
 import { TemaControl } from '@/components/ui/tema-control';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { SegurancaTotp } from '@/components/SegurancaTotp';
+import { SegurancaPasskeys } from '@/components/SegurancaPasskeys';
 import { useToast } from '@/components/ui/toast';
 import {
   DURACOES_SILENCIO,
@@ -145,22 +147,27 @@ export default function Conta() {
 
         <div role='region' aria-label={SECOES.find((s) => s.id === secao)?.rotulo}>
           {secao === 'senha' ? (
-            <Surface className='p-6'>
-              <h2 className='text-title-3-semibold text-text-primary'>Trocar senha</h2>
-              <p className='mt-1 text-body-2-regular text-text-tertiary'>Os outros aparelhos conectados serão desconectados.</p>
+            <>
+              <Surface className='p-6'>
+                <h2 className='text-title-3-semibold text-text-primary'>Trocar senha</h2>
+                <p className='mt-1 text-body-2-regular text-text-tertiary'>Os outros aparelhos conectados serão desconectados.</p>
 
-              <div className='mt-5 flex flex-col gap-4'>
-                <Input ref={atualRef} label='Senha atual' type='password' autoComplete='current-password' placeholder='Sua senha atual' />
-                <Input ref={novaRef} label='Nova senha' type='password' autoComplete='new-password' placeholder='Mínimo 8 caracteres' />
-                <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
-              </div>
+                <div className='mt-5 flex flex-col gap-4'>
+                  <Input ref={atualRef} label='Senha atual' type='password' autoComplete='current-password' placeholder='Sua senha atual' />
+                  <Input ref={novaRef} label='Nova senha' type='password' autoComplete='new-password' placeholder='Mínimo 8 caracteres' />
+                  <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
+                </div>
 
-              {aviso && <div role='alert' className='mt-4 rounded-xl border border-border-error-default/40 bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+                {aviso && <div role='alert' className='mt-4 rounded-xl border border-border-error-default/40 bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
 
-              <Button onClick={trocar} disabled={salvando} className='mt-5 w-full'>
-                {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}
-              </Button>
-            </Surface>
+                <Button onClick={trocar} disabled={salvando} className='mt-5 w-full'>
+                  {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}
+                </Button>
+              </Surface>
+
+              <SegurancaTotp className='mt-4' />
+              <SegurancaPasskeys className='mt-4' />
+            </>
           ) : null}
 
           {secao === 'aparencia' ? (
