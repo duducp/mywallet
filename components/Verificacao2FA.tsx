@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogoMyWallet } from '@/components/ui/logo';
 import { supabase } from '@/lib/supabase';
@@ -29,17 +29,24 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
   const [aviso, setAviso] = useState('');
   const [verificando, setVerificando] = useState(false);
   const [saindo, setSaindo] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [falhou, setFalhou] = useState(false);
 
-  useEffect(() => {
-    let vivo = true;
-    listarFatores()
-      .then((fatores) => { if (vivo) setFator(fatores[0] ?? null); })
-      .catch(() => {});
-    statusRecuperacao()
-      .then((status) => { if (vivo) setRecuperacao(status); })
-      .catch(() => {});
-    return () => { vivo = false; };
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    setFalhou(false);
+    try {
+      const [fatores, status] = await Promise.all([listarFatores(), statusRecuperacao()]);
+      setFator(fatores[0] ?? null);
+      setRecuperacao(status);
+    } catch {
+      setFalhou(true);
+    } finally {
+      setCarregando(false);
+    }
   }, []);
+
+  useEffect(() => { carregar(); }, [carregar]);
 
   async function verificar(e: React.FormEvent) {
     e.preventDefault();
@@ -88,7 +95,7 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
     <div className='flex min-h-dvh w-full items-center justify-center px-4 pb-[calc(2.5rem_+_env(safe-area-inset-bottom))] pt-[calc(2.5rem_+_env(safe-area-inset-top))]'>
       <div className='w-full max-w-[400px]'>
         <div className='mb-8 flex flex-col items-center text-center'>
-          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-white shadow-sm'>
+          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'>
             <LogoMyWallet size={24} />
           </div>
           <h1 className='text-title-2-semibold text-text-primary'>Verificação em duas etapas</h1>
@@ -96,61 +103,83 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
         </div>
 
         <Surface className='p-6 sm:p-7'>
-          {podeDigitar && (
-            <form onSubmit={verificar} className='flex flex-col gap-4'>
-              <Input
-                ref={codigoRef}
-                label={rotulo}
-                inputMode={modo === 'totp' ? 'numeric' : 'text'}
-                autoComplete={modo === 'totp' ? 'one-time-code' : 'off'}
-                maxLength={modo === 'totp' ? 6 : 32}
-                value={codigo}
-                onChange={(valor) => setCodigo(
-                  modo === 'totp' ? valor.replace(/\D/g, '').slice(0, 6) : valor
-                )}
-                placeholder={modo === 'totp' ? '000000' : 'xxxx-xxxx-xxxx-xxxx'}
-                autoFocus
-              />
-              <Button type='submit' disabled={verificando || !codigo.trim()} className='w-full'>
-                {verificando ? <><Spinner className='me-1.5' /> Verificando…</> : 'Verificar'}
-              </Button>
-            </form>
-          )}
-
-          {aviso && (
-            <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
-              {aviso}
+          {carregando ? (
+            <div className='flex justify-center py-6'>
+              <Spinner />
             </div>
+          ) : falhou ? (
+            <div className='text-center'>
+              <p className='text-body-2-regular text-text-secondary'>Não foi possível carregar seus fatores de segurança.</p>
+              <Button variant='secondary' className='mt-3 w-full' onClick={carregar}>Tentar de novo</Button>
+            </div>
+          ) : (
+            <>
+              {podeDigitar && (
+                <form onSubmit={verificar} className='flex flex-col gap-4'>
+                  <Input
+                    ref={codigoRef}
+                    label={rotulo}
+                    inputMode={modo === 'totp' ? 'numeric' : 'text'}
+                    autoComplete={modo === 'totp' ? 'one-time-code' : 'off'}
+                    maxLength={modo === 'totp' ? 6 : 32}
+                    value={codigo}
+                    onChange={(valor) => setCodigo(
+                      modo === 'totp' ? valor.replace(/\D/g, '').slice(0, 6) : valor
+                    )}
+                    placeholder={modo === 'totp' ? '000000' : 'xxxx-xxxx-xxxx-xxxx'}
+                    autoFocus
+                  />
+                  <Button
+                    type='submit'
+                    disabled={verificando || (modo === 'totp' ? codigo.length !== 6 : !codigo.trim())}
+                    className='w-full'
+                  >
+                    {verificando ? <><Spinner className='me-1.5' /> Verificando…</> : 'Verificar'}
+                  </Button>
+                </form>
+              )}
+
+              {aviso && (
+                <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
+                  {aviso}
+                </div>
+              )}
+
+              <div className='mt-5 flex flex-col gap-3 border-t border-separator-border pt-4'>
+                {modo === 'totp' && temRecuperacao && (
+                  <Button
+                    variant='secondary'
+                    className='w-full'
+                    onClick={() => { setModo('recuperacao'); setCodigo(''); setAviso(''); }}
+                  >
+                    Usar código de recuperação
+                  </Button>
+                )}
+                {modo === 'recuperacao' && (
+                  <Button
+                    variant='secondary'
+                    className='w-full'
+                    onClick={() => { setModo('totp'); setCodigo(''); setAviso(''); }}
+                  >
+                    Voltar para o código do app
+                  </Button>
+                )}
+                {modo === 'recuperacao' ? (
+                  <p className='text-center text-caption-1-regular text-text-tertiary'>
+                    Se o código não funcionar, remova o fator perdido em Authentication → Users no dashboard do Supabase.
+                  </p>
+                ) : !temRecuperacao ? (
+                  <p className='text-center text-caption-1-regular text-text-tertiary'>
+                    Sem códigos de recuperação? Remova o fator perdido em Authentication → Users no dashboard do Supabase.
+                  </p>
+                ) : null}
+              </div>
+            </>
           )}
 
-          <div className='mt-5 flex flex-col gap-3 border-t border-separator-border pt-4'>
-            {modo === 'totp' && temRecuperacao && (
-              <Button
-                variant='secondary'
-                className='w-full'
-                onClick={() => { setModo('recuperacao'); setCodigo(''); setAviso(''); }}
-              >
-                Usar código de recuperação
-              </Button>
-            )}
-            {modo === 'recuperacao' && (
-              <Button
-                variant='secondary'
-                className='w-full'
-                onClick={() => { setModo('totp'); setCodigo(''); setAviso(''); }}
-              >
-                Voltar para o código do app
-              </Button>
-            )}
-            <Button variant='ghost' onClick={sair} disabled={saindo} className='w-full'>
-              {saindo ? 'Saindo…' : 'Sair'}
-            </Button>
-            {(modo === 'recuperacao' || !temRecuperacao) && (
-              <p className='text-center text-caption-1-regular text-text-tertiary'>
-                Sem códigos de recuperação? Remova o fator perdido em Authentication → Users no dashboard do Supabase.
-              </p>
-            )}
-          </div>
+          <Button variant='ghost' onClick={sair} disabled={saindo} className='mt-4 w-full'>
+            {saindo ? 'Saindo…' : 'Sair'}
+          </Button>
         </Surface>
       </div>
     </div>

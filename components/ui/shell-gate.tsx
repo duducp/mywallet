@@ -78,7 +78,16 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (estado === 'mfa' && !semShell) return <Verificacao2FA onVerificado={() => setRevisao((n) => n + 1)} />;
+  if (estado === 'mfa' && !semShell) {
+    return (
+      <Verificacao2FA
+        onVerificado={() => {
+          setEstado('carregando');
+          setRevisao((n) => n + 1);
+        }}
+      />
+    );
+  }
   if (semShell || !session) return <>{children}</>;
   return <AppShell email={session.user.email ?? ''}>{children}</AppShell>;
 }
