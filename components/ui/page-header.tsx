@@ -1,8 +1,12 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import { ArrowLeftLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
 import { PrivacidadeBotao } from '@/components/ui/privacidade-botao';
+import { useContas } from '@/lib/contas';
+import { useShell } from '@/components/ui/shell-context';
 
 export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privacidade = true, className }: {
   titulo: string;
@@ -14,6 +18,10 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
   privacidade?: boolean;
   className?: string;
 }) {
+  const { contas, ativa } = useContas();
+  const { abrirContas } = useShell();
+  const email = contas.find((c) => c.uid === ativa)?.email ?? '';
+
   return (
     <header
       className={cx(
@@ -34,6 +42,17 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
       <div className='flex shrink-0 flex-wrap items-center gap-2'>
         {privacidade ? <PrivacidadeBotao /> : null}
         {acoes}
+        {email ? (
+          <button
+            type='button'
+            onClick={abrirContas}
+            aria-label='Trocar de conta'
+            title={email}
+            className='grid size-8 place-items-center rounded-full bg-accent-50 text-caption-1-semibold text-accent-700 outline-none transition-colors hover:bg-accent-100 focus-visible:ring-2 focus-visible:ring-border-focus-ring dark:bg-accent-900/60 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
+          >
+            {(email[0] ?? '?').toUpperCase()}
+          </button>
+        ) : null}
       </div>
     </header>
   );

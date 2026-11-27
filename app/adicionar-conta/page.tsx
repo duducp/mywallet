@@ -1,7 +1,5 @@
-'use client';
-
-import Login from '@/components/Login';
+import { redirect } from 'next/navigation';
 
 export default function AdicionarConta() {
-  return <Login modo='adicionar' />;
+  redirect('/contas?adicionar=1');
 }
