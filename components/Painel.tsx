@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowDownLinear, AltArrowLeftLinear, AltArrowRightLinear, AltArrowUpLinear, BellOffLinear, CloseCircleLinear, FilterLinear, HistoryLinear, MoneyBagLinear, PenLinear, RefreshLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -715,6 +715,15 @@ export default function Painel() {
               <span className='tabular-nums lg:hidden'>Atualizado {atualizacaoCurta(atualizadoEm)}</span>
               <span className='hidden lg:inline'>Atualizado em {formatarAtualizacao(atualizadoEm)}</span>
             </p>
+            {atualizacoes.length ? (
+              <IconeBotao
+                icone={HistoryLinear}
+                rotulo={atualizacoes.length > 1 ? `Ver últimas alterações de preço (${atualizacoes.length})` : 'Ver última alteração de preço'}
+                onClick={abrirResumoPrecos}
+                tamanho={18}
+                className='size-8'
+              />
+            ) : null}
             {silencioAte > Date.now() ? (
               <IconeBotao
                 icone={BellOffLinear}
