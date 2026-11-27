@@ -239,6 +239,9 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   5 min por `pg_cron` + `pg_net` (funções `solicitar_precos_mercado` e
   `processar_precos_mercado`; script em `scripts/precos-cron.sql`).
   A cotação manual do usuário (`cotacoes_atuais`) tem precedência sobre a global.
+- O botão “Atualizar preços” chama `solicitar_precos_mercado` e depois
+  `processar_precos_mercado(p_req)` em passos curtos (evita timeout do
+  PostgREST); se a resposta demorar, o Realtime/cron atualiza depois
 
 ## Segurança
 

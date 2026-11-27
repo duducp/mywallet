@@ -415,23 +415,37 @@ export default function Painel() {
     if (salvandoPrecos) return;
     setSalvandoPrecos(true);
     try {
-      const { data, error } = await supabase.rpc('atualizar_precos_agora');
-      if (error) throw new Error(error.message);
-      const n = Number(data);
-      mostrar(
-        n === -1 ? 'Os preços já foram atualizados há menos de 1 minuto.'
-          : n > 0 ? 'Preços atualizados para todos os usuários.'
-          : 'Nenhum preço novo encontrado. Use o botão Cotação para ativos sem identificador.',
-        n > 0 ? 'sucesso' : 'info',
-      );
-      const { data: ult } = await supabase
-        .from('precos_mercado')
-        .select('atualizado_em')
-        .order('atualizado_em', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (ult?.atualizado_em) setAtualizadoEm(String(ult.atualizado_em));
-      await carregar();
+      // Dispara a busca na CoinGecko e processa a resposta em passos curtos,
+      // evitando o timeout do PostgREST de uma chamada longa.
+      const { data: req, error: eReq } = await supabase.rpc('solicitar_precos_mercado');
+      if (eReq) throw new Error(eReq.message);
+      if (req == null) {
+        mostrar('Nenhum ativo com identificador para atualizar. Use o botão Cotação.', 'info');
+        return;
+      }
+
+      let n = 0;
+      for (let i = 0; i < 8; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const { data, error } = await supabase.rpc('processar_precos_mercado', { p_req: Number(req) });
+        if (error) throw new Error(error.message);
+        n = Number(data ?? 0);
+        if (n > 0) break;
+      }
+
+      if (n > 0) {
+        mostrar('Preços atualizados.', 'sucesso');
+        const { data: ult } = await supabase
+          .from('precos_mercado')
+          .select('atualizado_em')
+          .order('atualizado_em', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (ult?.atualizado_em) setAtualizadoEm(String(ult.atualizado_em));
+        await carregar();
+      } else {
+        mostrar('A atualização está em andamento. Os preços aparecem em instantes.', 'info');
+      }
     } catch (e) {
       mostrar('Falha ao atualizar: ' + (e as Error).message, 'erro');
     } finally {

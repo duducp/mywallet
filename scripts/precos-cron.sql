@@ -50,8 +50,9 @@ begin
 end;
 $function$;
 
--- Lê a última resposta 200 do pg_net e faz upsert no cache global.
-create or replace function public.processar_precos_mercado()
+-- Lê a resposta de uma requisição específica (ou a última) e faz upsert no cache global.
+drop function if exists public.processar_precos_mercado();
+create or replace function public.processar_precos_mercado(p_req bigint default null)
 returns integer
 language plpgsql
 security definer
@@ -63,7 +64,9 @@ declare
 begin
   select content::jsonb into v_json
   from net._http_response
-  where status_code = 200 and content is not null
+  where status_code = 200
+    and content is not null
+    and (p_req is null or id = p_req)
   order by id desc
   limit 1;
 
@@ -94,6 +97,8 @@ begin
   return v_count;
 end;
 $function$;
+
+grant execute on function public.processar_precos_mercado(bigint) to authenticated;
 
 -- Job 1: a cada 5 minutos, dispara a requisição.
 select cron.unschedule('precos-solicitar')
