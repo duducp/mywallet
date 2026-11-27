@@ -7,7 +7,7 @@ const BASE_URL = Deno.env.get('DEEPSEEK_BASE_URL') || 'https://api.deepseek.com'
 const MODELO = Deno.env.get('DEEPSEEK_MODEL') || 'deepseek-flash';
 const AVISO =
   'Conteúdo educativo gerado por IA a partir de dados históricos. Não é recomendação de investimento. Criptomoedas são voláteis e podem perder valor; a decisão é sua.';
-const INTERVALO_MIN = 55;
+const INTERVALO_MIN = 50;
 
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,
