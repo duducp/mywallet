@@ -4,6 +4,21 @@ body {
   overscroll-behavior-y: contain;
 }
 
+/* Faixa de cotações: rolagem contínua e suave. */
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.ticker-track {
+  animation: ticker 30s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
+}
+
 .ticker-track {
   display: flex;
   width: max-content;
