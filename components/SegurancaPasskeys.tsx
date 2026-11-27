@@ -10,6 +10,7 @@ import { Surface } from '@/components/ui/surface';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import {
+  erroCancelado,
   listarPasskeys,
   registrarPasskey,
   removerPasskey,
@@ -61,7 +62,11 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
       mostrar('Passkey adicionada.', 'sucesso');
       await carregar();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível adicionar a passkey.');
+      if (erroCancelado(e)) {
+        mostrar('Cadastro de passkey cancelado.', 'info');
+      } else {
+        setErro(e instanceof Error ? e.message : 'Não foi possível adicionar a passkey.');
+      }
     } finally {
       setAdicionando(false);
     }
@@ -163,6 +168,10 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
                 </li>
               ))}
             </ul>
+          ) : erro ? (
+            <Button variant='secondary' size='small' onClick={carregar} className='mt-4'>
+              Tentar de novo
+            </Button>
           ) : (
             <p className='mt-4 text-body-2-regular text-text-tertiary'>
               Nenhuma passkey cadastrada. Você continua entrando com e-mail e senha.
