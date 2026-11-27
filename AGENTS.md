@@ -148,16 +148,23 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 
 ## Assistente (chat)
 
-- `POST /api/chat` recebe `{ hoje, imagem?, messages }` e responde
-  `{ resposta, mudou, ui? }`
+- `POST /api/chat` recebe `{ hoje, imagem?, messages, resumo? }` e responde em
+  **SSE** (`text/event-stream`) com eventos `etapa`, `delta`, `fim` e `erro`;
+  o `fim` traz `{ resposta, mudou, ui? }`
+- A confirmação de card (`{ confirmacao }`) continua em JSON
+- `GET /api/chat` devolve o uso do usuário (hora/dia/imagens) para o contador
 - Ferramentas: `registrar_compra`, `registrar_venda`, `atualizar_cotacao`,
   `atualizar_precos`, `consultar_preco`, `consultar_carteira`, `fora_do_escopo`
 - `ui` é uma lista de blocos tipados (`carteira`, `cotacoes`, `lancamento`)
-  definidos em `lib/chat-blocos.ts`; os dados vêm das ferramentas no servidor
+  definidos em `lib/chat-blocos.ts`; `lancamento` inclui `id` para desfazer
 - **Nunca** renderize HTML/markup gerado pelo modelo (`dangerouslySetInnerHTML`
-  é proibido)
+  é proibido); Markdown leve vai por `components/ui/texto-rico.tsx`
 - O `ui` não volta para o modelo; o histórico enviado à IA é só
   `{ role, content }`
+- Conversa persistida por usuário em `lib/chat-store.ts` (localStorage, últimas
+  60 mensagens, sem imagens); painel e página compartilham o mesmo store
+- Cancelar (`AbortController`), tentar de novo, desfazer lançamento e “Nova
+  conversa” ficam no próprio `Chat`
 - O mesmo `Chat` roda no painel lateral (`painel`) e em `/assistente` (prop `pagina`)
 
 ## Navegação

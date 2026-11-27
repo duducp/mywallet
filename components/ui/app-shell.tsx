@@ -136,7 +136,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
         </div>
       </nav>
 
-      {chatAberto ? (
+      {chatAberto && pathname !== '/assistente' ? (
         <Chat
           aberto
           painel

@@ -13,8 +13,46 @@ type Props = {
   onNavegar: (destino: string) => void;
   onConfirmar: (b: BlocoConfirmacao) => void;
   onCancelar: (b: BlocoConfirmacao) => void;
+  onDesfazer: (id: string) => void;
   ocupado: boolean;
 };
+
+function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
+  b: Extract<Bloco, { tipo: 'lancamento' }>;
+  onNavegar: (destino: string) => void;
+  onDesfazer: (id: string) => void;
+  ocupado: boolean;
+}) {
+  const [desfeito, setDesfeito] = useState(false);
+  return (
+    <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
+      <div className='mb-2 flex items-center justify-between gap-2'>
+        <strong>{b.operacao === 'compra' ? 'Compra registrada' : b.operacao === 'venda' ? 'Venda registrada' : 'Ganho registrado'}</strong>
+        <span>{b.data.split('-').reverse().join('/')}</span>
+      </div>
+      <div className='grid gap-1 text-body-2-regular'>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
+      </div>
+      <div className='mt-3 flex flex-wrap gap-2'>
+        <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar('/')}>Ver carteira</Button>
+        {b.id ? (
+          <Button
+            variant='secondary'
+            size='small'
+            disabled={ocupado || desfeito}
+            onClick={() => { setDesfeito(true); onDesfazer(b.id!); }}
+          >
+            {desfeito ? 'Desfeito' : 'Desfazer'}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
   b: BlocoConfirmacao;
@@ -50,7 +88,7 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
   );
 }
 
-export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onCancelar, ocupado }: Props) {
+export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onCancelar, onDesfazer, ocupado }: Props) {
   return (
     <>
       {blocos.map((b, i) => {
@@ -125,23 +163,13 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onC
         }
 
         return (
-          <div key={i} className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
-            <div className='mb-2 flex items-center justify-between gap-2'>
-              <strong>{b.operacao === 'compra' ? 'Compra registrada' : b.operacao === 'venda' ? 'Venda registrada' : 'Ganho registrado'}</strong>
-              <span>{b.data.split('-').reverse().join('/')}</span>
-            </div>
-            <div className='grid gap-1 text-body-2-regular'>
-              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
-              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
-              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
-              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
-              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
-            </div>
-            <div className='mt-3 flex flex-wrap gap-2'>
-              <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar('/nova')}>Novo lançamento</Button>
-              <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar('/')}>Ver carteira</Button>
-            </div>
-          </div>
+          <CardLancamento
+            key={i}
+            b={b}
+            onNavegar={onNavegar}
+            onDesfazer={onDesfazer}
+            ocupado={ocupado}
+          />
         );
       })}
     </>

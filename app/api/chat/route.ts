@@ -211,6 +211,44 @@ function resumoCurto(texto: string): string {
   return curto === t ? curto : `${curto}…`;
 }
 
+const ETAPAS: Record<string, string> = {
+  consultar_carteira: 'Lendo sua carteira…',
+  consultar_preco: 'Consultando preços…',
+  atualizar_precos: 'Atualizando preços…',
+  atualizar_cotacao: 'Atualizando a cotação…',
+  propor_lancamento: 'Preparando o lançamento…',
+  registrar_compra: 'Registrando a compra…',
+  registrar_venda: 'Registrando a venda…',
+  registrar_ganho: 'Registrando o ganho…',
+  fora_do_escopo: 'Verificando o pedido…',
+};
+
+const ENCODER = new TextEncoder();
+
+function enviarEvento(controller: ReadableStreamDefaultController<Uint8Array>, evento: Record<string, unknown>) {
+  try {
+    controller.enqueue(ENCODER.encode(`data: ${JSON.stringify(evento)}\n\n`));
+  } catch {
+    // Cliente desconectou.
+  }
+}
+
+async function falar(controller: ReadableStreamDefaultController<Uint8Array>, texto: string) {
+  const partes = texto.match(/[\s\S]{1,32}/g) ?? [texto];
+  for (const parte of partes) {
+    enviarEvento(controller, { tipo: 'delta', texto: parte });
+    await new Promise((r) => setTimeout(r, 12));
+  }
+}
+
+function erroAmigavel(e: unknown): string {
+  const texto = e instanceof Error ? e.message : '';
+  if (/401|sess[ãa]o|jwt/i.test(texto)) return 'Sua sessão expirou. Entre de novo para continuar.';
+  if (/429|limite/i.test(texto)) return texto.includes('limite') ? texto : 'Você atingiu o limite do assistente. Tente de novo mais tarde.';
+  if (/CoinGecko|HTTP 5\d\d|indispon/i.test(texto)) return 'Os preços estão indisponíveis agora. Tente de novo em instantes.';
+  return 'Não consegui concluir agora. Tente de novo em instantes.';
+}
+
 async function passouDoLimite(sb: SupabaseClient, comImagem: boolean): Promise<string | null> {
   const agora = Date.now();
   const umaHora = new Date(agora - 3600000).toISOString();
@@ -302,17 +340,18 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       const plataforma = ls.find((l) => l.plataforma.toLowerCase() === plataformaDigitada.toLowerCase())?.plataforma ?? plataformaDigitada;
       const m = MOEDAS[simbolo];
       const nomeAtivo = m ? m.nome : ls.find((l) => l.simbolo === simbolo)?.nome ?? simbolo;
-      const { error } = await sb.from('lancamentos').insert({
+      const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'compra', plataforma, nome: nomeAtivo, simbolo,
         ...(m ? { coingecko_id: m.id } : {}),
         data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), cotacao: q8(c.cot),
-      });
+      }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
       return {
         texto: `Compra registrada: ${simbolo} na ${plataforma} em ${data}. Valor R$ ${r2(c.valor)}, quantidade ${q8(c.qtd)}, cotacao R$ ${r2(c.cot)}.`,
         mudou: true,
         ui: [{
           tipo: 'lancamento',
+          id: criado?.id,
           operacao: 'compra',
           simbolo,
           plataforma,
@@ -365,17 +404,18 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       };
 
       const lucro = calcularCarteira([...ls, novo], []).resultado.get('__novo__') ?? 0;
-      const { error } = await sb.from('lancamentos').insert({
+      const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'venda', plataforma: pos.plataforma, nome: pos.nome, simbolo,
         ...(coingecko ? { coingecko_id: coingecko } : {}),
         data, quantidade: novo.quantidade, valor: novo.valor, cotacao: novo.cotacao,
-      });
+      }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
       return {
         texto: `Venda registrada: ${novo.quantidade} ${simbolo} na ${pos.plataforma} em ${data}. Recebido R$ ${r2(novo.valor)}, cotacao R$ ${r2(novo.cotacao)}, preco medio R$ ${r2(pos.medio)}, resultado R$ ${r2(lucro)}. Saldo restante: ${q8(pos.saldo - novo.quantidade)} ${simbolo}.`,
         mudou: true,
         ui: [{
           tipo: 'lancamento',
+          id: criado?.id,
           operacao: 'venda',
           simbolo,
           plataforma: pos.plataforma,
@@ -426,16 +466,16 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
       const quantidade = q8(qtd);
       const valorFinal = Number(r2(valor));
       const cotacaoFinal = q8(cotacao);
-      const { error } = await sb.from('lancamentos').insert({
+      const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'ganho', plataforma, nome: nomeAtivo, simbolo,
         ...(m ? { coingecko_id: m.id } : {}),
         data, quantidade, valor: valorFinal, cotacao: cotacaoFinal,
-      });
+      }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
       return {
         texto: `Ganho registrado: ${quantidade} ${simbolo} na ${plataforma} em ${data}, valor de aquisicao R$ ${r2(valorFinal)}.`,
         mudou: true,
-        ui: [{ tipo: 'lancamento', operacao: 'ganho', simbolo, plataforma, data, quantidade, valor: valorFinal, cotacao: cotacaoFinal }],
+        ui: [{ tipo: 'lancamento', id: criado?.id, operacao: 'ganho', simbolo, plataforma, data, quantidade, valor: valorFinal, cotacao: cotacaoFinal }],
       };
     }
 
@@ -531,6 +571,34 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
   }
 }
 
+export async function GET(req: Request) {
+  const auth = req.headers.get('authorization') ?? '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return Response.json({ erro: 'Não autenticado.' }, { status: 401 });
+
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: u, error } = await sb.auth.getUser(token);
+  if (error || !u.user) return Response.json({ erro: 'Sessão inválida.' }, { status: 401 });
+
+  const agora = Date.now();
+  const umaHora = new Date(agora - 3600000).toISOString();
+  const umDia = new Date(agora - 86400000).toISOString();
+  const [h, d, i] = await Promise.all([
+    sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', umaHora),
+    sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', umDia),
+    sb.from('uso_assistente').select('id', { count: 'exact', head: true }).eq('com_imagem', true).gte('criado_em', umaHora),
+  ]);
+
+  return Response.json({
+    hora: { usadas: h.count ?? 0, limite: LIMITE_HORA },
+    dia: { usadas: d.count ?? 0, limite: LIMITE_DIA },
+    imagens: { usadas: i.count ?? 0, limite: LIMITE_IMAGENS_HORA },
+  });
+}
+
 export async function POST(req: Request) {
   const chave = process.env.DEEPSEEK_API_KEY;
   if (!chave) {
@@ -582,7 +650,8 @@ export async function POST(req: Request) {
       ? imgBruta
       : null;
 
-  const recebidas: Msg[] = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
+  const recebidas: Msg[] = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
+  const resumoAnterior = typeof body.resumo === 'string' ? body.resumo.slice(0, 2000) : '';
   const historico = recebidas
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MSG) }));
@@ -599,6 +668,7 @@ export async function POST(req: Request) {
   const ultimo = historico.length - 1;
   const msgs: MsgIA[] = [
     { role: 'system', content: sistema(hoje) },
+    ...(resumoAnterior ? [{ role: 'system', content: `Resumo da conversa anterior (contexto auxiliar): ${resumoAnterior}` }] : []),
     ...historico.map((m, i) => ({
       role: m.role,
       content: i === ultimo && imagem
@@ -606,82 +676,112 @@ export async function POST(req: Request) {
         : m.content,
     })),
   ];
-  let mudou = false;
-  const blocos: Bloco[] = [];
 
-  for (let i = 0; i < 16; i++) {
-    const r = await fetch(`${BASE_URL}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', Authorization: `Bearer ${chave}` },
-      body: JSON.stringify({
-        model: MODELO, messages: msgs, tools: FERRAMENTAS, temperature: 0, max_tokens: 1024,
-        thinking: { type: 'disabled' },
-      }),
-    });
-    if (!r.ok) {
-      const t = await r.text();
-      return Response.json({ erro: `Erro da IA (${r.status}). ${t.slice(0, 200)}` }, { status: 502 });
-    }
-    const j = await r.json();
-    const m = j.choices?.[0]?.message;
-    if (!m) return Response.json({ erro: 'A IA não devolveu resposta.' }, { status: 502 });
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let mudou = false;
+      const blocos: Bloco[] = [];
 
-    const chamadas: Chamada[] = m.tool_calls ?? [];
-    if (!chamadas.length) {
-      const texto = String(m.content ?? '').trim() || 'Pronto.';
-      return Response.json({ resposta: blocos.length ? resumoCurto(texto) : texto, mudou, ...(blocos.length ? { ui: blocos } : {}) });
-    }
+      const finalizar = async (texto: string) => {
+        const resposta = blocos.length ? resumoCurto(texto) : texto;
+        await falar(controller, resposta);
+        enviarEvento(controller, { tipo: 'fim', resposta, mudou, ...(blocos.length ? { ui: blocos } : {}) });
+        try { controller.close(); } catch { /* já fechado */ }
+      };
 
-    // pedido fora do escopo: resposta fixa, sem deixar a IA comentar o assunto
-    if (chamadas.some((c) => c.function.name === 'fora_do_escopo')) {
-      return Response.json({ resposta: FORA_DO_ESCOPO, mudou, ...(blocos.length ? { ui: blocos } : {}) });
-    }
-
-    msgs.push({ role: 'assistant', content: m.content ?? '', tool_calls: chamadas });
-    for (const c of chamadas) {
-      let args: Record<string, unknown> = {};
-      let texto: string;
       try {
-        args = JSON.parse(c.function.arguments || '{}');
-        const res = await executar(sb, uid, c.function.name, args, hoje);
-        if (res.mudou) mudou = true;
-        if (res.ui) blocos.push(...res.ui);
-        texto = res.texto;
-      } catch {
-        texto = 'Argumentos invalidos na chamada da ferramenta.';
+        enviarEvento(controller, { tipo: 'etapa', texto: 'Pensando…' });
+
+        for (let i = 0; i < 16; i++) {
+          if (req.signal.aborted) { try { controller.close(); } catch {} return; }
+          const r = await fetch(`${BASE_URL}/chat/completions`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', Authorization: `Bearer ${chave}` },
+            body: JSON.stringify({
+              model: MODELO, messages: msgs, tools: FERRAMENTAS, temperature: 0, max_tokens: 1024,
+              thinking: { type: 'disabled' },
+            }),
+          });
+          if (!r.ok) {
+            const t = await r.text();
+            console.error('chat: IA', r.status, t.slice(0, 300));
+            throw new Error('IA indisponível');
+          }
+          const j = await r.json();
+          const m = j.choices?.[0]?.message;
+          if (!m) throw new Error('IA indisponível');
+
+          const chamadas: Chamada[] = m.tool_calls ?? [];
+          if (!chamadas.length) {
+            await finalizar(String(m.content ?? '').trim() || 'Pronto.');
+            return;
+          }
+
+          if (chamadas.some((c) => c.function.name === 'fora_do_escopo')) {
+            await finalizar(FORA_DO_ESCOPO);
+            return;
+          }
+
+          msgs.push({ role: 'assistant', content: m.content ?? '', tool_calls: chamadas });
+          for (const c of chamadas) {
+            if (req.signal.aborted) { try { controller.close(); } catch {} return; }
+            enviarEvento(controller, { tipo: 'etapa', texto: ETAPAS[c.function.name] ?? 'Consultando…' });
+            let args: Record<string, unknown> = {};
+            let texto: string;
+            try {
+              args = JSON.parse(c.function.arguments || '{}');
+              const res = await executar(sb, uid, c.function.name, args, hoje);
+              if (res.mudou) mudou = true;
+              if (res.ui) blocos.push(...res.ui);
+              texto = res.texto;
+            } catch {
+              texto = 'Argumentos invalidos na chamada da ferramenta.';
+            }
+            msgs.push({ role: 'tool', tool_call_id: c.id, content: texto });
+          }
+        }
+
+        // esgotou as rodadas: tenta um resumo final sem ferramentas
+        try {
+          const r = await fetch(`${BASE_URL}/chat/completions`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', Authorization: `Bearer ${chave}` },
+            body: JSON.stringify({
+              model: MODELO, messages: msgs, temperature: 0, max_tokens: 300,
+              tool_choice: 'none', thinking: { type: 'disabled' },
+            }),
+          });
+          if (r.ok) {
+            const j = await r.json();
+            const t = String(j.choices?.[0]?.message?.content ?? '').trim();
+            if (t) {
+              await finalizar(t);
+              return;
+            }
+          }
+        } catch {
+          // segue para o fallback abaixo
+        }
+
+        if (mudou || blocos.length) {
+          await finalizar('As operações foram registradas, mas não consegui montar o resumo. Confira o painel.');
+          return;
+        }
+        await finalizar('Não consegui concluir. Tente de novo.');
+      } catch (e) {
+        console.error('chat:', e);
+        enviarEvento(controller, { tipo: 'erro', mensagem: erroAmigavel(e) });
+        try { controller.close(); } catch { /* já fechado */ }
       }
-      msgs.push({ role: 'tool', tool_call_id: c.id, content: texto });
-    }
-  }
+    },
+  });
 
-  // esgotou as rodadas: tenta um resumo final sem ferramentas
-  try {
-    const r = await fetch(`${BASE_URL}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', Authorization: `Bearer ${chave}` },
-      body: JSON.stringify({
-        model: MODELO, messages: msgs, temperature: 0, max_tokens: 300,
-        tool_choice: 'none', thinking: { type: 'disabled' },
-      }),
-    });
-    if (r.ok) {
-      const j = await r.json();
-      const t = String(j.choices?.[0]?.message?.content ?? '').trim();
-      if (t) {
-        return Response.json({ resposta: blocos.length ? resumoCurto(t) : t, mudou, ...(blocos.length ? { ui: blocos } : {}) });
-      }
-    }
-  } catch {
-    // segue para o fallback abaixo
-  }
-
-  if (mudou || blocos.length) {
-    return Response.json({
-      resposta: 'As operações foram registradas, mas não consegui montar o resumo. Confira o painel.',
-      mudou,
-      ...(blocos.length ? { ui: blocos } : {}),
-    });
-  }
-
-  return Response.json({ resposta: 'Não consegui concluir. Tente de novo.', mudou });
+  return new Response(stream, {
+    headers: {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'x-accel-buffering': 'no',
+    },
+  });
 }

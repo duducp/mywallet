@@ -25,6 +25,7 @@ export type Bloco =
   | { tipo: 'cotacoes'; itens: { simbolo: string; preco: number | null }[] }
   | {
       tipo: 'lancamento';
+      id?: string;
       operacao: 'compra' | 'venda' | 'ganho';
       simbolo: string;
       plataforma: string;
