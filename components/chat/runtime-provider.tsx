@@ -7,7 +7,7 @@ import {
   useLocalRuntime,
   WebSpeechDictationAdapter,
 } from '@assistant-ui/react';
-import { assinarHistorico, criarHistorico, type Salvo } from '@/lib/chat-store';
+import { assinarHistorico, criarHistorico, lerHistorico, type Salvo } from '@/lib/chat-store';
 import { criarAnexos, criarModelAdapter } from '@/lib/chat-runtime';
 import { useToast } from '@/components/ui/toast';
 
@@ -65,6 +65,12 @@ export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
     [],
   );
   const historico = useMemo(() => criarHistorico(uid), [uid]);
+  // Semeia o runtime com o histórico já legível no localStorage para não
+  // piscar o estado de boas-vindas antes do load assíncrono do adaptador.
+  const iniciais = useMemo(
+    () => lerHistorico(uid).messages.map((i) => i.message),
+    [uid],
+  );
   const anexos = useMemo(
     () => criarAnexos({ onErro: (erro) => erroAnexo.current(erro) }),
     [],
@@ -80,7 +86,7 @@ export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
     [historico, anexos, ditado],
   );
 
-  const runtime = useLocalRuntime(adapter, { adapters });
+  const runtime = useLocalRuntime(adapter, { adapters, initialMessages: iniciais });
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>

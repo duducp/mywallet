@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowLeftLinear,
   CloseCircleLinear,
@@ -11,15 +12,10 @@ import { useAuiState } from '@assistant-ui/react';
 import { supabase } from '@/lib/supabase';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ChatRuntimeProvider } from '@/components/chat/runtime-provider';
-import { AcoesProvider, useAcoes } from '@/components/chat/acoes';
+import { AcoesProvider, useAcoes, type Uso } from '@/components/chat/acoes';
 import { Thread } from '@/components/chat/thread';
-
-type Uso = {
-  hora: { usadas: number; limite: number };
-  dia: { usadas: number; limite: number };
-  imagens: { usadas: number; limite: number };
-};
 
 type ChatProps = {
   aberto?: boolean;
@@ -32,6 +28,7 @@ type ChatProps = {
 function Topo({ pagina, onFechar }: { pagina: boolean; onFechar: () => void }) {
   const { uso, novaConversa } = useAcoes();
   const rodando = useAuiState((s) => s.thread.isRunning);
+  const temMensagens = useAuiState((s) => s.thread.messages.length > 0);
   const restanteHora = uso ? uso.hora.limite - uso.hora.usadas : null;
 
   return (
@@ -50,12 +47,14 @@ function Topo({ pagina, onFechar }: { pagina: boolean; onFechar: () => void }) {
         </div>
       </div>
       <div className='flex shrink-0 items-center gap-1'>
-        <IconeBotao
-          icone={TrashBinMinimalisticLinear}
-          rotulo='Nova conversa'
-          onClick={novaConversa}
-          disabled={rodando}
-        />
+        {temMensagens ? (
+          <IconeBotao
+            icone={TrashBinMinimalisticLinear}
+            rotulo={rodando ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
+            onClick={novaConversa}
+            disabled={rodando}
+          />
+        ) : null}
         <IconeBotao
           icone={pagina ? ArrowLeftLinear : CloseCircleLinear}
           rotulo={pagina ? 'Voltar' : 'Fechar'}
@@ -73,7 +72,7 @@ export default function Chat({
   pagina = false,
   painel = false,
 }: ChatProps) {
-  const [uid, setUid] = useState<string | null>(null);
+  const [uid, setUid] = useState<string | null | undefined>(undefined);
   const [uso, setUso] = useState<Uso | null>(null);
 
   useEffect(() => {
@@ -97,7 +96,6 @@ export default function Chat({
   }, [uid, carregarUso]);
 
   if (!pagina && !aberto) return null;
-  if (!uid) return null;
 
   const raiz = pagina
     ? 'chat-entrada fixed inset-0 z-50 flex flex-col bg-background-full lg:left-60'
@@ -106,6 +104,47 @@ export default function Chat({
       : 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-2xl';
 
   const largura = pagina ? 'mx-auto w-full max-w-3xl' : '';
+
+  // Sessão ainda resolvendo ou ausente: mantém o casco com uma saída visível
+  // em vez de sumir silenciosamente.
+  if (uid === undefined || uid === null) {
+    return (
+      <div className={raiz} data-no-ptr>
+        <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
+          <div className='flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]'>
+            <div className='flex min-w-0 items-center gap-2.5'>
+              <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
+                <MagicStickLinear size={16} />
+              </div>
+              <strong className='block text-body-medium text-text-primary'>Assistente</strong>
+            </div>
+            <IconeBotao
+              icone={pagina ? ArrowLeftLinear : CloseCircleLinear}
+              rotulo={pagina ? 'Voltar' : 'Fechar'}
+              onClick={onFechar}
+            />
+          </div>
+          {uid === undefined ? (
+            <div role='status' className='flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6'>
+              <Skeleton className='h-4 w-40' />
+              <span className='text-caption-1-regular text-text-tertiary'>Carregando assistente…</span>
+            </div>
+          ) : (
+            <div className='flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center'>
+              <p className='text-body-2-medium text-text-primary'>Sua sessão expirou.</p>
+              <p className='text-caption-1-regular text-text-tertiary'>Entre de novo para continuar.</p>
+              <Link
+                href='/'
+                className='rounded-full bg-accent-600 px-4 py-2 text-body-2-medium text-text-white transition hover:opacity-90'
+              >
+                Entrar de novo
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <ChatRuntimeProvider uid={uid} onMudou={onMudou} onUso={() => void carregarUso()}>

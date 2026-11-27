@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, ListCheckLinear, Logout3Linear, MagicStickLinear, UserCircleLinear, WalletLinear } from 'solar-icon-set';
@@ -8,10 +9,22 @@ import { supabase } from '@/lib/supabase';
 import { limparCache } from '@/lib/cache';
 import { atualizarDados } from '@/lib/atualizar';
 import { cx } from '@/utils/cx';
-import Chat from '@/components/Chat';
 import { PullToRefresh } from '@/components/ui/pull-to-refresh';
 import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
+
+const ChatDinamico = dynamic(() => import('@/components/Chat'), {
+  ssr: false,
+  loading: () => (
+    <div className='fixed inset-0 z-[60] grid place-items-center bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-2xl'>
+      <span className='text-caption-1-regular text-text-tertiary'>Carregando assistente…</span>
+    </div>
+  ),
+});
+
+// `next/dynamic` expõe `preload` em runtime, mas ainda não nos tipos.
+const Chat = ChatDinamico as typeof ChatDinamico & { preload: () => Promise<unknown> };
+const preaquecerChat = () => void Chat.preload();
 
 type ChaveNav = 'carteira' | 'lancamentos' | 'analises' | 'conta';
 
@@ -93,7 +106,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
   }
 
   return (
-    <Ctx.Provider value={{ abrirChat: () => setChatAberto(true) }}>
+    <Ctx.Provider value={{ abrirChat: () => { preaquecerChat(); setChatAberto(true); } }}>
       <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
         <Link href='/' className='mb-7 flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-background-tertiary-hover'>
           <span className='grid size-10 place-items-center rounded-2xl bg-accent-600 text-white shadow-sm'><LogoMyWallet size={20} /></span>
@@ -187,6 +200,9 @@ export function AppShell({ email, children }: { email: string; children: React.R
         <button
           type='button'
           onClick={() => setChatAberto(true)}
+          onPointerEnter={preaquecerChat}
+          onFocus={preaquecerChat}
+          onTouchStart={preaquecerChat}
           aria-label='Abrir assistente'
           title='Abrir assistente'
           className='fixed bottom-[calc(4.75rem_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-950/80 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
@@ -199,6 +215,8 @@ export function AppShell({ email, children }: { email: string; children: React.R
         <button
           type='button'
           onClick={() => setChatAberto(true)}
+          onPointerEnter={preaquecerChat}
+          onFocus={preaquecerChat}
           className='fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full border border-accent-200 bg-accent-50 px-4 py-3 text-body-2-medium text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-950/80 dark:text-accent-300 dark:hover:bg-accent-900 lg:flex'
         >
           <MagicStickLinear size={18} aria-hidden />

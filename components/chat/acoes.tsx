@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/toast';
 import { limparHistorico } from '@/lib/chat-store';
 import type { BlocoConfirmacao } from '@/lib/chat-blocos';
 
-type Uso = {
+export type Uso = {
   hora: { usadas: number; limite: number };
   dia: { usadas: number; limite: number };
   imagens: { usadas: number; limite: number };
