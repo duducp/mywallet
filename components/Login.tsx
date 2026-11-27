@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
+import { Surface } from '@/components/ui/surface';
 
 export default function Login() {
   const emailRef = useRef<HTMLInputElement>(null);
@@ -51,7 +52,7 @@ export default function Login() {
   }
 
   return (
-    <div className='flex min-h-[calc(100dvh-56px)] w-full items-center justify-center px-4 py-10'>
+    <div className='flex min-h-dvh w-full items-center justify-center px-4 py-10'>
       <div className='w-full max-w-[400px]'>
         <div className='mb-8 flex flex-col items-center text-center'>
           <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-white shadow-sm'>
@@ -61,7 +62,7 @@ export default function Login() {
           <p className='mt-1 text-body-regular text-text-tertiary'>Acompanhe sua carteira de criptomoedas</p>
         </div>
 
-        <div className='rounded-3xl border border-border-button-default bg-background-secondary-default p-6 shadow-card sm:p-7'>
+        <Surface className='p-6 sm:p-7'>
           <h2 className='text-title-3-semibold text-text-primary'>Entrar na conta</h2>
           <p className='mt-1 text-body-2-regular text-text-tertiary'>Use seu e-mail e senha para continuar.</p>
 
@@ -106,7 +107,7 @@ export default function Login() {
           <div className='mt-5 text-center'>
             <LinkButton variant='secondary' size='small' onClick={esqueciSenha} className='bg-transparent hover:bg-transparent'>Esqueci minha senha</LinkButton>
           </div>
-        </div>
+        </Surface>
 
         <p className='mt-6 text-center text-body-2-regular text-text-tertiary'>
           Seus dados ficam no seu projeto Supabase.

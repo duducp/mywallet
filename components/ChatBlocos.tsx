@@ -5,6 +5,7 @@ import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
 import { brl } from '@/lib/supabase';
 import { fmtQtd } from '@/lib/util';
 import { Button } from '@/components/base/buttons/button';
+import { Money } from '@/components/ui/money';
 
 type Props = {
   blocos: Bloco[];
@@ -29,13 +30,13 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado }: {
         <strong>Confirmar lançamento</strong>
         <span>{b.data.split('-').reverse().join('/')}</span>
       </div>
-      <div className='grid gap-1'>
-        <div><span>Tipo</span><strong>{b.operacao === 'compra' ? 'Compra' : b.operacao === 'venda' ? 'Venda' : 'Ganho'}</strong></div>
-        <div><span>Ativo</span><strong>{b.simbolo}</strong></div>
-        <div><span>Plataforma</span><strong>{b.plataforma}</strong></div>
-        <div><span>Quantidade</span><strong>{fmtQtd(b.quantidade)}</strong></div>
-        <div><span>Valor</span><strong>{brl(b.valor)}</strong></div>
-        <div><span>Cotação</span><strong>{brl(b.cotacao)}</strong></div>
+      <div className='grid gap-1 text-body-2-regular'>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Tipo</span><strong className='text-text-primary'>{b.operacao === 'compra' ? 'Compra' : b.operacao === 'venda' ? 'Venda' : 'Ganho'}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>
         <Button size='small' disabled={parado} onClick={() => { setEstado('confirmado'); onConfirmar(b); }}>
@@ -55,30 +56,32 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onC
       {blocos.map((b, i) => {
         if (b.tipo === 'carteira') {
           return (
-            <div key={i} className='chat-bloco'>
+            <div key={i} className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
               <div className='mb-2 flex items-center justify-between gap-2'>
                 <strong>Carteira</strong>
                 <span>Realizado: {brl(b.realizado)}</span>
               </div>
               {b.posicoes.length === 0 ? (
-                <div className='dica'>Nenhuma posição em carteira.</div>
+                <div className='text-text-tertiary'>Nenhuma posição em carteira.</div>
               ) : (
                 <div className='grid grid-cols-2 gap-2'>
                   {b.posicoes.map((p) => (
                     <div key={`${p.simbolo}-${p.plataforma}`} className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
-                      <div className='chat-bloco-posicao-topo'>
-                        <strong>{p.simbolo}</strong>
-                        <span>{p.plataforma}</span>
-                      </div>
-                      <div className={`chat-bloco-posicao-valor ${p.lucro == null ? '' : p.lucro >= 0 ? 'lucro' : 'prejuizo'}`}>
-                        {brl(p.lucro)}
-                        {p.lucroPct != null ? <small> ({p.lucroPct.toFixed(2)}%)</small> : null}
-                      </div>
-                      <div className='chat-bloco-posicao-linhas'>
-                        <div><span>Saldo</span><strong>{fmtQtd(p.saldo)}</strong></div>
-                        <div><span>Valor</span><strong>{brl(p.valorAtual)}</strong></div>
-                        <div><span>Preço médio</span><strong>{brl(p.precoMedio)}</strong></div>
-                        <div><span>Cotação</span><strong>{brl(p.cotacao)}</strong></div>
+                      <div className='flex flex-col gap-1'>
+                        <div className='flex items-center justify-between gap-2 text-caption-1-regular'>
+                          <strong className='text-text-primary'>{p.simbolo}</strong>
+                          <span className='truncate text-text-tertiary'>{p.plataforma}</span>
+                        </div>
+                        <div className='text-title-3-semibold'>
+                          <Money valor={p.lucro} />
+                          {p.lucroPct != null ? <small className='ms-1 text-caption-1-regular text-text-tertiary'>({p.lucroPct.toFixed(2)}%)</small> : null}
+                        </div>
+                        <div className='grid grid-cols-2 gap-x-3 gap-y-1 text-caption-1-regular'>
+                          <div className='flex flex-col'><span className='text-text-tertiary'>Saldo</span><strong className='truncate'>{fmtQtd(p.saldo)}</strong></div>
+                          <div className='flex flex-col'><span className='text-text-tertiary'>Valor</span><strong className='truncate'>{brl(p.valorAtual)}</strong></div>
+                          <div className='flex flex-col'><span className='text-text-tertiary'>Preço médio</span><strong className='truncate'>{brl(p.precoMedio)}</strong></div>
+                          <div className='flex flex-col'><span className='text-text-tertiary'>Cotação</span><strong className='truncate'>{brl(p.cotacao)}</strong></div>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -106,13 +109,13 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onC
 
         if (b.tipo === 'cotacoes') {
           return (
-            <div key={i} className='chat-bloco'>
+            <div key={i} className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
               <div className='mb-2 flex items-center justify-between gap-2'><strong>Cotações</strong></div>
               <div className='grid grid-cols-2 gap-2'>
                 {b.itens.map((it) => (
                   <div key={it.simbolo} className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
-                    <div className='rotulo'>{it.simbolo}</div>
-                    <div className='valor'>{brl(it.preco)}</div>
+                    <div className='text-caption-1-regular text-text-tertiary'>{it.simbolo}</div>
+                    <div className='mt-0.5 text-title-3-semibold tabular-nums text-text-primary'>{brl(it.preco)}</div>
                     <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar(`/cotacao/${encodeURIComponent(it.simbolo)}`)}>Registrar cotação</Button>
                   </div>
                 ))}
@@ -122,17 +125,17 @@ export default function ChatBlocos({ blocos, onAcao, onNavegar, onConfirmar, onC
         }
 
         return (
-          <div key={i} className='chat-bloco'>
+          <div key={i} className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
             <div className='mb-2 flex items-center justify-between gap-2'>
               <strong>{b.operacao === 'compra' ? 'Compra registrada' : b.operacao === 'venda' ? 'Venda registrada' : 'Ganho registrado'}</strong>
               <span>{b.data.split('-').reverse().join('/')}</span>
             </div>
-            <div className='grid gap-1'>
-              <div><span>Ativo</span><strong>{b.simbolo}</strong></div>
-              <div><span>Plataforma</span><strong>{b.plataforma}</strong></div>
-              <div><span>Quantidade</span><strong>{fmtQtd(b.quantidade)}</strong></div>
-              <div><span>Valor</span><strong>{brl(b.valor)}</strong></div>
-              <div><span>Cotação</span><strong>{brl(b.cotacao)}</strong></div>
+            <div className='grid gap-1 text-body-2-regular'>
+              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
+              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Plataforma</span><strong className='text-text-primary'>{b.plataforma}</strong></div>
+              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Quantidade</span><strong className='text-text-primary'>{fmtQtd(b.quantidade)}</strong></div>
+              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'>{brl(b.valor)}</strong></div>
+              <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{brl(b.cotacao)}</strong></div>
             </div>
             <div className='mt-3 flex flex-wrap gap-2'>
               <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar('/nova')}>Novo lançamento</Button>

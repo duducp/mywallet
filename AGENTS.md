@@ -10,14 +10,18 @@ App web de controle de carteira de criptomoedas, em português (pt-BR):
 - Login e dados por usuário via Supabase Auth
 - Lançamentos de compra/venda, cotações atuais e cálculo de lucro/prejuízo
 - Assistente de IA que registra lançamentos, consulta carteira e busca preços
-- UI mobile-first, sem framework de CSS (classes próprias em `app/globals.css`)
+- UI mobile-first com shell responsivo: sidebar no desktop, navegação inferior no
+  mobile, e primitivos compartilhados em `components/ui`
 
 ## Stack
 
 - Next.js 15 (App Router), React 19, TypeScript
-- Tailwind **não** é usado; todo estilo está em `app/globals.css`
+- Tailwind CSS v4 + componentes BoardUI source-owned (`components/base`, tokens em
+  `styles/theme.css`, tipografia em `styles/typography.css`)
+- `react-aria-components` para os componentes de formulário/coleção do BoardUI
+- `@remixicon/react` para ícones do BoardUI (o app ainda usa `lucide-react` em
+  pontos próprios)
 - `@supabase/supabase-js` para auth e dados
-- `lucide-react` para ícones
 - DeepSeek (API compatível com OpenAI) no assistente
 - CoinGecko (produto Demo) para preços
 
@@ -45,19 +49,24 @@ Para páginas/rotas, confira que a lista do build inclui a rota esperada.
 ```
 app/
   page.tsx                 login + painel (client)
-  layout.tsx               metadata e <html lang="pt-BR">
+  layout.tsx               metadata, <html lang="pt-BR"> e providers
   assistente/page.tsx      chat em tela cheia
   conta/page.tsx           troca de senha
-  nova/page.tsx            novo lançamento
+  nova/page.tsx            novo lançamento (página, sem modal)
   editar/[id]/page.tsx     editar lançamento
   cotacao/[simbolo]/page.tsx  atualizar cotação
-  redefinir-senha/page.tsx
-  globals.css              todo o CSS
+  redefinir-senha/page.tsx fora do shell autenticado
+  globals.css              só as keyframes do ticker (TickerPrecos)
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
   api/coingecko/           proxies server-side de preços/busca
 components/
   Login.tsx  Painel.tsx  Chat.tsx  ChatBlocos.tsx
   FormLancamento.tsx  FormCotacao.tsx  CampoData.tsx  IconeCripto.tsx
+  TickerPrecos.tsx
+  base/          componentes BoardUI instalados (não editar estilo à mão)
+  ui/            app-shell, shell-gate, page-header, surface, stat, money,
+                 segmented-control, data-view, dialog, campo-sugestoes,
+                 empty-state, skeleton, spinner, toast
 lib/
   supabase.ts    cliente, tipos e helpers de dados (inclui `brl`)
   carteira.ts    cálculo de posições, saldo, lucro e realizado
@@ -106,9 +115,22 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 
 - Texto de UI e mensagens em pt-BR, com acentuação
 - Componentes interativos com `'use client'` no topo
-- Estilo sempre em `app/globals.css`; siga as classes existentes
-  (`card`, `stat`, `tabela`, `pagina`, `rodape-acoes`, `chat`, `chat-bloco`)
-- Ícones via `lucide-react`
+- Estilo com utilitários Tailwind e **somente** tokens semânticos do BoardUI
+  (`text-text-primary`, `bg-background-secondary-default`,
+  `border-border-button-default`…); nunca use paleta crua (`text-gray-500`,
+  `bg-white`) nem literais hex/oklch — o dark mode depende dos tokens
+- Tipografia só com as utilitárias compostas do BoardUI
+  (`text-title-2-semibold`, `text-body-regular`, `text-body-2-medium`…), nunca
+  empilhando `text-sm font-medium leading-5`
+- Combine classes com `cx()` de `@/utils/cx`; não concatene strings
+- Reutilize os primitivos de `components/ui` (`Surface`, `DataView`,
+  `PageHeader`, `Stat`, `Money`, `SegmentedControl`, `Dialog`, `EmptyState`);
+  antes de montar um elemento à mão, prefira o componente de `components/base`
+- Feedback ao usuário com toast (`components/ui/toast`), não `alert()`
+- Carregamento com `Skeleton`/`Spinner`, não com texto solto
+- Acessibilidade: `aria-current` na navegação, `aria-label` em ações só de
+  ícone e diálogos com foco/escape corretos (`Dialog`)
+- Ícones via `lucide-react` (apps) ou `@remixicon/react` (BoardUI)
 - Formatação: `brl` (moeda) e `fmtQtd` (quantidade); comparar saldo com `EPS`
 - Commits no formato Conventional Commits (`feat:`, `fix:`, `refactor:`,
   `style:`, `docs:`, `chore:`), em inglês, imperativo, ≤72 caracteres
@@ -126,7 +148,14 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   é proibido)
 - O `ui` não volta para o modelo; o histórico enviado à IA é só
   `{ role, content }`
-- O mesmo `Chat` roda no painel lateral e em `/assistente` (prop `pagina`)
+- O mesmo `Chat` roda no painel lateral (`painel`) e em `/assistente` (prop `pagina`)
+
+## Navegação
+
+- Rotas autenticadas renderizam dentro de `AppShell` (`components/ui/app-shell.tsx`):
+  sidebar no desktop e barra inferior no mobile
+- `/redefinir-senha` fica **fora** do shell autenticado
+- `/nova` é uma página própria; não abre mais modal
 
 ## CoinGecko
 

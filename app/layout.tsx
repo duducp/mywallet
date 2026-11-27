@@ -1,6 +1,8 @@
 import '@/styles/globals.css';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
+import { ToastProvider } from '@/components/ui/toast';
+import { ShellGate } from '@/components/ui/shell-gate';
 
 export const metadata: Metadata = {
   title: 'MyWallet',
@@ -10,6 +12,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  colorScheme: 'light dark',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -22,7 +25,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body>{children}</body>
+      <body className='bg-background-full text-text-primary antialiased'>
+        <ToastProvider>
+          <ShellGate>{children}</ShellGate>
+        </ToastProvider>
+      </body>
     </html>
   );
 }

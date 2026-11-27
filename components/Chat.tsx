@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { hoje } from '@/lib/util';
 import ChatBlocos from '@/components/ChatBlocos';
 import { Button } from '@/components/base/buttons/button';
+import { cx } from '@/utils/cx';
 import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
 
 type Msg = { role: 'user' | 'assistant'; content: string; erro?: boolean; imagem?: string; ui?: Bloco[]; hora?: number };
@@ -56,9 +57,10 @@ type ChatProps = {
   onFechar?: () => void;
   onMudou?: () => void;
   pagina?: boolean;
+  painel?: boolean;
 };
 
-export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () => {}, pagina = false }: ChatProps) {
+export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () => {}, pagina = false, painel = false }: ChatProps) {
   const router = useRouter();
   const [copiado, setCopiado] = useState<number | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -201,11 +203,21 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
     ]);
   }
 
+  if (!pagina && !aberto) return null;
+
+  const raiz = pagina
+    ? 'fixed inset-0 z-50 flex flex-col bg-background-full lg:left-60'
+    : painel
+      ? 'fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-2xl'
+      : 'fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-2xl';
+
+  const largura = pagina ? 'mx-auto w-full max-w-3xl' : '';
+
   return (
-    <div className={`chat${pagina ? ' pagina' : ''}${!pagina && !aberto ? ' oculto' : ''} ${pagina ? 'bg-background-full' : 'bg-background-primary-default'} border-border-button-default`}>
-      <div className='chat-topo border-separator-border'>
-        <div className='titulo'>
-          <div className='selo bg-accent-600 text-white'><Sparkles size={16} /></div>
+    <div className={raiz}>
+      <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 py-3', largura)}>
+        <div className='flex items-center gap-2.5'>
+          <div className='grid size-8 place-items-center rounded-lg bg-accent-600 text-white'><Sparkles size={16} /></div>
           <div>
             <strong className='text-body-medium text-text-primary'>Assistente</strong>
             <div className='text-caption-1-regular text-text-tertiary'>Seus lançamentos e dúvidas sobre cripto</div>
@@ -215,7 +227,9 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
       </div>
 
       <div
-        className='chat-msgs'
+        className={cx('flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4', largura)}
+        role='log'
+        aria-label='Conversa com o assistente'
         ref={msgsRef}
         onScroll={() => {
           const el = msgsRef.current;
@@ -224,7 +238,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
       >
         {msgs.length === 0 && (
           <>
-            <div className='max-w-[85%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3 py-2.5 text-body-regular text-text-primary'>Oi! Me conta o que você comprou ou vendeu, ou envie a foto de um comprovante, e eu faço o lançamento. Se faltar alguma informação, eu pergunto.</div>
+            <div className='max-w-[85%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3.5 py-2.5 text-body-regular text-text-primary'>Oi! Me conta o que você comprou ou vendeu, ou envie a foto de um comprovante, e eu faço o lançamento. Se faltar alguma informação, eu pergunto.</div>
             <div className='flex flex-col items-start gap-2'>
               {SUGESTOES.map((s) => (
                 <Button key={s} variant='secondary' size='small' className='h-auto justify-start whitespace-normal py-2 text-left' onClick={() => enviar(s)}>{s}</Button>
@@ -234,14 +248,18 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
         )}
         {msgs.map((m, i) => (
           <Fragment key={i}>
-            <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2.5 text-body-regular ${m.role === 'user' ? 'self-end rounded-br-sm bg-accent-600 text-white' : 'self-start rounded-bl-sm bg-background-tertiary-default text-text-primary'} ${m.erro ? 'bg-background-tertiary-error text-text-error-primary' : ''}`}>
+            <div className={cx(
+              'max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-body-regular',
+              m.role === 'user' ? 'self-end rounded-br-sm bg-accent-600 text-white' : 'self-start rounded-bl-sm bg-background-tertiary-default text-text-primary',
+              m.erro && 'bg-background-tertiary-error text-text-error-primary',
+            )}>
               {m.imagem && <img src={m.imagem} alt='Comprovante enviado' className='mb-1.5 block max-h-[220px] max-w-full rounded-lg' />}
               {m.content}
             </div>
-            <div className={`flex items-center gap-2 text-caption-1-regular text-text-tertiary ${m.role === 'user' ? 'justify-end' : ''}`}>
+            <div className={cx('flex items-center gap-2 text-caption-1-regular text-text-tertiary', m.role === 'user' && 'justify-end')}>
               {m.hora ? <time>{horaCurta(m.hora)}</time> : null}
               {m.role === 'assistant' && !m.erro ? (
-                <button className='inline-flex items-center gap-1 text-text-tertiary hover:text-text-primary' onClick={() => copiar(m.content, i)} aria-label='Copiar resposta'>
+                <button className='inline-flex items-center gap-1 text-text-tertiary transition hover:text-text-primary' onClick={() => copiar(m.content, i)} aria-label='Copiar resposta'>
                   {copiado === i ? <Check size={13} /> : <Copy size={13} />}
                   {copiado === i ? 'Copiado' : 'Copiar'}
                 </button>
@@ -259,12 +277,20 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
             ) : null}
           </Fragment>
         ))}
-        {enviando && <div className='max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3 py-2.5'><span className='digitando'><i /><i /><i /></span></div>}
+        {enviando && (
+          <div className='max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3.5 py-2.5'>
+            <span className='flex items-center gap-1' aria-label='Assistente digitando'>
+              <i className='size-1.5 animate-bounce rounded-full bg-text-tertiary [animation-delay:0ms]' />
+              <i className='size-1.5 animate-bounce rounded-full bg-text-tertiary [animation-delay:150ms]' />
+              <i className='size-1.5 animate-bounce rounded-full bg-text-tertiary [animation-delay:300ms]' />
+            </span>
+          </div>
+        )}
         <div ref={fim} />
       </div>
 
       {imagem && (
-        <div className='flex items-center gap-2.5 border-t border-separator-border px-3 py-2 text-body-2-regular text-text-tertiary'>
+        <div className={cx('flex items-center gap-2.5 border-t border-separator-border px-3 py-2 text-body-2-regular text-text-tertiary', largura)}>
           <img src={imagem} alt='Comprovante anexado' className='size-11 rounded-lg border border-border-button-default object-cover' />
           <span className='flex-1'>Comprovante anexado</span>
           <Button variant='secondary' size='small' iconOnly leadingIcon={X} onClick={() => setImagem(null)} aria-label='Remover imagem' />
@@ -273,7 +299,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
 
       {!noFim && (
         <button
-          className='absolute bottom-[74px] right-3 z-10 grid size-9 place-items-center rounded-full border border-border-button-default bg-background-primary-default shadow-lg'
+          className='absolute bottom-[4.5rem] right-3 z-10 grid size-9 place-items-center rounded-full border border-border-button-default bg-background-primary-default shadow-lg'
           onClick={() => fim.current?.scrollIntoView({ behavior: 'smooth' })}
           aria-label='Ir para o fim'
         >
@@ -281,7 +307,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
         </button>
       )}
 
-      <div className='flex items-center gap-2 border-t border-separator-border p-3'>
+      <div className={cx('flex items-center gap-2 border-t border-separator-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]', largura)}>
         <input ref={arquivoRef} type='file' accept='image/*' hidden onChange={escolherImagem} />
         <Button variant='secondary' size='small' iconOnly leadingIcon={ImagePlus} onClick={() => arquivoRef.current?.click()} disabled={enviando} aria-label='Anexar comprovante' />
         {temVoz && (
