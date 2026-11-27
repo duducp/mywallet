@@ -89,7 +89,6 @@ docs/superpowers/specs|plans  designs e planos de features não triviais
 | `DEEPSEEK_BASE_URL` | servidor | opcional, padrão `https://api.deepseek.com` |
 | `DEEPSEEK_MODEL` | servidor | opcional, padrão `deepseek-flash` |
 | `COINGECKO_API_KEY` | servidor | opcional; header `x-cg-demo-api-key` |
-| `SUPABASE_SERVICE_ROLE_KEY` | servidor | cron de preços (bypassa RLS) |
 
 Regras:
 
@@ -131,11 +130,15 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 
 ## CoinGecko
 
-- Todas as chamadas passam por `lib/coingecko.ts` (server-only)
+- Todas as chamadas do app passam por `lib/coingecko.ts` (server-only)
 - Componentes de cliente usam `/api/coingecko/prices` e
   `/api/coingecko/search`; não chame `api.coingecko.com` no browser
 - A chave é opcional: sem ela, as chamadas seguem sem header
 - A CoinGecko não valida a chave em `/simple/price` (só em `/ping`)
+- Preços globais ficam em `public.precos_mercado` e são atualizados a cada
+  5 min por `pg_cron` + `pg_net` (funções `solicitar_precos_mercado` e
+  `processar_precos_mercado`; script em `scripts/precos-cron.sql`).
+  A cotação manual do usuário (`cotacoes_atuais`) tem precedência sobre a global.
 
 ## Segurança
 

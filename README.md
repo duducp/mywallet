@@ -37,7 +37,6 @@ O código lê:
 - `DEEPSEEK_BASE_URL` (opcional, padrão `https://api.deepseek.com`)
 - `DEEPSEEK_MODEL` (opcional, padrão `deepseek-flash`)
 - `COINGECKO_API_KEY` (opcional, produto Demo; sem ela o app usa a API pública)
-- `SUPABASE_SERVICE_ROLE_KEY` (usada só pelo cron de preços)
 
 `next.config.mjs` traz a URL do Supabase e a chave publishable (pública por
 natureza) como fallback; as demais precisam vir de env vars.
