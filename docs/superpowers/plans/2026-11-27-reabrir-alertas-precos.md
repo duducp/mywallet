@@ -396,49 +396,126 @@ git commit -m "feat: add header button to reopen price change summaries"
 ### Task 5: Limpar o histórico no logout
 
 **Files:**
+- Modify: `lib/cache.ts`
 - Modify: `components/ui/app-shell.tsx`
 - Modify: `app/conta/page.tsx`
+- Modify: `components/ui/shell-gate.tsx`
 
-- [ ] **Step 1: Limpar no AppShell**
+O `ShellGate` também precisa limpar o histórico quando a sessão cai
+(`onAuthStateChange` sem sessão), não só o botão explícito de sair. Para não
+repetir a limpeza em três lugares, centralize num helper.
 
-Em `components/ui/app-shell.tsx`, adicione o import:
+- [ ] **Step 1: Criar o helper em `lib/cache.ts`**
 
-```ts
-import { limparHistoricoPrecos } from '@/lib/historico-precos';
-```
-
-E em `sair()`, junto de `limparCache();`:
-
-```ts
-    limparCache();
-    limparHistoricoPrecos();
-```
-
-- [ ] **Step 2: Limpar na página Conta**
-
-Em `app/conta/page.tsx`, adicione o import:
+Adicione o import e o helper:
 
 ```ts
 import { limparHistoricoPrecos } from '@/lib/historico-precos';
+
+// Limpa tudo o que é local da conta: cache em memória e histórico da sessão.
+export const limparSessaoLocal = () => {
+  limparCache();
+  limparHistoricoPrecos();
+};
 ```
 
-E em `sair()`, junto de `limparCache();`:
+O arquivo fica:
 
 ```ts
-    limparCache();
-    limparHistoricoPrecos();
+import type { Cotacao, Lancamento } from '@/lib/supabase';
+import { limparHistoricoPrecos } from '@/lib/historico-precos';
+
+// Guarda em memória o que já foi carregado, para as telas de cadastro abrirem na hora.
+// Some ao sair da conta.
+let dados: { lancs: Lancamento[]; cots: Cotacao[] } | null = null;
+
+export const lerCache = () => dados;
+export const guardarCache = (lancs: Lancamento[], cots: Cotacao[]) => { dados = { lancs, cots }; };
+export const limparCache = () => { dados = null; };
+
+// Limpa tudo o que é local da conta: cache em memória e histórico da sessão.
+export const limparSessaoLocal = () => {
+  limparCache();
+  limparHistoricoPrecos();
+};
 ```
 
-- [ ] **Step 3: Verificar tipos e build**
+- [ ] **Step 2: Usar o helper no AppShell**
+
+Em `components/ui/app-shell.tsx`, troque a importação:
+
+```ts
+import { limparCache } from '@/lib/cache';
+```
+
+por:
+
+```ts
+import { limparSessaoLocal } from '@/lib/cache';
+```
+
+E dentro de `sair()`, troque `limparCache();` por:
+
+```ts
+    limparSessaoLocal();
+```
+
+- [ ] **Step 3: Usar o helper na página Conta**
+
+Em `app/conta/page.tsx`, troque a importação:
+
+```ts
+import { limparCache } from '@/lib/cache';
+```
+
+por:
+
+```ts
+import { limparSessaoLocal } from '@/lib/cache';
+```
+
+E dentro de `sair()`, troque `limparCache();` por:
+
+```ts
+    limparSessaoLocal();
+```
+
+- [ ] **Step 4: Usar o helper no ShellGate**
+
+Em `components/ui/shell-gate.tsx`, troque a importação:
+
+```ts
+import { limparCache } from '@/lib/cache';
+```
+
+por:
+
+```ts
+import { limparSessaoLocal } from '@/lib/cache';
+```
+
+E troque:
+
+```ts
+      if (!s) limparCache();
+```
+
+por:
+
+```ts
+      if (!s) limparSessaoLocal();
+```
+
+- [ ] **Step 5: Verificar tipos e build**
 
 Run: `npx tsc --noEmit && npm run build`
 Expected: sem erros; build conclui.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add components/ui/app-shell.tsx app/conta/page.tsx
-git commit -m "feat: clear price history on logout"
+git add lib/cache.ts components/ui/app-shell.tsx app/conta/page.tsx components/ui/shell-gate.tsx
+git commit -m "feat: clear price history on logout and session loss"
 ```
 
 ---

@@ -66,8 +66,10 @@ nada no Supabase.
 
 ### Logout
 
-- `components/ui/app-shell.tsx` e `app/conta/page.tsx` chamam
-  `limparHistoricoPrecos()` junto de `limparCache()`.
+- Um helper `limparSessaoLocal()` em `lib/cache.ts` centraliza `limparCache()` +
+  `limparHistoricoPrecos()`.
+- `components/ui/app-shell.tsx`, `app/conta/page.tsx` e
+  `components/ui/shell-gate.tsx` (queda de sessão/expiração) usam o helper.
 
 ## Não-objetivos
 
