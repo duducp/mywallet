@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
 
@@ -31,6 +31,9 @@ export function useEspiar(podeEspiar: boolean) {
   const props = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       if (!podeEspiar) return;
+      // Só o botão primário (esquerdo) revela; menu de contexto e botões
+      // auxiliares do mouse ficam de fora.
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.stopPropagation();
       inicio.current = { x: e.clientX, y: e.clientY };
       if (timer.current != null) window.clearTimeout(timer.current);
@@ -51,18 +54,7 @@ export function useEspiar(podeEspiar: boolean) {
     onPointerUp: cancelar,
     onPointerLeave: cancelar,
     onPointerCancel: cancelar,
-    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
-      if (!podeEspiar) return;
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        e.stopPropagation();
-        setEspiando(true);
-      }
-    },
-    onKeyUp: (e: KeyboardEvent<HTMLElement>) => {
-      if (e.key === 'Enter' || e.key === ' ') setEspiando(false);
-    },
-    onBlur: cancelar,
+    onWheel: cancelar,
     onContextMenu: (e: MouseEvent<HTMLElement>) => {
       if (podeEspiar) e.preventDefault();
     },
@@ -110,14 +102,10 @@ export function Valor({ tipo, valor, sinal = true, casas = 2, className }: Valor
   return (
     <span
       {...props}
-      role={mascarado ? 'button' : undefined}
-      tabIndex={mascarado ? 0 : undefined}
-      aria-label={mascarado ? 'Valor oculto. Mantenha pressionado para ver.' : undefined}
       title={mascarado ? 'Mantenha pressionado para ver' : undefined}
       className={cx(
         'tabular-nums',
-        mascaravel &&
-          'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
         mascarado && 'underline decoration-dotted underline-offset-2',
         className,
       )}

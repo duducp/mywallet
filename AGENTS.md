@@ -280,9 +280,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `v.brlMercado`/`v.pctMercado` para mercado) e os componentes `Money`,
   `Delta`, `DeltaPill` ou `Valor` (`components/ui/valor.tsx`)
 - `Valor` (e os componentes de valor) revelam o número enquanto o usuário
-  **segura** o valor (250 ms, cancela ao rolar; Enter/Espaço no teclado);
-  soltar volta a mascarar. O olho geral continua sendo o caminho de
-  acessibilidade
+  **segura** o valor com ponteiro/toque (250 ms, botão primário, cancela ao
+  rolar); soltar volta a mascarar. Valores não entram na ordem de tabulação: o
+  olho geral é o caminho de teclado/leitor de tela
 - Cores de lucro/prejuízo ficam neutras enquanto oculto; inputs de formulário e
   texto livre do chat não são mascarados
 - `<option>` nativo e a faixa de cotações não têm “segurar para ver”

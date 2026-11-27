@@ -31,20 +31,17 @@ export function Money({ valor, tom = 'auto', className }: {
   return (
     <span
       {...props}
-      role={mascarado ? 'button' : undefined}
-      tabIndex={mascarado ? 0 : undefined}
-      aria-label={mascarado ? 'Valor oculto. Mantenha pressionado para ver.' : undefined}
       title={mascarado ? 'Mantenha pressionado para ver' : undefined}
       className={cx(
         'tabular-nums',
-        mascaravel &&
-          'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
         mascarado && 'underline decoration-dotted underline-offset-2',
         cor,
         className,
       )}
     >
       <span aria-hidden={mascarado ? true : undefined}>{espiando ? brlMercado(valor) : brl(valor)}</span>
+      {mascarado ? <span className='sr-only'>Valor oculto</span> : null}
     </span>
   );
 }
@@ -58,20 +55,17 @@ export function Delta({ valor, className }: { valor: number | null; className?: 
   return (
     <span
       {...props}
-      role={mascarado ? 'button' : undefined}
-      tabIndex={mascarado ? 0 : undefined}
-      aria-label={mascarado ? 'Percentual oculto. Mantenha pressionado para ver.' : undefined}
       title={mascarado ? 'Mantenha pressionado para ver' : undefined}
       className={cx(
         'tabular-nums',
         oculto ? 'text-text-primary' : valor >= 0 ? 'text-state-success-text' : 'text-text-error-primary',
-        mascaravel &&
-          'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
         mascarado && 'underline decoration-dotted underline-offset-2',
         className,
       )}
     >
       <span aria-hidden={mascarado ? true : undefined}>{espiando ? pctMercado(valor) : pct(valor)}</span>
+      {mascarado ? <span className='sr-only'>Percentual oculto</span> : null}
     </span>
   );
 }
@@ -90,9 +84,6 @@ export function DeltaPill({ valor, className }: { valor: number | null; classNam
   return (
     <span
       {...props}
-      role={mascarado ? 'button' : undefined}
-      tabIndex={mascarado ? 0 : undefined}
-      aria-label={mascarado ? 'Percentual oculto. Mantenha pressionado para ver.' : undefined}
       title={mascarado ? 'Mantenha pressionado para ver' : undefined}
       className={cx(
         'inline-flex items-center rounded-full px-2 py-0.5 text-caption-1-semibold tabular-nums',
@@ -101,13 +92,13 @@ export function DeltaPill({ valor, className }: { valor: number | null; classNam
           : positivo
             ? 'bg-state-success-base text-state-success-text'
             : 'bg-background-tertiary-error text-text-error-primary',
-        mascaravel &&
-          'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
         mascarado && 'underline decoration-dotted underline-offset-2',
         className,
       )}
     >
       <span aria-hidden={mascarado ? true : undefined}>{espiando ? pctMercado(valor) : pct(valor)}</span>
+      {mascarado ? <span className='sr-only'>Percentual oculto</span> : null}
     </span>
   );
 }

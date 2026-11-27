@@ -10,9 +10,8 @@ export function PrivacidadeBotao() {
   return (
     <IconeBotao
       icone={oculto ? EyeClosedLinear : EyeLinear}
-      rotulo='Ocultar valores'
+      rotulo={oculto ? 'Mostrar valores' : 'Ocultar valores'}
       onClick={alternar}
-      pressed={oculto}
     />
   );
 }

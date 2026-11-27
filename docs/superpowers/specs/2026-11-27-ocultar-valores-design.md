@@ -81,8 +81,10 @@ Os formatadores de exibição reutilizam `brl` (`lib/supabase.ts`) e
 ### Controle
 
 - `components/ui/privacidade-botao.tsx`: `IconeBotao` com
-  `EyeLinear`/`EyeClosedLinear`, `aria-label` “Ocultar valores”/“Mostrar
-  valores”, `aria-pressed` e `focus-visible:ring-border-focus-ring`.
+  `EyeLinear`/`EyeClosedLinear`, `aria-label` dinâmico (“Ocultar valores” no
+  estado visível e “Mostrar valores” no oculto) e
+  `focus-visible:ring-border-focus-ring`; sem `aria-pressed`, já que o rótulo
+  descreve a ação e o ícone mostra o estado.
 - `components/ui/page-header.tsx`: novo prop `privacidade` (padrão `true`)
   renderiza o botão na área de ações; telas que passam `acoes` continuam
   funcionando (o botão entra antes das ações).
@@ -118,20 +120,25 @@ uso, datas, IDs).
 ## Comportamento
 
 - **Segurar para espiar**: com o olho fechado, pressionar e manter um valor
-  por **250 ms** revela o número real; soltar, sair do elemento, cancelar o
-  ponteiro ou mover mais de 6 px (scroll/swipe) esconde de novo. Teclado:
-  `Enter`/`Espaço` segurados revelam e soltam para esconder. O gesto é por
-  ponteiro, um valor por ponteiro/toque (dois dedos podem espiar dois valores),
-  sem foco compartilhado entre valores. O botão de
-  olho continua disponível para revelar tudo.
+  por **250 ms** com o botão primário revela o número real; soltar, sair do
+  elemento, cancelar o ponteiro, girar a roda ou mover mais de 6 px
+  (scroll/swipe) esconde de novo. O gesto é por ponteiro/toque (dois dedos
+  podem espiar dois valores), sem estado compartilhado entre valores. Os
+  valores não entram na ordem de tabulação: teclado e leitor de tela usam o
+  botão de olho global para revelar tudo.
 - **Cor neutra quando oculto**: `Money`/`Delta`/`DeltaPill` perdem o
   verde/vermelho enquanto o olho está fechado; caso contrário a cor revelaria
   lucro/prejuízo. A cor também fica neutra enquanto se espia, para não piscar.
 - **Tooltips e `title`**: valores exibidos em `title` também usam o formatador
   mascarado.
-- **Acessibilidade**: componentes mascarados expõem
-  `aria-label="Valor oculto"`; o botão anuncia o estado via `aria-pressed`.
-- **Cópia**: copiar um valor mascarado copia `••••`; o “Copiar” do assistente
+- **Acessibilidade**: valores mascarados são texto simples (sem
+  `role`/`tabIndex`), fora da ordem de tabulação. `Money`/`Delta`/`DeltaPill`
+  mantêm um texto `sr-only` (“Valor oculto”/“Percentual oculto”); o botão de
+  olho anuncia a ação pelo rótulo dinâmico (“Ocultar valores”/“Mostrar
+  valores”), sem `aria-pressed`. O caminho de teclado/leitor de tela é o olho
+  global.
+- **Cópia**: o texto mascarado não pode ser copiado (`select-none`); o valor
+  real só existe no DOM enquanto segurado ou visível. O “Copiar” do assistente
   copia o texto original da resposta, que pode conter números (limite aceito).
 - **Sincronização**: mudar em uma aba reflete nas outras via `storage`.
 - **Sem mudança de dados**: cálculos, ordenação de tabelas, requisições e
