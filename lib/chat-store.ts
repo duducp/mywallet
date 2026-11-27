@@ -13,7 +13,9 @@ const chave = (uid: string) => `mywallet:chat:v2:${uid}`;
 const chaveAntiga = (uid: string) => `mywallet:chat:${uid}`;
 
 type ItemSalvo = { parentId: string | null; message: ThreadMessage };
-type Salvo = { headId: string | null; messages: ItemSalvo[] };
+export type Salvo = { headId: string | null; messages: ItemSalvo[] };
+
+const SEGUROS = new Set(['text', 'data', 'tool-call']);
 
 type MensagemAntiga = {
   role: 'user' | 'assistant';
@@ -24,18 +26,21 @@ type MensagemAntiga = {
   ui?: Bloco[];
 };
 
-function semImagens(message: ThreadMessage): ThreadMessage {
+function semMidia(message: ThreadMessage): ThreadMessage {
   return {
     ...message,
     content: Array.isArray(message.content)
-      ? message.content.filter((p) => p.type !== 'image')
+      ? message.content.filter((p) => SEGUROS.has(p.type))
       : message.content,
     attachments: undefined,
   } as ThreadMessage;
 }
 
 function serializar(message: ThreadMessage) {
-  return { ...semImagens(message), createdAt: message.createdAt.toISOString() };
+  const createdAt = Number.isNaN(message.createdAt.getTime())
+    ? new Date().toISOString()
+    : message.createdAt.toISOString();
+  return { ...semMidia(message), createdAt };
 }
 
 function desserializar(bruto: { createdAt?: string } & Record<string, unknown>): ThreadMessage {
@@ -59,22 +64,32 @@ export function lerHistorico(uid: string): Salvo {
 }
 
 function gravar(uid: string, salvo: Salvo) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined') return false;
   const messages = salvo.messages.slice(-MAX).map((i) => ({ ...i }));
-  // Ao podar, o primeiro item pode apontar para um pai que não existe mais.
-  if (messages.length && !messages.some((i) => i.message.id === messages[0].parentId)) {
-    messages[0].parentId = null;
+  const mantidos = new Set(messages.map((i) => i.message.id));
+  for (const item of messages) {
+    if (item.parentId !== null && !mantidos.has(item.parentId)) item.parentId = null;
   }
-  localStorage.setItem(chave(uid), JSON.stringify({
-    headId: salvo.headId ?? messages.at(-1)?.message.id ?? null,
-    messages: messages.map((i) => ({ parentId: i.parentId, message: serializar(i.message) })),
-  }));
+  try {
+    localStorage.setItem(chave(uid), JSON.stringify({
+      headId: salvo.headId ?? messages.at(-1)?.message.id ?? null,
+      messages: messages.map((i) => ({ parentId: i.parentId, message: serializar(i.message) })),
+    }));
+    return true;
+  } catch {
+    // Sem espaço ou storage bloqueado: a conversa segue em memória.
+    return false;
+  }
 }
 
 export function limparHistorico(uid: string) {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem(chave(uid));
-  localStorage.removeItem(chaveAntiga(uid));
+  try {
+    localStorage.removeItem(chave(uid));
+    localStorage.removeItem(chaveAntiga(uid));
+  } catch {
+    // Sem espaço ou storage bloqueado: a conversa segue em memória.
+  }
 }
 
 function migrarLegado(uid: string) {
@@ -99,21 +114,22 @@ function migrarLegado(uid: string) {
         : {}),
     }));
     const repo = ExportedMessageRepository.fromArray(likes);
-    gravar(uid, repo as Salvo);
-    localStorage.removeItem(chaveAntiga(uid));
+    if (gravar(uid, repo as Salvo)) {
+      localStorage.removeItem(chaveAntiga(uid));
+    }
   } catch {
     // Conversão falhou: mantém a chave antiga intacta.
   }
 }
 
 export function criarHistorico(uid: string): ThreadHistoryAdapter {
-  const upsert = (item: { parentId: string | null; message: ThreadMessage }) => {
+  const upsert = (item: { parentId: string | null; message: ThreadMessage }, moverHead: boolean) => {
     const salvo = lerHistorico(uid);
     const messages = [
       ...salvo.messages.filter((i) => i.message.id !== item.message.id),
       { parentId: item.parentId, message: item.message },
     ];
-    gravar(uid, { headId: item.message.id, messages });
+    gravar(uid, { headId: moverHead ? item.message.id : salvo.headId ?? item.message.id, messages });
   };
 
   return {
@@ -124,24 +140,33 @@ export function criarHistorico(uid: string): ThreadHistoryAdapter {
       return { headId: salvo.headId, messages: salvo.messages };
     },
     async append(item) {
-      upsert(item);
+      upsert(item, true);
     },
     async update(item) {
-      upsert(item);
+      upsert(item, false);
     },
     async delete(items) {
       const ids = new Set(items.map((i) => i.message.id));
       const salvo = lerHistorico(uid);
-      const messages = salvo.messages.filter((i) => !ids.has(i.message.id));
-      gravar(uid, { headId: messages.at(-1)?.message.id ?? null, messages });
+      const messages = salvo.messages
+        .filter((i) => !ids.has(i.message.id))
+        .map((i) => ({
+          ...i,
+          // Quem perdeu o pai na exclusão passa a ser raiz.
+          parentId: i.parentId !== null && ids.has(i.parentId) ? null : i.parentId,
+        }));
+      const headId = salvo.headId && !ids.has(salvo.headId)
+        ? salvo.headId
+        : messages.at(-1)?.message.id ?? null;
+      gravar(uid, { headId, messages });
     },
   };
 }
 
-export function assinarHistorico(uid: string, aoMudar: () => void) {
+export function assinarHistorico(uid: string, aoMudar: (salvo: Salvo) => void) {
   if (typeof window === 'undefined') return () => {};
   const handler = (e: StorageEvent) => {
-    if (e.key === chave(uid) || e.key === null) aoMudar();
+    if (e.key === chave(uid) || e.key === null) aoMudar(lerHistorico(uid));
   };
   window.addEventListener('storage', handler);
   return () => window.removeEventListener('storage', handler);
