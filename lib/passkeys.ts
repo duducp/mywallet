@@ -48,8 +48,17 @@ export function traduzirErroPasskey(error: unknown): string {
 }
 
 function erroPasskey(error: unknown): Error {
-  const { codigo } = dadosErro(error);
-  return Object.assign(new Error(traduzirErroPasskey(error)), { code: codigo, cause: error });
+  const { codigo, nome } = dadosErro(error);
+  const cancelado = nome === 'NotAllowedError' || codigo === 'ERROR_CEREMONY_ABORTED';
+  return Object.assign(new Error(traduzirErroPasskey(error)), {
+    code: codigo,
+    cause: error,
+    cancelado,
+  });
+}
+
+export function erroCancelado(error: unknown): boolean {
+  return !!(error as { cancelado?: boolean } | null)?.cancelado;
 }
 
 export async function listarPasskeys(): Promise<Passkey[]> {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LogoMyWallet } from '@/components/ui/logo';
 import { supabase } from '@/lib/supabase';
-import { entrarComPasskey, suportaPasskey } from '@/lib/passkeys';
+import { entrarComPasskey, erroCancelado, suportaPasskey } from '@/lib/passkeys';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
@@ -52,7 +52,11 @@ export default function Login() {
     try {
       await entrarComPasskey();
     } catch (erro) {
-      setAviso(erro instanceof Error ? erro.message : 'Não foi possível entrar com passkey.');
+      if (erroCancelado(erro)) {
+        setInfo('Entrada com passkey cancelada.');
+      } else {
+        setAviso(erro instanceof Error ? erro.message : 'Não foi possível entrar com passkey.');
+      }
     } finally {
       setAcao(null);
     }
@@ -104,7 +108,9 @@ export default function Login() {
 
         <Surface className='p-6 sm:p-7'>
           <h2 className='text-title-3-semibold text-text-primary'>Entrar na conta</h2>
-          <p className='mt-1 text-body-2-regular text-text-secondary'>Use seu e-mail e senha para continuar.</p>
+          <p className='mt-1 text-body-2-regular text-text-tertiary'>
+            {passkey ? 'Use seu e-mail e senha ou uma passkey para continuar.' : 'Use seu e-mail e senha para continuar.'}
+          </p>
 
           <div className='mt-6 flex flex-col gap-4'>
             <Input
@@ -139,7 +145,13 @@ export default function Login() {
           </Button>
 
           {passkey && (
-            <Button variant='secondary' onClick={entrarComPasskeyAcao} disabled={!!acao} className='mt-3 w-full'>
+            <Button
+              variant='secondary'
+              onClick={entrarComPasskeyAcao}
+              disabled={!!acao}
+              aria-busy={acao === 'passkey'}
+              className='mt-3 w-full'
+            >
               {acao === 'passkey' ? <><Spinner className='me-1.5' /> Verificando…</> : 'Entrar com passkey'}
             </Button>
           )}
