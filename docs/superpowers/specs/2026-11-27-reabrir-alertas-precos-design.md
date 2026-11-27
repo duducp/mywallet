@@ -40,7 +40,10 @@ nada no Supabase.
 
 ### `components/Painel.tsx`
 
-- `atualizacoes` inicializa com `lerHistoricoPrecos()`.
+- `atualizacoes` começa vazio e carrega `lerHistoricoPrecos()` num efeito de
+  montagem (evita divergência de hidratação entre servidor e cliente). Esse
+  efeito também marca o último resumo como já visto para não abrir o modal
+  automaticamente.
 - Ao detectar novas mudanças de preço, o resumo é sempre concatenado à lista
   (respeitando o limite) e gravado via `guardarHistoricoPrecos`; o modal/toast
   automático continua condicionado a `precosSilenciados()` e ao modo escolhido.
