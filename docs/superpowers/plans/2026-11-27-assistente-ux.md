@@ -407,42 +407,136 @@ git commit -m "feat: refine assistant bubbles and message metadata"
 ### Task 4: Header do assistente
 
 **Files:**
-- Modify: `components/Chat.tsx:42-46`
+- Modify: `components/Chat.tsx:1-68` (imports e `Topo`)
+- Modify: `components/Chat.tsx:70-79` (hook do router)
+- Modify: `components/Chat.tsx:149-160` (render do `Topo`)
 
-- [ ] **Step 1: Trocar o subtítulo**
+- [ ] **Step 1: Ajustar imports**
 
-Substituir o bloco:
+Trocar o bloco de imports do topo por:
 
 ```tsx
-          <div className='truncate text-caption-1-regular text-text-tertiary'>
-            {restanteHora != null && restanteHora <= 8
-              ? `Restam ${restanteHora} mensagens nesta hora`
-              : 'Lançamentos e dúvidas'}
-          </div>
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowLeftLinear,
+  CloseCircleLinear,
+  MagicStickLinear,
+  MaximizeLinear,
+  PenNewSquareLinear,
+} from 'solar-icon-set';
 ```
 
-por:
+(`TrashBinMinimalisticLinear` deixa de ser usado.)
+
+- [ ] **Step 2: Trocar o subtítulo e a assinatura de `Topo`**
+
+Substituir a função `Topo` inteira (linhas 29-68) por:
 
 ```tsx
+function Topo({
+  pagina,
+  onFechar,
+  onExpandir,
+}: {
+  pagina: boolean;
+  onFechar: () => void;
+  onExpandir?: () => void;
+}) {
+  const { uso, novaConversa } = useAcoes();
+  const rodando = useAuiState((s) => s.thread.isRunning);
+  const temMensagens = useAuiState((s) => s.thread.messages.length > 0);
+  const restanteHora = uso ? uso.hora.limite - uso.hora.usadas : null;
+
+  return (
+    <div className='flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]'>
+      <div className='flex min-w-0 items-center gap-2.5'>
+        <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
+          <MagicStickLinear size={16} />
+        </div>
+        <div className='min-w-0'>
+          <strong className='block text-body-medium text-text-primary'>Assistente</strong>
           <div className='truncate text-caption-1-regular text-text-tertiary'>
             {restanteHora != null && restanteHora <= 8
               ? `Restam ${restanteHora} mensagens nesta hora`
               : 'Lançamentos e carteira'}
           </div>
+        </div>
+      </div>
+      <div className='flex shrink-0 items-center gap-1'>
+        <PrivacidadeBotao />
+        {temMensagens ? (
+          <IconeBotao
+            icone={PenNewSquareLinear}
+            rotulo={rodando ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
+            onClick={novaConversa}
+            disabled={rodando}
+          />
+        ) : null}
+        {onExpandir ? (
+          <IconeBotao
+            icone={MaximizeLinear}
+            rotulo='Expandir para a página do assistente'
+            onClick={onExpandir}
+            className='hidden sm:grid'
+          />
+        ) : null}
+        <IconeBotao
+          icone={pagina ? ArrowLeftLinear : CloseCircleLinear}
+          rotulo={pagina ? 'Voltar' : 'Fechar'}
+          onClick={onFechar}
+        />
+      </div>
+    </div>
+  );
+}
 ```
 
-- [ ] **Step 2: Checar tipos e conferir no navegador**
+- [ ] **Step 3: Criar a ação de expandir no componente `Chat`**
+
+Logo depois das declarações de estado de `Chat` (`useState` de `uid` e `uso`),
+adicionar:
+
+```tsx
+  const router = useRouter();
+
+  const expandir = () => {
+    onFechar();
+    router.push('/assistente');
+  };
+```
+
+E passar o handler no render:
+
+```tsx
+            <Topo
+              pagina={pagina}
+              onFechar={onFechar}
+              onExpandir={pagina ? undefined : expandir}
+            />
+```
+
+- [ ] **Step 4: Checar tipos**
 
 Run: `npx tsc --noEmit`
 Expected: sem erros.
 
-Com `npm run dev`, abrir o assistente: subtítulo “Lançamentos e carteira”; ao chegar a 8 mensagens restantes na hora, o texto vira “Restam N mensagens nesta hora”. Nenhum contador no estado vazio.
+- [ ] **Step 5: Conferir no navegador**
 
-- [ ] **Step 3: Commit**
+Com `npm run dev`:
+- abrir o painel flutuante na Carteira, enviar uma mensagem e conferir o ícone de lápis em “Nova conversa” (o texto do `aria-label` continua o mesmo);
+- o botão “Expandir” aparece entre ele e o fechar, só em `sm+`;
+- clicar em expandir fecha o painel e abre `/assistente` com o histórico;
+- na página `/assistente` não existe botão de expandir (só voltar);
+- o olho de privacidade continua à esquerda e funcional;
+- subtítulo “Lançamentos e carteira” e, com 8 mensagens restantes na hora, “Restam N mensagens nesta hora”.
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add components/Chat.tsx
-git commit -m "feat: update assistant header subtitle"
+git commit -m "feat: add expand action and new conversation icon to chat header"
 ```
 
 ---
@@ -464,8 +558,12 @@ Com `npm run dev`, em `Conta → Aparência` alternar tema e repetir:
 2. Enviar por cada pílula; “Enviar comprovante” abre o seletor.
 3. Anexar imagem, ditar, enviar, parar resposta e cancelar.
 4. Confirmar um lançamento e desfazê-lo pelo card do chat.
-5. Hover/focus nos metadados de uma mensagem antiga.
-6. Mobile (DevTools 390×844, com teclado simulado): dica de teclado oculta, composer acima da safe area, estado vazio rolando se necessário.
+5. “Nova conversa” pelo ícone de lápis limpa a conversa.
+6. “Expandir” fecha o painel, abre `/assistente` com o histórico e, ao voltar,
+   a Carteira aparece sem o painel reaberto.
+7. Olho de privacidade no header continua alternando os valores.
+8. Hover/focus nos metadados de uma mensagem antiga.
+9. Mobile (DevTools 390×844, com teclado simulado): dica de teclado oculta, composer acima da safe area, estado vazio rolando se necessário.
 
 Expected: nenhuma regressão funcional; contraste correto nos dois temas.
 

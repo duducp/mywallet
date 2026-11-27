@@ -34,6 +34,15 @@ Redesenhar a experiência do assistente para:
 - **Bolhas refinadas:** raio e espaçamento suaves; metadados (horário,
   copiar, regenerar) discretos — visíveis no último turno e em hover/focus nos
   anteriores.
+- **“Nova conversa” troca de ícone:** sai a lixeira
+  (`TrashBinMinimalisticLinear`) e entra o lápis em quadrado
+  (`PenNewSquareLinear`), como no BRAPI. O comportamento (limpar histórico e
+  resetar a thread) não muda.
+- **Novo botão “Expandir” no painel flutuante:** `MaximizeLinear` (setas para os
+  cantos) entre “nova conversa” e “fechar”. Fecha o painel e navega para
+  `/assistente`, que já existe; o histórico salvo reaparece. Fica oculto no
+  mobile (o painel já ocupa a tela toda) e não aparece na própria página.
+  O botão de privacidade (olho) continua à esquerda dos demais.
 - **Tema:** somente tokens BoardUI, sem literais. Verificado nos dois temas.
 
 ## Arquitetura
@@ -104,8 +113,14 @@ Redesenhar a experiência do assistente para:
 - Subtítulo do header: “Lançamentos e carteira”.
 - “Restam N mensagens nesta hora” continua aparecendo apenas quando
   `restanteHora <= 8`.
-- Estrutura do header, botões de nova conversa/voltar e cascas de loading/sessão
-  expirada não mudam.
+- `Topo` passa a receber `onExpandir?: () => void`. Quando presente, renderiza
+  `IconeBotao` com `MaximizeLinear` e rótulo “Expandir para a página do
+  assistente”, com `className='hidden sm:grid'`.
+- Ordem à direita: `PrivacidadeBotao`, nova conversa (`PenNewSquareLinear`),
+  expandir, fechar/voltar.
+- `Chat` usa `useRouter()`; `expandir()` chama `onFechar()` e em seguida
+  `router.push('/assistente')`. O botão só é passado quando `!pagina`.
+- Cascas de loading/sessão expirada e o botão de voltar da página não mudam.
 
 ### `components/chat/acoes.tsx`
 
@@ -137,7 +152,8 @@ Redesenhar a experiência do assistente para:
 
 ## Fora de escopo
 
-- Histórico de conversas, botão expandir, mudanças no header ou nova navegação.
+- Histórico de conversas, mudanças na navegação do header além do botão
+  “expandir” e do novo ícone de “nova conversa”.
 - Qualquer alteração em `/api/chat`, streaming, ferramentas, limites de uso ou
   persistência do histórico local.
 - Novos ícones ou componentes BoardUI.
@@ -151,5 +167,8 @@ Redesenhar a experiência do assistente para:
    - envio por pílula, incluindo “Enviar comprovante”;
    - anexo, ditado, enviar, parar e cancelar;
    - confirmação/desfazer de lançamento;
+   - botão “expandir” no painel: fecha o painel, abre `/assistente` com o
+     histórico e, ao voltar, a Carteira aparece sem o painel reaberto;
+   - olho de privacidade continua funcionando no header;
    - hover/focus nos metadados de uma mensagem antiga;
    - mobile com teclado aberto e em tela baixa.
