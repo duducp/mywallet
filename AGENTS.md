@@ -123,8 +123,9 @@ protegendo por `user_id`.
 - Quando os preços mudam depois da primeira carga, um Dialog mostra preço
   anterior/novo, variação e o impacto no valor total da carteira. Ele guarda
   até 10 resumos com navegação “Atualização X de Y” (o mais recente por
-  padrão); se outro diálogo estiver aberto, o resumo fica pendente e aparece
-  quando ele fechar, sem empilhar modais
+  padrão) e mostra os 5 maiores impactos, com “Ver todos os N ativos” e
+  rolagem interna quando a lista é longa; se outro diálogo estiver aberto, o
+  resumo fica pendente e aparece quando ele fechar, sem empilhar modais
 - A faixa de cotações (`TickerPrecos`) rola sozinha, pausa no clique (o clique
   alterna pausado/retomado), pode ser arrastada na horizontal e respeita
   `prefers-reduced-motion`
@@ -137,6 +138,8 @@ protegendo por `user_id`.
   (`text-text-primary`, `bg-background-secondary-default`,
   `border-border-button-default`…); nunca use paleta crua (`text-gray-500`,
   `bg-white`) nem literais hex/oklch — o dark mode depende dos tokens
+- A cor primária (CTA, seleção, foco) vem da rampa `accent-*`, definida como
+  **laranja** em `styles/theme.css`; não hardcode laranja nem volte para azul
 - Tipografia só com as utilitárias compostas do BoardUI
   (`text-title-2-semibold`, `text-body-regular`, `text-body-2-medium`…), nunca
   empilhando `text-sm font-medium leading-5`

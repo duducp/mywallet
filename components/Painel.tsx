@@ -26,6 +26,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import { useShell } from '@/components/ui/app-shell';
 import { DicasAnalise } from '@/components/DicasAnalise';
+import { cx } from '@/utils/cx';
 import type { AnaliseMercado } from '@/lib/analise';
 
 type Aba = 'lancamentos' | 'posicoes';
@@ -75,6 +76,27 @@ function resumoCarteira(posicoes: Posicao[]) {
   const investido = comCotacao.reduce((s, p) => s + p.custo, 0);
   const naoReal = atual - investido;
   return { atual, naoReal, pct: investido ? (naoReal / investido) * 100 : 0 };
+}
+
+function LinhaMudanca({ m }: { m: MudancaPreco }) {
+  return (
+    <div className='flex items-center justify-between gap-3 rounded-xl bg-background-primary-default px-3 py-2'>
+      <div className='flex min-w-0 items-center gap-2.5'>
+        <IconeCripto simbolo={m.simbolo} tamanho={28} />
+        <div className='min-w-0'>
+          <p className='truncate text-body-2-medium text-text-primary'>{m.nome}</p>
+          <p className='truncate text-caption-1-regular text-text-tertiary'>{m.simbolo} · {fmtQtd(m.saldo)}</p>
+        </div>
+      </div>
+      <div className='shrink-0 text-right'>
+        <p className='text-caption-1-regular text-text-tertiary line-through'>{brl(m.anterior)}</p>
+        <p className='text-body-2-semibold tabular-nums text-text-primary'>{brl(m.novo)}</p>
+        <p className={`text-caption-1-semibold tabular-nums ${m.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
+          {m.variacao >= 0 ? '+' : ''}{m.variacao.toFixed(2)}%
+        </p>
+      </div>
+    </div>
+  );
 }
 
 function formatarAtualizacao(iso: string): string {
@@ -127,6 +149,7 @@ export default function Painel() {
   const [atualizacoes, setAtualizacoes] = useState<ResumoPrecos[]>([]);
   const [indiceAtualizacao, setIndiceAtualizacao] = useState(0);
   const [modalPrecosAberto, setModalPrecosAberto] = useState(false);
+  const [mostrarTodosAtivos, setMostrarTodosAtivos] = useState(false);
   const [visivel, setVisivel] = useState(true);
   const atualizacoesRef = useRef<ResumoPrecos[]>([]);
   const modalPrecosAbertoRef = useRef(false);
@@ -261,7 +284,13 @@ export default function Painel() {
     setModalPrecosAberto(false);
     setAtualizacoes([]);
     setIndiceAtualizacao(0);
+    setMostrarTodosAtivos(false);
   }
+
+  // Ao trocar de atualização, volta para o resumo compacto.
+  useEffect(() => {
+    setMostrarTodosAtivos(false);
+  }, [indiceAtualizacao]);
 
   // Carrega a última análise salva para mostrar dicas na tela principal.
   useEffect(() => {
@@ -468,6 +497,10 @@ export default function Painel() {
   const resumoAtual = atualizacoes[indiceAtualizacao] ?? null;
   const deltaAtualizacao = resumoAtual ? resumoAtual.depois.atual - resumoAtual.antes.atual : 0;
   const pctAtualizacao = resumoAtual && resumoAtual.antes.atual > 0 ? (deltaAtualizacao / resumoAtual.antes.atual) * 100 : 0;
+  const temMaisAtivos = (resumoAtual?.mudancas.length ?? 0) > 5;
+  const mudancasVisiveis = resumoAtual
+    ? (mostrarTodosAtivos && temMaisAtivos ? resumoAtual.mudancas : resumoAtual.mudancas.slice(0, 5))
+    : [];
 
   const opcoesOrdem = aba === 'lancamentos' ? OPCOES_L : OPCOES_P;
   const ordemAtual = aba === 'lancamentos' ? ordemL : ordemP;
@@ -942,7 +975,7 @@ export default function Painel() {
                 : `${resumoAtual.mudancas.length} ativos tiveram o preço atualizado.`}
             </p>
 
-            <div className='mt-4 rounded-2xl bg-background-primary-default p-3.5'>
+            <div className='mt-3 rounded-2xl bg-background-primary-default p-3'>
               <div className='flex items-start justify-between gap-3'>
                 <div className='min-w-0'>
                   <p className='text-caption-1-regular text-text-tertiary'>Valor da carteira</p>
@@ -956,28 +989,33 @@ export default function Painel() {
               </div>
             </div>
 
-            <div className='mt-3 flex flex-col gap-2'>
-              {resumoAtual.mudancas.map((m) => (
-                <div key={m.simbolo} className='flex items-center justify-between gap-3 rounded-xl bg-background-primary-default p-3'>
-                  <div className='flex min-w-0 items-center gap-2.5'>
-                    <IconeCripto simbolo={m.simbolo} tamanho={28} />
-                    <div className='min-w-0'>
-                      <p className='truncate text-body-2-medium text-text-primary'>{m.nome}</p>
-                      <p className='truncate text-caption-1-regular text-text-tertiary'>{m.simbolo} · {fmtQtd(m.saldo)}</p>
-                    </div>
-                  </div>
-                  <div className='shrink-0 text-right'>
-                    <p className='text-caption-1-regular text-text-tertiary line-through'>{brl(m.anterior)}</p>
-                    <p className='text-body-2-semibold tabular-nums text-text-primary'>{brl(m.novo)}</p>
-                    <p className={`text-caption-1-semibold tabular-nums ${m.variacao >= 0 ? 'text-state-success-text' : 'text-text-error-primary'}`}>
-                      {m.variacao >= 0 ? '+' : ''}{m.variacao.toFixed(2)}%
-                    </p>
-                  </div>
-                </div>
-              ))}
+            <div className='mt-3'>
+              <div
+                className={cx(
+                  'flex flex-col gap-1.5',
+                  mostrarTodosAtivos && temMaisAtivos && 'max-h-[42dvh] overflow-y-auto pe-1',
+                )}
+                style={mostrarTodosAtivos && temMaisAtivos ? {
+                  maskImage: 'linear-gradient(to bottom, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)',
+                } : undefined}
+              >
+                {mudancasVisiveis.map((m) => <LinhaMudanca key={m.simbolo} m={m} />)}
+              </div>
+
+              {temMaisAtivos ? (
+                <Button
+                  variant='ghost'
+                  size='small'
+                  className='mt-2 -ms-1'
+                  onClick={() => setMostrarTodosAtivos((v) => !v)}
+                >
+                  {mostrarTodosAtivos ? 'Mostrar menos' : `Ver todos os ${resumoAtual.mudancas.length} ativos`}
+                </Button>
+              ) : null}
             </div>
 
-            <Button className='mt-4 w-full' onClick={fecharPrecos}>Entendi</Button>
+            <Button className='mt-3 w-full' onClick={fecharPrecos}>Entendi</Button>
           </div>
         ) : null}
       </Dialog>
