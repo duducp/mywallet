@@ -41,40 +41,40 @@ a {
 }
 
 /* Barras de rolagem só aparecem enquanto a área está sendo rolada.
- * O componente RolagemAutoOculta marca o elemento com data-rolagem="ativa". */
-:root {
-  --cor-scrollbar: var(--color-neutral-400);
-}
+ * O componente RolagemAutoOculta marca o elemento com data-rolagem="ativa".
+ * A cor vem do token de texto terciário (neutro claro no tema claro e escuro
+ * no tema escuro). */
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
 
-.dark {
-  --cor-scrollbar: var(--color-neutral-600);
-}
+  *:not(.ticker-scroll) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
 
-*:not(.ticker-scroll) {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
+  *:not(.ticker-scroll)[data-rolagem='ativa'] {
+    scrollbar-color: var(--color-text-tertiary) transparent;
+  }
 
-*:not(.ticker-scroll)[data-rolagem='ativa'] {
-  scrollbar-color: var(--cor-scrollbar) transparent;
-}
+  *:not(.ticker-scroll)::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-*:not(.ticker-scroll)::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+  *:not(.ticker-scroll)::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-*:not(.ticker-scroll)::-webkit-scrollbar-track {
-  background: transparent;
-}
+  *:not(.ticker-scroll)::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    border-radius: 9999px;
+  }
 
-*:not(.ticker-scroll)::-webkit-scrollbar-thumb {
-  background-color: transparent;
-  border-radius: 9999px;
-}
-
-*:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
-  background-color: var(--cor-scrollbar);
+  *:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
+    background-color: var(--color-text-tertiary);
+  }
 }
 
 /* Entrada suave das páginas ao navegar. */
