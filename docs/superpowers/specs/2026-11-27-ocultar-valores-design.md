@@ -15,10 +15,11 @@ posição e desempenho.
 
 ## Decisões
 
-- **Alcance global**: um único estado esconde valores na Carteira, Lançamentos,
-  Análises, Conta (o que houver), ticker, dialogs e cards do chat.
-- **O que mascara**: moeda (`brl`), quantidade (`fmtQtd`) e percentuais.
-  Contagens e limites (“5 ativos”, “3/200”) continuam visíveis.
+- **Alcance global**: um único estado esconde os valores do usuário na
+  Carteira, Lançamentos, Análises, dialogs e cards do chat.
+- **Só dado do usuário**: posição, patrimônio e resultado. Cotação, variação de
+  mercado, RSI, suporte/resistência, confiança e ticker **continuam visíveis**.
+  Contagens e limites (“5 ativos”, “3/200”) também continuam visíveis.
 - **Como mascara**: pontos (`R$ ••••••`, `••••`, `••••%`), não blur. O valor
   real sai do DOM; print, zoom e leitor de tela não vazam o número.
 - **Controle**: botão de olho no `PageHeader` de todas as telas autenticadas e
@@ -31,6 +32,19 @@ posição e desempenho.
 - **Chat**: mascara apenas os cards estruturados (`ChatBlocos`); o texto livre
   das mensagens continua legível.
 - **Sem “segurar para espiar”**: só o toggle, para evitar vazamento acidental.
+
+## Dados do usuário vs mercado
+
+- **Oculta (dado do usuário)**: saldo/quantidade em posse, patrimônio,
+  investido, valor atual, preço médio, custo, valor/quantidade de lançamento,
+  lucro/prejuízo, realizado, resultado de venda, impacto da atualização no
+  valor da carteira, peso na carteira e percentuais de desempenho do usuário.
+- **Mantém visível (dado de mercado)**: cotação/preço atual, preço anterior e
+  novo da atualização, variações de preço (7/30 dias, ticker, atualização),
+  RSI, suporte, resistência, confiança, tendência e a faixa de cotações.
+- Na implementação, `useValores()` expõe dois pares: `brl`/`qtd`/`pct`
+  (mascaram quando oculto) para dados do usuário, e
+  `brlMercado`/`pctMercado` (nunca mascaram) para dados públicos.
 
 ## Arquitetura
 
@@ -74,22 +88,28 @@ Os formatadores de exibição reutilizam `brl` (`lib/supabase.ts`) e
 
 ## Cobertura
 
-Arquivos que exibem valores e passam a usar `useValores()`:
+Arquivos que exibem valores:
 
-- `components/Painel.tsx`: patrimônio, cards (`Stat`, `Money`), tabelas de
-  lançamentos e posições, dialogs de atualização de preço, histórico de
-  resumos, detalhes de lançamento.
-- `components/TickerPrecos.tsx`: preços da faixa rolante.
-- `components/DicasAnalise.tsx`: números das dicas.
-- `app/analise/page.tsx`: RSI, variações e faixas.
-- `components/ChatBlocos.tsx`: cards `carteira`, `cotacoes`, `lancamento` e
-  `confirmacao`.
+- `components/Painel.tsx`: patrimônio, cards (`Stat`, `Money`), tabelas
+  (quantidade, valor, saldo, preço médio, custo, valor atual, lucro/realizado
+  e % do usuário), dialogs de atualização (totais e impacto), histórico de
+  resumos e detalhes. **Cotação e variação de preço ficam visíveis.**
+- `components/TickerPrecos.tsx`: permanece visível (dado de mercado).
+- `components/DicasAnalise.tsx`: apenas a quantidade de “25% da posição”
+  (dado do usuário); preço atual fica visível.
+- `app/analise/page.tsx`: preço médio, peso na carteira, saldo, valor atual e
+  resultado do usuário; preço atual, RSI, faixas, variações e confiança ficam
+  visíveis.
+- `components/FormLancamento.tsx`: saldos e resumos do usuário; cotação e
+  inputs ficam visíveis.
+- `components/ChatBlocos.tsx`: cards `carteira`, `lancamento` e `confirmacao`
+  (dados do usuário); o card `cotacoes` e a cotação ficam visíveis.
 - `components/ui/money.tsx`: `Money`, `Delta`, `DeltaPill` passam a consultar
-  o contexto.
+  o contexto (sempre dados do usuário).
 
-Ficam de fora: `components/FormLancamento.tsx` (inputs), o texto das mensagens
-do chat e qualquer número que não seja financeiro (contagens, limites de uso,
-datas, IDs).
+Ficam de fora: os inputs do formulário, o texto das mensagens do chat e
+qualquer número que não seja dado do usuário (cotações, contagens, limites de
+uso, datas, IDs).
 
 ## Comportamento
 
