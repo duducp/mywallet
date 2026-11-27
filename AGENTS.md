@@ -247,6 +247,8 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 - O botão “Atualizar preços” chama `solicitar_precos_mercado` e depois
   `processar_precos_mercado(p_req)` em passos curtos (evita timeout do
   PostgREST); se a resposta demorar, o Realtime/cron atualiza depois
+- A Carteira mostra a data/hora de `precos_mercado.atualizado_em` mais recente
+  (“Atualizado em dd/mm às hh:mm”)
 
 ## Segurança
 

@@ -74,6 +74,14 @@ function resumoCarteira(posicoes: Posicao[]) {
   return { atual, naoReal, pct: investido ? (naoReal / investido) * 100 : 0 };
 }
 
+function formatarAtualizacao(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '-';
+  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `${dia} às ${hora}`;
+}
+
 function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div className='min-w-0'>
@@ -127,7 +135,17 @@ export default function Painel() {
     const antesL = lancsRef.current;
     const antesC = cotsRef.current;
     try {
-      const [l, c] = await Promise.all([buscarLancamentos(), buscarCotacoes()]);
+      const [l, c, ultima] = await Promise.all([
+        buscarLancamentos(),
+        buscarCotacoes(),
+        supabase
+          .from('precos_mercado')
+          .select('atualizado_em')
+          .order('atualizado_em', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+      if (ultima.data?.atualizado_em) setAtualizadoEm(String(ultima.data.atualizado_em));
       const primeira = primeiraCarga.current;
       primeiraCarga.current = false;
 
@@ -558,8 +576,12 @@ export default function Painel() {
       />
 
       {atualizadoEm && (
-        <p className='mb-3 text-caption-1-regular text-text-tertiary'>
-          Preços de {new Date(atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+        <p
+          className='mb-3 flex items-center gap-1.5 text-caption-1-regular text-text-tertiary'
+          title={new Date(atualizadoEm).toLocaleString('pt-BR')}
+        >
+          <RefreshLinear size={13} aria-hidden />
+          Atualizado em {formatarAtualizacao(atualizadoEm)}
         </p>
       )}
 
