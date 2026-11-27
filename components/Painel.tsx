@@ -329,7 +329,7 @@ export default function Painel() {
         titulo='Carteira'
         subtitulo='Sua posição consolidada por ativo e plataforma'
         acoes={
-          <Button variant='secondary' size='small' leadingIcon={RefreshCw} onClick={buscarPrecos} disabled={salvandoPrecos}>
+          <Button variant='secondary' size='small' leadingIcon={RefreshCw} onClick={buscarPrecos} disabled={salvandoPrecos || carregando}>
             {salvandoPrecos ? <><Spinner className='me-1.5' /> Atualizando</> : 'Atualizar preços'}
           </Button>
         }
@@ -338,26 +338,40 @@ export default function Painel() {
       <TickerPrecos itens={ticker} />
 
       <Surface className='mb-4 overflow-hidden p-5 lg:p-7'>
-        <div className='grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center'>
-          <div className='min-w-0'>
-            <p className='text-body-2-medium text-text-tertiary'>Patrimônio em carteira</p>
-            <p className='mt-1 text-[2rem] font-semibold leading-tight tracking-tight tabular-nums text-text-primary lg:text-[2.5rem]'>
-              {brl(atual)}
-            </p>
-            <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-2-regular'>
-              <Delta valor={pctTotal} className='text-body-2-semibold' />
-              <Money valor={naoReal} tom='auto' className='text-body-2-semibold' />
-              <span className='text-text-tertiary'>não realizado</span>
+        {carregando ? (
+          <div className='grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center' aria-busy>
+            <div className='space-y-2'>
+              <Skeleton className='h-4 w-40' />
+              <Skeleton className='h-10 w-56 lg:h-12' />
+              <Skeleton className='h-4 w-44' />
+            </div>
+            <div className='grid grid-cols-2 gap-4 border-t border-separator-border pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0'>
+              <div className='space-y-2'><Skeleton className='h-4 w-20' /><Skeleton className='h-7 w-28' /></div>
+              <div className='space-y-2'><Skeleton className='h-4 w-24' /><Skeleton className='h-7 w-28' /></div>
             </div>
           </div>
-          <div className='grid grid-cols-2 gap-4 border-t border-separator-border pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0'>
-            <Stat rotulo='Investido' valor={<span className='tabular-nums'>{brl(investido)}</span>} />
-            <Stat rotulo='Lucro realizado' valor={<Money valor={realizado} />} />
+        ) : (
+          <div className='grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center'>
+            <div className='min-w-0'>
+              <p className='text-body-2-medium text-text-tertiary'>Patrimônio em carteira</p>
+              <p className='mt-1 text-[2rem] font-semibold leading-tight tracking-tight tabular-nums text-text-primary lg:text-[2.5rem]'>
+                {brl(atual)}
+              </p>
+              <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-2-regular'>
+                <Delta valor={pctTotal} className='text-body-2-semibold' />
+                <Money valor={naoReal} tom='auto' className='text-body-2-semibold' />
+                <span className='text-text-tertiary'>não realizado</span>
+              </div>
+            </div>
+            <div className='grid grid-cols-2 gap-4 border-t border-separator-border pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0'>
+              <Stat rotulo='Investido' valor={<span className='tabular-nums'>{brl(investido)}</span>} />
+              <Stat rotulo='Lucro realizado' valor={<Money valor={realizado} />} />
+            </div>
           </div>
-        </div>
+        )}
       </Surface>
 
-      {semCot > 0 && (
+      {!carregando && semCot > 0 && (
         <p className='mb-3 text-body-2-regular text-text-tertiary'>
           {semCot} ativo(s) sem cotação. Use “Atualizar preços” ou registre a cotação na aba Posições.
         </p>
