@@ -203,6 +203,13 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   registrada em `lib/atualizar.ts` (a Carteira registra `carregar` + destaques).
   Chat e diálogos são ignorados via `data-no-ptr`
 
+## Tema
+
+- Preferência em `localStorage` (`mywallet:tema`): `light`, `dark` ou `system`
+- `lib/tema.ts` resolve/aplica no `<html>`; o script inicial em `app/layout.tsx`
+  evita flash e `components/ui/tema-provider.tsx` acompanha o sistema e outras abas
+- Controle `TemaControl` aparece no Login e em **Conta → Aparência**
+
 ## PWA
 
 - `app/manifest.ts` descreve o app instalável (`display: standalone`)

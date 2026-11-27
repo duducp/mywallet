@@ -11,6 +11,7 @@ import { Input } from '@/components/base/input/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { Spinner } from '@/components/ui/spinner';
+import { TemaControl } from '@/components/ui/tema-control';
 import { useToast } from '@/components/ui/toast';
 
 export default function Conta() {
@@ -85,6 +86,12 @@ export default function Conta() {
         <Button onClick={trocar} disabled={salvando} className='mt-5 w-full'>
           {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}
         </Button>
+      </Surface>
+
+      <Surface className='mt-4 p-4'>
+        <p className='text-body-medium text-text-primary'>Aparência</p>
+        <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Claro, escuro ou seguir o sistema.</p>
+        <TemaControl className='mt-3' expandir />
       </Surface>
 
       <Surface className='mt-4 flex items-center justify-between gap-3 p-4'>

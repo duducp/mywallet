@@ -8,6 +8,7 @@ import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
 import { Surface } from '@/components/ui/surface';
 import { Spinner } from '@/components/ui/spinner';
+import { TemaControl } from '@/components/ui/tema-control';
 
 export default function Login() {
   const emailRef = useRef<HTMLInputElement>(null);
@@ -138,6 +139,10 @@ export default function Login() {
         <p className='mt-6 text-center text-body-2-regular text-text-tertiary'>
           Seus dados ficam no seu projeto Supabase.
         </p>
+
+        <div className='mt-6'>
+          <TemaControl expandir />
+        </div>
       </div>
     </div>
   );

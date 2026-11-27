@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import NextTopLoader from 'nextjs-toploader';
 import { ToastProvider } from '@/components/ui/toast';
 import { ShellGate } from '@/components/ui/shell-gate';
+import { TemaProvider } from '@/components/ui/tema-provider';
 import { PwaRegister } from '@/components/pwa-register';
 
 export const metadata: Metadata = {
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: "try{if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}",
+            __html: "try{var t=localStorage.getItem('mywallet:tema');var d=t==='dark'||((!t||t==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}",
           }}
         />
       </head>
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ShellGate>{children}</ShellGate>
           </Suspense>
           <PwaRegister />
+          <TemaProvider />
         </ToastProvider>
       </body>
     </html>
