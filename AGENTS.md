@@ -184,9 +184,10 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
 
 - Rotas autenticadas renderizam dentro de `AppShell` (`components/ui/app-shell.tsx`):
   sidebar no desktop e barra inferior no mobile
-- A barra inferior tem 5 posições: Carteira, Lançamentos, Novo (botão central),
-  Assistente e Conta. Carteira abre a aba Posições; Lançamentos abre a lista via
-  `/?aba=lancamentos`, e a aba interna sincroniza com a URL
+- A barra inferior tem 3 posições: Carteira, Novo (botão central) e Conta.
+  Lançamentos continua como aba dentro da Carteira
+- O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
+  e em `/assistente` em tela cheia
 - `/redefinir-senha` fica **fora** do shell autenticado
 - `/nova` é uma página própria; não abre mais modal
 - Pull-to-refresh no conteúdo autenticado: `PullToRefresh` dispara a rotina

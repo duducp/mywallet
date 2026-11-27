@@ -118,14 +118,15 @@ export function AppShell({ email, children }: { email: string; children: React.R
         aria-label='Navegação principal'
         className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default pb-[max(0.35rem,env(safe-area-inset-bottom))] lg:hidden'
       >
-        <div className='grid grid-cols-5 items-end px-1'>
-          {NAV.slice(0, 2).map(({ href, rotulo, Icone, chave }) => (
-            <Link key={chave} href={href} aria-current={ativo(chave) ? 'page' : undefined}
-              className={cx('mx-0.5 flex flex-col items-center gap-1 rounded-xl py-1.5 text-caption-1-medium transition-colors', ativo(chave) ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/70 dark:text-accent-300' : 'text-text-tertiary')}>
-              <Icone size={20} aria-hidden />
-              <span className='truncate'>{rotulo}</span>
-            </Link>
-          ))}
+        <div className='grid grid-cols-3 items-end px-2'>
+          <Link
+            href='/'
+            aria-current={ativo('carteira') ? 'page' : undefined}
+            className={cx('mx-0.5 flex flex-col items-center gap-1 rounded-xl py-1.5 text-caption-1-medium transition-colors', ativo('carteira') ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/70 dark:text-accent-300' : 'text-text-tertiary')}
+          >
+            <WalletLinear size={20} aria-hidden />
+            <span className='truncate'>Carteira</span>
+          </Link>
 
           <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
             <span className='-mt-4 grid size-11 place-items-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-background-primary-default'>
@@ -133,15 +134,28 @@ export function AppShell({ email, children }: { email: string; children: React.R
             </span>
           </Link>
 
-          {NAV.slice(2).map(({ href, rotulo, Icone, chave }) => (
-            <Link key={chave} href={href} aria-current={ativo(chave) ? 'page' : undefined}
-              className={cx('mx-0.5 flex flex-col items-center gap-1 rounded-xl py-1.5 text-caption-1-medium transition-colors', ativo(chave) ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/70 dark:text-accent-300' : 'text-text-tertiary')}>
-              <Icone size={20} aria-hidden />
-              <span className='truncate'>{rotulo}</span>
-            </Link>
-          ))}
+          <Link
+            href='/conta'
+            aria-current={ativo('conta') ? 'page' : undefined}
+            className={cx('mx-0.5 flex flex-col items-center gap-1 rounded-xl py-1.5 text-caption-1-medium transition-colors', ativo('conta') ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/70 dark:text-accent-300' : 'text-text-tertiary')}
+          >
+            <UserCircleLinear size={20} aria-hidden />
+            <span className='truncate'>Conta</span>
+          </Link>
         </div>
       </nav>
+
+      {pathname !== '/assistente' ? (
+        <button
+          type='button'
+          onClick={() => setChatAberto(true)}
+          aria-label='Abrir assistente'
+          title='Abrir assistente'
+          className='fixed bottom-[calc(4.75rem_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-950/80 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
+        >
+          <MagicStickLinear size={22} aria-hidden />
+        </button>
+      ) : null}
 
       {chatAberto && pathname !== '/assistente' ? (
         <Chat
