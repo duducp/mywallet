@@ -43,36 +43,38 @@ a {
 /* Barras de rolagem só aparecem enquanto a área está sendo rolada.
  * O componente RolagemAutoOculta marca o elemento com data-rolagem="ativa".
  * A cor vem do token de texto terciário (neutro claro no tema claro e escuro
- * no tema escuro). */
+ * no tema escuro).
+ * O seletor html[data-rolagem-auto] é o fallback: sem JS, as barras nativas
+ * continuam visíveis. */
 @layer base {
-  html {
+  html[data-rolagem-auto] {
     scrollbar-gutter: stable;
   }
 
-  *:not(.ticker-scroll) {
+  html[data-rolagem-auto] *:not(.ticker-scroll) {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
   }
 
-  *:not(.ticker-scroll)[data-rolagem='ativa'] {
+  html[data-rolagem-auto] *:not(.ticker-scroll)[data-rolagem='ativa'] {
     scrollbar-color: var(--color-text-tertiary) transparent;
   }
 
-  *:not(.ticker-scroll)::-webkit-scrollbar {
+  html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
 
-  *:not(.ticker-scroll)::-webkit-scrollbar-track {
+  html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar-track {
     background: transparent;
   }
 
-  *:not(.ticker-scroll)::-webkit-scrollbar-thumb {
+  html[data-rolagem-auto] *:not(.ticker-scroll)::-webkit-scrollbar-thumb {
     background-color: transparent;
     border-radius: 9999px;
   }
 
-  *:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
+  html[data-rolagem-auto] *:not(.ticker-scroll)[data-rolagem='ativa']::-webkit-scrollbar-thumb {
     background-color: var(--color-text-tertiary);
   }
 }

@@ -6,7 +6,9 @@ const ESPERA_MS = 900;
 
 /**
  * Mantém as barras de rolagem escondidas até que a área seja rolada.
- * O CSS reage ao atributo `data-rolagem="ativa"` no elemento rolado.
+ * O CSS reage ao atributo `data-rolagem="ativa"` no elemento rolado e só
+ * esconde as barras quando `html[data-rolagem-auto]` confirma que o observer
+ * está ativo; sem JS o navegador mantém as barras nativas.
  */
 export function RolagemAutoOculta() {
   useEffect(() => {
@@ -41,14 +43,17 @@ export function RolagemAutoOculta() {
       if (!alvo) return;
       // O ticker rola sozinho; o CSS já o exclui e não precisa do atributo.
       if (alvo.classList.contains('ticker-scroll')) return;
-      alvo.dataset.rolagem = 'ativa';
+      if (alvo.dataset.rolagem !== 'ativa') alvo.dataset.rolagem = 'ativa';
       marcados.add(alvo);
       limparDepois(alvo);
     }
 
     document.addEventListener('scroll', aoRolar, { passive: true, capture: true });
+    // Só esconde as barras depois que o observer está de fato ativo.
+    document.documentElement.dataset.rolagemAuto = 'ativa';
     return () => {
       document.removeEventListener('scroll', aoRolar, { capture: true });
+      delete document.documentElement.dataset.rolagemAuto;
       for (const id of idsAtivos) window.clearTimeout(id);
       idsAtivos.clear();
       for (const elemento of marcados) delete elemento.dataset.rolagem;
