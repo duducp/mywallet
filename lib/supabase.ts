@@ -3,6 +3,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 export const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  // `passkey` já vem habilitado por padrão no SDK atual; a flag fica pela
+  // compatibilidade com o piso ^2.116.0. `recoveryCodes` ainda é experimental.
   { auth: { experimental: { passkey: true, recoveryCodes: true } } }
 );
 
