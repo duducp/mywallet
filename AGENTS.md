@@ -55,7 +55,8 @@ app/
   nova/page.tsx            novo lançamento (página, sem modal)
   editar/[id]/page.tsx     editar lançamento
   redefinir-senha/page.tsx fora do shell autenticado
-  adicionar-conta/page.tsx  adicionar outra conta (fora do shell)
+  adicionar-conta/page.tsx  redireciona para /contas?adicionar=1
+  contas/page.tsx            gerenciar contas (trocar, adicionar, sair)
   globals.css              overrides do tema escuro, safe-area e keyframes
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
   api/coingecko/           proxies server-side de preços/busca
@@ -63,10 +64,11 @@ components/
   Login.tsx  Painel.tsx  Chat.tsx  ChatBlocos.tsx
   FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
   TickerPrecos.tsx
+  FormAcesso.tsx  formulário de acesso compartilhado por Login e /contas
   base/          componentes BoardUI instalados (não editar estilo à mão)
-  ui/            app-shell, shell-gate, page-header, surface, stat, money,
-                 segmented-control, data-view, dialog, campo-sugestoes,
-                 empty-state, skeleton, spinner, toast
+  ui/            app-shell, shell-gate, shell-context, page-header, surface,
+                 stat, money, segmented-control, data-view, dialog,
+                 campo-sugestoes, empty-state, skeleton, spinner, toast
 lib/
   supabase.ts    cliente, tipos e helpers de dados (inclui `brl`)
   contas.tsx     registro local das contas salvas e troca de sessão
@@ -255,10 +257,14 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   reaparece ao voltar
 - Dialogs (filtros, exclusão) viram **bottom sheets** no mobile
 - `/redefinir-senha` fica **fora** do shell autenticado
-- `/adicionar-conta` também fica **fora** do shell autenticado e reaproveita o
-  `Login` em modo `adicionar`; a conta atual continua logada até a nova entrar
-- O bloco de conta no rodapé do menu lateral abre o Dialog “Contas” para trocar
-  de conta; o “Sair” existe somente em **Conta → Sessão**
+- `/contas` (dentro do shell) gerencia as contas: conta atual, trocar, sair e
+  adicionar; no mobile é tela secundária (overlay). `/adicionar-conta`
+  redireciona para `/contas?adicionar=1`
+- O bloco de conta da sidebar (desktop) e o avatar do `PageHeader` (mobile)
+  abrem o Dialog “Contas” com troca instantânea; “Gerenciar contas” leva a
+  `/contas` e “Adicionar conta” a `/contas?adicionar=1`
+- A seção “Contas” de `/conta` é só um atalho para `/contas`; “Sair” da conta
+  ativa continua em **Conta → Sessão** e também em `/contas`
 - Até 5 contas salvas por navegador; a troca é instantânea e remonta o conteúdo
   autenticado por `uid` (`AppShell`)
 - `/nova` é uma página própria; não abre mais modal
@@ -396,8 +402,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `access_token`/`refresh_token`, nunca senhas; o limite é 5 contas. O
   `ContasProvider` (`lib/contas.tsx`) regrava a conta ativa em
   `SIGNED_IN`/`TOKEN_REFRESHED` para não reaproveitar um refresh token
-  rotacionado. “Sair” revoga a sessão e remove a conta; “Remover” (em
-  **Conta → Contas**) apenas esquece os tokens locais, sem revogar no servidor
+  rotacionado. “Sair” da conta ativa revoga a sessão e remove a conta; em
+  `/contas`, “Sair” de outra conta apenas esquece os tokens locais neste
+  navegador, sem revogar outros aparelhos
 - Não use `service_role` no cliente
 - Não exponha dados de um usuário para outro: sempre filtrar por `user_id`/RLS
 - Não remova as proteções de SSO da Vercel sem pedido explícito
