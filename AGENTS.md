@@ -252,9 +252,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - Lançamentos e Análises também aparecem no menu lateral do desktop
 - O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
   e em `/assistente` em tela cheia
-- No mobile, telas secundárias (`/nova`, `/editar/[id]`, `/analise`) abrem em
-  **overlay sobre o menu**, com header sticky e botão de voltar; o menu
-  reaparece ao voltar
+- No mobile, telas secundárias (`/nova`, `/editar/[id]`, `/detalhes`,
+  `/analise`, `/contas`) abrem em **overlay sobre o menu**, com header sticky
+  e botão de voltar; o menu reaparece ao voltar
 - Dialogs (filtros, exclusão) viram **bottom sheets** no mobile
 - `/redefinir-senha` fica **fora** do shell autenticado
 - `/contas` (dentro do shell) gerencia as contas: conta atual, trocar, sair e
