@@ -26,10 +26,9 @@ import { ParteBloco, ParteEtapa } from '@/components/chat/blocos-ui';
 import type { Bloco } from '@/lib/chat-blocos';
 
 const SUGESTOES = [
-  'Comprei 0,01 BTC por R$ 3.000 na Binance hoje',
-  'Vendi 0,005 BTC por R$ 1.800 na Binance ontem',
-  'Ganhei 0,1 SOL de airdrop na Phantom hoje',
   'Como estou de lucro?',
+  'Registrar compra de BTC',
+  'Preço do ETH',
 ];
 
 const vazio = (s: AssistantState) =>
@@ -279,31 +278,37 @@ function Mensagem() {
   return <MensagemAssistente />;
 }
 
+function Pilula({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type='button'
+      className='rounded-full border border-border-button-default px-4 py-2.5 text-body-2-medium text-text-primary transition hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:outline-none active:scale-[0.98]'
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
 function Vazio() {
-  const { uso, enviarSugestao } = useAcoes();
+  const { enviarSugestao } = useAcoes();
 
   return (
-    <div className='flex flex-col gap-2.5'>
-      <div className='max-w-[85%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-bl-sm bg-background-tertiary-default px-3.5 py-2.5 text-body-regular text-text-primary'>
-        Oi! Me conta o que você comprou ou vendeu, ou envie a foto de um comprovante, e eu faço o lançamento. Se faltar alguma informação, eu pergunto.
-      </div>
-      <div className='flex flex-col items-start gap-2'>
+    <div className='flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-8 text-center'>
+      <h2 className='text-title-2-semibold text-text-primary'>Como posso ajudar?</h2>
+      <p className='max-w-[260px] text-body-2-regular text-text-tertiary'>
+        Registre um lançamento, envie um comprovante ou pergunte sobre sua carteira.
+      </p>
+      <div className='mt-4 flex max-w-[320px] flex-wrap justify-center gap-2'>
         {SUGESTOES.map((s) => (
-          <button
-            key={s}
-            type='button'
-            className='h-auto justify-start whitespace-normal rounded-xl border border-border-button-default px-3 py-2 text-left text-body-2-regular text-text-primary transition hover:bg-background-tertiary-hover'
-            onClick={() => enviarSugestao(s)}
-          >
+          <Pilula key={s} onClick={() => enviarSugestao(s)}>
             {s}
-          </button>
+          </Pilula>
         ))}
+        <ComposerPrimitive.AddAttachment asChild>
+          <Pilula>Enviar comprovante</Pilula>
+        </ComposerPrimitive.AddAttachment>
       </div>
-      {uso ? (
-        <p className='ps-1 text-caption-1-regular text-text-tertiary'>
-          Uso hoje: {uso.dia.usadas}/{uso.dia.limite} · nesta hora: {uso.hora.usadas}/{uso.hora.limite}
-        </p>
-      ) : null}
     </div>
   );
 }
