@@ -19,6 +19,7 @@ import {
   RefreshCircleLinear,
 } from 'solar-icon-set';
 import { TextoRico } from '@/components/ui/texto-rico';
+import { cx } from '@/utils/cx';
 import { useAcoes } from '@/components/chat/acoes';
 import { Composer } from '@/components/chat/composer';
 import { Erro } from '@/components/chat/erro';
@@ -278,11 +279,18 @@ function Mensagem() {
   return <MensagemAssistente />;
 }
 
-function Pilula({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+function Pilula({
+  className,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { ref?: Ref<HTMLButtonElement> }) {
   return (
     <button
       type='button'
-      className='rounded-full border border-border-button-default px-4 py-2.5 text-body-2-medium text-text-primary transition hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:outline-none active:scale-[0.98]'
+      className={cx(
+        'min-h-11 rounded-full border border-border-button-default px-4 py-2.5 text-body-2-medium text-text-primary transition hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:outline-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40',
+        className,
+      )}
       {...props}
     >
       {children}
@@ -294,7 +302,7 @@ function Vazio() {
   const { enviarSugestao } = useAcoes();
 
   return (
-    <div className='flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-8 text-center'>
+    <div className='flex flex-1 flex-col items-center justify-center gap-2 px-6 py-8 text-center'>
       <h2 className='text-title-2-semibold text-text-primary'>Como posso ajudar?</h2>
       <p className='max-w-[260px] text-body-2-regular text-text-tertiary'>
         Registre um lançamento, envie um comprovante ou pergunte sobre sua carteira.
@@ -332,7 +340,9 @@ export function Thread() {
           <Vazio />
         </AuiIf>
         <ThreadPrimitive.Messages>{() => <Mensagem />}</ThreadPrimitive.Messages>
-        <RolarParaFim />
+        <AuiIf condition={(s) => s.thread.messages.length > 0}>
+          <RolarParaFim />
+        </AuiIf>
       </ThreadPrimitive.Viewport>
       <Composer />
     </ThreadPrimitive.Root>
