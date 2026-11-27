@@ -28,6 +28,8 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
   const { mostrar } = useToast();
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [carregado, setCarregado] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
   const [suportado, setSuportado] = useState(false);
   const [erro, setErro] = useState('');
   const [adicionando, setAdicionando] = useState(false);
@@ -38,13 +40,16 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
   const [removendo, setRemovendo] = useState(false);
 
   const carregar = useCallback(async () => {
+    setAtualizando(true);
     try {
       setPasskeys(await listarPasskeys());
       setErro('');
+      setCarregado(true);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível carregar as passkeys.');
     } finally {
       setCarregando(false);
+      setAtualizando(false);
     }
   }, []);
 
@@ -55,7 +60,6 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
 
   async function adicionar() {
     if (adicionando) return;
-    setErro('');
     setAdicionando(true);
     try {
       await registrarPasskey();
@@ -120,8 +124,11 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
             </p>
           </div>
         </div>
-        <span className='shrink-0 rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-secondary'>
-          {passkeys.length}
+        <span
+          aria-label={carregado ? `${passkeys.length} passkeys cadastradas` : 'Passkeys indisponíveis'}
+          className='shrink-0 rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-secondary'
+        >
+          {carregando ? '...' : carregado ? passkeys.length : 'Indisponível'}
         </span>
       </div>
 
@@ -158,24 +165,42 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
                     </div>
                   </div>
                   <div className='mt-2 flex gap-2'>
-                    <Button variant='secondary' size='small' onClick={() => abrirRenomear(passkey)}>
+                    <Button
+                      variant='secondary'
+                      size='small'
+                      onClick={() => abrirRenomear(passkey)}
+                      aria-label={`Renomear ${passkey.nome}`}
+                    >
                       Renomear
                     </Button>
-                    <Button variant='ghost' size='small' onClick={() => setRemoverAlvo(passkey)}>
+                    <Button
+                      variant='ghost'
+                      size='small'
+                      onClick={() => setRemoverAlvo(passkey)}
+                      aria-label={`Remover ${passkey.nome}`}
+                    >
                       Remover
                     </Button>
                   </div>
                 </li>
               ))}
             </ul>
-          ) : erro ? (
-            <Button variant='secondary' size='small' onClick={carregar} className='mt-4'>
-              Tentar de novo
-            </Button>
-          ) : (
+          ) : erro ? null : carregado ? (
             <p className='mt-4 text-body-2-regular text-text-tertiary'>
               Nenhuma passkey cadastrada. Você continua entrando com e-mail e senha.
             </p>
+          ) : null}
+
+          {erro && (
+            <Button variant='secondary' size='small' onClick={carregar} disabled={atualizando} className='mt-4'>
+              {atualizando ? (
+                <>
+                  <Spinner className='me-1.5' /> Tentando…
+                </>
+              ) : (
+                'Tentar de novo'
+              )}
+            </Button>
           )}
 
           <Button onClick={adicionar} disabled={!suportado || adicionando} className='mt-4'>
