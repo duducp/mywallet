@@ -61,14 +61,14 @@ const OPCOES_P: { v: CampoP; t: string }[] = [
 
 const rotuloTipo = (t: string) => (t === 'compra' ? 'Compra' : t === 'venda' ? 'Venda' : 'Ganho');
 const badgeTipo = (t: string) => t === 'compra'
-  ? 'bg-status-blue-background text-status-blue-text'
+  ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
   : t === 'ganho'
-    ? 'bg-status-lime-background text-status-lime-text'
-    : 'bg-background-tertiary-default text-text-secondary';
+    ? 'bg-state-success-base text-state-success-text'
+    : 'bg-background-tertiary-error text-text-error-primary';
 
 const ESTILO_RISCO: Record<Risco, string> = {
   baixo: 'bg-state-success-base text-state-success-text',
-  medio: 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300',
+  medio: 'bg-state-warning-base text-state-warning-text',
   alto: 'bg-background-tertiary-error text-text-error-primary',
 };
 
@@ -83,7 +83,7 @@ function resumoCarteira(posicoes: Posicao[]) {
 function LinhaMudanca({ m }: { m: MudancaPreco }) {
   const v = useValores();
   return (
-    <div className='flex items-center justify-between gap-3 rounded-xl bg-background-primary-default px-3 py-2'>
+    <div className='flex items-center justify-between gap-3 rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2'>
       <div className='flex min-w-0 items-center gap-2.5'>
         <IconeCripto simbolo={m.simbolo} tamanho={28} />
         <div className='min-w-0'>
@@ -663,7 +663,7 @@ export default function Painel() {
       chave: 'tipo',
       titulo: 'Tipo',
       render: (l) => (
-        <span className={`inline-flex rounded-full px-2 py-0.5 text-caption-1-semibold ${badgeTipo(l.tipo)}`}>
+        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-caption-1-semibold ${badgeTipo(l.tipo)}`}>
           {rotuloTipo(l.tipo)}
         </span>
       ),
@@ -757,7 +757,7 @@ export default function Painel() {
       ) : null}
 
       <Surface className='relative mb-4 overflow-hidden p-5 lg:p-7'>
-        <div aria-hidden className='pointer-events-none absolute inset-0 bg-gradient-to-br from-accent-600/12 via-transparent to-transparent' />
+        <div aria-hidden className='pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-500/60 to-transparent' />
         {carregando ? (
           <div className='relative grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center' aria-busy>
             <div className='space-y-2'>
@@ -774,13 +774,13 @@ export default function Painel() {
           <div className='relative grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center'>
             <div className='min-w-0'>
               <p className='text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Patrimônio em carteira</p>
-              <p className='mt-1.5 text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-text-primary lg:text-[2.75rem]'>
+              <p className='mt-2 text-[2.25rem] font-semibold leading-none tracking-tight tabular-nums text-text-primary lg:text-[3rem]'>
                 {semDados ? '—' : <Valor tipo='brl' valor={atual} />}
               </p>
               {semDados ? (
                 <p className='mt-3 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
               ) : (
-                <div className='mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5'>
+                <div className='mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5'>
                   <DeltaPill valor={pctTotal} />
                   <Money valor={naoReal} tom='auto' className='text-body-2-semibold' />
                   <span className='text-body-2-regular text-text-tertiary'>não realizado</span>
@@ -853,7 +853,7 @@ export default function Painel() {
         </EmptyState>
       ) : carregando ? (
         <div className='space-y-3' aria-busy>
-          <Skeleton className='h-16 w-full rounded-2xl' />
+          <Skeleton className='h-16 w-full rounded-3xl' />
           <SkeletonLinhas linhas={5} />
         </div>
       ) : aba === 'lancamentos' ? (
@@ -887,7 +887,7 @@ export default function Painel() {
               const res = resultado.get(l.id) ?? null;
               const total = totalLancamento(l);
               return (
-                <article className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
+                <article className='rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'>
                   <div className='flex items-center justify-between gap-3'>
                     <div className='flex min-w-0 items-center gap-2.5'>
                       <IconeCripto simbolo={l.simbolo} />
@@ -896,7 +896,7 @@ export default function Painel() {
                         <p className='truncate text-caption-1-regular text-text-tertiary'>#{l.numero ?? '-'} · {l.simbolo} · {l.plataforma}</p>
                       </div>
                     </div>
-                    <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold ${badgeTipo(l.tipo)}`}>
+                    <span className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold ${badgeTipo(l.tipo)}`}>
                       {rotuloTipo(l.tipo)}
                     </span>
                   </div>
@@ -947,7 +947,7 @@ export default function Painel() {
             </>
           )}
           card={(p, acoes) => (
-            <article className='rounded-2xl border border-border-button-default bg-background-secondary-default p-4'>
+            <article className='rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'>
               <div className='flex items-center justify-between gap-3'>
                 <div className='flex min-w-0 items-center gap-2.5'>
                   <IconeCripto simbolo={p.simbolo} />
@@ -1000,14 +1000,14 @@ export default function Painel() {
         <div className='mt-4 grid gap-3 sm:grid-cols-2'>
           <label className='text-body-2-medium text-text-primary'>
             Ativo
-            <select className='mt-1 h-9 w-full rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring' value={filtro.ativo} onChange={(e) => setFiltro((p) => ({ ...p, ativo: e.target.value }))}>
+            <select className='mt-1 h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-regular text-text-primary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring' value={filtro.ativo} onChange={(e) => setFiltro((p) => ({ ...p, ativo: e.target.value }))}>
               <option value=''>Todos</option>
               {ativos.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </label>
           <label className='text-body-2-medium text-text-primary'>
             Plataforma
-            <select className='mt-1 h-9 w-full rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring' value={filtro.plataforma} onChange={(e) => setFiltro((p) => ({ ...p, plataforma: e.target.value }))}>
+            <select className='mt-1 h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-regular text-text-primary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring' value={filtro.plataforma} onChange={(e) => setFiltro((p) => ({ ...p, plataforma: e.target.value }))}>
               <option value=''>Todas</option>
               {plataformas.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
@@ -1022,7 +1022,7 @@ export default function Painel() {
           </div>
           <label className='text-body-2-medium text-text-primary sm:col-span-2'>
             Ordenar por
-            <select className='mt-1 h-9 w-full rounded-2lg bg-background-tertiary-default px-3 text-body-regular text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring' value={ordemAtual.campo} onChange={(e) => mudarCampoOrdem(e.target.value)}>
+            <select className='mt-1 h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-regular text-text-primary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring' value={ordemAtual.campo} onChange={(e) => mudarCampoOrdem(e.target.value)}>
               {opcoesOrdem.map((o) => <option key={o.v} value={o.v}>{o.t}</option>)}
             </select>
           </label>
@@ -1063,7 +1063,7 @@ export default function Painel() {
         {resumoAtual ? (
           <div className='mt-3'>
             {atualizacoes.length > 1 ? (
-              <div className='mb-4 flex items-center justify-between gap-2 rounded-xl bg-background-tertiary-default p-1.5'>
+              <div className='mb-4 flex items-center justify-between gap-2 rounded-xl border border-border-button-default bg-background-tertiary-default p-1.5'>
                 <Button
                   variant='secondary'
                   size='small'
