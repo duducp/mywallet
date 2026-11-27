@@ -159,6 +159,9 @@ Tabelas usadas: `lancamentos`, `cotacoes_atuais` e `uso_assistente`
   `/?aba=lancamentos`, e a aba interna sincroniza com a URL
 - `/redefinir-senha` fica **fora** do shell autenticado
 - `/nova` é uma página própria; não abre mais modal
+- Pull-to-refresh no conteúdo autenticado: `PullToRefresh` dispara a rotina
+  registrada em `lib/atualizar.ts` (a Carteira registra `carregar` + destaques).
+  Chat e diálogos são ignorados via `data-no-ptr`
 
 ## PWA
 

@@ -7,6 +7,7 @@ import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type La
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { fmtData, fmtQtd, MOEDAS } from '@/lib/util';
+import { registrarAtualizacao } from '@/lib/atualizar';
 import TickerPrecos from '@/components/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -112,39 +113,40 @@ export default function Painel() {
   }, [abaUrl]);
 
   // Preços de destaque da faixa de rolagem, mesmo sem o ativo em carteira.
-  useEffect(() => {
-    let vivo = true;
+  const buscarDestaques = useCallback(async () => {
     const ids = DESTAQUES.map((s) => MOEDAS[s]?.id).filter(Boolean) as string[];
-
-    async function buscar() {
-      try {
-        const r = await fetch(`/api/coingecko/prices?ids=${ids.join(',')}`);
-        if (!r.ok) return;
-        const j = await r.json();
-        if (!vivo) return;
-        const proximo: Record<string, { preco: number; variacao: number | null }> = {};
-        for (const s of DESTAQUES) {
-          const id = MOEDAS[s]?.id;
-          if (!id) continue;
-          const preco = Number(j[id]?.brl);
-          const variacao = Number(j[id]?.brl_24h_change);
-          if (isFinite(preco) && preco > 0) {
-            proximo[s] = { preco, variacao: isFinite(variacao) ? variacao : null };
-          }
+    try {
+      const r = await fetch(`/api/coingecko/prices?ids=${ids.join(',')}`);
+      if (!r.ok) return;
+      const j = await r.json();
+      const proximo: Record<string, { preco: number; variacao: number | null }> = {};
+      for (const s of DESTAQUES) {
+        const id = MOEDAS[s]?.id;
+        if (!id) continue;
+        const preco = Number(j[id]?.brl);
+        const variacao = Number(j[id]?.brl_24h_change);
+        if (isFinite(preco) && preco > 0) {
+          proximo[s] = { preco, variacao: isFinite(variacao) ? variacao : null };
         }
-        setPrecosDestaque(proximo);
-      } catch {
-        // Sem preços extras: a faixa segue com os ativos em carteira.
       }
+      setPrecosDestaque(proximo);
+    } catch {
+      // Sem preços extras: a faixa segue com os ativos em carteira.
     }
-
-    buscar();
-    const timer = window.setInterval(buscar, 5 * 60_000);
-    return () => {
-      vivo = false;
-      window.clearInterval(timer);
-    };
   }, []);
+
+  useEffect(() => {
+    buscarDestaques();
+    const timer = window.setInterval(buscarDestaques, 5 * 60_000);
+    return () => window.clearInterval(timer);
+  }, [buscarDestaques]);
+
+  useEffect(
+    () => registrarAtualizacao(async () => {
+      await Promise.all([carregar(), buscarDestaques()]);
+    }),
+    [carregar, buscarDestaques],
+  );
 
   function mudarAba(nova: Aba) {
     setAba(nova);

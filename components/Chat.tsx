@@ -214,7 +214,7 @@ export default function Chat({ aberto = true, onFechar = () => {}, onMudou = () 
   const largura = pagina ? 'mx-auto w-full max-w-3xl' : '';
 
   return (
-    <div className={raiz}>
+    <div className={raiz} data-no-ptr>
       <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 py-3', largura)}>
         <div className='flex items-center gap-2.5'>
           <div className='grid size-8 place-items-center rounded-lg bg-accent-600 text-white'><Sparkles size={16} /></div>

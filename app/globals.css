@@ -3,6 +3,12 @@
   to { transform: translateX(-50%); }
 }
 
+/* O pull-to-refresh é próprio; evita o gesto nativo do navegador. */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
 .ticker-track {
   display: flex;
   width: max-content;

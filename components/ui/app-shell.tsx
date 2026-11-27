@@ -6,8 +6,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { RiAddLine, RiFileList3Line, RiSparklingLine, RiUser3Line, RiWallet3Line } from '@remixicon/react';
 import { supabase } from '@/lib/supabase';
 import { limparCache } from '@/lib/cache';
+import { atualizarDados } from '@/lib/atualizar';
 import { cx } from '@/utils/cx';
 import Chat from '@/components/Chat';
+import { PullToRefresh } from '@/components/ui/pull-to-refresh';
 
 type ChaveNav = 'carteira' | 'lancamentos' | 'assistente' | 'conta';
 
@@ -99,7 +101,9 @@ export function AppShell({ email, children }: { email: string; children: React.R
       </aside>
 
       <div className='lg:pl-60'>
-        <div className='mx-auto w-full max-w-[1180px] px-4 pb-28 pt-5 lg:px-8 lg:pb-16 lg:pt-9'>{children}</div>
+        <div className='mx-auto w-full max-w-[1180px] px-4 pb-28 pt-5 lg:px-8 lg:pb-16 lg:pt-9'>
+          <PullToRefresh onRefresh={atualizarDados}>{children}</PullToRefresh>
+        </div>
       </div>
 
       <nav
