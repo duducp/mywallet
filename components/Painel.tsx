@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowDown, ArrowUp, Banknote, Filter, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { supabase, buscarCotacoes, buscarLancamentos, brl, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
@@ -60,6 +60,8 @@ function comparar(a: number | string | null, b: number | string | null, dir: Dir
 
 export default function Painel() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const abaUrl = searchParams.get('aba');
   const { abrirChat } = useShell();
   const { mostrar } = useToast();
   const [lancs, setLancs] = useState<Lancamento[]>(() => lerCache()?.lancs ?? []);
@@ -68,7 +70,7 @@ export default function Painel() {
   const [salvandoPrecos, setSalvandoPrecos] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
   const [erroCarga, setErroCarga] = useState(false);
-  const [aba, setAba] = useState<Aba>('lancamentos');
+  const [aba, setAba] = useState<Aba>(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [ordemL, setOrdemL] = useState<{ campo: CampoL; dir: Dir }>({ campo: 'data', dir: 'desc' });
@@ -100,6 +102,16 @@ export default function Painel() {
     window.addEventListener('mywallet:atualizar-dados', atualizar);
     return () => window.removeEventListener('mywallet:atualizar-dados', atualizar);
   }, [carregar]);
+
+  // Mantém a aba sincronizada com a navegação inferior (Carteira / Lançamentos).
+  useEffect(() => {
+    setAba(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
+  }, [abaUrl]);
+
+  function mudarAba(nova: Aba) {
+    setAba(nova);
+    router.replace(nova === 'lancamentos' ? '/?aba=lancamentos' : '/', { scroll: false });
+  }
 
   const { posicoes, resultado } = useMemo(() => calcularCarteira(lancs, cots), [lancs, cots]);
   const ticker = useMemo(() => {
@@ -166,6 +178,7 @@ export default function Painel() {
   const realizado = posAP.reduce((s, p) => s + p.realizado, 0);
   const semCot = abertas.length - comCot.length;
   const temSaldo = posicoes.some((p) => Math.abs(p.saldo) > EPS);
+  const semDados = erroCarga && lancs.length === 0;
 
   const opcoesOrdem = aba === 'lancamentos' ? OPCOES_L : OPCOES_P;
   const ordemAtual = aba === 'lancamentos' ? ordemL : ordemP;
@@ -348,23 +361,27 @@ export default function Painel() {
             <div className='min-w-0'>
               <p className='text-body-2-medium text-text-tertiary'>Patrimônio em carteira</p>
               <p className='mt-1 text-title-1-semibold text-text-primary lg:text-display-3-semibold'>
-                {brl(atual)}
+                {semDados ? '—' : brl(atual)}
               </p>
-              <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-2-regular'>
-                <Delta valor={pctTotal} className='text-body-2-semibold' />
-                <Money valor={naoReal} tom='auto' className='text-body-2-semibold' />
-                <span className='text-text-tertiary'>não realizado</span>
-              </div>
+              {semDados ? (
+                <p className='mt-2 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
+              ) : (
+                <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-2-regular'>
+                  <Delta valor={pctTotal} className='text-body-2-semibold' />
+                  <Money valor={naoReal} tom='auto' className='text-body-2-semibold' />
+                  <span className='text-text-tertiary'>não realizado</span>
+                </div>
+              )}
             </div>
             <div className='grid grid-cols-2 gap-4 border-t border-separator-border pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0'>
-              <Stat rotulo='Investido' valor={<span className='tabular-nums'>{brl(investido)}</span>} />
-              <Stat rotulo='Lucro realizado' valor={<Money valor={realizado} />} />
+              <Stat rotulo='Investido' valor={semDados ? '—' : <span className='tabular-nums'>{brl(investido)}</span>} />
+              <Stat rotulo='Lucro realizado' valor={semDados ? '—' : <Money valor={realizado} />} />
             </div>
           </div>
         )}
       </Surface>
 
-      {!carregando && semCot > 0 && (
+      {!carregando && !semDados && semCot > 0 && (
         <p className='mb-3 text-body-2-regular text-text-tertiary'>
           {semCot} ativo(s) sem cotação. Use “Atualizar preços” ou registre a cotação na aba Posições.
         </p>
@@ -374,17 +391,17 @@ export default function Painel() {
         <SegmentedControl
           rotulo='Seção da carteira'
           valor={aba}
-          onChange={setAba}
+          onChange={mudarAba}
           opcoes={[
             { valor: 'lancamentos', rotulo: 'Lançamentos' },
             { valor: 'posicoes', rotulo: 'Posições' },
           ]}
         />
-        <div className='ms-auto flex items-center gap-2'>
-          <Button variant='secondary' size='small' leadingIcon={Filter} onClick={() => setFiltrosAbertos(true)}>
+        <div className='flex w-full items-center gap-2 sm:ms-auto sm:w-auto'>
+          <Button variant='secondary' size='small' leadingIcon={Filter} onClick={() => setFiltrosAbertos(true)} className='flex-1 sm:flex-none'>
             Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
           </Button>
-          <Button variant='secondary' size='small' leadingIcon={ordemAtual.dir === 'desc' ? ArrowDown : ArrowUp} onClick={inverterOrdem} aria-label='Inverter ordenação'>
+          <Button variant='secondary' size='small' leadingIcon={ordemAtual.dir === 'desc' ? ArrowDown : ArrowUp} onClick={inverterOrdem} aria-label='Inverter ordenação' className='flex-1 sm:flex-none'>
             Ordem
           </Button>
         </div>

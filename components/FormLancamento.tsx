@@ -209,7 +209,7 @@ export default function FormLancamento({ id }: Props) {
       : await supabase.from('lancamentos').insert(registro);
     if (error) { setAviso(error.message); setSalvando(false); return; }
     mostrar('Lançamento salvo.', 'sucesso');
-    router.push('/');
+    router.push('/?aba=lancamentos');
   }
 
   const titulo = id

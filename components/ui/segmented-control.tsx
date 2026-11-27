@@ -25,7 +25,7 @@ export function SegmentedControl<T extends string>({ valor, opcoes, onChange, ro
   }
 
   return (
-    <div role='tablist' aria-label={rotulo} className={cx('inline-flex rounded-xl bg-background-tertiary-default p-1', className)}>
+    <div role='tablist' aria-label={rotulo} className={cx('inline-flex rounded-xl bg-segmented-control-background p-1', className)}>
       {opcoes.map((o, i) => {
         const ativo = o.valor === valor;
         return (
@@ -40,7 +40,7 @@ export function SegmentedControl<T extends string>({ valor, opcoes, onChange, ro
             onKeyDown={aoTeclar}
             className={cx(
               'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-body-2-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-              ativo ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:text-text-primary',
+              ativo ? 'bg-segmented-control-selected-background text-text-primary shadow-xs' : 'text-text-tertiary hover:text-text-primary',
             )}
           >
             {o.icone ? <o.icone className='size-4' aria-hidden /> : null}

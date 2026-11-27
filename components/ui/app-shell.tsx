@@ -2,17 +2,20 @@
 
 import { createContext, useContext, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { RiAddLine, RiSparklingLine, RiUser3Line, RiWallet3Line } from '@remixicon/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { RiAddLine, RiFileList3Line, RiSparklingLine, RiUser3Line, RiWallet3Line } from '@remixicon/react';
 import { supabase } from '@/lib/supabase';
 import { limparCache } from '@/lib/cache';
 import { cx } from '@/utils/cx';
 import Chat from '@/components/Chat';
 
-const NAV = [
-  { href: '/', rotulo: 'Carteira', Icone: RiWallet3Line },
-  { href: '/assistente', rotulo: 'Assistente', Icone: RiSparklingLine },
-  { href: '/conta', rotulo: 'Conta', Icone: RiUser3Line },
+type ChaveNav = 'carteira' | 'lancamentos' | 'assistente' | 'conta';
+
+const NAV: { href: string; rotulo: string; Icone: typeof RiWallet3Line; chave: ChaveNav }[] = [
+  { href: '/', rotulo: 'Carteira', Icone: RiWallet3Line, chave: 'carteira' },
+  { href: '/?aba=lancamentos', rotulo: 'Lançamentos', Icone: RiFileList3Line, chave: 'lancamentos' },
+  { href: '/assistente', rotulo: 'Assistente', Icone: RiSparklingLine, chave: 'assistente' },
+  { href: '/conta', rotulo: 'Conta', Icone: RiUser3Line, chave: 'conta' },
 ];
 
 const Ctx = createContext<{ abrirChat: () => void }>({ abrirChat: () => {} });
@@ -20,10 +23,19 @@ export const useShell = () => useContext(Ctx);
 
 export function AppShell({ email, children }: { email: string; children: React.ReactNode }) {
   const pathname = usePathname();
+  const params = useSearchParams();
   const router = useRouter();
   const [chatAberto, setChatAberto] = useState(false);
 
-  const ativo = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const naCarteira = pathname === '/';
+  const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
+
+  function ativo(chave: ChaveNav) {
+    if (chave === 'carteira') return naCarteira && abaAtual !== 'lancamentos';
+    if (chave === 'lancamentos') return naCarteira && abaAtual === 'lancamentos';
+    if (chave === 'assistente') return pathname.startsWith('/assistente');
+    return pathname.startsWith('/conta');
+  }
 
   async function sair() {
     limparCache();
@@ -43,14 +55,14 @@ export function AppShell({ email, children }: { email: string; children: React.R
         </Link>
 
         <nav aria-label='Principal' className='flex flex-col gap-1'>
-          {NAV.map(({ href, rotulo, Icone }) => (
+          {NAV.map(({ href, rotulo, Icone, chave }) => (
             <Link
-              key={href}
+              key={chave}
               href={href}
-              aria-current={ativo(href) ? 'page' : undefined}
+              aria-current={ativo(chave) ? 'page' : undefined}
               className={cx(
                 'flex items-center gap-2.5 rounded-xl px-3 py-2 text-body-2-medium transition-colors',
-                ativo(href) ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:bg-background-tertiary-hover hover:text-text-primary',
+                ativo(chave) ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-tertiary hover:bg-background-tertiary-hover hover:text-text-primary',
               )}
             >
               <Icone size={18} aria-hidden />
@@ -94,12 +106,12 @@ export function AppShell({ email, children }: { email: string; children: React.R
         aria-label='Navegação principal'
         className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default pb-[env(safe-area-inset-bottom)] lg:hidden'
       >
-        <div className='grid grid-cols-4 items-end px-2'>
-          {NAV.slice(0, 2).map(({ href, rotulo, Icone }) => (
-            <Link key={href} href={href} aria-current={ativo(href) ? 'page' : undefined}
-              className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo(href) ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary')}>
+        <div className='grid grid-cols-5 items-end px-1'>
+          {NAV.slice(0, 2).map(({ href, rotulo, Icone, chave }) => (
+            <Link key={chave} href={href} aria-current={ativo(chave) ? 'page' : undefined}
+              className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo(chave) ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary')}>
               <Icone size={20} aria-hidden />
-              {rotulo}
+              <span className='truncate'>{rotulo}</span>
             </Link>
           ))}
 
@@ -110,11 +122,13 @@ export function AppShell({ email, children }: { email: string; children: React.R
             <span className='mt-0.5 text-caption-1-medium text-text-tertiary'>Novo</span>
           </Link>
 
-          <Link href='/conta' aria-current={ativo('/conta') ? 'page' : undefined}
-            className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo('/conta') ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary')}>
-            <RiUser3Line size={20} aria-hidden />
-            Conta
-          </Link>
+          {NAV.slice(2).map(({ href, rotulo, Icone, chave }) => (
+            <Link key={chave} href={href} aria-current={ativo(chave) ? 'page' : undefined}
+              className={cx('flex flex-col items-center gap-0.5 py-2 text-caption-1-medium', ativo(chave) ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary')}>
+              <Icone size={20} aria-hidden />
+              <span className='truncate'>{rotulo}</span>
+            </Link>
+          ))}
         </div>
       </nav>
 

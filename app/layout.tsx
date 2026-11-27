@@ -1,6 +1,7 @@
 import '@/styles/globals.css';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
 import { ToastProvider } from '@/components/ui/toast';
 import { ShellGate } from '@/components/ui/shell-gate';
 
@@ -27,7 +28,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className='bg-background-full text-text-primary antialiased'>
         <ToastProvider>
-          <ShellGate>{children}</ShellGate>
+          <Suspense fallback={null}>
+            <ShellGate>{children}</ShellGate>
+          </Suspense>
         </ToastProvider>
       </body>
     </html>
