@@ -93,10 +93,6 @@ export default function Login() {
           </div>
         </Surface>
 
-        <p className='mt-6 text-center text-body-2-regular text-text-tertiary'>
-          Seus dados ficam no seu projeto Supabase.
-        </p>
-
         <div className='mt-6'>
           <TemaControl expandir />
         </div>

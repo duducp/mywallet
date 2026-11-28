@@ -71,6 +71,7 @@ export default function Conta() {
   const [mostrarSenhas, setMostrarSenhas] = useState(false);
   const [sairTudoAberto, setSairTudoAberto] = useState(false);
   const [saindoTudo, setSaindoTudo] = useState(false);
+  const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
 
   function mudarSecao(id: Secao) {
     setSecao(id);
@@ -80,6 +81,28 @@ export default function Conta() {
     window.history.replaceState({}, '', url);
     window.scrollTo({ top: 0 });
   }
+
+  function aoTeclarTab(e: React.KeyboardEvent<HTMLButtonElement>, indice: number) {
+    const ultimo = SECOES.length - 1;
+    let proximo = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') proximo = indice === ultimo ? 0 : indice + 1;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') proximo = indice === 0 ? ultimo : indice - 1;
+    else if (e.key === 'Home') proximo = 0;
+    else if (e.key === 'End') proximo = ultimo;
+    if (proximo < 0) return;
+    e.preventDefault();
+    mudarSecao(SECOES[proximo].id);
+    tabsRef.current[proximo]?.focus();
+  }
+
+  // Limpa o silêncio quando o prazo vence, sem depender de um novo clique.
+  useEffect(() => {
+    if (!silencio) return;
+    const restante = silencio - Date.now();
+    if (restante <= 0) { setSilencio(0); return; }
+    const timer = window.setTimeout(() => setSilencio(0), restante);
+    return () => window.clearTimeout(timer);
+  }, [silencio]);
 
   useEffect(() => {
     setModoAlerta(lerModoAlerta());
@@ -168,18 +191,24 @@ export default function Conta() {
 
       <div className='lg:grid lg:grid-cols-[220px_minmax(0,720px)] lg:items-start lg:gap-8'>
         <nav
+          role='tablist'
           aria-label='Seções da conta'
           className='-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:sticky lg:top-8 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0'
         >
-          {SECOES.map(({ id, rotulo, icone: Icone }) => {
+          {SECOES.map(({ id, rotulo, icone: Icone }, indice) => {
             const ativo = secao === id;
             return (
               <button
                 key={id}
                 type='button'
+                role='tab'
+                id={`tab-${id}`}
+                aria-selected={ativo}
+                aria-controls={`panel-${id}`}
+                tabIndex={ativo ? 0 : -1}
+                ref={(el) => { tabsRef.current[indice] = el; }}
                 onClick={() => mudarSecao(id)}
-                aria-current={ativo ? 'page' : undefined}
-                aria-controls='conta-secao'
+                onKeyDown={(e) => aoTeclarTab(e, indice)}
                 className={cx(
                   'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
                   ativo
@@ -194,7 +223,13 @@ export default function Conta() {
           })}
         </nav>
 
-        <div id='conta-secao' role='region' aria-label={SECOES.find((s) => s.id === secao)?.rotulo}>
+        <div
+          id={`panel-${secao}`}
+          role='tabpanel'
+          aria-labelledby={`tab-${secao}`}
+          tabIndex={0}
+          className='outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+        >
           {secao === 'contas' ? (
             <Surface className='p-6'>
               <div className='flex items-center gap-3'>
