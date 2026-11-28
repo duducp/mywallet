@@ -25,21 +25,25 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
   return (
     <header
       className={cx(
-        'sticky top-0 z-30 -mx-4 mb-5 flex items-start justify-between gap-3 border-b border-separator-border bg-background-full/90 px-4 pb-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur',
+        'sticky top-0 z-30 -mx-4 mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-separator-border bg-background-full/90 px-4 pb-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur',
         'lg:static lg:mx-0 lg:mb-7 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none',
         className,
       )}
     >
-      <div className='flex min-w-0 flex-1 items-start gap-2.5'>
+      <div className='col-span-2 flex min-w-0 items-start gap-2.5 lg:col-span-1'>
         {voltar ? (
           <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onVoltar} />
         ) : null}
-        <div className='min-w-0'>
+        <div className='min-w-0 flex-1'>
           <h1 className='truncate text-title-2-semibold text-text-primary'>{titulo}</h1>
-          {subtitulo ? <div className='mt-1 text-body-2-regular leading-snug text-text-secondary'>{subtitulo}</div> : null}
+          {subtitulo ? (
+            <div className='mt-1 line-clamp-2 text-body-2-regular leading-snug text-text-secondary lg:line-clamp-none'>
+              {subtitulo}
+            </div>
+          ) : null}
         </div>
       </div>
-      <div className='flex shrink-0 flex-wrap items-center gap-2'>
+      <div className='col-span-2 flex flex-wrap items-center justify-end gap-2 lg:col-span-1 lg:flex-nowrap lg:justify-start'>
         {privacidade ? <PrivacidadeBotao /> : null}
         {acoes}
         {email ? (
