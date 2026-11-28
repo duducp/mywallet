@@ -455,6 +455,15 @@ Deno.serve(async (req) => {
     return json({ erro: 'Confirme o segundo fator antes de gerar a análise.' }, 403);
   }
 
+  const { data: perfil, error: erroPerfil } = await admin
+    .from('usuarios')
+    .select('status')
+    .eq('id', data.user.id)
+    .maybeSingle();
+  if (!erroPerfil && perfil?.status !== 'aprovado') {
+    return json({ erro: 'Cadastro aguardando aprovação.' }, 403);
+  }
+
   try {
     const analise = await gerarPara(data.user.id);
     return json(analise);

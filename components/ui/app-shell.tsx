@@ -43,7 +43,7 @@ const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: Ch
   { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
 ];
 
-export function AppShell({ email, uid, children }: { email: string; uid: string; children: React.ReactNode }) {
+export function AppShell({ email, uid, admin, children }: { email: string; uid: string; admin: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
@@ -131,7 +131,7 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
 
   return (
     <PrivacidadeProvider>
-      <ShellProvider value={{ abrirChat, abrirContas }}>
+      <ShellProvider value={{ abrirChat, abrirContas, admin }}>
         <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
           <Link href='/' className='mb-7 flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-background-tertiary-hover'>
             <span className='grid size-10 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'><LogoMyWallet size={20} /></span>
@@ -179,6 +179,23 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
             <MagicStickLinear size={18} aria-hidden />
             Assistente
           </Link>
+
+          {admin ? (
+            <Link
+              href='/usuarios'
+              aria-current={pathname.startsWith('/usuarios') ? 'page' : undefined}
+              className={cx(
+                'relative mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
+                pathname.startsWith('/usuarios')
+                  ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
+                  : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
+              )}
+            >
+              {pathname.startsWith('/usuarios') ? <span aria-hidden className='absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400' /> : null}
+              <UsersGroupTwoRoundedLinear size={18} aria-hidden />
+              Usuários
+            </Link>
+          ) : null}
 
           <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-text-white shadow-xs'>
             <AddCircleLinear size={18} aria-hidden />

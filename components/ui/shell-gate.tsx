@@ -1,29 +1,45 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { precisaSegundoFator } from '@/lib/mfa';
+import { lerMeuPerfil } from '@/lib/usuarios';
 import { AppShell } from '@/components/ui/app-shell';
+import { AcessoPendente } from '@/components/AcessoPendente';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Surface } from '@/components/ui/surface';
 import { Button } from '@/components/base/buttons/button';
 import { Verificacao2FA } from '@/components/Verificacao2FA';
 
 const SEM_SHELL = ['/redefinir-senha'];
-type Estado = 'carregando' | 'anonimo' | 'mfa' | 'pronto' | 'indefinido';
+type Estado = 'carregando' | 'anonimo' | 'mfa' | 'pendente' | 'rejeitado' | 'pronto' | 'indefinido';
 
 export function ShellGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [estado, setEstado] = useState<Estado>('carregando');
+  const [admin, setAdmin] = useState(false);
   const [revisao, setRevisao] = useState(0);
   const [saindo, setSaindo] = useState(false);
   const geracao = useRef(0);
   const sessaoRef = useRef<Session | null>(null);
+
+  const verificar = useCallback(() => setRevisao((n) => n + 1), []);
+
+  const sair = useCallback(async () => {
+    if (saindo) return;
+    setSaindo(true);
+    try {
+      await supabase.auth.signOut();
+    } finally {
+      router.replace('/');
+      setSaindo(false);
+    }
+  }, [router, saindo]);
 
   useEffect(() => {
     let vivo = true;
@@ -37,9 +53,22 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
       sessaoRef.current = s;
       setSession(s);
 
-      if (!s) { setEstado('anonimo'); return; }
+      if (!s) {
+        setAdmin(false);
+        setEstado('anonimo');
+        return;
+      }
 
       try {
+        const perfil = await lerMeuPerfil(s.user.id, s.user.email ?? '');
+        if (!vivo || minha !== geracao.current) return;
+        setAdmin(perfil.admin);
+
+        if (perfil.status !== 'aprovado') {
+          setEstado(perfil.status === 'rejeitado' ? 'rejeitado' : 'pendente');
+          return;
+        }
+
         const precisa = await precisaSegundoFator();
         if (!vivo || minha !== geracao.current) return;
         setEstado(precisa === null ? 'indefinido' : precisa ? 'mfa' : 'pronto');
@@ -73,6 +102,18 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
 
   const semShell = SEM_SHELL.includes(pathname);
 
+  if ((estado === 'pendente' || estado === 'rejeitado') && !semShell) {
+    return (
+      <AcessoPendente
+        email={session?.user.email ?? ''}
+        status={estado}
+        onVerificar={verificar}
+        onSair={() => { void sair(); }}
+        saindo={saindo}
+      />
+    );
+  }
+
   if (estado === 'indefinido' && !semShell) {
     return (
       <div className='flex min-h-dvh items-center justify-center px-4'>
@@ -82,20 +123,7 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
           <Button className='mt-5 w-full' onClick={() => { setEstado('carregando'); setRevisao((n) => n + 1); }}>
             Tentar de novo
           </Button>
-          <Button
-            variant='ghost'
-            className='mt-2 w-full'
-            disabled={saindo}
-            onClick={async () => {
-              if (saindo) return;
-              setSaindo(true);
-              try {
-                await supabase.auth.signOut();
-              } finally {
-                router.replace('/');
-              }
-            }}
-          >
+          <Button variant='ghost' className='mt-2 w-full' disabled={saindo} onClick={() => { void sair(); }}>
             {saindo ? 'Saindo…' : 'Sair'}
           </Button>
         </Surface>
@@ -113,6 +141,7 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
       />
     );
   }
+
   if (semShell || !session) return <>{children}</>;
-  return <AppShell email={session.user.email ?? ''} uid={session.user.id}>{children}</AppShell>;
+  return <AppShell email={session.user.email ?? ''} uid={session.user.id} admin={admin}>{children}</AppShell>;
 }
