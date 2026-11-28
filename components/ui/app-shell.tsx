@@ -43,7 +43,7 @@ const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: Ch
   { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
 ];
 
-export function AppShell({ email, uid, children }: { email: string; uid: string; children: React.ReactNode }) {
+export function AppShell({ email, uid, admin, children }: { email: string; uid: string; admin: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
@@ -131,7 +131,7 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
 
   return (
     <PrivacidadeProvider>
-      <ShellProvider value={{ abrirChat, abrirContas }}>
+      <ShellProvider value={{ abrirChat, abrirContas, admin }}>
         <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
           <Link href='/' className='mb-7 flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-background-tertiary-hover'>
             <span className='grid size-10 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'><LogoMyWallet size={20} /></span>
