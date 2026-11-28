@@ -439,16 +439,16 @@
   --color-button-primary-disabled-foreground: var(--color-neutral-500);
 
   /* Text */
-  --color-text-primary:   #f0f2f5;
-  --color-text-secondary: #a1a6b1;
-  --color-text-tertiary:  #858c99;
+  --color-text-primary:   #f3f4f6;
+  --color-text-secondary: #9299a8;
+  --color-text-tertiary:  #7e8695;
   --color-text-disabled:  #4a505c;
   --color-text-placeholder: #868d9a;
-  --color-text-error-primary: #f06470;
+  --color-text-error-primary: #f05b68;
   --color-text-destructive: color-mix(in srgb, var(--color-red-500) 80%, var(--color-neutral-500));
-  --color-state-success-text: #22c987;
-  --color-state-success-base: #12372b;
-  --color-state-warning-text: #f2b84b;
+  --color-state-success-text: #20c997;
+  --color-state-success-base: #123c2f;
+  --color-state-warning-text: #f5b942;
   --color-state-warning-base: #3a2d10;
 
   --color-button-primary:        #3478f6;
@@ -460,7 +460,7 @@
   --color-input-disabled-text: color-mix(in srgb, var(--color-neutral-500) 40%, transparent);
 
   /* Background */
-  --color-background-full:              #101114;
+  --color-background-full:              #0b0d12;
   --color-ticket-detail-surface: var(--color-neutral-925);
   --color-ticket-detail-low-background: color-mix(in srgb, var(--color-indigo-950) 60%, transparent);
   --color-ticket-detail-low-hover: color-mix(in srgb, var(--color-indigo-950) 80%, transparent);
@@ -475,18 +475,18 @@
   --color-project-board-empty-middle: var(--color-neutral-700);
   --color-project-board-empty-back: color-mix(in srgb, var(--color-neutral-600) 35%, var(--color-neutral-700));
   --color-project-board-empty-detail: var(--color-neutral-500);
-  --color-background-primary-default:   #191b20;
-  --color-background-inner-default:     #202329;
-  --color-background-primary-hover:     #202329;
+  --color-background-primary-default:   #171a22;
+  --color-background-inner-default:     #202430;
+  --color-background-primary-hover:     #202430;
   --color-background-primary-active:    #23262d;
-  --color-background-primary-disabled:  #191b20;
-  --color-input-disabled-background:    #191b20;
+  --color-background-primary-disabled:  #171a22;
+  --color-input-disabled-background:    #171a22;
   --color-switch-off-chip-start:        var(--color-background-tertiary-default);
   --color-switch-off-chip-end:          var(--color-background-tertiary-default);
-  --color-background-secondary-default: #191b20;
-  --color-background-secondary-hover:   #202329;
-  --color-background-tertiary-default:  #23262d;
-  --color-background-tertiary-hover:    #2b2f37;
+  --color-background-secondary-default: #171a22;
+  --color-background-secondary-hover:   #202430;
+  --color-background-tertiary-default:  #202430;
+  --color-background-tertiary-hover:    #272c38;
   --color-background-tertiary-error:    #401d25;
   --color-background-quaternary-default: var(--color-neutral-700);
   --color-background-quaternary-hover:   var(--color-neutral-600);
@@ -536,7 +536,7 @@
   --shadow-md: 0 2px 4px -1px rgb(0 0 0 / 0.12), 0 4px 6px -1px rgb(0 0 0 / 0.18);
   --shadow-lg: 0 4px 6px -2px rgb(0 0 0 / 0.10), 0 10px 15px -3px rgb(0 0 0 / 0.18);
   --shadow-xl: 0 10px 10px -5px rgb(0 0 0 / 0.08), 0 20px 25px -5px rgb(0 0 0 / 0.20);
-  --shadow-card: 0 1px 1px 0 rgb(0 0 0 / 0.14);
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.03), 0 10px 28px -10px rgb(0 0 0 / 0.45);
   --shadow-dropdown:
     0 1px 1px 0 rgb(0 0 0 / 0.14),
     0 4px 4px 0 rgb(0 0 0 / 0.10);
@@ -570,8 +570,8 @@
   --color-notification-center-background:      var(--color-neutral-900);
 
   /* Borders and separators */
-  --color-border-button-default:   #343943;
-  --color-border-button-hover:     #444b57;
+  --color-border-button-default:   #292e3a;
+  --color-border-button-hover:     #3a4150;
   --color-border-button-active:    #4e5664;
   --color-border-button-white:     var(--color-zinc-800);
   --color-border-error-default:    var(--color-red-400);
@@ -580,11 +580,11 @@
   --color-border-checkbox-active:  var(--color-neutral-500);
   --color-border-component-detail-container: var(--color-neutral-800);
   --color-border-ai-profile-card:             var(--color-neutral-800);
-  --color-border-table:            #292d34;
-  --color-border-button-group:     #343943;
-  --color-border-sidebar-profile-hover: #444b57;
-  --color-separator-border:        #292d34;
-  --color-separator-border-strong: #343943;
+  --color-border-table:            #292e3a;
+  --color-border-button-group:     #292e3a;
+  --color-border-sidebar-profile-hover: #3a4150;
+  --color-separator-border:        #232833;
+  --color-separator-border-strong: #292e3a;
 
   /* Figma's dark table status pairs. */
   --color-status-lime-background:   color-mix(in srgb, var(--color-lime-950) 60%, transparent);

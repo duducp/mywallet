@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
+import { destinoAposSair, useContas } from '@/lib/contas';
 import { precisaSegundoFator } from '@/lib/mfa';
 import { lerMeuPerfil } from '@/lib/usuarios';
 import { AppShell } from '@/components/ui/app-shell';
@@ -20,6 +21,7 @@ type Estado = 'carregando' | 'anonimo' | 'mfa' | 'pendente' | 'rejeitado' | 'pro
 export function ShellGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { contas, ativa } = useContas();
   const [session, setSession] = useState<Session | null>(null);
   const [estado, setEstado] = useState<Estado>('carregando');
   const [admin, setAdmin] = useState(false);
@@ -33,13 +35,14 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
   const sair = useCallback(async () => {
     if (saindo) return;
     setSaindo(true);
+    const destino = destinoAposSair(contas, ativa ?? session?.user.id ?? null);
     try {
       await supabase.auth.signOut();
     } finally {
-      router.replace('/');
+      router.replace(destino);
       setSaindo(false);
     }
-  }, [router, saindo]);
+  }, [router, saindo, contas, ativa, session]);
 
   useEffect(() => {
     let vivo = true;

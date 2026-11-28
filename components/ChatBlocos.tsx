@@ -183,7 +183,7 @@ export default function ChatBlocos({
       {blocos.map((b, i) => {
         if (b.tipo === 'carteira') {
           return (
-            <div key={i} className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
+            <div key={i} className='@container self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
               <div className='mb-2 flex items-center justify-between gap-2'>
                 <strong>Carteira</strong>
                 <span>Realizado: <Valor tipo='brl' valor={b.realizado} /></span>
@@ -191,23 +191,23 @@ export default function ChatBlocos({
               {b.posicoes.length === 0 ? (
                 <div className='text-text-tertiary'>Nenhuma posição em carteira.</div>
               ) : (
-                <div className='grid grid-cols-2 gap-2'>
+                <div className='grid grid-cols-1 gap-2 @[26rem]:grid-cols-2'>
                   {b.posicoes.map((p) => (
-                    <div key={`${p.simbolo}-${p.plataforma}`} className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
-                      <div className='flex flex-col gap-1'>
-                        <div className='flex items-center justify-between gap-2 text-caption-1-regular'>
-                          <strong className='text-text-primary'>{p.simbolo}</strong>
-                          <span className='truncate text-text-tertiary'>{p.plataforma}</span>
+                    <div key={`${p.simbolo}-${p.plataforma}`} className='min-w-0 rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
+                      <div className='flex min-w-0 flex-col gap-1'>
+                        <div className='flex min-w-0 items-center justify-between gap-2 text-caption-1-regular'>
+                          <strong className='shrink-0 text-text-primary'>{p.simbolo}</strong>
+                          <span className='min-w-0 truncate text-text-tertiary'>{p.plataforma}</span>
                         </div>
-                        <div className='text-title-3-semibold'>
+                        <div className='flex flex-wrap items-baseline gap-x-1 text-title-3-semibold'>
                           <Money valor={p.lucro} />
-                          {p.lucroPct != null ? <small className='ms-1 text-caption-1-regular text-text-tertiary'>(<Valor tipo='pct' valor={p.lucroPct} />)</small> : null}
+                          {p.lucroPct != null ? <small className='text-caption-1-regular text-text-tertiary'>(<Valor tipo='pct' valor={p.lucroPct} />)</small> : null}
                         </div>
                         <div className='grid grid-cols-2 gap-x-3 gap-y-1 text-caption-1-regular'>
-                          <div className='flex flex-col'><span className='text-text-tertiary'>Saldo</span><strong className='truncate'><Valor tipo='qtd' valor={p.saldo} /></strong></div>
-                          <div className='flex flex-col'><span className='text-text-tertiary'>Valor</span><strong className='truncate'><Valor tipo='brl' valor={p.valorAtual} /></strong></div>
-                          <div className='flex flex-col'><span className='text-text-tertiary'>Preço médio</span><strong className='truncate'><Valor tipo='brl' valor={p.precoMedio} /></strong></div>
-                          <div className='flex flex-col'><span className='text-text-tertiary'>Cotação</span><strong className='truncate'>{v.brlMercado(p.cotacao)}</strong></div>
+                          <div className='flex min-w-0 flex-col'><span className='truncate text-text-tertiary'>Saldo</span><strong className='truncate'><Valor tipo='qtd' valor={p.saldo} /></strong></div>
+                          <div className='flex min-w-0 flex-col'><span className='truncate text-text-tertiary'>Valor</span><strong className='truncate'><Valor tipo='brl' valor={p.valorAtual} /></strong></div>
+                          <div className='flex min-w-0 flex-col'><span className='truncate text-text-tertiary'>Preço médio</span><strong className='truncate'><Valor tipo='brl' valor={p.precoMedio} /></strong></div>
+                          <div className='flex min-w-0 flex-col'><span className='truncate text-text-tertiary'>Cotação</span><strong className='truncate'>{v.brlMercado(p.cotacao)}</strong></div>
                         </div>
                       </div>
                     </div>
@@ -238,13 +238,13 @@ export default function ChatBlocos({
 
         if (b.tipo === 'cotacoes') {
           return (
-            <div key={i} className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
+            <div key={i} className='@container self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
               <div className='mb-2 flex items-center justify-between gap-2'><strong>Cotações</strong></div>
-              <div className='grid grid-cols-2 gap-2'>
+              <div className='grid grid-cols-1 gap-2 @[26rem]:grid-cols-2'>
                 {b.itens.map((it) => (
-                  <div key={it.simbolo} className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
-                    <div className='text-caption-1-regular text-text-tertiary'>{it.simbolo}</div>
-                    <div className='mt-0.5 text-title-3-semibold tabular-nums text-text-primary'>{v.brlMercado(it.preco)}</div>
+                  <div key={it.simbolo} className='min-w-0 rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
+                    <div className='truncate text-caption-1-regular text-text-tertiary'>{it.simbolo}</div>
+                    <div className='mt-0.5 truncate text-title-3-semibold tabular-nums text-text-primary'>{v.brlMercado(it.preco)}</div>
                   </div>
                 ))}
               </div>

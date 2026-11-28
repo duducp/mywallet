@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -15,6 +15,9 @@ import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
 import { ComTooltip } from '@/components/ui/icone-botao';
 import { Dialog } from '@/components/ui/dialog';
+import { LinhaConta } from '@/components/ui/lista-contas';
+import { FormAcesso } from '@/components/FormAcesso';
+import { useToast } from '@/components/ui/toast';
 import { ShellProvider } from '@/components/ui/shell-context';
 import { AtalhosProvider } from '@/components/ui/atalhos-provider';
 
@@ -48,10 +51,55 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
   const params = useSearchParams();
   const router = useRouter();
   const { contas, trocar } = useContas();
+  const { mostrar } = useToast();
   const [chatAberto, setChatAberto] = useState(false);
   const [contasAberto, setContasAberto] = useState(false);
   const [trocandoConta, setTrocandoConta] = useState<string | null>(null);
-  const abrirContas = () => setContasAberto(true);
+  const [adicionando, setAdicionando] = useState(false);
+  const [formOcupado, setFormOcupado] = useState(false);
+  const [resetForm, setResetForm] = useState(0);
+  const cliqueConta = useRef<number | null>(null);
+
+  const cancelarCliqueConta = () => {
+    if (cliqueConta.current !== null) {
+      window.clearTimeout(cliqueConta.current);
+      cliqueConta.current = null;
+    }
+  };
+
+  const abrirContas = () => {
+    cancelarCliqueConta();
+    setContasAberto(true);
+  };
+
+  // O clique simples espera a janela do duplo clique antes de abrir o diálogo.
+  const clicarConta = () => {
+    if (cliqueConta.current !== null) return;
+    cliqueConta.current = window.setTimeout(() => {
+      cliqueConta.current = null;
+      setContasAberto(true);
+    }, 250);
+  };
+
+  const duploCliqueConta = () => {
+    cancelarCliqueConta();
+    void alternarConta();
+  };
+
+  async function alternarConta() {
+    if (trocandoConta) return;
+    const proxima = contas.find((c) => c.uid !== uid);
+    if (!proxima) {
+      mostrar('Nenhuma outra conta salva neste navegador.', 'info');
+      return;
+    }
+    setTrocandoConta(proxima.uid);
+    try {
+      await trocar(proxima.uid);
+    } finally {
+      setTrocandoConta(null);
+    }
+  }
 
   const naCarteira = pathname === '/';
   const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
@@ -79,6 +127,17 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
     setChatAberto(false);
   }, [uid]);
 
+  useEffect(() => cancelarCliqueConta, []);
+
+  // Fechar o diálogo descarta o formulário de adicionar conta.
+  useEffect(() => {
+    if (!contasAberto) {
+      setAdicionando(false);
+      setFormOcupado(false);
+      setResetForm((n) => n + 1);
+    }
+  }, [contasAberto]);
+
   function ativo(chave: ChaveNav) {
     if (chave === 'carteira') return naCarteira && abaAtual !== 'lancamentos';
     if (chave === 'lancamentos') return naCarteira && abaAtual === 'lancamentos';
@@ -95,15 +154,29 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
         href={href}
         aria-current={selecionado ? 'page' : undefined}
         className={cx(
-          'relative mx-0.5 flex min-w-0 flex-col items-center gap-0.5 pb-2 pt-1.5 transition-colors',
-          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-secondary hover:text-text-primary',
+          'relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 pt-1.5 transition-colors',
+          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary',
         )}
       >
-        <Icone size={23} aria-hidden />
-        <span className='w-full truncate text-center text-caption-2-medium'>{rotulo}</span>
+        <span
+          className={cx(
+            'grid size-8 place-items-center rounded-full transition-colors',
+            selecionado && 'bg-accent-50 dark:bg-accent-900/60',
+          )}
+        >
+          <Icone size={21} aria-hidden />
+        </span>
+        <span className='w-full truncate text-center text-caption-2-medium'>
+          {chave === 'lancamentos' ? (
+            <>
+              <span className='min-[360px]:hidden'>Lançar</span>
+              <span className='hidden min-[360px]:inline'>{rotulo}</span>
+            </>
+          ) : rotulo}
+        </span>
         <span
           aria-hidden
-          className={cx('absolute bottom-0 h-[3px] w-6 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
+          className={cx('absolute bottom-0 h-[2.5px] w-7 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
         />
       </Link>
     );
@@ -206,17 +279,37 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
             <div className='mb-2 h-px bg-separator-border' />
             <button
               type='button'
-              onClick={() => setContasAberto(true)}
+              onClick={clicarConta}
+              onDoubleClick={duploCliqueConta}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  abrirContas();
+                }
+              }}
+              disabled={!!trocandoConta}
               aria-haspopup='dialog'
               aria-expanded={contasAberto}
-              aria-label={`Trocar de conta. Conta atual: ${email}`}
-              className='flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start transition-colors hover:bg-background-tertiary-hover'
+              aria-label={`Trocar de conta. Conta atual: ${email}. Clique duas vezes para alternar entre as contas salvas.`}
+              className='flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start transition-colors hover:bg-background-tertiary-hover disabled:opacity-60'
             >
               <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
                 {(email[0] ?? '?').toUpperCase()}
               </span>
               <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={email}>{email}</span>
-              <AltArrowRightLinear size={16} aria-hidden className='shrink-0 text-text-tertiary' />
+              {contas.length > 1 ? (
+                <span
+                  aria-hidden
+                  className='shrink-0 rounded-full bg-background-tertiary-default px-1.5 text-caption-2-semibold leading-5 text-text-tertiary tabular-nums'
+                >
+                  {contas.length}
+                </span>
+              ) : null}
+              {trocandoConta ? (
+                <Spinner className='size-4 shrink-0' />
+              ) : (
+                <AltArrowRightLinear size={16} aria-hidden className='shrink-0 text-text-tertiary' />
+              )}
             </button>
           </div>
         </aside>
@@ -234,16 +327,16 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
         <nav
           aria-label='Navegação principal'
           inert={secundaria || undefined}
-          className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default pb-[max(0.35rem,env(safe-area-inset-bottom))] lg:hidden'
+          className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden'
         >
-          <div className='grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_44px_minmax(0,1fr)_minmax(0,1fr)] items-end px-1'>
+          <div className='grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_56px_minmax(0,1fr)_minmax(0,1fr)] items-end px-1'>
             {itemNav(NAV[0])}
             {itemNav(NAV[1])}
 
             <ComTooltip rotulo='Novo lançamento'>
               <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
-                <span className='-mt-4 grid size-12 place-items-center rounded-full bg-accent-600 text-text-white shadow-lg ring-4 ring-background-primary-default'>
-                  <IconeMais size={22} />
+                <span className='-mt-5 grid size-14 place-items-center rounded-full bg-button-primary text-text-white shadow-lg ring-4 ring-background-primary-default transition-transform active:scale-95'>
+                  <IconeMais size={24} />
                 </span>
               </Link>
             </ComTooltip>
@@ -299,81 +392,83 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
           </>
         ) : null}
 
-        <Dialog aberto={contasAberto} onFechar={() => setContasAberto(false)} titulo='Contas'>
-          <p className='mt-1 text-body-2-regular text-text-secondary'>
-            Troque de conta sem digitar a senha de novo.
-          </p>
-          {contas.length === 0 ? (
-            <p className='mt-4 text-body-2-regular text-text-tertiary'>
-              Nenhuma conta salva neste navegador ainda.
-            </p>
-          ) : null}
-          <ul className='mt-4 flex flex-col gap-2'>
-            {contas.map((conta) => {
-              const atual = conta.uid === uid;
-              return (
-                <li key={conta.uid}>
-                  <button
-                    type='button'
-                    onClick={() => trocarPara(conta.uid)}
-                    disabled={!!trocandoConta}
-                    aria-current={atual ? 'true' : undefined}
-                    aria-busy={trocandoConta === conta.uid}
-                    className={cx(
-                      'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-                      atual
-                        ? 'border-accent-200 bg-accent-50 dark:border-accent-900 dark:bg-accent-900/60'
-                        : 'border-border-button-default hover:bg-background-tertiary-hover disabled:opacity-60',
-                    )}
-                  >
-                    <span className='grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
-                      {(conta.email[0] ?? '?').toUpperCase()}
-                    </span>
-                    <span className='min-w-0 flex-1'>
-                      <span className='block truncate text-body-2-medium text-text-primary' title={conta.email}>{conta.email}</span>
-                      <span className='block text-caption-1-regular text-text-tertiary'>
-                        {trocandoConta === conta.uid
-                          ? 'Trocando…'
-                          : atual
-                            ? 'Conta atual'
-                            : 'Trocar para esta conta'}
-                      </span>
-                    </span>
-                    {trocandoConta === conta.uid ? <Spinner className='size-4' /> : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <div className='mt-4 flex flex-col gap-2'>
-            <Button
-              variant='secondary'
-              className='w-full'
-              leadingIcon={UserCircleLinear}
-              disabled={!!trocandoConta}
-              onClick={() => { setContasAberto(false); router.push('/conta'); }}
-            >
-              Minha conta
-            </Button>
-            <Button
-              variant='secondary'
-              className='w-full'
-              leadingIcon={UsersGroupTwoRoundedLinear}
-              disabled={!!trocandoConta}
-              onClick={() => { setContasAberto(false); router.push('/contas'); }}
-            >
-              Gerenciar contas
-            </Button>
-            <Button
-              variant='secondary'
-              className='w-full'
-              leadingIcon={AddCircleLinear}
-              disabled={!!trocandoConta}
-              onClick={() => { setContasAberto(false); router.push('/contas?adicionar=1'); }}
-            >
-              Adicionar conta
-            </Button>
-          </div>
+        <Dialog
+          aberto={contasAberto}
+          onFechar={() => setContasAberto(false)}
+          titulo={adicionando ? 'Adicionar conta' : 'Contas'}
+          permiteFechar={!formOcupado}
+        >
+          {adicionando ? (
+            <>
+              <p className='mt-1 text-body-2-regular text-text-secondary'>
+                Entre com outra conta. A conta atual continua salva.
+              </p>
+              <div className='mt-4'>
+                <FormAcesso
+                  modo='adicionar'
+                  resetKey={resetForm}
+                  bloqueado={!!trocandoConta}
+                  onOcupado={setFormOcupado}
+                  aoEntrar={() => setContasAberto(false)}
+                />
+              </div>
+              <Button
+                variant='ghost'
+                className='mt-4 w-full'
+                disabled={formOcupado}
+                onClick={() => setAdicionando(false)}
+              >
+                Voltar
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className='mt-1 text-body-2-regular text-text-secondary'>
+                Troque de conta sem digitar a senha de novo.
+              </p>
+              {contas.length === 0 ? (
+                <p className='mt-4 text-body-2-regular text-text-tertiary'>
+                  Nenhuma conta salva neste navegador ainda.
+                </p>
+              ) : null}
+              <ul className='mt-4 flex flex-col gap-2'>
+                {contas.map((conta) => (
+                  <li key={conta.uid}>
+                    <LinhaConta
+                      email={conta.email}
+                      atual={conta.uid === uid}
+                      carregando={trocandoConta === conta.uid}
+                      ocupado={!!trocandoConta}
+                      onSelecionar={() => trocarPara(conta.uid)}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <p className='mt-3 text-caption-1-regular text-text-tertiary'>
+                Clique duas vezes no seu nome na barra lateral para alternar entre as contas.
+              </p>
+              <div className='mt-4 flex flex-col gap-2'>
+                <Button
+                  variant='secondary'
+                  className='w-full'
+                  leadingIcon={UserCircleLinear}
+                  disabled={!!trocandoConta}
+                  onClick={() => { setContasAberto(false); router.push('/conta'); }}
+                >
+                  Minha conta
+                </Button>
+                <Button
+                  variant='secondary'
+                  className='w-full'
+                  leadingIcon={AddCircleLinear}
+                  disabled={!!trocandoConta}
+                  onClick={() => setAdicionando(true)}
+                >
+                  Adicionar conta
+                </Button>
+              </div>
+            </>
+          )}
         </Dialog>
         <AtalhosProvider onAssistente={abrirChat} bloqueado={chatAberto || contasAberto} />
       </ShellProvider>

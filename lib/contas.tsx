@@ -29,6 +29,10 @@ export type ContaSalva = {
 
 type Registro = { ativa: string | null; contas: ContaSalva[] };
 
+export function destinoAposSair(contas: ContaSalva[], uidSaindo: string | null) {
+  return contas.some((c) => c.uid !== uidSaindo) ? '/contas' : '/';
+}
+
 const VAZIO: Registro = { ativa: null, contas: [] };
 
 const CODIGOS_TOKEN_INVALIDO = [
@@ -104,6 +108,7 @@ function gravarContas(registro: Registro): boolean {
 type ContextoContas = {
   contas: ContaSalva[];
   ativa: string | null;
+  pronto: boolean;
   trocar: (uid: string) => Promise<boolean>;
   remover: (uid: string) => void;
 };
@@ -111,6 +116,7 @@ type ContextoContas = {
 const Contexto = createContext<ContextoContas>({
   contas: [],
   ativa: null,
+  pronto: false,
   trocar: async () => false,
   remover: () => {},
 });
@@ -120,6 +126,7 @@ export const useContas = () => useContext(Contexto);
 export function ContasProvider({ children }: { children: ReactNode }) {
   const { mostrar } = useToast();
   const [registro, setRegistro] = useState<Registro>(VAZIO);
+  const [pronto, setPronto] = useState(false);
   const registroRef = useRef<Registro>(VAZIO);
   const trocandoRef = useRef(false);
   const trocandoParaRef = useRef<string | null>(null);
@@ -136,6 +143,7 @@ export function ContasProvider({ children }: { children: ReactNode }) {
     const lido = lerContas();
     registroRef.current = lido;
     setRegistro(lido);
+    setPronto(true);
   }, []);
 
   const sincronizar = useCallback((sessao: Session, usar = false) => {
@@ -289,7 +297,8 @@ export function ContasProvider({ children }: { children: ReactNode }) {
   const remover = useCallback((uid: string) => {
     const atual = registroRef.current;
     const alvo = atual.contas.find((c) => c.uid === uid);
-    if (!alvo || atual.ativa === uid || sessaoUidRef.current === uid) return;
+    // Guarda só a conta da sessão viva; listas deslogadas podem remover qualquer uma.
+    if (!alvo || sessaoUidRef.current === uid) return;
     atualizar({ ...atual, contas: atual.contas.filter((c) => c.uid !== uid) });
     mostrar(`${alvo.email} foi removida deste navegador.`, 'info');
   }, [atualizar, mostrar]);
@@ -303,8 +312,8 @@ export function ContasProvider({ children }: { children: ReactNode }) {
   }, [registro]);
 
   const valor = useMemo(
-    () => ({ contas, ativa: registro.ativa, trocar, remover }),
-    [contas, registro.ativa, trocar, remover],
+    () => ({ contas, ativa: registro.ativa, pronto, trocar, remover }),
+    [contas, registro.ativa, pronto, trocar, remover],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
