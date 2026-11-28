@@ -495,10 +495,11 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   com “-” até a função conseguir resolver o identificador
 - A Home mostra a data/hora de `precos_mercado.atualizado_em` mais recente:
   “Atualizado às hh:mm” quando é de hoje, senão “Atualizado dd/mm hh:mm”
-- Alertas de preço ficam na Home: a preferência **modal** ou **toast** fica no
-  `localStorage` (`mywallet:alertas-precos`) e pode ser ajustada em
-  **Conta → Alertas de preço** ou no próprio modal. No modo toast, um aviso
-  curto abre o resumo ao tocar em “Ver”
+- Alertas de preço ficam na Home: o **toast** é o padrão e pode ser trocado por
+  **modal** em **Conta → Alertas de preço** (a preferência fica no
+  `localStorage`, `mywallet:alertas-precos`, e é do dispositivo). No modo toast,
+  um aviso curto abre o resumo ao tocar em “Ver”; no modal, o resumo abre
+  sozinho
 - O silêncio é por sessão (`sessionStorage`, `mywallet:silenciar-precos`), com
   30 min / 1 h / 4 h / 24 h; enquanto silenciado nenhum alerta aparece, mas os
   resumos continuam disponíveis no histórico do modal. O header mostra um sino
