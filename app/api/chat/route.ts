@@ -18,7 +18,7 @@ const LIMITE_HORA = 40;
 const LIMITE_DIA = 200;
 const LIMITE_IMAGENS_HORA = 15;
 const MAX_MSG = 2000;
-const MAX_IMAGEM = 2000000;
+const MAX_IMAGEM = 800000;
 const MAX_IMAGENS = 4;
 const MAX_TOTAL_IMAGENS = 3600000;
 
@@ -575,7 +575,6 @@ export async function GET(req: Request) {
   const consultaImagens = await sb
     .from('uso_assistente')
     .select('com_imagem, imagens')
-    .eq('com_imagem', true)
     .gte('criado_em', umaHora);
   let imagensUsadas = 0;
   if (consultaImagens.error) {
@@ -588,7 +587,8 @@ export async function GET(req: Request) {
   } else {
     imagensUsadas = (consultaImagens.data ?? []).reduce((soma, linha) => {
       const n = Number((linha as { imagens?: number }).imagens ?? 0);
-      return soma + Math.max(1, n);
+      const comImagem = Boolean((linha as { com_imagem?: boolean }).com_imagem);
+      return soma + (comImagem && n === 0 ? 1 : n);
     }, 0);
   }
 
@@ -608,7 +608,7 @@ function imagensValidas(body: Record<string, unknown>): string[] {
 
   return lista
     .filter((v): v is string => typeof v === 'string')
-    .filter((v) => v.length > 0
+    .filter((v) => v.length > 100
       && v.length < MAX_IMAGEM
       && ['jpeg', 'png', 'webp', 'gif'].some((t) => v.startsWith(`data:image/${t};base64,`)))
     .slice(0, MAX_IMAGENS);
@@ -636,7 +636,7 @@ export async function POST(req: Request) {
     return Response.json({ erro: 'Cadastro aguardando aprovação.' }, { status: 403 });
   }
 
-  const body = await req.json().catch(() => ({}));
+  const body = (await req.json().catch(() => ({}))) ?? {};
   const hoje: string = typeof body.hoje === 'string' && dataOk(body.hoje) ? body.hoje : new Date().toISOString().slice(0, 10);
 
   // confirmação de um card de lançamento: grava direto, sem chamar a IA
@@ -698,7 +698,8 @@ export async function POST(req: Request) {
     p_imagem: imagens.length > 0,
     p_imagens: imagens.length,
   });
-  if (rpcUso.error && (rpcUso.error.code === 'PGRST202' || /p_imagens|function/i.test(rpcUso.error.message))) {
+  const codigoErro = rpcUso.error?.code;
+  if (codigoErro === 'PGRST202' || codigoErro === 'PGRST203' || codigoErro === '42883') {
     rpcUso = await sb.rpc('registrar_uso_assistente', { p_imagem: imagens.length > 0 });
   }
   const { data: uso, error: eUso } = rpcUso;
