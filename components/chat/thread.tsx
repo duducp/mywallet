@@ -1,6 +1,6 @@
 'use client';
 
-import type { ButtonHTMLAttributes, Ref } from 'react';
+import { useState, type ButtonHTMLAttributes, type Ref } from 'react';
 import {
   ActionBarPrimitive,
   AuiIf,
@@ -19,6 +19,7 @@ import {
   RefreshCircleLinear,
 } from 'solar-icon-set';
 import { TextoRico } from '@/components/ui/texto-rico';
+import { Dialog } from '@/components/ui/dialog';
 import { cx } from '@/utils/cx';
 import { useAcoes } from '@/components/chat/acoes';
 import { Composer } from '@/components/chat/composer';
@@ -114,7 +115,37 @@ function RolarParaFim() {
   );
 }
 
-function AnexoImagem({ anexo }: { anexo: Attachment }) {
+function ImagemAmpliavel({
+  src,
+  onAbrir,
+}: {
+  src: string;
+  onAbrir: (src: string) => void;
+}) {
+  return (
+    <button
+      type='button'
+      onClick={() => onAbrir(src)}
+      aria-label='Ampliar comprovante'
+      title='Ampliar comprovante'
+      className='block overflow-hidden rounded-xl border border-border-button-default outline-none transition focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+    >
+      <img
+        src={src}
+        alt='Comprovante enviado'
+        className='block h-full max-h-[220px] w-full cursor-zoom-in object-cover'
+      />
+    </button>
+  );
+}
+
+function AnexoImagem({
+  anexo,
+  onAbrir,
+}: {
+  anexo: Attachment;
+  onAbrir: (src: string) => void;
+}) {
   const src = anexo.content?.find(
     (p): p is { type: 'image'; image: string } => p.type === 'image',
   )?.image;
@@ -125,34 +156,47 @@ function AnexoImagem({ anexo }: { anexo: Attachment }) {
     ) : null;
   }
 
-  return (
-    <img
-      src={src}
-      alt='Comprovante enviado'
-      className='block max-h-[220px] max-w-full rounded-xl border border-border-button-default object-cover'
-    />
-  );
+  return <ImagemAmpliavel src={src} onAbrir={onAbrir} />;
 }
 
-function AnexosUsuario() {
+function AnexosUsuario({ onAbrir }: { onAbrir: (src: string) => void }) {
+  const imagensBrutas = useAuiState((s) => s.message.content
+    .filter((p) => p.type === 'image' && typeof p.image === 'string')
+    .map((p) => (p.type === 'image' ? p.image : ''))
+    .join('|'));
+  const imagens = imagensBrutas ? imagensBrutas.split('|') : [];
+  const anexos = useAuiState((s) => s.message.attachments?.length ?? 0);
+  const grade = Math.max(imagens.length, anexos) > 1;
+
   return (
-    <MessagePrimitive.Attachments>
-      {({ attachment }) => <AnexoImagem anexo={attachment} />}
-    </MessagePrimitive.Attachments>
+    <div className={cx('grid max-w-full gap-1.5', grade ? 'grid-cols-2' : 'grid-cols-1')}>
+      {imagens.map((src) => (
+        <ImagemAmpliavel key={src} src={src} onAbrir={onAbrir} />
+      ))}
+      {imagens.length === 0 ? (
+        <MessagePrimitive.Attachments>
+          {({ attachment }) => <AnexoImagem anexo={attachment} onAbrir={onAbrir} />}
+        </MessagePrimitive.Attachments>
+      ) : null}
+    </div>
   );
 }
 
 function MensagemUsuario() {
   const hora = useAuiState((s) => s.message.createdAt);
   const ultima = useAuiState((s) => s.message.isLast);
+  const [ampliada, setAmpliada] = useState<string | null>(null);
 
   return (
     <MessagePrimitive.Root className='group flex max-w-[85%] flex-col items-end gap-1 self-end'>
-      <AnexosUsuario />
+      <AnexosUsuario onAbrir={setAmpliada} />
       <AuiIf condition={(s) => s.message.content.some((p) => p.type === 'text')}>
         <div className='break-words whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent-600 px-3.5 py-2.5 text-body-regular text-text-white'>
           <MessagePrimitive.Parts>
-            {({ part }) => <Parte part={part as unknown as ParteLike} rico={false} />}
+            {({ part }) => {
+              const p = part as unknown as ParteLike;
+              return p.type === 'image' ? null : <Parte part={p} rico={false} />;
+            }}
           </MessagePrimitive.Parts>
         </div>
       </AuiIf>
@@ -165,6 +209,20 @@ function MensagemUsuario() {
       >
         {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
       </time>
+      <Dialog
+        aberto={ampliada !== null}
+        onFechar={() => setAmpliada(null)}
+        titulo='Comprovante'
+        className='sm:max-w-3xl'
+      >
+        {ampliada ? (
+          <img
+            src={ampliada}
+            alt='Comprovante enviado'
+            className='mt-3 max-h-[80dvh] w-full object-contain'
+          />
+        ) : null}
+      </Dialog>
     </MessagePrimitive.Root>
   );
 }
