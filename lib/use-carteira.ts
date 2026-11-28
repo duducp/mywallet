@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buscarCotacoes, buscarLancamentos, supabase, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -21,9 +21,6 @@ export function useDadosCarteira() {
   const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
   const [versao, setVersao] = useState(0);
 
-  // Tópico único por instância: o canal antigo ainda está saindo quando a
-  // outra tela monta, e reaproveitar o nome entrega um canal morrendo.
-  const idCanal = useId().replace(/[^a-zA-Z0-9]/g, '');
   const requisicaoRef = useRef(0);
 
   const carregar = useCallback(async (comSkeleton = false) => {
@@ -83,7 +80,8 @@ export function useDadosCarteira() {
       }, 700);
     };
 
-    const canal = supabase.channel(`mywallet-tempo-real-${idCanal}`);
+    const topico = `mywallet-tempo-real-${Math.random().toString(36).slice(2)}`;
+    const canal = supabase.channel(topico);
 
     supabase.auth.getSession().then(({ data }) => {
       if (cancelado) return;
@@ -100,7 +98,7 @@ export function useDadosCarteira() {
       window.clearTimeout(debounce);
       void supabase.removeChannel(canal);
     };
-  }, [carregar, idCanal]);
+  }, [carregar]);
 
   // Fallback quando o Realtime não estiver disponível.
   useEffect(() => {
