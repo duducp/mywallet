@@ -7,9 +7,9 @@ export type Densidade = 'padrao' | 'compacto' | 'enxuto';
 export const CHAVE_DENSIDADE = 'mywallet:densidade';
 
 export const DENSIDADES: { valor: Densidade; rotulo: string; descricao: string }[] = [
-  { valor: 'padrao', rotulo: 'Padrão', descricao: 'Mais respiro entre cards, gráfico e seções.' },
-  { valor: 'compacto', rotulo: 'Compacto', descricao: 'Menos espaçamento e gráfico mais baixo.' },
-  { valor: 'enxuto', rotulo: 'Enxuto', descricao: 'Prioriza a quantidade de conteúdo visível.' },
+  { valor: 'padrao', rotulo: 'Padrão', descricao: 'Espaçamento confortável em todas as telas.' },
+  { valor: 'compacto', rotulo: 'Compacto', descricao: 'Mais conteúdo por tela, com espaçamento e gráfico menores.' },
+  { valor: 'enxuto', rotulo: 'Enxuto', descricao: 'Máximo de conteúdo por tela; ideal para telas pequenas.' },
 ];
 
 function lerDensidade(): Densidade {
@@ -20,6 +20,13 @@ function lerDensidade(): Densidade {
   } catch {
     return 'padrao';
   }
+}
+
+// O CSS lê data-densidade no <html> e escala a base de espaçamento do site.
+function aplicarNoDocumento(densidade: Densidade) {
+  if (typeof document === 'undefined') return;
+  if (densidade === 'padrao') delete document.documentElement.dataset.densidade;
+  else document.documentElement.dataset.densidade = densidade;
 }
 
 type Contexto = {
@@ -33,9 +40,15 @@ export function DensidadeProvider({ children }: { children: ReactNode }) {
   const [densidade, setDensidade] = useState<Densidade>('padrao');
 
   useEffect(() => {
-    setDensidade(lerDensidade());
+    const inicial = lerDensidade();
+    setDensidade(inicial);
+    aplicarNoDocumento(inicial);
     const aoMudar = (e: StorageEvent) => {
-      if (e.key === CHAVE_DENSIDADE || e.key === null) setDensidade(lerDensidade());
+      if (e.key === CHAVE_DENSIDADE || e.key === null) {
+        const proxima = lerDensidade();
+        setDensidade(proxima);
+        aplicarNoDocumento(proxima);
+      }
     };
     window.addEventListener('storage', aoMudar);
     return () => window.removeEventListener('storage', aoMudar);
@@ -43,6 +56,7 @@ export function DensidadeProvider({ children }: { children: ReactNode }) {
 
   const definir = useCallback((proxima: Densidade) => {
     setDensidade(proxima);
+    aplicarNoDocumento(proxima);
     try {
       localStorage.setItem(CHAVE_DENSIDADE, proxima);
     } catch {

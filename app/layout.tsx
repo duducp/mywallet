@@ -13,6 +13,7 @@ import { ViewportVars } from '@/components/ui/viewport-vars';
 import { PwaRegister } from '@/components/pwa-register';
 import { RolagemAutoOculta } from '@/components/ui/rolagem';
 import { ContasProvider } from '@/lib/contas';
+import { DensidadeProvider } from '@/lib/densidade';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -58,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: "try{var t=localStorage.getItem('mywallet:tema');var d=t==='dark'||((!t||t==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}",
+            __html: "try{var t=localStorage.getItem('mywallet:tema');var d=t==='dark'||((!t||t==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';var z=localStorage.getItem('mywallet:densidade');if(z==='compacto'||z==='enxuto')document.documentElement.dataset.densidade=z;}catch(e){}",
           }}
         />
       </head>
@@ -68,7 +69,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Conexao />
           <ContasProvider>
             <Suspense fallback={null}>
-              <ShellGate>{children}</ShellGate>
+              <DensidadeProvider>
+                <ShellGate>{children}</ShellGate>
+              </DensidadeProvider>
             </Suspense>
           </ContasProvider>
           <PwaRegister />

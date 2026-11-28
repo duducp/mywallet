@@ -31,10 +31,8 @@ import { useShell } from '@/components/ui/shell-context';
 import { CartaoPatrimonio } from '@/components/carteira/CartaoPatrimonio';
 import { DicasAssistente } from '@/components/carteira/DicasAssistente';
 import { ListaAtivos } from '@/components/carteira/ListaAtivos';
-import { SeletorDensidade } from '@/components/carteira/SeletorDensidade';
 import { useSeriesPrecos } from '@/components/carteira/use-historico';
 import { idsDosAtivos, variacao24h } from '@/lib/historico-carteira';
-import { useDensidade } from '@/lib/densidade';
 import { DadosLancamento, DadosPosicao } from '@/components/Detalhes';
 import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
@@ -141,7 +139,6 @@ export default function Painel() {
   const abaUrl = searchParams.get('aba');
   const { abrirChat } = useShell();
   const { mostrar } = useToast();
-  const { densidade } = useDensidade();
   const v = useValores();
   const [lancs, setLancs] = useState<Lancamento[]>(() => lerCache()?.lancs ?? []);
   const [cots, setCots] = useState<Cotacao[]>(() => lerCache()?.cots ?? []);
@@ -790,7 +787,7 @@ export default function Painel() {
         </p>
       )}
 
-      <div className={cx('flex flex-wrap items-center justify-between gap-2', densidade === 'enxuto' ? 'mb-2' : 'mb-3')}>
+      <div className='mb-3'>
         <SegmentedControl
           rotulo='Seção da carteira'
           valor={aba}
@@ -801,7 +798,6 @@ export default function Painel() {
             { valor: 'lancamentos', rotulo: 'Lançamentos' },
           ]}
         />
-        <SeletorDensidade />
       </div>
 
       {aba === 'lancamentos' ? (

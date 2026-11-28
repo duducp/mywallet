@@ -119,7 +119,7 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
 
   if (carregando) {
     return (
-      <Surface className={cx(enxuto ? 'mb-2.5 p-3.5' : compacto ? 'mb-3 p-4' : 'mb-4 p-4')} aria-busy>
+      <Surface className='mb-4 p-4' aria-busy>
         <div className='flex items-center justify-between gap-3'>
           <div className='flex items-center gap-2.5'>
             <Skeleton className='size-9 rounded-xl' />
@@ -138,7 +138,7 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
 
   if (!analise) {
     return (
-      <Surface className={cx(enxuto ? 'mb-2.5 p-3.5' : compacto ? 'mb-3 p-4' : 'mb-4 p-4')}>
+      <Surface className='mb-4 p-4'>
         <div className='flex items-start gap-3'>
           <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>
             <MagicStickLinear size={17} />
@@ -160,12 +160,7 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
   const principal = dicas[0];
 
   return (
-    <Surface
-      className={cx(
-        'overflow-hidden',
-        enxuto ? 'mb-2.5 p-3.5' : compacto ? 'mb-3 p-4' : 'mb-4 p-4 lg:p-5',
-      )}
-    >
+    <Surface className='mb-4 overflow-hidden p-4 lg:p-5'>
       <div className='flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
           <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>

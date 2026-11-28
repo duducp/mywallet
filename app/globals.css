@@ -11,6 +11,16 @@ body {
   }
 }
 
+/* Densidade global: escala a base de espaçamento do Tailwind (--spacing),
+ * apertando paddings, gaps e alturas em todo o site sem mexer na tipografia. */
+html[data-densidade='compacto'] {
+  --spacing: 0.225rem;
+}
+
+html[data-densidade='enxuto'] {
+  --spacing: 0.2rem;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;

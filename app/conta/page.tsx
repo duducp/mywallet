@@ -28,6 +28,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { TemaControl } from '@/components/ui/tema-control';
+import { DensidadeControl } from '@/components/ui/densidade-control';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SegurancaTotp } from '@/components/SegurancaTotp';
 import { SegurancaPasskeys } from '@/components/SegurancaPasskeys';
@@ -489,6 +490,14 @@ export default function Conta() {
               <p className='text-body-medium text-text-primary'>Aparência</p>
               <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Claro, escuro ou seguir o sistema.</p>
               <TemaControl className='mt-4' expandir />
+
+              <div className='mt-5 border-t border-separator-border pt-5'>
+                <p className='text-body-medium text-text-primary'>Densidade do conteúdo</p>
+                <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
+                  Ajusta o espaçamento de todas as telas. A tipografia não muda.
+                </p>
+                <DensidadeControl className='mt-4' expandir />
+              </div>
             </Surface>
           ) : null}
 
