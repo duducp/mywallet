@@ -16,7 +16,9 @@ export type Uso = {
 
 type Acoes = {
   confirmar: (b: BlocoConfirmacao) => void;
-  cancelar: () => void;
+  confirmarTodos: (blocos: BlocoConfirmacao[]) => void;
+  cancelar: (b: BlocoConfirmacao) => void;
+  cancelarTodos: (blocos: BlocoConfirmacao[]) => void;
   desfazer: (id: string) => Promise<void>;
   navegar: (destino: string) => void;
   novaConversa: () => void;
@@ -31,11 +33,13 @@ export function AcoesProvider({
   uid,
   uso,
   onMudou,
+  onNavegar,
   children,
 }: {
   uid: string;
   uso: Uso | null;
   onMudou: () => void;
+  onNavegar?: (destino: string) => void;
   children: ReactNode;
 }) {
   const aui = useAui();
@@ -50,11 +54,35 @@ export function AcoesProvider({
         metadata: { custom: { confirmacao: b } },
       });
     },
-    cancelar: () => {
+    cancelar: (b) => {
       aui.thread.append({
         role: 'user',
         content: [{ type: 'text', text: 'Não, cancelar.' }],
-        metadata: { custom: { cancelar: true } },
+        metadata: {
+          custom: {
+            cancelar: true,
+            ...(b.id ? { cancelados: [b.id] } : {}),
+          },
+        },
+      });
+    },
+    cancelarTodos: (blocos) => {
+      aui.thread.append({
+        role: 'user',
+        content: [{ type: 'text', text: 'Cancelar todos os lançamentos.' }],
+        metadata: {
+          custom: {
+            cancelar: true,
+            cancelados: blocos.map((b) => b.id).filter((id): id is string => Boolean(id)),
+          },
+        },
+      });
+    },
+    confirmarTodos: (blocos) => {
+      aui.thread.append({
+        role: 'user',
+        content: [{ type: 'text', text: 'Confirmar todos os lançamentos.' }],
+        metadata: { custom: { confirmacoes: blocos } },
       });
     },
     desfazer: async (id) => {
@@ -66,7 +94,10 @@ export function AcoesProvider({
       mostrar('Lançamento desfeito.', 'sucesso');
       onMudou();
     },
-    navegar: (destino) => router.push(destino),
+    navegar: (destino) => {
+      if (onNavegar) onNavegar(destino);
+      else router.push(destino);
+    },
     novaConversa: () => {
       if (aui.thread.getState().isRunning) aui.thread.cancelRun();
       limparHistorico(uid);

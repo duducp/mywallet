@@ -158,6 +158,83 @@ function comBlocos(texto: string, ui: unknown): ChatModelRunResult['content'] {
   ];
 }
 
+async function* confirmarLote(
+  blocos: BlocoConfirmacao[],
+  onMudou: () => void,
+  onUso: () => void,
+): AsyncGenerator<ChatModelRunResult, void, unknown> {
+  const ok: string[] = [];
+  const falhou: string[] = [];
+  const falhas: string[] = [];
+  const ui: Bloco[] = [];
+  let mudou = false;
+
+  for (let i = 0; i < blocos.length; i++) {
+    const b = blocos[i];
+    yield { content: conteudo('', `Confirmando ${i + 1} de ${blocos.length}…`) };
+
+    if (b.id && confirmados.has(b.id)) {
+      ok.push(b.id);
+      continue;
+    }
+
+    let resp: Response | undefined;
+    let j: {
+      erro?: string;
+      resposta?: string;
+      mudou?: boolean;
+      jaConfirmado?: boolean;
+      ui?: unknown;
+    } | null = null;
+
+    try {
+      resp = await fetchComSessao('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hoje: hoje(), confirmacao: b }),
+      });
+      j = await resp.json().catch(() => null);
+    } catch (e) {
+      if (b.id) falhou.push(b.id);
+      falhas.push(`Falha em ${b.simbolo}: ${mensagemAmigavel((e as Error).message)}`);
+      continue;
+    }
+
+    if (!resp?.ok || (!j?.mudou && !j?.jaConfirmado)) {
+      if (b.id) falhou.push(b.id);
+      falhas.push(`Falha em ${b.simbolo}: ${mensagemAmigavel(String(j?.erro ?? j?.resposta ?? 'não foi possível confirmar.'))}`);
+      continue;
+    }
+
+    if (b.id) {
+      confirmados.add(b.id);
+      ok.push(b.id);
+    }
+    if (j.mudou) mudou = true;
+    if (Array.isArray(j.ui)) ui.push(...(j.ui as Bloco[]));
+  }
+
+  if (mudou) onMudou();
+  onUso();
+
+  const total = blocos.length;
+  const resumo = ok.length === total
+    ? `${ok.length} lançamento${ok.length === 1 ? '' : 's'} confirmado${ok.length === 1 ? '' : 's'}.`
+    : `${ok.length} de ${total} lançamentos confirmados.`;
+  const resposta = [resumo, ...falhas].join('\n');
+
+  yield {
+    content: comBlocos(resposta, ui),
+    metadata: {
+      custom: {
+        confirmacao: true,
+        confirmacoesOk: ok,
+        confirmacoesFalhou: falhou,
+      },
+    },
+  };
+}
+
 export function criarModelAdapter({
   onMudou,
   onUso,
@@ -175,12 +252,24 @@ export function criarModelAdapter({
         return;
       }
 
+      if (Array.isArray(custom.confirmacoes) && custom.confirmacoes.length > 0) {
+        const blocos = (custom.confirmacoes as unknown[])
+          .filter((b): b is BlocoConfirmacao => Boolean(b) && typeof b === 'object');
+        yield* confirmarLote(blocos, onMudou, onUso);
+        return;
+      }
+
       const confirmacao = custom.confirmacao as BlocoConfirmacao | undefined;
       if (confirmacao && ultima) {
         if (confirmados.has(ultima.id)) {
           yield {
             content: [{ type: 'text', text: 'Este lançamento já foi confirmado.' }],
-            metadata: { custom: { confirmacao: true } },
+            metadata: {
+              custom: {
+                confirmacao: true,
+                confirmacaoIds: confirmacao.id ? [confirmacao.id] : [],
+              },
+            },
           };
           return;
         }
@@ -212,7 +301,12 @@ export function criarModelAdapter({
         onUso();
         yield {
           content: comBlocos(String(j?.resposta ?? 'Lançamento confirmado.'), j?.ui),
-          metadata: { custom: { confirmacao: true } },
+          metadata: {
+            custom: {
+              confirmacao: true,
+              confirmacaoIds: confirmacao.id ? [confirmacao.id] : [],
+            },
+          },
         };
         return;
       }
