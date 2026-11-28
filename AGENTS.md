@@ -5,10 +5,12 @@ ferramenta (OpenCode, Claude Code, Codex, Cursor etc.).
 
 ## Visão geral
 
-App web de controle de carteira de criptomoedas, em português (pt-BR):
+App web de controle de carteira de criptomoedas e das finanças pessoais
+(entradas e saídas de dinheiro), em português (pt-BR):
 
 - Login e dados por usuário via Supabase Auth
 - Lançamentos de compra/venda, cotações atuais e cálculo de lucro/prejuízo
+- Entradas e saídas de dinheiro com categoria, conta e resumo mensal
 - Assistente de IA que registra lançamentos, consulta carteira e busca preços
 - UI mobile-first com shell responsivo: sidebar no desktop, navegação inferior no
   mobile, e primitivos compartilhados em `components/ui`
@@ -51,6 +53,9 @@ app/
   page.tsx                 login + início (client)
   layout.tsx               metadata, <html lang="pt-BR"> e providers
   carteira/page.tsx        posições e lançamentos (client)
+  finance/page.tsx         entradas e saídas por mês (client)
+  finance/new/page.tsx     nova movimentação financeira
+  finance/edit/[id]/page.tsx editar movimentação financeira
   analise/page.tsx         análise de mercado (client)
   detalhes/page.tsx        detalhes de ativo/lançamento (client)
   assistente/page.tsx      chat em tela cheia
@@ -65,13 +70,16 @@ app/
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
   api/coingecko/           proxies server-side de preços, busca e histórico
 components/
-  Login.tsx  Inicio.tsx  Carteira.tsx  Chat.tsx  ChatBlocos.tsx
+  Login.tsx  Inicio.tsx  Carteira.tsx  Finance.tsx  Chat.tsx  ChatBlocos.tsx
   FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
   TickerPrecos.tsx
   FormAcesso.tsx  formulário de acesso compartilhado por Login, Dialog e /conta
   AcessoPendente.tsx  tela de espera/rejeição de cadastro
   inicio/        use-alertas-precos (comparação de preços, modal/toast/silêncio)
-                 DialogoPrecos e DialogoAnalise (diálogos da Home)
+                 DialogoPrecos, DialogoAnalise (diálogos da Home) e
+                 FinanceOverview (resumo financeiro do mês)
+  finance/       EntryForm (entrada/saída) e EntryDialog (detalhes, editar,
+                 apagar)
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico; peças da lista de
                  lançamentos (cartao-lancamento, colunas-lancamentos,
@@ -91,6 +99,10 @@ lib/
   usuarios.ts    perfis, aprovação e admin
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   historico-carteira.ts  série real de patrimônio (lançamentos + preços)
+  finance.ts     tipos, categorias e cálculos das movimentações financeiras
+  finance-data.ts  busca paginada de `financial_entries`
+  finance-cache.ts cache em memória do domínio financeiro
+  use-finance.ts  hook de movimentações: cache, realtime e recarga
   densidade.tsx  densidade global (Confortável/Compacto/Enxuto; padrão Enxuto)
   sidebar.tsx    estado da sidebar desktop (largura e recolhida) por dispositivo
   sidebar-constantes.ts  constantes e clamp da sidebar, compartilhados com o
@@ -149,14 +161,18 @@ Regras:
 
 ## Dados (Supabase)
 
-Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
-(telemetria/limites do assistente). O app assume RLS protegendo por `user_id`.
+Tabelas usadas: `lancamentos`, `precos_mercado`, `financial_entries` e
+`uso_assistente` (telemetria/limites do assistente). O app assume RLS
+protegendo por `user_id`.
 
 ## Tempo real
 
 - `lancamentos` e `precos_mercado` estão na publicação
   `supabase_realtime` (script `scripts/realtime.sql`; `replica identity full`
   nas tabelas do usuário para eventos de DELETE)
+- `financial_entries` entra na mesma publicação por `scripts/finance.sql`, com
+  `replica identity full`; `useFinancialEntries` assina `postgres_changes` com
+  filtro `user_id` e ainda recarrega no foco, a cada 60 s e no pull-to-refresh
 - `useDadosCarteira` (`lib/use-carteira.ts`) assina `postgres_changes` para
   `lancamentos` com filtro `user_id` e para `precos_mercado` sem filtro
   (global); como fallback, atualiza ao recuperar foco/visibilidade e a cada
@@ -170,6 +186,22 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - A faixa de cotações (`TickerPrecos`) rola sozinha, pausa no clique (o clique
   alterna pausado/retomado), pode ser arrastada na horizontal e respeita
   `prefers-reduced-motion`
+
+## Idioma do código
+
+- Todo identificador no código é em **inglês**: arquivos e pastas, componentes,
+  hooks, funções, variáveis, tipos, tabelas, colunas, funções SQL, políticas
+  RLS, rotas e parâmetros de query (ex.: `financial_entries`,
+  `fetchFinancialEntries`, `app/finance/page.tsx`, `?month=2026-11`)
+- Texto para o usuário continua em pt-BR (rótulos, mensagens, toasts, erros) e
+  os comentários seguem em pt-BR
+- Valores persistidos usam códigos em inglês (`income`/`expense`, `salary`),
+  com o rótulo em pt-BR num mapa de exibição
+- Rotas e parâmetros antigos em português (`/carteira`, `/analise`, `?aba=`) e o
+  parâmetro compartilhado `de` (retorno) permanecem como estão até um rename
+  dedicado; não misture os dois estilos em código novo
+- Não renomeie identificadores antigos de passagem: se o arquivo for alterado,
+  mantenha os nomes existentes e use inglês apenas no que for novo
 
 ## Convenções de código
 
@@ -252,6 +284,31 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   inclusive para ativos em carteira; não é o resultado da posição e por isso
   não é mascarada pelo olho
 
+## Finanças
+
+- O domínio financeiro é separado do patrimônio de cripto: tabela
+  `public.financial_entries` (`scripts/finance.sql`), sem tocar em
+  `lancamentos`, `lib/carteira.ts` ou nas edge functions
+- `type` é `income`/`expense`; `amount` é sempre positivo e o sinal vem do tipo.
+  `category` usa códigos em inglês com rótulo pt-BR em `lib/finance.ts`
+  (salário, freelance, moradia, alimentação…); `account` é texto livre com
+  sugestões das contas já usadas
+- RLS: políticas permissivas por `user_id` + restritivas `requires_approval`
+  (`usuario_aprovado()`) e `requires_mfa` (`mfa_ok()`), como no resto do app
+- `lib/use-finance.ts` busca em páginas de 1000, guarda o cache próprio em
+  `lib/finance-cache.ts` (separado de `lib/cache.ts` para salvar um lançamento
+  não apagar as movimentações) e limpa no `limparSessaoLocal()`
+- `/finance` mostra o mês em `?month=AAAA-MM` (padrão o atual), setas de mês,
+  “Voltar para este mês”, resumo de entradas/saídas/saldo, filtro por tipo,
+  lista agrupada por dia e “Saldo acumulado”; clicar numa linha abre
+  `EntryDialog` com editar e apagar
+- `/finance/new` (aceita `?type=income|expense`) e `/finance/edit/[id]` usam
+  `EntryForm`; salvar volta para `/finance?month=...` ou para a origem em `de`
+- A Home mostra `FinanceOverview` entre o card de patrimônio e as dicas, com
+  saldo do mês e entradas/saídas; esses valores são dados do usuário e obedecem
+  ao olho (`Money`), sem consolidação no patrimônio de cripto
+- O assistente ainda não registra movimentações financeiras (fase 2)
+
 ## Análise de mercado
 
 - A geração roda na edge function `supabase/functions/analises` (Deno), que
@@ -328,11 +385,13 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 
 - Rotas autenticadas renderizam dentro de `AppShell` (`components/ui/app-shell.tsx`):
   sidebar no desktop e barra inferior no mobile
-- No desktop a sidebar tem Início (`/`), Carteira (`/carteira`), Análises
-  (`/analise`), Assistente, o item admin Usuários e o bloco de conta no rodapé;
-  Conta (`/conta`) não é item do menu lateral. No mobile a barra inferior
-  mantém os 4 itens — Início, Carteira, Análises e Conta — com o botão central
-  “+” (o ícone fica maior e o rótulo menor)
+- No desktop a sidebar tem Início (`/`), Carteira (`/carteira`), Finanças
+  (`/finance`), Análises (`/analise`), Assistente, o item admin Usuários e o
+  bloco de conta no rodapé; Conta (`/conta`) não é item do menu lateral. No
+  mobile a barra inferior mantém Início, Carteira, “+”, Finanças e Conta (o
+  ícone do “+” fica maior e o rótulo menor); Análises sai da barra e continua na
+  sidebar, no card da Home e no atalho `g a`. O “+” abre um seletor com
+  “Lançamento de cripto” e “Entrada ou saída de dinheiro”
 - Lançamentos não é item de menu: é a aba `Lançamentos` da Carteira, em
   `/carteira?aba=lancamentos`
 - No desktop, a sidebar abre em 272px e pode ser arrastada entre 216px e 360px
@@ -355,8 +414,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   lançamento a navegação vai para `/carteira?aba=lancamentos`; cancelar volta
   para a origem em `de` (allowlist em `lib/retorno.ts`; padrão `/`). Em
   `/assistente` a navegação é normal
-- No mobile, apenas o fluxo de lançamento (`/nova`, `/editar/[id]`) abre em
-  **overlay de tela cheia sobre o menu**, com header sticky e botão de voltar;
+- No mobile, apenas o fluxo de lançamento (`/nova`, `/editar/[id]`,
+  `/finance/new`, `/finance/edit/[id]`) abre em **overlay de tela cheia sobre
+  o menu**, com header sticky e botão de voltar;
   o menu reaparece ao voltar. As demais telas (Análises, Detalhes) mantêm a
   barra inferior visível
 - Em `/detalhes`, voltar retorna à origem em `de` (padrão `/carteira`),
@@ -384,18 +444,18 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   (mobile) levam a `/usuarios`
 - Até 5 contas salvas por navegador; a troca é instantânea e remonta o conteúdo
   autenticado por `uid` (`AppShell`)
-- `/nova` é uma página própria; não abre mais modal
+- `/nova` e `/finance/new` são páginas próprias; não abrem modal
 - Pull-to-refresh no conteúdo autenticado: `PullToRefresh` dispara as rotinas
-  registradas em `lib/atualizar.ts`; `useDadosCarteira` registra `carregar` e a
-  Home também registra a atualização dos preços em destaque. Chat e diálogos são
-  ignorados via `data-no-ptr`
+  registradas em `lib/atualizar.ts`; `useDadosCarteira` e `useFinancialEntries`
+  registram a própria recarga e a Home também registra a atualização dos preços
+  em destaque. Chat e diálogos são ignorados via `data-no-ptr`
 
 ## Atalhos de teclado
 
 - Fonte única em `lib/atalhos.ts`; o handler e o modal de ajuda saem do mesmo
   registro (`components/ui/atalhos-provider.tsx`, montado no `AppShell`)
-- `?` abre a lista; sequências `g` + `i`/`c`/`l`/`a`/`p` navegam (início,
-  carteira, lançamentos, análises, conta); `n` novo lançamento (com a origem
+- `?` abre a lista; sequências `g` + `i`/`c`/`l`/`f`/`a`/`p` navegam (início,
+  carteira, lançamentos, finanças, análises, conta); `n` novo lançamento (com a origem
   atual em `de`); `a` assistente; `t` tema; `v` mostrar/ocultar valores
 - Ignorados em campos de texto, com diálogo aberto, com Ctrl/⌘/Alt e com o
   chat ou o diálogo de contas abertos
@@ -532,8 +592,11 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 
 - RLS é obrigatório em todas as tabelas; o app sempre filtra por `user_id`/RLS
 - A aprovação de cadastro é garantida por políticas RLS **restritivas**
-  (`usuario_aprovado()`) em `lancamentos`, `analises_mercado` e
-  `uso_assistente`; não dependa só da tela de espera
+  (`usuario_aprovado()`) em `lancamentos`, `analises_mercado`,
+  `financial_entries` e `uso_assistente`; não dependa só da tela de espera
+- `scripts/finance.sql` também aplica a restritiva `requires_mfa` em
+  `financial_entries`; rode-o depois de `scripts/usuarios.sql` e
+  `scripts/mfa-rls.sql`, que criam as funções usadas pelas políticas
 - Nunca permita update direto de `usuarios.status`/`admin` pelo cliente: use a
   RPC `definir_status_usuario` e mantenha o `revoke` de insert/update/delete
 - Rode `scripts/usuarios.sql` no Supabase antes do deploy que ativa o gate
