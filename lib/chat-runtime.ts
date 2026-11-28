@@ -345,10 +345,21 @@ export function criarAnexos({
       }
     },
     async send(attachment) {
-      const image = comprimidos.get(attachment.id);
+      let image = comprimidos.get(attachment.id);
       comprimidos.delete(attachment.id);
       ativos.delete(attachment.id);
-      if (!image) throw new Error('Não consegui preparar essa imagem.');
+      if (!image) {
+        // A varredura por TTL pode ter liberado a imagem de um rascunho longo:
+        // recompressa do arquivo original em vez de falhar.
+        if (!attachment.file) throw new Error('Não consegui preparar essa imagem.');
+        image = await comprimirImagem(attachment.file);
+        try {
+          const previa = await reduzirImagem(image);
+          lembrarPrevia(image, previa);
+        } catch {
+          // Sem miniatura: o chat-store guarda a imagem só se ela for pequena.
+        }
+      }
       return {
         ...attachment,
         status: { type: 'complete' as const },
