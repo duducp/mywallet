@@ -261,9 +261,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - `/contas` (dentro do shell) gerencia as contas: conta atual, trocar, sair e
   adicionar; no mobile é uma página normal, com o menu inferior visível.
   `/adicionar-conta` redireciona para `/contas?adicionar=1`
-- O bloco de conta da sidebar (desktop) e o avatar do `PageHeader` (mobile)
-  abrem o Dialog “Contas” com troca instantânea; “Gerenciar contas” leva a
-  `/contas` e “Adicionar conta” a `/contas?adicionar=1`
+- O bloco de conta da sidebar (desktop) e o avatar do `PageHeader` na Carteira
+  (mobile) abrem o Dialog “Contas” com troca instantânea; “Gerenciar contas”
+  leva a `/contas` e “Adicionar conta” a `/contas?adicionar=1`
 - A seção “Contas” de `/conta` é só um atalho para `/contas`; “Sair” da conta
   ativa continua em **Conta → Sessão** e também em `/contas`
 - Até 5 contas salvas por navegador; a troca é instantânea e remonta o conteúdo

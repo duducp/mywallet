@@ -725,6 +725,7 @@ export default function Painel() {
       <PageHeader
         titulo='Carteira'
         subtitulo='Visão por ativo e plataforma'
+        atalhoContas
         acoes={atualizacoes.length || silencioAte > Date.now() ? (
           <div className='flex items-center gap-2'>
             {atualizacoes.length ? (
