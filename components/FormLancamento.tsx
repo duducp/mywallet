@@ -277,7 +277,7 @@ export default function FormLancamento({ id }: Props) {
       <PageHeader
         titulo={titulo}
         subtitulo={id ? 'Edite os valores e salve' : 'Compra, venda ou ganho em um só lugar'}
-        voltar
+        voltar={!!id}
         onVoltar={fechar}
       />
 
