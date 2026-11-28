@@ -421,7 +421,7 @@ export default function Inicio() {
         ) : null}
       </Dialog>
 
-      <Dialog aberto={modalAnaliseAberto && !!analiseNova} onFechar={fecharAnaliseNova} titulo='Análise atualizada' className='max-w-lg'>
+      <Dialog aberto={modalAnaliseAberto && !!analiseNova && !alertas.modalAberto} onFechar={fecharAnaliseNova} titulo='Análise atualizada' className='max-w-lg'>
         {analiseNova ? (
           <div className='mt-3'>
             <p className='text-caption-1-regular text-text-tertiary'>
