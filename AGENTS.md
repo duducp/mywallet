@@ -231,10 +231,10 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `mywallet:densidade` em `localStorage` e aplica `data-densidade` no `<html>`.
   Os níveis são Confortável, Compacto e Enxuto, com **Enxuto como padrão**; o
   CSS escala a base `--spacing` do Tailwind, então paddings, gaps e alturas de
-  controle diminuem sem mudar a tipografia. Na Home, Compacto reduz o gráfico e
-  a quantidade de dicas; Enxuto reduz ainda mais e esconde os chips secundários
-  (inclusive os de `DicasAssistente`); cálculos, análise completa e detalhes
-  continuam iguais
+  controle diminuem sem mudar a tipografia. Na Home, Compacto/Enxuto reduzem o
+  gráfico e escondem os chips secundários; o card “Dicas do assistente” mostra
+  até 3 linhas (selo de ação + símbolo) em qualquer densidade; cálculos,
+  análise completa e detalhes continuam iguais
 - A faixa de cotações (`TickerPrecos`) mostra a variação de mercado de 24h,
   inclusive para ativos em carteira; não é o resultado da posição e por isso
   não é mascarada pelo olho
