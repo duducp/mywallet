@@ -21,6 +21,44 @@ html[data-densidade='enxuto'] {
   --spacing: 0.2rem;
 }
 
+/* Largura da sidebar desktop. O script inline aplica a preferência antes do
+ * primeiro paint; 272px é o padrão e o fallback sem JS. */
+:root {
+  --sb-w: 272px;
+}
+
+/* Antes da hidratação o HTML da sidebar vem no modo expandido. Se a preferência
+ * salva é recolhida, esconde o conteúdo para ele não vazar do trilho de 80px. */
+html[data-sidebar='recolhida']:not([data-sidebar-pronto]) [data-menu-lateral] > * {
+  display: none;
+}
+
+/* A largura anima ao recolher/expandir; o arraste desliga a transição logo
+ * abaixo para acompanhar o ponteiro sem atraso. */
+@media (min-width: 1024px) {
+  [data-menu-lateral],
+  [data-conteudo-lateral] {
+    transition: width 200ms ease, padding-left 200ms ease;
+  }
+}
+
+/* A alça de arraste precisa limpar data-arrastando em pointerup/pointercancel
+ * para devolver cursor e seleção ao app. */
+html[data-arrastando] {
+  cursor: col-resize;
+  user-select: none;
+}
+
+html[data-arrastando] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+html[data-arrastando] [data-menu-lateral],
+html[data-arrastando] [data-conteudo-lateral] {
+  transition: none;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;
@@ -152,6 +190,10 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-menu-lateral],
+  [data-conteudo-lateral] {
+    transition: none;
+  }
   .chat-entrada { animation: none; }
   .tela-app { animation: none; }
   .sheet-entrada { animation: none; }

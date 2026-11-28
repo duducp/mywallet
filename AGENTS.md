@@ -74,10 +74,10 @@ components/
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico
   base/          componentes BoardUI instalados (não editar estilo à mão)
-  ui/            app-shell, shell-gate, shell-context, page-header, surface,
-                 stat, money, segmented-control, data-view, dialog,
-                 densidade-control, lista-contas, campo-sugestoes, empty-state,
-                 skeleton, spinner, toast
+  ui/            app-shell, shell-gate, shell-context, sidebar, sidebar-alca,
+                 page-header, surface, stat, money, segmented-control, data-view,
+                 dialog, densidade-control, lista-contas, campo-sugestoes,
+                 empty-state, skeleton, spinner, toast
 lib/
   supabase.ts    cliente, tipos e helpers de dados (inclui `brl`)
   contas.tsx     registro local das contas salvas, troca e destino após sair
@@ -85,6 +85,10 @@ lib/
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   historico-carteira.ts  série real de patrimônio (lançamentos + preços)
   densidade.tsx  densidade global (Confortável/Compacto/Enxuto; padrão Enxuto)
+  sidebar.tsx    estado da sidebar desktop (largura e recolhida) por dispositivo
+  sidebar-constantes.ts  constantes e clamp da sidebar, compartilhados com o
+                 script inline do layout
+  navegacao.ts   itens de navegação e regra de rota ativa
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
   precos.ts      chama a Edge Function `precos` (cache global)
@@ -316,6 +320,19 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   central “+” (o ícone fica maior e o rótulo menor)
 - Lançamentos não é item de menu: é a aba `Lançamentos` da Carteira, em
   `/carteira?aba=lancamentos`
+- No desktop, a sidebar abre em 272px e pode ser arrastada entre 216px e 360px
+  (teto de 40% da viewport) pela alça da borda direita; duplo clique na alça
+  restaura 272px, setas ←/→ ajustam 16px (Shift: 48px) e Home/End vão aos
+  limites. O botão do topo recolhe para um trilho de 80px com tooltips,
+  mantendo navegação, novo lançamento e troca de conta
+- A preferência fica em `mywallet:sidebar` (`{ largura, recolhida }`), é do
+  dispositivo, como tema e densidade, e o script inline do `app/layout.tsx`
+  aplica antes do primeiro paint; `--sb-w` governa a largura do `aside` e o
+  `padding-left` do conteúdo. Antes da hidratação, um estado recolhido esconde
+  o conteúdo da sidebar para ele não vazar do trilho
+- Durante o arraste, `Esc` cancela e restaura a largura anterior. Estreitar a
+  janela reaplica o teto de 40% só na exibição; a largura salva não é
+  sobrescrita e volta ao normal quando a janela cresce
 - O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
   e em `/assistente` em tela cheia
 - “Ver carteira” nos cards do assistente vai para `/carteira`; “Novo lançamento”

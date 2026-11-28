@@ -3,23 +3,23 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { AddCircleLinear, AltArrowRightLinear, ChartSquareLinear, HomeLinear, MagicStickLinear, UserCircleLinear, UsersGroupTwoRoundedLinear, WalletLinear } from 'solar-icon-set';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { AddCircleLinear, MagicStickLinear, UserCircleLinear } from 'solar-icon-set';
 import { atualizarDados } from '@/lib/atualizar';
+import { NAV, navAtiva, type ChaveNav } from '@/lib/navegacao';
 import { PrivacidadeProvider } from '@/lib/privacidade';
 import { useContas } from '@/lib/contas';
-import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
 import { cx } from '@/utils/cx';
 import { Button } from '@/components/base/buttons/button';
 import { PullToRefresh } from '@/components/ui/pull-to-refresh';
-import { LogoMyWallet, IconeMais } from '@/components/ui/logo';
-import { Spinner } from '@/components/ui/spinner';
+import { IconeMais } from '@/components/ui/logo';
 import { ComTooltip } from '@/components/ui/icone-botao';
 import { Dialog } from '@/components/ui/dialog';
 import { LinhaConta } from '@/components/ui/lista-contas';
 import { FormAcesso } from '@/components/FormAcesso';
 import { useToast } from '@/components/ui/toast';
 import { ShellProvider } from '@/components/ui/shell-context';
+import { Sidebar } from '@/components/ui/sidebar';
 import { AtalhosProvider } from '@/components/ui/atalhos-provider';
 
 const ChatDinamico = dynamic(() => import('@/components/Chat'), {
@@ -38,20 +38,9 @@ const preaquecerChat = () => {
   void carregarChat();
 };
 
-type ChaveNav = 'inicio' | 'carteira' | 'analises' | 'conta';
-
-const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: ChaveNav }[] = [
-  { href: '/', rotulo: 'Início', Icone: HomeLinear, chave: 'inicio' },
-  { href: '/carteira', rotulo: 'Carteira', Icone: WalletLinear, chave: 'carteira' },
-  { href: '/analise', rotulo: 'Análises', Icone: ChartSquareLinear, chave: 'analises' },
-  { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
-];
-
 export function AppShell({ email, nome = '', uid, admin, children }: { email: string; nome?: string; uid: string; admin: boolean; children: React.ReactNode }) {
-  const exibicao = nome || email;
-  const iniciaisConta = iniciaisUsuario({ nome, sobrenome: '', email });
-
   const pathname = usePathname();
+  const params = useSearchParams();
   const router = useRouter();
   const { contas, trocar } = useContas();
   const { mostrar } = useToast();
@@ -139,14 +128,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
     }
   }, [contasAberto]);
 
-  function ativo(chave: ChaveNav) {
-    if (chave === 'inicio') return pathname === '/';
-    if (chave === 'carteira') {
-      return pathname.startsWith('/carteira') || pathname.startsWith('/detalhes');
-    }
-    if (chave === 'analises') return pathname.startsWith('/analise');
-    return pathname.startsWith('/conta');
-  }
+  const ativo = (chave: ChaveNav) => navAtiva(chave, pathname, params.get('aba'));
 
   function itemNav(item: typeof NAV[number]) {
     const { href, rotulo, Icone, chave } = item;
@@ -203,116 +185,19 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
   return (
     <PrivacidadeProvider>
       <ShellProvider value={{ abrirChat, abrirContas, admin, nome }}>
-        <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
-          <Link href='/' className='mb-7 flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-background-tertiary-hover'>
-            <span className='grid size-10 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'><LogoMyWallet size={20} /></span>
-            <span className='min-w-0'>
-              <span className='block text-title-3-semibold text-text-primary'>MyWallet</span>
-              <span className='block truncate text-caption-1-regular text-text-tertiary'>Cripto em reais</span>
-            </span>
-          </Link>
+        <Sidebar
+          email={email}
+          nome={nome}
+          trocandoConta={trocandoConta}
+          contasAberto={contasAberto}
+          onClicarConta={clicarConta}
+          onDuploCliqueConta={duploCliqueConta}
+        />
 
-          <p className='mb-2 px-3 text-caption-1-semibold uppercase tracking-[0.12em] text-text-tertiary'>Menu</p>
-          <nav aria-label='Principal' className='flex flex-col gap-1'>
-            {NAV.map(({ href, rotulo, Icone, chave }) => {
-              const selecionado = ativo(chave);
-              return (
-                <Link
-                  key={chave}
-                  href={href}
-                  aria-current={selecionado ? 'page' : undefined}
-                  className={cx(
-                    'relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
-                    selecionado
-                      ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-                      : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
-                  )}
-                >
-                  {selecionado ? <span aria-hidden className='absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400' /> : null}
-                  <Icone size={18} aria-hidden />
-                  {rotulo}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <Link
-            href='/assistente'
-            aria-current={pathname.startsWith('/assistente') ? 'page' : undefined}
-            className={cx(
-              'relative mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
-              pathname.startsWith('/assistente')
-                ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-                : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
-            )}
-          >
-            {pathname.startsWith('/assistente') ? <span aria-hidden className='absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400' /> : null}
-            <MagicStickLinear size={18} aria-hidden />
-            Assistente
-          </Link>
-
-          {admin ? (
-            <Link
-              href='/usuarios'
-              aria-current={pathname.startsWith('/usuarios') ? 'page' : undefined}
-              className={cx(
-                'relative mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
-                pathname.startsWith('/usuarios')
-                  ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-                  : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
-              )}
-            >
-              {pathname.startsWith('/usuarios') ? <span aria-hidden className='absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400' /> : null}
-              <UsersGroupTwoRoundedLinear size={18} aria-hidden />
-              Usuários
-            </Link>
-          ) : null}
-
-          <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-text-white shadow-xs'>
-            <AddCircleLinear size={18} aria-hidden />
-            Novo lançamento
-          </Link>
-
-          <div className='mt-auto'>
-            <div className='mb-2 h-px bg-separator-border' />
-            <button
-              type='button'
-              onClick={clicarConta}
-              onDoubleClick={duploCliqueConta}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  abrirContas();
-                }
-              }}
-              disabled={!!trocandoConta}
-              aria-haspopup='dialog'
-              aria-expanded={contasAberto}
-              aria-label={`Trocar de conta. Conta atual: ${exibicao}. Clique duas vezes para alternar entre as contas salvas.`}
-              className='flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start transition-colors hover:bg-background-tertiary-hover disabled:opacity-60'
-            >
-              <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
-                {iniciaisConta}
-              </span>
-              <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={nome ? `${nome} · ${email}` : email}>{exibicao}</span>
-              {contas.length > 1 ? (
-                <span
-                  aria-hidden
-                  className='shrink-0 rounded-full bg-background-tertiary-default px-1.5 text-caption-2-semibold leading-5 text-text-tertiary tabular-nums'
-                >
-                  {contas.length}
-                </span>
-              ) : null}
-              {trocandoConta ? (
-                <Spinner className='size-4 shrink-0' />
-              ) : (
-                <AltArrowRightLinear size={16} aria-hidden className='shrink-0 text-text-tertiary' />
-              )}
-            </button>
-          </div>
-        </aside>
-
-        <div className={cx('lg:pl-60', secundaria && 'tela-app max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:bg-background-full max-lg:h-[var(--vv-height,100dvh)] max-lg:top-[var(--vv-top,0px)] max-lg:bottom-auto')}>
+        <div
+          data-conteudo-lateral
+          className={cx('lg:pl-[var(--sb-w)]', secundaria && 'tela-app max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:bg-background-full max-lg:h-[var(--vv-height,100dvh)] max-lg:top-[var(--vv-top,0px)] max-lg:bottom-auto')}
+        >
           <div className={cx('mx-auto w-full max-w-[1180px] px-4 pt-0 lg:px-8 lg:pt-9', secundaria ? 'pb-8 lg:pb-16' : 'pb-[calc(var(--spacing)*28_+_env(safe-area-inset-bottom))] lg:pb-16')}>
             <div key={`${uid}:${pathname}`} className={cx(!secundaria && 'animate-[page-in_220ms_ease-out] motion-reduce:animate-none')}>
               {secundaria
