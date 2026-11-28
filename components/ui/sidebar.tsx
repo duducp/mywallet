@@ -232,7 +232,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
         data-alternar-sidebar
         onClick={alternarRecolhida}
         aria-label={recolhida ? 'Expandir menu lateral' : 'Recolher menu lateral'}
-        className='fixed top-1/2 left-[var(--sb-w)] z-50 hidden size-7 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-separator-border bg-background-primary-default text-text-tertiary shadow-sm outline-none transition-colors hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring lg:grid'
+        className='fixed top-8 left-[var(--sb-w)] z-50 hidden size-7 -translate-x-1/2 place-items-center rounded-full border border-separator-border bg-background-primary-default text-text-tertiary shadow-sm outline-none transition-colors hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring lg:grid'
       >
         {recolhida ? <AltArrowRightLinear size={14} aria-hidden /> : <AltArrowLeftLinear size={14} aria-hidden />}
       </button>
