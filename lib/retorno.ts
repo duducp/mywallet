@@ -4,6 +4,7 @@ const DESTINOS = new Set([
   '/carteira?aba=lancamentos',
   '/analise',
   '/conta',
+  '/finance',
 ]);
 
 /** Destino de volta validado; valor ausente ou fora da allowlist usa `padrao`. */
@@ -25,6 +26,7 @@ export function retornoAtual(pathname: string, aba?: string | null, de?: string 
     return aba === 'lancamentos' ? '/carteira?aba=lancamentos' : '/carteira';
   }
   if (pathname.startsWith('/detalhes')) return destinoRetorno(de ?? null, '/carteira');
+  if (pathname.startsWith('/finance')) return '/finance';
   if (pathname.startsWith('/analise')) return '/analise';
   if (pathname.startsWith('/conta')) return '/conta';
   return '/';
