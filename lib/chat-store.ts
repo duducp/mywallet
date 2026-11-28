@@ -77,13 +77,15 @@ function semMidia(message: ThreadMessage): ThreadMessage {
 
   // Um turno só com imagem mantém o placeholder para o reload e para o
   // contexto enviado ao modelo.
+  const jaTemAviso = Array.isArray(semImagem)
+    && semImagem.some((p) => p.type === 'text' && p.text === IMAGEM_ANTIGA);
   const placeholder = imagens.length > 0 ? 'Segue o comprovante.' : IMAGEM_ANTIGA;
   const content = [
     ...(message.role === 'user' && (imagens.length > 0 || descartou) && !temTexto
       ? [{ type: 'text' as const, text: placeholder }]
       : []),
     ...(Array.isArray(semImagem) ? semImagem : []),
-    ...(descartou && temTexto
+    ...(descartou && temTexto && !jaTemAviso
       ? [{ type: 'text' as const, text: IMAGEM_ANTIGA }]
       : []),
     ...imagens,
@@ -144,23 +146,46 @@ function comLimiteDeImagens(messages: ItemSalvo[]): ItemSalvo[] {
       }
     }
 
-    const anexos = (item.message.attachments ?? []).filter((anexo) => {
-      const imagem = anexo.content?.find(
-        (p): p is { type: 'image'; image: string } => p.type === 'image',
-      );
-      if (!imagem) return true;
-      const tamanho = typeof imagem.image === 'string' ? imagem.image.length : 0;
-      if (restantes > 0 && chars + tamanho <= MAX_CHARS_IMAGENS) {
-        restantes--;
-        chars += tamanho;
-        return true;
+    const anexos = (item.message.attachments ?? [])
+      .map((anexo) => {
+        if (!Array.isArray(anexo.content)) return anexo;
+        let removeu = false;
+        const partes = anexo.content.filter((p) => {
+          if (p.type !== 'image') return true;
+          const tamanho = typeof p.image === 'string' ? p.image.length : 0;
+          if (restantes > 0 && chars + tamanho <= MAX_CHARS_IMAGENS) {
+            restantes--;
+            chars += tamanho;
+            return true;
+          }
+          removeu = true;
+          return false;
+        });
+        if (!removeu) return anexo;
+        mudou = true;
+        return { ...anexo, content: partes };
+      })
+      .filter((anexo) => (anexo.content?.length ?? 0) > 0);
+
+    if (mudou && content && !content.some((p) => p.type === 'text' && p.text === IMAGEM_ANTIGA)) {
+      content.push({ type: 'text' as const, text: IMAGEM_ANTIGA });
+    }
+
+    // No máximo um aviso por mensagem, mesmo que várias imagens tenham caído.
+    if (content) {
+      let aviso = false;
+      for (let n = 0; n < content.length; n++) {
+        const p = content[n];
+        if (p.type !== 'text' || p.text !== IMAGEM_ANTIGA) continue;
+        if (aviso) {
+          content.splice(n, 1);
+          n--;
+          mudou = true;
+        } else {
+          aviso = true;
+        }
       }
-      mudou = true;
-      if (content && !content.some((p) => p.type === 'text' && p.text === IMAGEM_ANTIGA)) {
-        content.push({ type: 'text' as const, text: IMAGEM_ANTIGA });
-      }
-      return false;
-    });
+    }
 
     saida[i] = mudou
       ? {
