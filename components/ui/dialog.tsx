@@ -26,7 +26,7 @@ export function Dialog({ aberto, onFechar, titulo, children, className, acaoCabe
       isKeyboardDismissDisabled={!permiteFechar}
       onOpenChange={(v) => { if (!v) onFechar(); }}
       style={viewport ? { top: viewport.offsetTop, height: viewport.height, bottom: 'auto' } : undefined}
-      className='fixed inset-x-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center sm:p-4'
+      className='fixed inset-x-0 z-[70] flex items-end justify-center bg-black/55 sm:items-center sm:p-4'
     >
       <Modal
         className={cx(
