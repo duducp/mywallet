@@ -10,6 +10,9 @@ create table if not exists public.uso_assistente (
   com_imagem boolean not null default false
 );
 
+alter table public.uso_assistente
+  add column if not exists imagens integer not null default 0;
+
 alter table public.uso_assistente enable row level security;
 
 drop policy if exists "ver proprio uso" on public.uso_assistente;
@@ -25,7 +28,13 @@ grant select, insert on public.uso_assistente to authenticated;
 create index if not exists uso_assistente_user_criado_idx
   on public.uso_assistente (user_id, criado_em desc);
 
-create or replace function public.registrar_uso_assistente(p_imagem boolean default false)
+-- A assinatura antiga (boolean) deixa de existir.
+drop function if exists public.registrar_uso_assistente(boolean);
+
+create or replace function public.registrar_uso_assistente(
+  p_imagem boolean default false,
+  p_imagens integer default 0
+)
 returns jsonb
 language plpgsql
 set search_path = ''
@@ -35,6 +44,10 @@ declare
   v_hora integer;
   v_dia integer;
   v_img integer;
+  v_novas integer := greatest(
+    coalesce(p_imagens, 0),
+    case when coalesce(p_imagem, false) then 1 else 0 end
+  );
 begin
   if v_uid is null then
     return jsonb_build_object('erro', 'nao_autenticado');
@@ -46,8 +59,10 @@ begin
     where user_id = v_uid and criado_em >= now() - interval '1 hour';
   select count(*) into v_dia from public.uso_assistente
     where user_id = v_uid and criado_em >= now() - interval '1 day';
-  select count(*) into v_img from public.uso_assistente
-    where user_id = v_uid and com_imagem and criado_em >= now() - interval '1 hour';
+  select coalesce(sum(
+    case when com_imagem and imagens = 0 then 1 else imagens end
+  ), 0) into v_img from public.uso_assistente
+    where user_id = v_uid and criado_em >= now() - interval '1 hour';
 
   if v_hora >= 40 then
     return jsonb_build_object('erro', 'hora');
@@ -55,21 +70,21 @@ begin
   if v_dia >= 200 then
     return jsonb_build_object('erro', 'dia');
   end if;
-  if p_imagem and v_img >= 15 then
+  if v_img + v_novas > 15 then
     return jsonb_build_object('erro', 'imagens');
   end if;
 
-  insert into public.uso_assistente (user_id, com_imagem)
-  values (v_uid, coalesce(p_imagem, false));
+  insert into public.uso_assistente (user_id, com_imagem, imagens)
+  values (v_uid, coalesce(p_imagem, false), v_novas);
 
   return jsonb_build_object(
     'ok', true,
     'hora', v_hora + 1,
     'dia', v_dia + 1,
-    'imagens', v_img + case when p_imagem then 1 else 0 end
+    'imagens', v_img + v_novas
   );
 end;
 $function$;
 
-revoke execute on function public.registrar_uso_assistente(boolean) from public, anon;
-grant execute on function public.registrar_uso_assistente(boolean) to authenticated;
+revoke execute on function public.registrar_uso_assistente(boolean, integer) from public, anon;
+grant execute on function public.registrar_uso_assistente(boolean, integer) to authenticated;

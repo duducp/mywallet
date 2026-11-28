@@ -18,7 +18,9 @@ const LIMITE_HORA = 40;
 const LIMITE_DIA = 200;
 const LIMITE_IMAGENS_HORA = 15;
 const MAX_MSG = 2000;
-const MAX_IMAGEM = 4000000;
+const MAX_IMAGEM = 2000000;
+const MAX_IMAGENS = 4;
+const MAX_TOTAL_IMAGENS = 3600000;
 
 const FORA_DO_ESCOPO =
   'Só posso ajudar com os seus lançamentos do MyWallet e com assuntos sobre criptomoedas. Quer registrar uma operação ou ver como está sua carteira?';
@@ -566,17 +568,50 @@ export async function GET(req: Request) {
   const agora = Date.now();
   const umaHora = new Date(agora - 3600000).toISOString();
   const umDia = new Date(agora - 86400000).toISOString();
-  const [h, d, i] = await Promise.all([
+  const [h, d] = await Promise.all([
     sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', umaHora),
     sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', umDia),
-    sb.from('uso_assistente').select('id', { count: 'exact', head: true }).eq('com_imagem', true).gte('criado_em', umaHora),
   ]);
+  const consultaImagens = await sb
+    .from('uso_assistente')
+    .select('com_imagem, imagens')
+    .eq('com_imagem', true)
+    .gte('criado_em', umaHora);
+  let imagensUsadas = 0;
+  if (consultaImagens.error) {
+    const { count } = await sb
+      .from('uso_assistente')
+      .select('id', { count: 'exact', head: true })
+      .eq('com_imagem', true)
+      .gte('criado_em', umaHora);
+    imagensUsadas = count ?? 0;
+  } else {
+    imagensUsadas = (consultaImagens.data ?? []).reduce((soma, linha) => {
+      const n = Number((linha as { imagens?: number }).imagens ?? 0);
+      return soma + Math.max(1, n);
+    }, 0);
+  }
 
   return Response.json({
     hora: { usadas: h.count ?? 0, limite: LIMITE_HORA },
     dia: { usadas: d.count ?? 0, limite: LIMITE_DIA },
-    imagens: { usadas: i.count ?? 0, limite: LIMITE_IMAGENS_HORA },
+    imagens: { usadas: imagensUsadas, limite: LIMITE_IMAGENS_HORA },
   });
+}
+
+function imagensValidas(body: Record<string, unknown>): string[] {
+  const lista: unknown[] = Array.isArray(body.imagens)
+    ? body.imagens
+    : typeof body.imagem === 'string'
+      ? [body.imagem]
+      : [];
+
+  return lista
+    .filter((v): v is string => typeof v === 'string')
+    .filter((v) => v.length > 0
+      && v.length < MAX_IMAGEM
+      && ['jpeg', 'png', 'webp', 'gif'].some((t) => v.startsWith(`data:image/${t};base64,`)))
+    .slice(0, MAX_IMAGENS);
 }
 
 export async function POST(req: Request) {
@@ -641,14 +676,13 @@ export async function POST(req: Request) {
     return Response.json({ resposta: res.texto, mudou: res.mudou ?? false, ...(res.ui ? { ui: res.ui } : {}) });
   }
 
-  // imagem opcional (data URL), só formatos aceitos pela IA e com tamanho limitado
-  const imgBruta = typeof body.imagem === 'string' ? body.imagem : '';
-  const imagem =
-    imgBruta.length > 0 &&
-    imgBruta.length < MAX_IMAGEM &&
-    ['jpeg', 'png', 'webp', 'gif'].some((t) => imgBruta.startsWith(`data:image/${t};base64,`))
-      ? imgBruta
-      : null;
+  const imagens = imagensValidas(body as Record<string, unknown>);
+  if (imagens.reduce((soma, img) => soma + img.length, 0) > MAX_TOTAL_IMAGENS) {
+    return Response.json(
+      { erro: 'As imagens estão muito grandes. Tente outra foto ou envie menos imagens.' },
+      { status: 413 },
+    );
+  }
 
   const recebidas: Msg[] = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
   const resumoAnterior = typeof body.resumo === 'string' ? body.resumo.slice(0, 2000) : '';
@@ -660,7 +694,14 @@ export async function POST(req: Request) {
   if (historico[historico.length - 1].role !== 'user') return Response.json({ erro: 'Mensagem inválida.' }, { status: 400 });
 
   // limite de uso por usuário (atômico, com advisory lock no banco)
-  const { data: uso, error: eUso } = await sb.rpc('registrar_uso_assistente', { p_imagem: !!imagem });
+  let rpcUso = await sb.rpc('registrar_uso_assistente', {
+    p_imagem: imagens.length > 0,
+    p_imagens: imagens.length,
+  });
+  if (rpcUso.error && (rpcUso.error.code === 'PGRST202' || /p_imagens|function/i.test(rpcUso.error.message))) {
+    rpcUso = await sb.rpc('registrar_uso_assistente', { p_imagem: imagens.length > 0 });
+  }
+  const { data: uso, error: eUso } = rpcUso;
   if (eUso) return Response.json({ erro: 'Não consegui registrar o uso do assistente. Tente de novo.' }, { status: 500 });
   const erroUso = (uso as { erro?: string } | null)?.erro;
   if (erroUso === 'hora') {
@@ -682,8 +723,11 @@ export async function POST(req: Request) {
     ...(resumoAnterior ? [{ role: 'system', content: `Resumo da conversa anterior (contexto auxiliar): ${resumoAnterior}` }] : []),
     ...historico.map((m, i) => ({
       role: m.role,
-      content: i === ultimo && imagem
-        ? [{ type: 'text', text: m.content }, { type: 'image_url', image_url: { url: imagem } }]
+      content: i === ultimo && imagens.length
+        ? [
+            { type: 'text', text: m.content },
+            ...imagens.map((url) => ({ type: 'image_url', image_url: { url } })),
+          ]
         : m.content,
     })),
   ];
