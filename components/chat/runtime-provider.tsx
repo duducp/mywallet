@@ -43,6 +43,7 @@ function SincroniaAbas({ uid }: { uid: string }) {
 
 export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
   const callbacks = useRef({ onMudou, onUso });
+  // Também no mount: o mapa é de módulo e pode ter sobrado de outro uid.
   useEffect(() => {
     limparPrevias();
   }, [uid]);

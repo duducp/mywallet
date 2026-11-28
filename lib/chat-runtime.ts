@@ -14,6 +14,7 @@ import { hoje } from '@/lib/util';
 
 type Evento = Record<string, unknown>;
 
+// Manter em sincronia com MAX_IMAGENS em app/api/chat/route.ts.
 const MAX_IMAGENS = 4;
 
 // Confirmações já aplicadas nesta sessão. Este Set vive só em memória: ele
@@ -95,6 +96,19 @@ function imagensDe(message: ThreadMessage | undefined): string[] {
   return [...new Set(lista)].slice(0, MAX_IMAGENS);
 }
 
+function temImagem(message: ThreadMessage | undefined): boolean {
+  if (!message || message.role !== 'user') return false;
+  for (const p of message.content) {
+    if (imagemDeParte(p)) return true;
+  }
+  for (const anexo of message.attachments ?? []) {
+    for (const p of anexo.content ?? []) {
+      if (imagemDeParte(p)) return true;
+    }
+  }
+  return false;
+}
+
 function textoDe(message: ThreadMessage): string {
   const texto = message.content
     .map((p) => (p.type === 'text' ? p.text : ''))
@@ -102,7 +116,7 @@ function textoDe(message: ThreadMessage): string {
     .join('\n')
     .trim();
   if (texto) return texto;
-  if (message.role === 'user' && imagensDe(message).length > 0) return 'Segue o comprovante.';
+  if (message.role === 'user' && temImagem(message)) return 'Segue o comprovante.';
   return '';
 }
 
@@ -274,7 +288,20 @@ export function criarAnexos({
   onErro?: (erro: unknown) => void;
 } = {}): AttachmentAdapter {
   const comprimidos = new Map<string, string>();
-  const ativos = new Set<string>();
+  // O assistant-ui cancela adds em andamento sem chamar remove(); sem TTL um
+  // id cancelado bloquearia uma vaga para sempre. O prazo também limpa o
+  // data URL comprimido correspondente.
+  const ativos = new Map<string, number>();
+  const TTL_ATIVO = 120_000;
+
+  const limparAtivosVencidos = () => {
+    const agora = Date.now();
+    for (const [id, quando] of ativos) {
+      if (agora - quando <= TTL_ATIVO) continue;
+      ativos.delete(id);
+      comprimidos.delete(id);
+    }
+  };
 
   return {
     accept: '*',
@@ -286,18 +313,23 @@ export function criarAnexos({
         onErro?.(erro);
         throw erro;
       }
+      limparAtivosVencidos();
       if (ativos.size >= MAX_IMAGENS) {
         const erro = new Error('Você pode anexar até 4 imagens por mensagem.');
         onErro?.(erro);
         throw erro;
       }
       const id = crypto.randomUUID();
-      ativos.add(id);
+      ativos.set(id, Date.now());
       try {
         const completa = await comprimirImagem(file);
-        const previa = await reduzirImagem(completa);
-        lembrarPrevia(completa, previa);
         comprimidos.set(id, completa);
+        try {
+          const previa = await reduzirImagem(completa);
+          lembrarPrevia(completa, previa);
+        } catch {
+          // Sem miniatura: o chat-store guarda a imagem só se ela for pequena.
+        }
         return {
           id,
           type: 'image',
