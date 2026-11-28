@@ -186,15 +186,21 @@ function gravar(uid: string, salvo: Salvo) {
     messages: messages.map((i) => ({ parentId: i.parentId, message: serializar(i.message) })),
   });
 
-  for (let tentativa = 0; tentativa < 6; tentativa++) {
+  // 7 tentativas: 5 removendo uma imagem por vez, 1 removendo todas e 1
+  // gravando o estado sem imagens (o fallback precisa de nova tentativa).
+  for (let tentativa = 0; tentativa < 7; tentativa++) {
     try {
       localStorage.setItem(chave(uid), conteudo());
       return true;
     } catch {
-      const removeu = tentativa < 5
-        ? removerImagemMaisAntiga(messages)
-        : removerTodasAsImagens(messages);
-      if (!removeu) return false;
+      if (tentativa >= 6) return false;
+      if (tentativa < 5) {
+        if (!removerImagemMaisAntiga(messages) && !removerTodasAsImagens(messages)) {
+          return false;
+        }
+      } else if (!removerTodasAsImagens(messages)) {
+        return false;
+      }
     }
   }
   return false;
