@@ -212,7 +212,7 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   realizado segue visível no rodapé do card
 - A variação mostrada no período é a diferença de patrimônio entre o primeiro e
   o último ponto (inclui aportes e vendas do período)
-- "Seus ativos" (`ListaAtivos`, na Home) usa a mesma lista de posições, com chips
+- "Seus ativos" (`ListaAtivos`, na Carteira) usa a mesma lista de posições, com chips
   de plataforma (dados reais), sparkline de 7 dias quando há série e acesso ao
   Dialog de detalhes; o desktop mantém saldo, preço médio e resultado
 - O filtro de ativo/plataforma e a ordenação valem para as posições e os
