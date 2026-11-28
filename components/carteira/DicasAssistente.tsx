@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRightLinear, MagicStickLinear } from 'solar-icon-set';
-import type { AnaliseMercado, Risco, Sugestao } from '@/lib/analise';
+import type { AnaliseMercado, Risco, Sugestao, Tendencia } from '@/lib/analise';
 import type { Posicao } from '@/lib/carteira';
 import { EPS } from '@/lib/carteira';
 import { Surface } from '@/components/ui/surface';
@@ -41,6 +41,18 @@ const ROTULO_RISCO: Record<Risco, string> = {
   baixo: 'Risco baixo',
   medio: 'Risco médio',
   alto: 'Risco alto',
+};
+
+const ROTULO_TENDENCIA: Record<Tendencia, string> = {
+  alta: 'Alta',
+  baixa: 'Baixa',
+  lateral: 'Lateral',
+};
+
+const TOM_TENDENCIA: Record<Tendencia, string> = {
+  alta: 'text-state-success-text',
+  baixa: 'text-text-error-primary',
+  lateral: 'text-text-tertiary',
 };
 
 function rotuloData(iso: string) {
@@ -155,6 +167,9 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
               <li key={a.simbolo} className='flex items-center gap-2.5 py-2.5'>
                 <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold', TOM[a.sugestao])}>
                   {ROTULO[a.sugestao]}
+                </span>
+                <span className={cx('shrink-0 text-caption-1-semibold', TOM_TENDENCIA[a.tendencia])}>
+                  {ROTULO_TENDENCIA[a.tendencia]}
                 </span>
                 <IconeCripto simbolo={a.simbolo} tamanho={18} />
                 <span className='min-w-0 truncate text-body-2-semibold text-text-primary'>{a.simbolo}</span>
