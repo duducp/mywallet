@@ -6,8 +6,18 @@ const ALVO_PADRAO = 600_000;
 function carregar(src: string): Promise<HTMLImageElement> {
   return new Promise((ok, falha) => {
     const img = new Image();
-    img.onload = () => ok(img);
-    img.onerror = () => falha(new Error('Não consegui abrir essa imagem. Tente uma foto ou print em JPG ou PNG.'));
+    const prazo = window.setTimeout(() => {
+      img.src = '';
+      falha(new Error('A imagem demorou demais para carregar. Tente outra foto.'));
+    }, 15000);
+    img.onload = () => {
+      window.clearTimeout(prazo);
+      ok(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(prazo);
+      falha(new Error('Não consegui abrir essa imagem. Tente uma foto ou print em JPG ou PNG.'));
+    };
     img.src = src;
   });
 }
@@ -42,9 +52,10 @@ export async function comprimirImagem(file: File, alvo = ALVO_PADRAO): Promise<s
         data = c.toDataURL('image/jpeg', q);
       }
       if (data.length <= alvo) return data;
+      if (maxLado <= 480) break;
       maxLado = Math.max(480, Math.round(maxLado * 0.8));
     }
-    return data;
+    throw new Error('Essa imagem ficou grande demais. Tente uma foto menor ou um print.');
   } finally {
     URL.revokeObjectURL(url);
   }
