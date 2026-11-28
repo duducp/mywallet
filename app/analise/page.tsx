@@ -248,6 +248,7 @@ export default function AnalisePage() {
         titulo='Análises'
         subtitulo='Cenários a partir das suas posições e dos preços'
         voltar
+        voltarNoMobile={false}
         onVoltar={() => router.push('/')}
         acoes={
           carregando ? (

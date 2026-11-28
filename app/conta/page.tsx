@@ -272,7 +272,7 @@ export default function Conta() {
 
   return (
     <div className='w-full pb-4'>
-      <PageHeader titulo='Minha conta' subtitulo={email || undefined} voltar onVoltar={() => router.push('/')} />
+      <PageHeader titulo='Minha conta' subtitulo={email || undefined} voltar voltarNoMobile={false} onVoltar={() => router.push('/')} />
 
       <div className='lg:grid lg:grid-cols-[220px_minmax(0,720px)] lg:items-start lg:gap-8'>
         <nav

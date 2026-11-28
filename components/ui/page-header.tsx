@@ -6,11 +6,13 @@ import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
 import { PrivacidadeBotao } from '@/components/ui/privacidade-botao';
 
-export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privacidade = true, className }: {
+export function PageHeader({ titulo, subtitulo, voltar, onVoltar, voltarNoMobile = true, acoes, privacidade = true, className }: {
   titulo: string;
   subtitulo?: ReactNode;
   voltar?: boolean;
   onVoltar?: () => void;
+  /** Telas que já estão na barra inferior não precisam da seta no mobile. */
+  voltarNoMobile?: boolean;
   acoes?: ReactNode;
   // Use false em telas sem valores exibidos.
   privacidade?: boolean;
@@ -28,7 +30,7 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
       >
         <div className='flex min-w-0 flex-1 items-center gap-2.5 lg:items-start'>
           {voltar ? (
-            <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onVoltar} />
+            <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onVoltar} className={cx(!voltarNoMobile && 'max-lg:hidden')} />
           ) : null}
           <div className='min-w-0 flex-1'>
             <h1 className='truncate text-title-1-semibold text-text-primary'>{titulo}</h1>
