@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  AddCircleLinear,
   BellLinear,
   LockKeyholeLinear,
   Logout3Linear,
@@ -10,14 +11,16 @@ import {
   UsersGroupTwoRoundedLinear,
 } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
-import { supabase } from '@/lib/supabase';
+import { criarClienteVerificacao, supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { useSessao } from '@/lib/useSessao';
-import { useContas } from '@/lib/contas';
+import { LIMITE_CONTAS, useContas } from '@/lib/contas';
 import { Button } from '@/components/base/buttons/button';
+import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
+import { Dialog } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { TemaControl } from '@/components/ui/tema-control';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -44,6 +47,12 @@ const SECOES = [
 
 type Secao = (typeof SECOES)[number]['id'];
 
+function secaoDaUrl(): Secao {
+  if (typeof window === 'undefined') return 'contas';
+  const id = new URLSearchParams(window.location.search).get('secao');
+  return SECOES.some((s) => s.id === id) ? (id as Secao) : 'contas';
+}
+
 export default function Conta() {
   const router = useRouter();
   const pronto = useSessao();
@@ -58,7 +67,19 @@ export default function Conta() {
   const [saindo, setSaindo] = useState(false);
   const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
   const [silencio, setSilencio] = useState(0);
-  const [secao, setSecao] = useState<Secao>('contas');
+  const [secao, setSecao] = useState<Secao>(secaoDaUrl);
+  const [mostrarSenhas, setMostrarSenhas] = useState(false);
+  const [sairTudoAberto, setSairTudoAberto] = useState(false);
+  const [saindoTudo, setSaindoTudo] = useState(false);
+
+  function mudarSecao(id: Secao) {
+    setSecao(id);
+    setAviso('');
+    const url = new URL(window.location.href);
+    url.searchParams.set('secao', id);
+    window.history.replaceState({}, '', url);
+    window.scrollTo({ top: 0 });
+  }
 
   useEffect(() => {
     setModoAlerta(lerModoAlerta());
@@ -77,9 +98,18 @@ export default function Conta() {
     if (!email) { setAviso('Não consegui identificar sua conta. Entre de novo.'); return; }
 
     setSalvando(true);
-    // confere a senha atual antes de trocar
-    const { error: eAtual } = await supabase.auth.signInWithPassword({ email, password: atual });
-    if (eAtual) { setAviso('Senha atual incorreta.'); setSalvando(false); return; }
+    // Confere a senha num cliente descartável: `signInWithPassword` no cliente
+    // principal substituiria a sessão AAL2 por uma AAL1 e abriria a tela de 2FA.
+    const verificador = criarClienteVerificacao();
+    let senhaConfere = false;
+    try {
+      const { error: eAtual } = await verificador.auth.signInWithPassword({ email, password: atual });
+      senhaConfere = !eAtual;
+    } finally {
+      // Revoga a sessão criada só para a conferência; a sessão atual não muda.
+      await verificador.auth.signOut();
+    }
+    if (!senhaConfere) { setAviso('Senha atual incorreta.'); setSalvando(false); return; }
 
     const { error } = await supabase.auth.updateUser({ password: nova });
     if (error) { setAviso('Não foi possível alterar: ' + error.message); setSalvando(false); return; }
@@ -94,9 +124,23 @@ export default function Conta() {
   async function sair() {
     if (saindo) return;
     setSaindo(true);
-    limparSessaoLocal();
-    await supabase.auth.signOut();
-    router.replace('/');
+    try {
+      await supabase.auth.signOut();
+    } finally {
+      limparSessaoLocal();
+      router.replace('/');
+    }
+  }
+
+  async function sairDeTodos() {
+    if (saindoTudo) return;
+    setSaindoTudo(true);
+    try {
+      await supabase.auth.signOut({ scope: 'global' });
+    } finally {
+      limparSessaoLocal();
+      router.replace('/');
+    }
   }
 
   function mudarModoAlerta(valor: ModoAlertaPrecos) {
@@ -133,8 +177,9 @@ export default function Conta() {
               <button
                 key={id}
                 type='button'
-                onClick={() => setSecao(id)}
+                onClick={() => mudarSecao(id)}
                 aria-current={ativo ? 'page' : undefined}
+                aria-controls='conta-secao'
                 className={cx(
                   'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
                   ativo
@@ -149,36 +194,75 @@ export default function Conta() {
           })}
         </nav>
 
-        <div role='region' aria-label={SECOES.find((s) => s.id === secao)?.rotulo}>
+        <div id='conta-secao' role='region' aria-label={SECOES.find((s) => s.id === secao)?.rotulo}>
           {secao === 'contas' ? (
-            <Surface className='flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between'>
-              <div className='min-w-0'>
-                <p className='text-body-medium text-text-primary'>Contas neste navegador</p>
-                <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
-                  Troque, adicione ou saia de contas.
-                </p>
+            <Surface className='p-6'>
+              <div className='flex items-center gap-3'>
+                <span className='grid size-11 shrink-0 place-items-center rounded-full bg-accent-50 text-body-2-semibold text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
+                  {(email[0] ?? '?').toUpperCase()}
+                </span>
+                <div className='min-w-0 flex-1'>
+                  <p className='truncate text-body-medium text-text-primary' title={email}>
+                    {email || 'Conta conectada'}
+                  </p>
+                  <p className='text-caption-1-regular text-text-tertiary'>Ativa neste navegador</p>
+                </div>
+                <span className='shrink-0 rounded-full bg-accent-50 px-2 py-0.5 text-caption-1-semibold text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
+                  Atual
+                </span>
               </div>
-              <Button
-                variant='secondary'
-                leadingIcon={UsersGroupTwoRoundedLinear}
-                onClick={() => router.push('/contas')}
-                className='w-full sm:w-auto'
-              >
-                Abrir contas
-              </Button>
+
+              <p className='mt-4 text-caption-1-regular text-text-tertiary'>
+                {contas.length} de {LIMITE_CONTAS} contas salvas neste navegador.
+              </p>
+
+              <div className='mt-4 flex flex-col gap-2 sm:flex-row'>
+                <Button
+                  variant='secondary'
+                  leadingIcon={UsersGroupTwoRoundedLinear}
+                  onClick={() => router.push('/contas')}
+                  className='w-full sm:w-auto'
+                >
+                  Gerenciar contas
+                </Button>
+                {contas.length < LIMITE_CONTAS ? (
+                  <Button
+                    leadingIcon={AddCircleLinear}
+                    onClick={() => router.push('/adicionar-conta')}
+                    className='w-full sm:w-auto'
+                  >
+                    Adicionar conta
+                  </Button>
+                ) : null}
+              </div>
             </Surface>
           ) : null}
 
           {secao === 'senha' ? (
             <>
-              <Surface className='p-6'>
+              <SegurancaTotp />
+              <SegurancaPasskeys className='mt-4' />
+
+              <Surface className='mt-4 p-6'>
                 <h2 className='text-title-3-semibold text-text-primary'>Trocar senha</h2>
                 <p className='mt-1 text-body-2-regular text-text-tertiary'>Os outros aparelhos conectados serão desconectados.</p>
 
-                <div className='mt-5 flex flex-col gap-4'>
-                  <Input ref={atualRef} label='Senha atual' type='password' autoComplete='current-password' placeholder='Sua senha atual' />
-                  <Input ref={novaRef} label='Nova senha' type='password' autoComplete='new-password' placeholder='Mínimo 8 caracteres' />
-                  <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
+                <div className='mt-4 flex items-center justify-between gap-3'>
+                  <p className='text-caption-1-regular text-text-tertiary'>Mínimo de 8 caracteres.</p>
+                  <LinkButton
+                    variant='secondary'
+                    size='small'
+                    onClick={() => setMostrarSenhas((v) => !v)}
+                    className='bg-transparent hover:bg-transparent'
+                  >
+                    {mostrarSenhas ? 'Ocultar senhas' : 'Mostrar senhas'}
+                  </LinkButton>
+                </div>
+
+                <div className='mt-3 flex flex-col gap-4'>
+                  <Input ref={atualRef} label='Senha atual' type={mostrarSenhas ? 'text' : 'password'} autoComplete='current-password' placeholder='Sua senha atual' />
+                  <Input ref={novaRef} label='Nova senha' type={mostrarSenhas ? 'text' : 'password'} autoComplete='new-password' placeholder='Mínimo 8 caracteres' />
+                  <Input ref={confRef} label='Repita a nova senha' type={mostrarSenhas ? 'text' : 'password'} autoComplete='new-password' placeholder='Repita a senha' />
                 </div>
 
                 {aviso && <div role='alert' className='mt-4 rounded-xl border border-border-error-default/40 bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
@@ -187,9 +271,6 @@ export default function Conta() {
                   {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Alterar senha'}
                 </Button>
               </Surface>
-
-              <SegurancaTotp className='mt-4' />
-              <SegurancaPasskeys className='mt-4' />
             </>
           ) : null}
 
@@ -252,18 +333,48 @@ export default function Conta() {
           ) : null}
 
           {secao === 'sessao' ? (
-            <Surface className='flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between'>
-              <div>
-                <p className='text-body-medium text-text-primary'>Sessão</p>
-                <p className='text-body-2-regular text-text-tertiary'>Encerrar a conta neste aparelho.</p>
+            <Surface className='p-6'>
+              <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div>
+                  <p className='text-body-medium text-text-primary'>Este aparelho</p>
+                  <p className='mt-0.5 text-body-2-regular text-text-tertiary'>Encerrar a conta neste navegador.</p>
+                </div>
+                <Button variant='secondary' leadingIcon={Logout3Linear} onClick={sair} disabled={saindo}>
+                  {saindo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair'}
+                </Button>
               </div>
-              <Button variant='secondary' leadingIcon={Logout3Linear} onClick={sair} disabled={saindo}>
-                {saindo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair'}
-              </Button>
+
+              <div className='mt-4 flex flex-col gap-4 border-t border-separator-border pt-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div>
+                  <p className='text-body-medium text-text-primary'>Todos os aparelhos</p>
+                  <p className='mt-0.5 text-body-2-regular text-text-tertiary'>Encerra a sessão em todos os lugares, inclusive aqui.</p>
+                </div>
+                <Button variant='secondary' leadingIcon={Logout3Linear} onClick={() => setSairTudoAberto(true)} disabled={saindoTudo}>
+                  Sair de todos
+                </Button>
+              </div>
             </Surface>
           ) : null}
         </div>
       </div>
+
+      <Dialog
+        aberto={sairTudoAberto}
+        onFechar={() => { if (!saindoTudo) setSairTudoAberto(false); }}
+        titulo='Sair de todos os aparelhos?'
+      >
+        <p className='mt-2 text-body-2-regular text-text-tertiary'>
+          Você vai precisar entrar de novo em todos os aparelhos, inclusive neste.
+        </p>
+        <div className='mt-5 flex gap-2'>
+          <Button variant='secondary' className='flex-1' onClick={() => setSairTudoAberto(false)} disabled={saindoTudo}>
+            Cancelar
+          </Button>
+          <Button variant='danger' className='flex-1' onClick={sairDeTodos} disabled={saindoTudo}>
+            {saindoTudo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair de todos'}
+          </Button>
+        </div>
+      </Dialog>
     </div>
   );
 }
