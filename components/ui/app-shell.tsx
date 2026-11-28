@@ -8,6 +8,7 @@ import { AddCircleLinear, AltArrowRightLinear, ChartSquareLinear, ListCheckLinea
 import { atualizarDados } from '@/lib/atualizar';
 import { PrivacidadeProvider } from '@/lib/privacidade';
 import { useContas } from '@/lib/contas';
+import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
 import { cx } from '@/utils/cx';
 import { Button } from '@/components/base/buttons/button';
 import { PullToRefresh } from '@/components/ui/pull-to-refresh';
@@ -46,7 +47,10 @@ const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: Ch
   { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
 ];
 
-export function AppShell({ email, uid, admin, children }: { email: string; uid: string; admin: boolean; children: React.ReactNode }) {
+export function AppShell({ email, nome = '', uid, admin, children }: { email: string; nome?: string; uid: string; admin: boolean; children: React.ReactNode }) {
+  const exibicao = nome || email;
+  const iniciaisConta = iniciaisUsuario({ nome, sobrenome: '', email });
+
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
@@ -290,13 +294,13 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
               disabled={!!trocandoConta}
               aria-haspopup='dialog'
               aria-expanded={contasAberto}
-              aria-label={`Trocar de conta. Conta atual: ${email}. Clique duas vezes para alternar entre as contas salvas.`}
+              aria-label={`Trocar de conta. Conta atual: ${exibicao}. Clique duas vezes para alternar entre as contas salvas.`}
               className='flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start transition-colors hover:bg-background-tertiary-hover disabled:opacity-60'
             >
               <span className='grid size-8 shrink-0 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary'>
-                {(email[0] ?? '?').toUpperCase()}
+                {iniciaisConta}
               </span>
-              <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={email}>{email}</span>
+              <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={nome ? `${nome} · ${email}` : email}>{exibicao}</span>
               {contas.length > 1 ? (
                 <span
                   aria-hidden

@@ -25,6 +25,7 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [estado, setEstado] = useState<Estado>('carregando');
   const [admin, setAdmin] = useState(false);
+  const [nome, setNome] = useState('');
   const [revisao, setRevisao] = useState(0);
   const [saindo, setSaindo] = useState(false);
   const geracao = useRef(0);
@@ -58,6 +59,7 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
 
       if (!s) {
         setAdmin(false);
+        setNome('');
         setEstado('anonimo');
         return;
       }
@@ -66,6 +68,7 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
         const perfil = await lerMeuPerfil(s.user.id, s.user.email ?? '');
         if (!vivo || minha !== geracao.current) return;
         setAdmin(perfil.admin);
+        setNome(`${perfil.nome} ${perfil.sobrenome}`.trim());
 
         if (perfil.status !== 'aprovado') {
           setEstado(perfil.status === 'rejeitado' ? 'rejeitado' : 'pendente');
@@ -146,5 +149,5 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
   }
 
   if (semShell || !session) return <>{children}</>;
-  return <AppShell email={session.user.email ?? ''} uid={session.user.id} admin={admin}>{children}</AppShell>;
+  return <AppShell email={session.user.email ?? ''} nome={nome} uid={session.user.id} admin={admin}>{children}</AppShell>;
 }
