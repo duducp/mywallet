@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear, BellOffLinear, GraphUpLinear, RefreshLinear, WalletLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear, BellOffLinear, GraphUpLinear, RefreshLinear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { EPS, type Posicao } from '@/lib/carteira';
 import { MOEDAS } from '@/lib/util';
@@ -239,15 +239,6 @@ export default function Inicio() {
           </div>
         ) : null}
       />
-
-      <div className='mb-4 flex flex-wrap gap-2'>
-        <Button leadingIcon={AddCircleLinear} onClick={() => router.push('/nova')}>
-          Novo lançamento
-        </Button>
-        <Button variant='secondary' leadingIcon={WalletLinear} onClick={() => router.push('/carteira')}>
-          Ver carteira
-        </Button>
-      </div>
 
       <TickerPrecos itens={ticker} />
 
