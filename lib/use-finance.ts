@@ -52,7 +52,10 @@ export function useFinancialEntries() {
       }, 700);
     };
 
-    const canal = supabase.channel('mywallet-finance');
+    // Tópico novo por execução: `supabase.channel()` reaproveita um canal com o
+    // mesmo nome, e o hook pode estar montado em várias telas ao mesmo tempo.
+    const topico = `mywallet-finance-${Math.random().toString(36).slice(2)}`;
+    const canal = supabase.channel(topico);
     supabase.auth.getSession().then(({ data }) => {
       if (cancelado) return;
       const uid = data.session?.user.id;
