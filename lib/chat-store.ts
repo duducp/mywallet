@@ -18,11 +18,12 @@ export type Salvo = { headId: string | null; messages: ItemSalvo[] };
 
 const SEGUROS = new Set(['text', 'data', 'tool-call', 'image']);
 // Precisa ficar abaixo de MAX_PREVIAS (24) em lib/chat-preview.ts para que as
-// imagens persistidas sempre tenham uma miniatura disponível.
+// imagens persistidas tenham miniatura; o guarda de tamanho abaixo cobre um
+// eventual descarte do mapa.
 const MAX_IMAGENS_SALVAS = 16;
-// Orçamento total das imagens no localStorage (base64), abaixo dos ~5 MB do
-// navegador, que ainda guardam contas, tema e outros dados.
-const MAX_BYTES_IMAGENS = 2_500_000;
+// Orçamento total das imagens no localStorage (base64), em caracteres. Fica
+// abaixo dos ~5 MB do navegador, que ainda guardam contas, tema e outros dados.
+const MAX_CHARS_IMAGENS = 1_500_000;
 // Sem miniatura registrada, uma imagem acima disso é a imagem completa: não
 // pode ir para o localStorage.
 const LIMITE_IMAGEM_SALVA = 300_000;
@@ -76,14 +77,15 @@ function semMidia(message: ThreadMessage): ThreadMessage {
 
   // Um turno só com imagem mantém o placeholder para o reload e para o
   // contexto enviado ao modelo.
+  const placeholder = imagens.length > 0 ? 'Segue o comprovante.' : IMAGEM_ANTIGA;
   const content = [
     ...(message.role === 'user' && (imagens.length > 0 || descartou) && !temTexto
-      ? [{ type: 'text' as const, text: 'Segue o comprovante.' }]
+      ? [{ type: 'text' as const, text: placeholder }]
       : []),
+    ...(Array.isArray(semImagem) ? semImagem : []),
     ...(descartou && temTexto
       ? [{ type: 'text' as const, text: IMAGEM_ANTIGA }]
       : []),
-    ...(Array.isArray(semImagem) ? semImagem : []),
     ...imagens,
   ];
 
@@ -119,28 +121,56 @@ export function lerHistorico(uid: string): Salvo {
 
 function comLimiteDeImagens(messages: ItemSalvo[]): ItemSalvo[] {
   let restantes = MAX_IMAGENS_SALVAS;
-  let bytes = 0;
+  let chars = 0;
   const saida = new Array<ItemSalvo>(messages.length);
   for (let i = messages.length - 1; i >= 0; i--) {
     const item = messages[i];
-    if (!Array.isArray(item.message.content)) {
-      saida[i] = item;
-      continue;
-    }
+    const original = Array.isArray(item.message.content) ? item.message.content : null;
+    const content = original ? [...original] : null;
     let mudou = false;
-    const content = item.message.content.map((p) => {
-      if (p.type !== 'image') return p;
-      const tamanho = typeof p.image === 'string' ? p.image.length : 0;
-      if (restantes > 0 && bytes + tamanho <= MAX_BYTES_IMAGENS) {
+
+    if (content) {
+      for (let n = 0; n < content.length; n++) {
+        const p = content[n];
+        if (p.type !== 'image') continue;
+        const tamanho = typeof p.image === 'string' ? p.image.length : 0;
+        if (restantes > 0 && chars + tamanho <= MAX_CHARS_IMAGENS) {
+          restantes--;
+          chars += tamanho;
+          continue;
+        }
+        content[n] = { type: 'text', text: IMAGEM_ANTIGA };
+        mudou = true;
+      }
+    }
+
+    const anexos = (item.message.attachments ?? []).filter((anexo) => {
+      const imagem = anexo.content?.find(
+        (p): p is { type: 'image'; image: string } => p.type === 'image',
+      );
+      if (!imagem) return true;
+      const tamanho = typeof imagem.image === 'string' ? imagem.image.length : 0;
+      if (restantes > 0 && chars + tamanho <= MAX_CHARS_IMAGENS) {
         restantes--;
-        bytes += tamanho;
-        return p;
+        chars += tamanho;
+        return true;
       }
       mudou = true;
-      return { type: 'text' as const, text: IMAGEM_ANTIGA };
+      if (content && !content.some((p) => p.type === 'text' && p.text === IMAGEM_ANTIGA)) {
+        content.push({ type: 'text' as const, text: IMAGEM_ANTIGA });
+      }
+      return false;
     });
+
     saida[i] = mudou
-      ? { ...item, message: { ...item.message, content } as ThreadMessage }
+      ? {
+          ...item,
+          message: {
+            ...item.message,
+            content: content ?? item.message.content,
+            attachments: anexos.length ? anexos : undefined,
+          } as ThreadMessage,
+        }
       : item;
   }
   return saida;
@@ -148,14 +178,20 @@ function comLimiteDeImagens(messages: ItemSalvo[]): ItemSalvo[] {
 
 function removerImagemMaisAntiga(messages: ItemSalvo[]): boolean {
   for (const item of messages) {
-    if (!Array.isArray(item.message.content)) continue;
-    const indice = item.message.content.findIndex((p) => p.type === 'image');
-    if (indice < 0) continue;
-    const content = item.message.content.map((p, i) => i === indice
-      ? { type: 'text' as const, text: IMAGEM_ANTIGA }
-      : p);
-    item.message = { ...item.message, content } as ThreadMessage;
-    return true;
+    if (Array.isArray(item.message.content)) {
+      const indice = item.message.content.findIndex((p) => p.type === 'image');
+      if (indice >= 0) {
+        const content = item.message.content.map((p, i) => i === indice
+          ? { type: 'text' as const, text: IMAGEM_ANTIGA }
+          : p);
+        item.message = { ...item.message, content } as ThreadMessage;
+        return true;
+      }
+    }
+    if ((item.message.attachments?.length ?? 0) > 0) {
+      item.message = { ...item.message, attachments: undefined } as ThreadMessage;
+      return true;
+    }
   }
   return false;
 }
@@ -163,12 +199,19 @@ function removerImagemMaisAntiga(messages: ItemSalvo[]): boolean {
 function removerTodasAsImagens(messages: ItemSalvo[]): boolean {
   let removeu = false;
   for (const item of messages) {
-    if (!Array.isArray(item.message.content)) continue;
-    if (!item.message.content.some((p) => p.type === 'image')) continue;
+    const temAnexo = (item.message.attachments?.length ?? 0) > 0;
+    if (!Array.isArray(item.message.content)) {
+      if (temAnexo) {
+        item.message = { ...item.message, attachments: undefined } as ThreadMessage;
+        removeu = true;
+      }
+      continue;
+    }
+    if (!temAnexo && !item.message.content.some((p) => p.type === 'image')) continue;
     const content = item.message.content.map((p) => p.type === 'image'
       ? { type: 'text' as const, text: IMAGEM_ANTIGA }
       : p);
-    item.message = { ...item.message, content } as ThreadMessage;
+    item.message = { ...item.message, content, attachments: undefined } as ThreadMessage;
     removeu = true;
   }
   return removeu;
