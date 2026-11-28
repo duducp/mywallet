@@ -171,6 +171,12 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
                 <span className={cx('shrink-0 text-caption-1-semibold', TOM_TENDENCIA[a.tendencia])}>
                   {ROTULO_TENDENCIA[a.tendencia]}
                 </span>
+                <span
+                  className='shrink-0 text-caption-1-medium tabular-nums text-text-tertiary'
+                  title='Confiança da sugestão'
+                >
+                  {Math.round(a.confianca)}%
+                </span>
                 <IconeCripto simbolo={a.simbolo} tamanho={18} />
                 <span className='min-w-0 truncate text-body-2-semibold text-text-primary'>{a.simbolo}</span>
               </li>

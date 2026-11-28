@@ -233,8 +233,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   CSS escala a base `--spacing` do Tailwind, então paddings, gaps e alturas de
   controle diminuem sem mudar a tipografia. Na Home, Compacto/Enxuto reduzem o
   gráfico e escondem os chips secundários; o card “Dicas do assistente” mostra
-  até 3 linhas (selo de ação + tendência + símbolo) em qualquer densidade;
-  cálculos, análise completa e detalhes continuam iguais
+  até 3 linhas (selo de ação + tendência + confiança + símbolo) em qualquer
+  densidade; cálculos, análise completa e detalhes continuam iguais
 - A faixa de cotações (`TickerPrecos`) mostra a variação de mercado de 24h,
   inclusive para ativos em carteira; não é o resultado da posição e por isso
   não é mascarada pelo olho
