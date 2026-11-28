@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowRightLinear, ChartSquareLinear, ListCheckLinear, MagicStickLinear, UserCircleLinear, UsersGroupTwoRoundedLinear, WalletLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowRightLinear, MagicStickLinear, UserCircleLinear, UsersGroupTwoRoundedLinear } from 'solar-icon-set';
 import { atualizarDados } from '@/lib/atualizar';
+import { NAV, navAtiva, type ChaveNav } from '@/lib/navegacao';
 import { PrivacidadeProvider } from '@/lib/privacidade';
 import { useContas } from '@/lib/contas';
 import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
@@ -37,15 +38,6 @@ const carregarChat = () => import('@/components/Chat').catch(() => {});
 const preaquecerChat = () => {
   void carregarChat();
 };
-
-type ChaveNav = 'carteira' | 'lancamentos' | 'analises' | 'conta';
-
-const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: ChaveNav }[] = [
-  { href: '/', rotulo: 'Carteira', Icone: WalletLinear, chave: 'carteira' },
-  { href: '/?aba=lancamentos', rotulo: 'Lançamentos', Icone: ListCheckLinear, chave: 'lancamentos' },
-  { href: '/analise', rotulo: 'Análises', Icone: ChartSquareLinear, chave: 'analises' },
-  { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
-];
 
 export function AppShell({ email, nome = '', uid, admin, children }: { email: string; nome?: string; uid: string; admin: boolean; children: React.ReactNode }) {
   const exibicao = nome || email;
@@ -105,8 +97,6 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
     }
   }
 
-  const naCarteira = pathname === '/';
-  const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
   const secundaria = pathname.startsWith('/nova')
     || pathname.startsWith('/editar');
 
@@ -142,12 +132,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
     }
   }, [contasAberto]);
 
-  function ativo(chave: ChaveNav) {
-    if (chave === 'carteira') return naCarteira && abaAtual !== 'lancamentos';
-    if (chave === 'lancamentos') return naCarteira && abaAtual === 'lancamentos';
-    if (chave === 'analises') return pathname.startsWith('/analise');
-    return pathname.startsWith('/conta');
-  }
+  const ativo = (chave: ChaveNav) => navAtiva(chave, pathname, params.get('aba'));
 
   function itemNav(item: typeof NAV[number]) {
     const { href, rotulo, Icone, chave } = item;
