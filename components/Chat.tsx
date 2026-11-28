@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeftLinear,
   CloseCircleLinear,
@@ -106,11 +106,12 @@ export default function Chat({
   const [uso, setUso] = useState<Uso | null>(null);
 
   const router = useRouter();
+  const caminho = usePathname();
 
   const navegar = useCallback((destino: string) => {
     if (!pagina) onFechar();
-    router.push(destino);
-  }, [pagina, onFechar, router]);
+    if (destino !== caminho) router.push(destino);
+  }, [pagina, onFechar, router, caminho]);
 
   const expandir = () => {
     onFechar();
