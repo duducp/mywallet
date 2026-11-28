@@ -96,7 +96,8 @@ function CardConfirmacao({
   cancelados?: Set<string>;
   falhou?: Set<string>;
 }) {
-  const estado = estadoDe(b, { confirmados, cancelados, falhou });
+  const [local, setLocal] = useState<'pendente' | 'confirmado' | 'cancelado'>('pendente');
+  const estado = local !== 'pendente' ? local : estadoDe(b, { confirmados, cancelados, falhou });
   const v = useValores();
   const taxa = b.taxa ?? 0;
   const total = b.operacao === 'compra' ? b.valor + taxa : b.operacao === 'venda' ? b.valor - taxa : b.valor;
@@ -121,7 +122,7 @@ function CardConfirmacao({
         <Button
           size='small'
           disabled={ocupado || !podeConfirmar}
-          onClick={() => onConfirmar(b)}
+          onClick={() => { if (!b.id) setLocal('confirmado'); onConfirmar(b); }}
         >
           {estado === 'confirmado' ? 'Confirmado' : estado === 'falhou' ? 'Tentar de novo' : 'Confirmar'}
         </Button>
@@ -129,7 +130,7 @@ function CardConfirmacao({
           variant='secondary'
           size='small'
           disabled={ocupado || estado === 'cancelado' || estado === 'confirmado'}
-          onClick={() => onCancelar(b)}
+          onClick={() => { if (!b.id) setLocal('cancelado'); onCancelar(b); }}
         >
           {estado === 'cancelado' ? 'Cancelado' : 'Cancelar'}
         </Button>
@@ -166,15 +167,15 @@ export default function ChatBlocos({
 
   return (
     <>
-      {confirmacoes.length >= 2 && pendentes.length > 0 && !ocupado ? (
+      {confirmacoes.length >= 2 && pendentes.length > 0 ? (
         <div className='flex flex-wrap items-center gap-2 self-stretch rounded-2xl border border-border-button-default bg-background-secondary-default p-2.5 text-body-2-regular'>
           <span role='status' aria-live='polite' className='me-auto text-text-secondary'>
             {pendentes.length} lançamento{pendentes.length === 1 ? '' : 's'} nesta resposta para confirmar
           </span>
-          <Button size='small' onClick={() => onConfirmarTodos(pendentes)}>
+          <Button size='small' disabled={ocupado} onClick={() => onConfirmarTodos(pendentes)}>
             Confirmar todos ({pendentes.length})
           </Button>
-          <Button variant='secondary' size='small' onClick={() => onCancelarTodos(pendentes)}>
+          <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onCancelarTodos(pendentes)}>
             Cancelar todos
           </Button>
         </div>

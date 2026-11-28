@@ -18,7 +18,7 @@ const LIMITE_HORA = 40;
 const LIMITE_DIA = 200;
 const LIMITE_IMAGENS_HORA = 15;
 const MAX_MSG = 2000;
-const MAX_IMAGEM = 800000;
+const MAX_IMAGEM = 1000000;
 const MAX_IMAGENS = 4;
 const MAX_TOTAL_IMAGENS = 3600000;
 
@@ -601,19 +601,26 @@ export async function GET(req: Request) {
   });
 }
 
-function imagensValidas(body: Record<string, unknown>): string[] {
+function imagensValidas(body: Record<string, unknown>): { imagens: string[]; invalida: boolean } {
   const lista: unknown[] = Array.isArray(body.imagens)
     ? body.imagens
     : typeof body.imagem === 'string'
       ? [body.imagem]
       : [];
 
-  return lista
-    .filter((v): v is string => typeof v === 'string')
-    .filter((v) => v.length > 100
-      && v.length < MAX_IMAGEM
-      && ['jpeg', 'png', 'webp', 'gif'].some((t) => v.startsWith(`data:image/${t};base64,`)))
-    .slice(0, MAX_IMAGENS);
+  const validas: string[] = [];
+  let invalida = false;
+  for (const v of lista) {
+    if (typeof v !== 'string'
+      || v.length <= 100
+      || v.length >= MAX_IMAGEM
+      || !['jpeg', 'png', 'webp', 'gif'].some((t) => v.startsWith(`data:image/${t};base64,`))) {
+      invalida = true;
+      continue;
+    }
+    validas.push(v);
+  }
+  return { imagens: validas.slice(0, MAX_IMAGENS), invalida };
 }
 
 export async function POST(req: Request) {
@@ -678,7 +685,13 @@ export async function POST(req: Request) {
     return Response.json({ resposta: res.texto, mudou: res.mudou ?? false, ...(res.ui ? { ui: res.ui } : {}) });
   }
 
-  const imagens = imagensValidas(body as Record<string, unknown>);
+  const { imagens, invalida } = imagensValidas(body as Record<string, unknown>);
+  if (invalida) {
+    return Response.json(
+      { erro: 'Uma das imagens não pôde ser lida. Tente outra foto ou um print.' },
+      { status: 400 },
+    );
+  }
   if (imagens.reduce((soma, img) => soma + img.length, 0) > MAX_TOTAL_IMAGENS) {
     return Response.json(
       { erro: 'As imagens estão muito grandes. Tente outra foto ou envie menos imagens.' },

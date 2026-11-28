@@ -103,7 +103,7 @@ function AnexoComposer() {
 
 function Anexos() {
   return (
-    <div className='flex flex-wrap items-center gap-2 pb-2 empty:hidden'>
+    <div className='grid w-fit grid-cols-2 gap-2 pb-2 empty:hidden'>
       <ComposerPrimitive.Attachments>
         {() => <AnexoComposer />}
       </ComposerPrimitive.Attachments>

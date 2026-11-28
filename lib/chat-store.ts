@@ -135,7 +135,8 @@ function comLimiteDeImagens(messages: ItemSalvo[]): ItemSalvo[] {
       for (let n = 0; n < content.length; n++) {
         const p = content[n];
         if (p.type !== 'image') continue;
-        const tamanho = typeof p.image === 'string' ? p.image.length : 0;
+        const persistida = typeof p.image === 'string' ? (previaDe(p.image) ?? p.image) : '';
+        const tamanho = persistida.length;
         if (restantes > 0 && chars + tamanho <= MAX_CHARS_IMAGENS) {
           restantes--;
           chars += tamanho;
@@ -152,7 +153,7 @@ function comLimiteDeImagens(messages: ItemSalvo[]): ItemSalvo[] {
         let removeu = false;
         const partes = anexo.content.filter((p) => {
           if (p.type !== 'image') return true;
-          const tamanho = typeof p.image === 'string' ? p.image.length : 0;
+          const tamanho = typeof p.image === 'string' ? (previaDe(p.image) ?? p.image).length : 0;
           if (restantes > 0 && chars + tamanho <= MAX_CHARS_IMAGENS) {
             restantes--;
             chars += tamanho;

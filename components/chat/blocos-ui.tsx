@@ -16,6 +16,8 @@ export function ParteBloco({ blocos }: { blocos: Bloco[] }) {
   } = useAcoes();
   const ocupado = useAuiState((s) => s.thread.isRunning);
 
+  // O último resultado vence: a mensagem do usuário marca o pedido como
+  // confirmado (otimista), mas um "falhou" posterior sobrescreve.
   const estadosStr = useAuiState((s) => {
     const mapa = new Map<string, string>();
     for (const m of s.thread.messages) {
