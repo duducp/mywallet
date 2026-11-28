@@ -273,6 +273,18 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   registrada em `lib/atualizar.ts` (a Carteira registra `carregar` + destaques).
   Chat e diálogos são ignorados via `data-no-ptr`
 
+## Atalhos de teclado
+
+- Fonte única em `lib/atalhos.ts`; o handler e o modal de ajuda saem do mesmo
+  registro (`components/ui/atalhos-provider.tsx`, montado no `AppShell`)
+- `?` abre a lista; sequências `g` + `c`/`l`/`a`/`p` navegam (carteira,
+  lançamentos, análises, conta); `n` novo lançamento; `a` assistente; `t` tema;
+  `v` mostrar/ocultar valores
+- Ignorados em campos de texto, com diálogo aberto, com Ctrl/⌘/Alt e com o
+  chat ou o diálogo de contas abertos
+- A sequência `g` expira em 1,5 s; não use letras soltas que conflitem com
+  edição de texto
+
 ## Conexão
 
 - `components/ui/conexao.tsx` escuta `online`/`offline`: mostra um aviso fixo
