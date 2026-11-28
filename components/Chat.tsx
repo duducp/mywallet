@@ -107,6 +107,11 @@ export default function Chat({
 
   const router = useRouter();
 
+  const navegar = useCallback((destino: string) => {
+    if (!pagina) onFechar();
+    router.push(destino);
+  }, [pagina, onFechar, router]);
+
   const expandir = () => {
     onFechar();
     router.push('/assistente');
@@ -194,7 +199,7 @@ export default function Chat({
 
   return (
     <ChatRuntimeProvider uid={uid} onMudou={onMudou} onUso={() => void carregarUso()}>
-      <AcoesProvider uid={uid} uso={uso} onMudou={onMudou}>
+      <AcoesProvider uid={uid} uso={uso} onMudou={onMudou} onNavegar={navegar}>
         <div className={raiz} data-no-ptr>
           <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
             <Topo
