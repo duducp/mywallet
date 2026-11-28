@@ -93,7 +93,7 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
 }) {
   const v = useValores();
   const { densidade } = useDensidade();
-  const compacto = densidade !== 'padrao';
+  const compacto = densidade !== 'confortavel';
   const enxuto = densidade === 'enxuto';
   const limite = enxuto ? 1 : compacto ? 2 : 3;
   const saldo = new Map<string, number>();

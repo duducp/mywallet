@@ -80,7 +80,7 @@ lib/
   usuarios.ts    perfis, aprovação e admin
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   historico-carteira.ts  série real de patrimônio (lançamentos + preços)
-  densidade.tsx  preferência de densidade global (localStorage + data-attribute)
+  densidade.tsx  densidade global (Confortável/Compacto/Enxuto; padrão Enxuto)
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
   precos.ts      chama a Edge Function `precos` (cache global)
@@ -212,10 +212,11 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - A densidade fica em **Conta → Aparência** e vale para **todo o site**:
   `DensidadeProvider` (montado no `app/layout.tsx`) grava
   `mywallet:densidade` em `localStorage` e aplica `data-densidade` no `<html>`.
-  O CSS escala a base `--spacing` do Tailwind (Padrão/Compacto/Enxuto), então
-  paddings, gaps e alturas de controle diminuem sem mudar a tipografia. Na
-  Carteira, Compacto/Enxuto também reduzem o gráfico, a quantidade de dicas e
-  os chips secundários; cálculos, análise completa e detalhes continuam iguais
+  Os níveis são Confortável, Compacto e Enxuto, com **Enxuto como padrão**; o
+  CSS escala a base `--spacing` do Tailwind, então paddings, gaps e alturas de
+  controle diminuem sem mudar a tipografia. Na Carteira, Compacto/Enxuto também
+  reduzem o gráfico, a quantidade de dicas e os chips secundários; cálculos,
+  análise completa e detalhes continuam iguais
 - A faixa de cotações (`TickerPrecos`) mostra a variação de mercado de 24h,
   inclusive para ativos em carteira; não é o resultado da posição e por isso
   não é mascarada pelo olho

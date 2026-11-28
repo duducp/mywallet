@@ -117,7 +117,7 @@ export function CartaoPatrimonio({
 }) {
   const [periodo, setPeriodo] = useState<Periodo>('30d');
   const { densidade } = useDensidade();
-  const compacto = densidade !== 'padrao';
+  const compacto = densidade !== 'confortavel';
   const enxuto = densidade === 'enxuto';
 
   const precosAtuais = useMemo(

@@ -2,30 +2,35 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-export type Densidade = 'padrao' | 'compacto' | 'enxuto';
+export type Densidade = 'confortavel' | 'compacto' | 'enxuto';
 
 export const CHAVE_DENSIDADE = 'mywallet:densidade';
 
 export const DENSIDADES: { valor: Densidade; rotulo: string; descricao: string }[] = [
-  { valor: 'padrao', rotulo: 'Padrão', descricao: 'Espaçamento confortável em todas as telas.' },
+  { valor: 'confortavel', rotulo: 'Confortável', descricao: 'Mais espaço entre cards, controles e seções.' },
   { valor: 'compacto', rotulo: 'Compacto', descricao: 'Mais conteúdo por tela, com espaçamento e gráfico menores.' },
   { valor: 'enxuto', rotulo: 'Enxuto', descricao: 'Máximo de conteúdo por tela; ideal para telas pequenas.' },
 ];
 
+export const DENSIDADE_PADRAO: Densidade = 'enxuto';
+
 function lerDensidade(): Densidade {
-  if (typeof window === 'undefined') return 'padrao';
+  if (typeof window === 'undefined') return DENSIDADE_PADRAO;
   try {
     const salvo = localStorage.getItem(CHAVE_DENSIDADE);
-    return salvo === 'compacto' || salvo === 'enxuto' ? salvo : 'padrao';
+    // Migra o valor antigo de "Padrão" (agora "Confortável").
+    if (salvo === 'padrao') return 'confortavel';
+    if (salvo === 'confortavel' || salvo === 'compacto' || salvo === 'enxuto') return salvo;
+    return DENSIDADE_PADRAO;
   } catch {
-    return 'padrao';
+    return DENSIDADE_PADRAO;
   }
 }
 
 // O CSS lê data-densidade no <html> e escala a base de espaçamento do site.
 function aplicarNoDocumento(densidade: Densidade) {
   if (typeof document === 'undefined') return;
-  if (densidade === 'padrao') delete document.documentElement.dataset.densidade;
+  if (densidade === 'confortavel') delete document.documentElement.dataset.densidade;
   else document.documentElement.dataset.densidade = densidade;
 }
 
@@ -34,10 +39,10 @@ type Contexto = {
   definir: (densidade: Densidade) => void;
 };
 
-const Ctx = createContext<Contexto>({ densidade: 'padrao', definir: () => {} });
+const Ctx = createContext<Contexto>({ densidade: DENSIDADE_PADRAO, definir: () => {} });
 
 export function DensidadeProvider({ children }: { children: ReactNode }) {
-  const [densidade, setDensidade] = useState<Densidade>('padrao');
+  const [densidade, setDensidade] = useState<Densidade>(DENSIDADE_PADRAO);
 
   useEffect(() => {
     const inicial = lerDensidade();
