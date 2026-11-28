@@ -160,6 +160,8 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
   }, [versao, lancs, cots, mostrar, abrirResumo]);
 
   // Libera o resumo quando a aba volta a ficar visível e não há outro diálogo.
+  // Lê os refs para o snapshot atômico; os estados ficam nas deps apenas como
+  // gatilho de reexecução.
   useEffect(() => {
     if (modalAbertoRef.current || !visivel) return;
     if (bloqueado) return;

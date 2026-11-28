@@ -80,6 +80,8 @@ export function useDadosCarteira() {
       }, 700);
     };
 
+    // Tópico novo por execução: `supabase.channel()` reaproveita um canal com o
+    // mesmo nome, e no StrictMode o anterior ainda pode estar saindo.
     const topico = `mywallet-tempo-real-${Math.random().toString(36).slice(2)}`;
     const canal = supabase.channel(topico);
 

@@ -46,7 +46,7 @@ natureza) como fallback; as demais precisam vir de env vars.
 ```
 app/          rotas (/, conta, nova, editar/[id], cotacao/[simbolo],
               redefinir-senha, api/chat)
-components/   Login, Painel, Chat, FormLancamento, FormCotacao, CampoData,
-              IconeCripto
+components/   Login, Inicio, Carteira, Chat, FormLancamento, FormCotacao,
+              CampoData, IconeCripto
 lib/          supabase, carteira, cache, util, useSessao
 ```

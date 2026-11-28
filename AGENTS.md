@@ -48,8 +48,9 @@ Para páginas/rotas, confira que a lista do build inclui a rota esperada.
 
 ```
 app/
-  page.tsx                 login + painel (client)
+  page.tsx                 login + início (client)
   layout.tsx               metadata, <html lang="pt-BR"> e providers
+  carteira/page.tsx        posições e lançamentos (client)
   assistente/page.tsx      chat em tela cheia
   conta/page.tsx           troca de senha
   nova/page.tsx            novo lançamento (página, sem modal)
@@ -62,11 +63,12 @@ app/
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
   api/coingecko/           proxies server-side de preços, busca e histórico
 components/
-  Login.tsx  Painel.tsx  Chat.tsx  ChatBlocos.tsx
+  Login.tsx  Inicio.tsx  Carteira.tsx  Chat.tsx  ChatBlocos.tsx
   FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
   TickerPrecos.tsx
   FormAcesso.tsx  formulário de acesso compartilhado por Login, Dialog e /conta
   AcessoPendente.tsx  tela de espera/rejeição de cadastro
+  inicio/        use-alertas-precos (comparação de preços, modal/toast/silêncio)
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico
   base/          componentes BoardUI instalados (não editar estilo à mão)
@@ -87,6 +89,7 @@ lib/
   alertas-precos.ts  preferência modal/toast e silêncio (sessionStorage)
   chat-blocos.ts tipos dos blocos de UI do chat
   useSessao.ts   guarda de sessão no cliente
+  use-carteira.ts  dados compartilhados: cache, realtime, posições e séries
   util.ts        formatação, moedas conhecidas, resolverId (cliente)
 supabase/functions/analises  edge function (Deno) que gera e salva a análise
 supabase/functions/precos    edge function que atualiza o cache de preços
@@ -135,9 +138,10 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - `lancamentos` e `precos_mercado` estão na publicação
   `supabase_realtime` (script `scripts/realtime.sql`; `replica identity full`
   nas tabelas do usuário para eventos de DELETE)
-- `Painel` assina `postgres_changes` com filtro `user_id` e, como fallback,
-  atualiza ao recuperar foco/visibilidade e a cada 60s
-- Quando os preços mudam depois da primeira carga, um Dialog mostra preço
+- `useDadosCarteira` (`lib/use-carteira.ts`) assina `postgres_changes` com
+  filtro `user_id` e, como fallback, atualiza ao recuperar foco/visibilidade e a
+  cada 60s; Início e Carteira consomem o mesmo hook
+- Quando os preços mudam depois da primeira carga, um Dialog na Home mostra preço
   anterior/novo, variação e o impacto no valor total da carteira. Ele guarda
   até 10 resumos com navegação “Atualização X de Y” (o mais recente por
   padrão) e mostra os 5 maiores impactos, com “Ver todos os N ativos” e
@@ -190,8 +194,12 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 
 ## Carteira
 
-- Layout em `components/Painel.tsx` composto por
-  `components/carteira/CartaoPatrimonio`, `DicasAssistente` e `ListaAtivos`
+- A **Carteira** em `/carteira` é `components/Carteira.tsx`: posições e
+  lançamentos, com as abas `Ativos | Lançamentos` (a aba de lançamentos fica em
+  `/carteira?aba=lancamentos`), filtros, ordenação, detalhes e exclusão
+- O **Início** em `/` é `components/Inicio.tsx`: saudação, ações rápidas
+  (“Novo lançamento”, “Ver carteira”), faixa de cotações, “Atualizado em”, card
+  de patrimônio, dicas do assistente e alertas de preço
 - O card de patrimônio tem seletor de período (24h, 7, 30, 90 dias e total) e
   gráfico de linha/área construído com dados reais: quantidade em posse de cada
   lançamento × histórico de preços da CoinGecko. Não existe série simulada;
@@ -204,17 +212,18 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   realizado segue visível no rodapé do card
 - A variação mostrada no período é a diferença de patrimônio entre o primeiro e
   o último ponto (inclui aportes e vendas do período)
-- "Seus ativos" usa a mesma lista de posições, com chips de plataforma (dados
-  reais), sparkline de 7 dias quando há série e acesso ao Dialog de detalhes;
-  o desktop mantém saldo, preço médio e resultado
-- O filtro de ativo/plataforma continua valendo para o card, a lista e os
-  lançamentos, como já era documentado em “Filtros e ordenação”
+- "Seus ativos" (`ListaAtivos`, na Home) usa a mesma lista de posições, com chips
+  de plataforma (dados reais), sparkline de 7 dias quando há série e acesso ao
+  Dialog de detalhes; o desktop mantém saldo, preço médio e resultado
+- O filtro de ativo/plataforma e a ordenação valem para as posições e os
+  lançamentos dentro da Carteira (`/carteira`), com os filtros também expostos
+  no Dialog “Filtros e ordenação”
 - A densidade fica em **Conta → Aparência** e vale para **todo o site**:
   `DensidadeProvider` (montado no `app/layout.tsx`) grava
   `mywallet:densidade` em `localStorage` e aplica `data-densidade` no `<html>`.
   Os níveis são Confortável, Compacto e Enxuto, com **Enxuto como padrão**; o
   CSS escala a base `--spacing` do Tailwind, então paddings, gaps e alturas de
-  controle diminuem sem mudar a tipografia. Na Carteira, Compacto/Enxuto também
+  controle diminuem sem mudar a tipografia. Na Home, Compacto/Enxuto também
   reduzem o gráfico, a quantidade de dicas e os chips secundários; cálculos,
   análise completa e detalhes continuam iguais
 - A faixa de cotações (`TickerPrecos`) mostra a variação de mercado de 24h,
@@ -237,14 +246,14 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - A última análise fica em `public.analises_mercado` (uma linha por usuário,
   RLS por `user_id`; script `scripts/analises.sql`). O front lê a tabela direto
   pelo Supabase, sem passar pela API do Next
-- Tela em `/analise`, com entrada pelo card “Dicas do assistente” na Carteira
-- A Carteira lê a análise salva e mostra dicas por ativo
+- Tela em `/analise`, com entrada pelo card “Dicas do assistente” na Home
+- A Home lê a análise salva e mostra dicas por ativo
   (`components/carteira/DicasAssistente.tsx`), reconsultando a tabela a cada
   5 min; acima de 6h o card avisa que está desatualizada e o CTA vira
   “Atualizar análise”
-- Quando a análise muda com a Carteira aberta, um Dialog mostra o resumo novo
+- Quando a análise muda com a Home aberta, um Dialog mostra o resumo novo
   (risco, resumo e alertas) com “Ver análise”, sem abrir na primeira carga e
-  esperando o modal de preços/filtros fechar para não empilhar
+  esperando o modal de preços fechar para não empilhar
 - O agendamento fica em `scripts/analises-cron.sql`. As URLs ficam em
   `public.app_config`; a chave DeepSeek e os segredos de cron ficam no Vault
   (`vault.secrets`), lidos pela função SQL e pela Edge Function via
@@ -297,17 +306,23 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 
 - Rotas autenticadas renderizam dentro de `AppShell` (`components/ui/app-shell.tsx`):
   sidebar no desktop e barra inferior no mobile
-- A barra inferior tem 4 itens com o botão central “+”: Carteira, Lançamentos,
-  Análises e Conta (o ícone fica maior e o rótulo menor)
-- Lançamentos e Análises também aparecem no menu lateral do desktop
+- A navegação tem Início (`/`), Carteira (`/carteira`), Análises (`/analise`) e
+  Conta (`/conta`); no mobile a barra inferior mantém os 4 itens com o botão
+  central “+” (o ícone fica maior e o rótulo menor)
+- Lançamentos não é item de menu: é a aba `Lançamentos` da Carteira, em
+  `/carteira?aba=lancamentos`
 - O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
   e em `/assistente` em tela cheia
-- “Ver carteira” e “Novo lançamento” nos cards do assistente fecham o painel
-  flutuante ao navegar; em `/assistente` a navegação é normal
+- “Ver carteira” nos cards do assistente vai para `/carteira`; “Novo lançamento”
+  abre `/nova`; ambos fecham o painel flutuante ao navegar. Ao salvar um
+  lançamento a navegação vai para `/carteira?aba=lancamentos`; cancelar volta
+  para `/`. Em `/assistente` a navegação é normal
 - No mobile, apenas o fluxo de lançamento (`/nova`, `/editar/[id]`) abre em
   **overlay de tela cheia sobre o menu**, com header sticky e botão de voltar;
   o menu reaparece ao voltar. As demais telas (Análises, Detalhes) mantêm a
   barra inferior visível
+- Em `/detalhes`, voltar retorna para `/carteira` e o item Carteira continua
+  ativo (o mesmo vale para rotas iniciadas em `/carteira`)
 - Dialogs (filtros, exclusão) viram **bottom sheets** no mobile
 - `/redefinir-senha` fica **fora** do shell autenticado
 - `/contas` existe apenas **deslogada**: é o seletor de contas no estilo Google
@@ -327,17 +342,18 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - Até 5 contas salvas por navegador; a troca é instantânea e remonta o conteúdo
   autenticado por `uid` (`AppShell`)
 - `/nova` é uma página própria; não abre mais modal
-- Pull-to-refresh no conteúdo autenticado: `PullToRefresh` dispara a rotina
-  registrada em `lib/atualizar.ts` (a Carteira registra `carregar` + destaques).
-  Chat e diálogos são ignorados via `data-no-ptr`
+- Pull-to-refresh no conteúdo autenticado: `PullToRefresh` dispara as rotinas
+  registradas em `lib/atualizar.ts`; `useDadosCarteira` registra `carregar` e a
+  Home também registra a atualização dos preços em destaque. Chat e diálogos são
+  ignorados via `data-no-ptr`
 
 ## Atalhos de teclado
 
 - Fonte única em `lib/atalhos.ts`; o handler e o modal de ajuda saem do mesmo
   registro (`components/ui/atalhos-provider.tsx`, montado no `AppShell`)
-- `?` abre a lista; sequências `g` + `c`/`l`/`a`/`p` navegam (carteira,
-  lançamentos, análises, conta); `n` novo lançamento; `a` assistente; `t` tema;
-  `v` mostrar/ocultar valores
+- `?` abre a lista; sequências `g` + `i`/`c`/`l`/`a`/`p` navegam (início,
+  carteira, lançamentos, análises, conta); `n` novo lançamento; `a` assistente;
+  `t` tema; `v` mostrar/ocultar valores
 - Ignorados em campos de texto, com diálogo aberto, com Ctrl/⌘/Alt e com o
   chat ou o diálogo de contas abertos
 - A sequência `g` expira em 1,5 s; não use letras soltas que conflitem com
@@ -455,15 +471,16 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   nulo; o modo cron atualiza todos os ativos conhecidos
 - Ativos sem preço em `precos_mercado` (sem `coingecko_id` reconhecido) ficam
   com “-” até a função conseguir resolver o identificador
-- A Carteira mostra a data/hora de `precos_mercado.atualizado_em` mais recente
+- A Home mostra a data/hora de `precos_mercado.atualizado_em` mais recente
   (“Atualizado em dd/mm às hh:mm”)
-- Alertas de preço: a preferência **modal** ou **toast** fica no `localStorage`
-  (`mywallet:alertas-precos`) e pode ser ajustada em **Conta → Alertas de
-  preço** ou no próprio modal. No modo toast, um aviso curto abre o resumo ao
-  tocar em “Ver”
+- Alertas de preço ficam na Home: a preferência **modal** ou **toast** fica no
+  `localStorage` (`mywallet:alertas-precos`) e pode ser ajustada em
+  **Conta → Alertas de preço** ou no próprio modal. No modo toast, um aviso
+  curto abre o resumo ao tocar em “Ver”
 - O silêncio é por sessão (`sessionStorage`, `mywallet:silenciar-precos`), com
-  30 min / 1 h / 4 h / 24 h; enquanto silenciado, os resumos não são guardados
-  e nenhum alerta aparece. O header mostra um sino cortado para reativar
+  30 min / 1 h / 4 h / 24 h; enquanto silenciado nenhum alerta aparece, mas os
+  resumos continuam disponíveis no histórico do modal. O header mostra um sino
+  cortado para reativar
 
 ## Segurança
 
