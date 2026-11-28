@@ -43,7 +43,7 @@ function Topo({
   const restanteHora = uso ? uso.hora.limite - uso.hora.usadas : null;
 
   return (
-    <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]', pagina && 'lg:border-0 lg:px-0 lg:pb-4 lg:pt-0')}>
+    <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]', pagina && 'border-0 px-0 lg:pb-4 lg:pt-0')}>
       <div className='flex min-w-0 items-center gap-2.5'>
         <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
           <MagicStickLinear size={16} />
@@ -141,12 +141,12 @@ export default function Chat({
   if (!pagina && !aberto) return null;
 
   const raiz = pagina
-    ? 'chat-entrada fixed inset-0 z-50 flex flex-col bg-background-full lg:left-[var(--sb-w)] max-lg:h-[var(--vv-height,100dvh)] max-lg:top-[var(--vv-top,0px)] max-lg:bottom-auto'
+    ? 'assistente-pagina flex flex-col bg-background-full'
     : painel
       ? 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-xl max-sm:h-[var(--vv-height,100dvh)] max-sm:top-[var(--vv-top,0px)] max-sm:bottom-auto'
       : 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-xl max-sm:h-[var(--vv-height,100dvh)] max-sm:top-[var(--vv-top,0px)] max-sm:bottom-auto';
 
-  const largura = pagina ? 'mx-auto w-full max-w-[1180px] px-0 lg:px-8 lg:pt-9' : '';
+  const largura = pagina ? 'w-full' : '';
   const coluna = pagina ? 'mx-auto w-full max-w-[900px]' : '';
 
   // Sessão ainda resolvendo ou ausente: mantém o casco com uma saída visível
@@ -155,7 +155,7 @@ export default function Chat({
     return (
       <div className={raiz} data-no-ptr>
         <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
-          <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]', pagina && 'lg:border-0 lg:px-0 lg:pb-4 lg:pt-0')}>
+          <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]', pagina && 'border-0 px-0 lg:pb-4 lg:pt-0')}>
             <div className='flex min-w-0 items-center gap-2.5'>
               {pagina ? (
                 <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onFechar} />

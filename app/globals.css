@@ -38,6 +38,19 @@ html[data-sidebar='recolhida']:not([data-sidebar-pronto]) [data-alternar-sidebar
   display: none;
 }
 
+/* Página do assistente dentro do shell: preenche a área de conteúdo
+ * descontando o padding do AppShell (topo no desktop; barra inferior no
+ * mobile). */
+.assistente-pagina {
+  height: calc(100dvh - var(--spacing) * 28 - env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  .assistente-pagina {
+    height: calc(100dvh - var(--spacing) * 25);
+  }
+}
+
 /* A largura anima ao recolher/expandir; o arraste desliga a transição logo
  * abaixo para acompanhar o ponteiro sem atraso. */
 @media (min-width: 1024px) {
