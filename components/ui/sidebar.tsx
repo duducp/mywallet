@@ -14,6 +14,10 @@ import { Spinner } from '@/components/ui/spinner';
 import { useShell } from '@/components/ui/shell-context';
 import { SidebarAlca } from '@/components/ui/sidebar-alca';
 
+// Conta continua na barra inferior do mobile e no bloco de conta do rodapé,
+// mas não é um item do menu lateral no desktop.
+const NAV_SIDEBAR = NAV.filter((item) => item.chave !== 'conta');
+
 function LinkLateral({ href, rotulo, Icone, selecionado, recolhida, className }: {
   href: string;
   rotulo: string;
@@ -164,7 +168,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
       )}
 
       <nav aria-label='Principal' className='flex flex-col gap-1'>
-        {NAV.map(({ href, rotulo, Icone, chave }) => (
+        {NAV_SIDEBAR.map(({ href, rotulo, Icone, chave }) => (
           <LinkLateral
             key={chave}
             href={href}

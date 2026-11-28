@@ -315,9 +315,11 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 
 - Rotas autenticadas renderizam dentro de `AppShell` (`components/ui/app-shell.tsx`):
   sidebar no desktop e barra inferior no mobile
-- A navegação tem Início (`/`), Carteira (`/carteira`), Análises (`/analise`) e
-  Conta (`/conta`); no mobile a barra inferior mantém os 4 itens com o botão
-  central “+” (o ícone fica maior e o rótulo menor)
+- No desktop a sidebar tem Início (`/`), Carteira (`/carteira`), Análises
+  (`/analise`), Assistente, o item admin Usuários e o bloco de conta no rodapé;
+  Conta (`/conta`) não é item do menu lateral. No mobile a barra inferior
+  mantém os 4 itens — Início, Carteira, Análises e Conta — com o botão central
+  “+” (o ícone fica maior e o rótulo menor)
 - Lançamentos não é item de menu: é a aba `Lançamentos` da Carteira, em
   `/carteira?aba=lancamentos`
 - No desktop, a sidebar abre em 272px e pode ser arrastada entre 216px e 360px
