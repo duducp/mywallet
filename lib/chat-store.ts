@@ -77,7 +77,7 @@ function semMidia(message: ThreadMessage): ThreadMessage {
   // Um turno só com imagem mantém o placeholder para o reload e para o
   // contexto enviado ao modelo.
   const content = [
-    ...(message.role === 'user' && imagens.length > 0 && !temTexto
+    ...(message.role === 'user' && (imagens.length > 0 || descartou) && !temTexto
       ? [{ type: 'text' as const, text: 'Segue o comprovante.' }]
       : []),
     ...(descartou && temTexto
