@@ -71,6 +71,7 @@ components/
   FormAcesso.tsx  formulário de acesso compartilhado por Login, Dialog e /conta
   AcessoPendente.tsx  tela de espera/rejeição de cadastro
   inicio/        use-alertas-precos (comparação de preços, modal/toast/silêncio)
+                 DialogoPrecos e DialogoAnalise (diálogos da Home)
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico
   base/          componentes BoardUI instalados (não editar estilo à mão)
@@ -97,6 +98,7 @@ lib/
   chat-blocos.ts tipos dos blocos de UI do chat
   useSessao.ts   guarda de sessão no cliente
   use-carteira.ts  dados compartilhados: cache, realtime, posições e séries
+  retorno.ts     allowlist de destinos de volta (`de`) para formulário/detalhes
   util.ts        formatação, moedas conhecidas, resolverId (cliente)
 supabase/functions/analises  edge function (Deno) que gera e salva a análise
 supabase/functions/precos    edge function que atualiza o cache de preços
@@ -341,13 +343,17 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - “Ver carteira” nos cards do assistente vai para `/carteira`; “Novo lançamento”
   abre `/nova`; ambos fecham o painel flutuante ao navegar. Ao salvar um
   lançamento a navegação vai para `/carteira?aba=lancamentos`; cancelar volta
-  para `/`. Em `/assistente` a navegação é normal
+  para a origem em `de` (allowlist em `lib/retorno.ts`; padrão `/`). Em
+  `/assistente` a navegação é normal
 - No mobile, apenas o fluxo de lançamento (`/nova`, `/editar/[id]`) abre em
   **overlay de tela cheia sobre o menu**, com header sticky e botão de voltar;
   o menu reaparece ao voltar. As demais telas (Análises, Detalhes) mantêm a
   barra inferior visível
-- Em `/detalhes`, voltar retorna para `/carteira` e o item Carteira continua
-  ativo (o mesmo vale para rotas iniciadas em `/carteira`)
+- Em `/detalhes`, voltar retorna à origem em `de` (padrão `/carteira`),
+  preservando a aba; o item Carteira continua ativo em `/detalhes` e nas rotas
+  iniciadas em `/carteira`
+- Trocar entre Ativos e Lançamentos usa `router.push`: o voltar do navegador
+  desfaz a troca de aba antes de sair da Carteira
 - Dialogs (filtros, exclusão) viram **bottom sheets** no mobile
 - `/redefinir-senha` fica **fora** do shell autenticado
 - `/contas` existe apenas **deslogada**: é o seletor de contas no estilo Google
@@ -379,8 +385,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - Fonte única em `lib/atalhos.ts`; o handler e o modal de ajuda saem do mesmo
   registro (`components/ui/atalhos-provider.tsx`, montado no `AppShell`)
 - `?` abre a lista; sequências `g` + `i`/`c`/`l`/`a`/`p` navegam (início,
-  carteira, lançamentos, análises, conta); `n` novo lançamento; `a` assistente;
-  `t` tema; `v` mostrar/ocultar valores
+  carteira, lançamentos, análises, conta); `n` novo lançamento (com a origem
+  atual em `de`); `a` assistente; `t` tema; `v` mostrar/ocultar valores
 - Ignorados em campos de texto, com diálogo aberto, com Ctrl/⌘/Alt e com o
   chat ou o diálogo de contas abertos
 - A sequência `g` expira em 1,5 s; não use letras soltas que conflitem com
@@ -500,6 +506,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   com “-” até a função conseguir resolver o identificador
 - A Home mostra a data/hora de `precos_mercado.atualizado_em` mais recente:
   “Atualizado às hh:mm” quando é de hoje, senão “Atualizado dd/mm hh:mm”
+- Os preços em destaque da faixa também são revalidados quando `versao` muda
+  (realtime/60 s/foco), com folga de 30 s entre chamadas à CoinGecko
 - Alertas de preço ficam na Home: o **toast** é o padrão e pode ser trocado por
   **modal** em **Conta → Alertas de preço** (a preferência fica no
   `localStorage`, `mywallet:alertas-precos`, e é do dispositivo). No modo toast,
