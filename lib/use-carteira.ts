@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { buscarCotacoes, buscarLancamentos, supabase, type Cotacao, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
@@ -21,7 +21,13 @@ export function useDadosCarteira() {
   const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
   const [versao, setVersao] = useState(0);
 
+  // Tópico único por instância: o canal antigo ainda está saindo quando a
+  // outra tela monta, e reaproveitar o nome entrega um canal morrendo.
+  const idCanal = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const requisicaoRef = useRef(0);
+
   const carregar = useCallback(async (comSkeleton = false) => {
+    const id = ++requisicaoRef.current;
     if (comSkeleton) setCarregando(true);
     setErroCarga(false);
     try {
@@ -35,18 +41,23 @@ export function useDadosCarteira() {
           .limit(1)
           .maybeSingle(),
       ]);
+      if (id !== requisicaoRef.current) return;
       if (ultima.data?.atualizado_em) setAtualizadoEm(String(ultima.data.atualizado_em));
       setLancs(l);
       setCots(c);
       setVersao((n) => n + 1);
       guardarCache(l, c);
     } catch (e) {
+      if (id !== requisicaoRef.current) return;
       setErroCarga(true);
       mostrar('Erro ao carregar: ' + (e as Error).message, 'erro');
     } finally {
-      setCarregando(false);
+      if (id === requisicaoRef.current) setCarregando(false);
     }
   }, [mostrar]);
+
+  // Resposta atrasada não pode tocar em estado nem em toast depois da saída.
+  useEffect(() => () => { requisicaoRef.current += 1; }, []);
 
   useEffect(() => { void carregar(); }, [carregar]);
 
@@ -64,6 +75,7 @@ export function useDadosCarteira() {
     let debounce: number | undefined;
 
     const agendar = () => {
+      if (cancelado) return;
       window.clearTimeout(debounce);
       debounce = window.setTimeout(() => {
         if (cancelado) return;
@@ -71,7 +83,7 @@ export function useDadosCarteira() {
       }, 700);
     };
 
-    const canal = supabase.channel('mywallet-tempo-real');
+    const canal = supabase.channel(`mywallet-tempo-real-${idCanal}`);
 
     supabase.auth.getSession().then(({ data }) => {
       if (cancelado) return;
@@ -88,7 +100,7 @@ export function useDadosCarteira() {
       window.clearTimeout(debounce);
       void supabase.removeChannel(canal);
     };
-  }, [carregar]);
+  }, [carregar, idCanal]);
 
   // Fallback quando o Realtime não estiver disponível.
   useEffect(() => {
