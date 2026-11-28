@@ -1,7 +1,8 @@
-/* O pull-to-refresh é próprio; evita o gesto nativo do navegador. */
+/* O pull-to-refresh é próprio; `none` evita o gesto nativo e o "elástico" da
+ * página, que deixava o dedo e o indicador fora de sincronia. */
 html,
 body {
-  overscroll-behavior-y: contain;
+  overscroll-behavior-y: none;
 }
 
 /* Mobile com cara de app: escala geral e toque sem highlight do navegador. */
