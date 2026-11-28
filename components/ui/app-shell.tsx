@@ -181,32 +181,25 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
 
   function itemConta() {
     const selecionado = ativo('conta');
-    const cancelar = () => {
+    const clicar = (e: React.MouseEvent<HTMLAnchorElement>) => {
+      e.preventDefault();
+      // Segundo toque dentro da janela: alterna a conta e permanece na página.
       if (cliqueContaMobile.current !== null) {
         window.clearTimeout(cliqueContaMobile.current);
         cliqueContaMobile.current = null;
+        void alternarConta();
+        return;
       }
-    };
-    const clicar = (e: React.MouseEvent<HTMLAnchorElement>) => {
-      // Espera a janela do duplo toque antes de navegar.
-      if (cliqueContaMobile.current !== null) return;
-      e.preventDefault();
       cliqueContaMobile.current = window.setTimeout(() => {
         cliqueContaMobile.current = null;
         router.push('/conta');
       }, 250);
-    };
-    const duploClique = (e: React.MouseEvent<HTMLAnchorElement>) => {
-      e.preventDefault();
-      cancelar();
-      void alternarConta();
     };
     return (
       <Link
         href='/conta'
         aria-current={selecionado ? 'page' : undefined}
         onClick={clicar}
-        onDoubleClick={duploClique}
         className={cx(
           'relative flex min-h-[calc(var(--spacing)*12)] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 pt-1.5 transition-colors',
           selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary',
