@@ -245,7 +245,7 @@ export default function AnalisePage() {
   return (
     <div className='w-full pb-4'>
       <PageHeader
-        titulo='Análise de mercado'
+        titulo='Análises'
         subtitulo='Cenários a partir das suas posições e dos preços'
         voltar
         onVoltar={() => router.push('/')}
