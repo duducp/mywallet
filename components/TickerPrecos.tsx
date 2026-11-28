@@ -8,9 +8,8 @@ import { cx } from '@/utils/cx';
 export type ItemTicker = {
   simbolo: string;
   preco: number;
+  /** Variação de mercado (24h), exibida sem máscara de privacidade. */
   variacao: number | null;
-  /** Variação da posição do usuário (lucro/prejuízo), não do mercado. */
-  usuario?: boolean;
 };
 
 const VELOCIDADE = 45; // px por segundo
@@ -133,13 +132,13 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
             <span className='text-body-2-semibold text-text-primary'>{it.simbolo}</span>
             <span className='text-caption-1-regular tabular-nums text-text-secondary'>{v.brlMercado(it.preco)}</span>
             {it.variacao != null ? (
-              <span className={`inline-flex items-center gap-0.5 text-caption-1-semibold tabular-nums ${it.usuario && v.oculto ? 'text-text-primary' : it.variacao > 0 ? 'text-state-success-text' : it.variacao < 0 ? 'text-text-error-primary' : 'text-text-tertiary'}`}>
+              <span className={`inline-flex items-center gap-0.5 text-caption-1-semibold tabular-nums ${it.variacao > 0 ? 'text-state-success-text' : it.variacao < 0 ? 'text-text-error-primary' : 'text-text-tertiary'}`}>
                 {it.variacao > 0
                   ? <AltArrowUpLinear size={12} aria-hidden />
                   : it.variacao < 0
                     ? <AltArrowDownLinear size={12} aria-hidden />
                     : null}
-                {it.usuario ? v.pct(it.variacao) : v.pctMercado(it.variacao)}
+                {v.pctMercado(it.variacao)}
               </span>
             ) : null}
           </div>

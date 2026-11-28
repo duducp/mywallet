@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import Login from '@/components/Login';
 import Painel from '@/components/Painel';
+import { DensidadeProvider } from '@/lib/densidade';
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
@@ -20,5 +21,7 @@ export default function Home() {
   }, []);
 
   if (carregando) return null;
-  return session ? <Painel /> : <Login />;
+  return session
+    ? <DensidadeProvider><Painel /></DensidadeProvider>
+    : <Login />;
 }

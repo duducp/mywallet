@@ -8,6 +8,7 @@ import { Valor } from '@/components/ui/valor';
 import { Money, Delta } from '@/components/ui/money';
 import IconeCripto from '@/components/IconeCripto';
 import { Sparkline } from '@/components/carteira/Sparkline';
+import { useDensidade } from '@/lib/densidade';
 
 function Celula({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
@@ -28,6 +29,7 @@ function LinhaAtivo({
   onAbrir: (p: Posicao) => void;
 }) {
   const p = posicao;
+  const { densidade } = useDensidade();
   const seteDias = serie && serie.length > 1 ? ((serie[serie.length - 1][1] - serie[0][1]) / serie[0][1]) * 100 : null;
   const positivo = (seteDias ?? 0) >= 0;
 
@@ -38,12 +40,13 @@ function LinhaAtivo({
         onClick={() => onAbrir(p)}
         aria-label={`Ver detalhes de ${p.simbolo} na ${p.plataforma}`}
         className={cx(
-          'group grid w-full grid-cols-[auto_minmax(0,1fr)_auto_16px] items-center gap-x-2 rounded-2xl px-2 py-2.5 text-start outline-none transition-colors sm:gap-x-3 sm:px-3',
+          'group grid w-full grid-cols-[auto_minmax(0,1fr)_auto_16px] items-center gap-x-2 rounded-2xl px-2 text-start outline-none transition-colors sm:gap-x-3 sm:px-3',
+          densidade === 'enxuto' ? 'py-1.5' : densidade === 'compacto' ? 'py-2' : 'py-2.5',
           'lg:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)_56px_16px] lg:gap-x-4 lg:px-4',
           'hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring',
         )}
       >
-        <IconeCripto simbolo={p.simbolo} tamanho={34} />
+        <IconeCripto simbolo={p.simbolo} tamanho={densidade === 'enxuto' ? 30 : densidade === 'compacto' ? 32 : 34} />
 
         <div className='min-w-0'>
           <p className='truncate text-body-2-semibold text-text-primary'>{p.nome}</p>
@@ -115,9 +118,10 @@ export function ListaAtivos({
   onAbrir: (p: Posicao) => void;
   acoes?: React.ReactNode;
 }) {
+  const { densidade } = useDensidade();
   return (
     <section aria-label='Seus ativos'>
-      <div className='mb-3 flex items-center justify-between gap-3'>
+      <div className={cx('flex items-center justify-between gap-3', densidade === 'enxuto' ? 'mb-2' : 'mb-3')}>
         <div className='min-w-0'>
           <h2 className='text-title-3-semibold text-text-primary'>Seus ativos</h2>
           <p className='text-caption-1-regular text-text-tertiary'>
@@ -131,7 +135,7 @@ export function ListaAtivos({
         <div
           role='group'
           aria-label='Filtrar ativos por plataforma'
-          className='ticker-scroll -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0'
+          className={cx('ticker-scroll -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0', densidade === 'enxuto' ? 'mb-2' : 'mb-3')}
         >
           <Filtro ativo={!plataformaAtiva} onClick={() => onFiltrarPlataforma('')}>Todos</Filtro>
           {plataformas.map((nome) => (
@@ -142,7 +146,7 @@ export function ListaAtivos({
         </div>
       ) : null}
 
-      <ul className='divide-y divide-separator-border rounded-3xl border border-border-button-default bg-background-secondary-default p-1.5 shadow-card lg:p-1'>
+      <ul className={cx('divide-y divide-separator-border rounded-3xl border border-border-button-default bg-background-secondary-default shadow-card', densidade === 'enxuto' ? 'p-1' : 'p-1.5 lg:p-1')}>
         {posicoes.map((p) => (
           <LinhaAtivo
             key={p.simbolo + '|' + p.plataforma}

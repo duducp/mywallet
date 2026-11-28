@@ -11,6 +11,7 @@ import { Button } from '@/components/base/buttons/button';
 import { Valor } from '@/components/ui/valor';
 import IconeCripto from '@/components/IconeCripto';
 import { cx } from '@/utils/cx';
+import { useDensidade } from '@/lib/densidade';
 
 const ORDEM: Record<Sugestao, number> = {
   vender_parcial: 0,
@@ -91,6 +92,10 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
   onAbrir: () => void;
 }) {
   const v = useValores();
+  const { densidade } = useDensidade();
+  const compacto = densidade !== 'padrao';
+  const enxuto = densidade === 'enxuto';
+  const limite = enxuto ? 1 : compacto ? 2 : 3;
   const saldo = new Map<string, number>();
   for (const p of posicoes) {
     if (p.saldo <= EPS) continue;
@@ -108,13 +113,13 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
       vistos.add(s);
       return true;
     })
-    .slice(0, 3);
+    .slice(0, limite);
 
   const desatualizada = analise ? Date.now() - new Date(analise.geradoEm).getTime() > 6 * 3600000 : false;
 
   if (carregando) {
     return (
-      <Surface className='mb-4 p-4' aria-busy>
+      <Surface className={cx(enxuto ? 'mb-2.5 p-3.5' : compacto ? 'mb-3 p-4' : 'mb-4 p-4')} aria-busy>
         <div className='flex items-center justify-between gap-3'>
           <div className='flex items-center gap-2.5'>
             <Skeleton className='size-9 rounded-xl' />
@@ -133,7 +138,7 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
 
   if (!analise) {
     return (
-      <Surface className='mb-4 p-4'>
+      <Surface className={cx(enxuto ? 'mb-2.5 p-3.5' : compacto ? 'mb-3 p-4' : 'mb-4 p-4')}>
         <div className='flex items-start gap-3'>
           <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>
             <MagicStickLinear size={17} />
@@ -155,7 +160,12 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
   const principal = dicas[0];
 
   return (
-    <Surface className='mb-4 overflow-hidden p-4 lg:p-5'>
+    <Surface
+      className={cx(
+        'overflow-hidden',
+        enxuto ? 'mb-2.5 p-3.5' : compacto ? 'mb-3 p-4' : 'mb-4 p-4 lg:p-5',
+      )}
+    >
       <div className='flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
           <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>
@@ -180,13 +190,13 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
         </Button>
       </div>
 
-      <p className='mt-3 line-clamp-2 text-body-2-regular text-text-secondary'>
+      <p className={cx('text-body-2-regular text-text-secondary', enxuto ? 'mt-2 line-clamp-1' : 'mt-3 line-clamp-2')}>
         {v.oculto
           ? `Risco ${analise.risco === 'medio' ? 'médio' : analise.risco}. ${principal ? `${principal.simbolo} em tendência de ${principal.tendencia}.` : ''} Toque no olho para ver o resumo completo.`
           : analise.resumo}
       </p>
 
-      <div className='mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption-1-regular text-text-tertiary'>
+      <div className={cx('mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption-1-regular text-text-tertiary', enxuto && 'hidden')}>
         <span className={cx('font-medium', TOM_RISCO[analise.risco])}>{ROTULO_RISCO[analise.risco]}</span>
         <span aria-hidden>·</span>
         <span>{analise.ativos.length} ativo(s) analisado(s)</span>
@@ -213,14 +223,16 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
                 <p className='mt-1 line-clamp-1 text-caption-1-regular text-text-tertiary'>
                   {v.oculto ? 'Detalhe oculto junto com os valores da carteira.' : motivoCurto(a)}
                 </p>
-                <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
-                  <Chip>{rotuloTendencia(a.tendencia)}</Chip>
-                  {rsi ? <Chip>{rsi}</Chip> : null}
-                  <Chip>{Math.round(a.confianca)}% de confiança</Chip>
-                  {a === principal && a.variacao7d != null ? (
-                    <Chip>7d {v.pctMercado(a.variacao7d)}</Chip>
-                  ) : null}
-                </div>
+                {!enxuto ? (
+                  <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
+                    <Chip>{rotuloTendencia(a.tendencia)}</Chip>
+                    {rsi ? <Chip>{rsi}</Chip> : null}
+                    <Chip>{Math.round(a.confianca)}% de confiança</Chip>
+                    {a === principal && a.variacao7d != null ? (
+                      <Chip>7d {v.pctMercado(a.variacao7d)}</Chip>
+                    ) : null}
+                  </div>
+                ) : null}
               </li>
             );
           })}

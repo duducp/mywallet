@@ -8,7 +8,6 @@ import { diaCurto, type PontoPatrimonio } from '@/lib/historico-carteira';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/base/buttons/button';
 
-const ALTURA = 176;
 const GUTTER = 52;
 
 function compacto(n: number): string {
@@ -43,6 +42,7 @@ export function GraficoPatrimonio({
   cobertura,
   onRecarregar,
   variacao,
+  altura = 176,
 }: {
   pontos: PontoPatrimonio[];
   carregando: boolean;
@@ -50,6 +50,7 @@ export function GraficoPatrimonio({
   cobertura: number;
   onRecarregar: () => void;
   variacao: { absoluta: number; percentual: number | null } | null;
+  altura?: number;
 }) {
   const v = useValores();
   const id = useId().replace(/:/g, '');
@@ -73,7 +74,7 @@ export function GraficoPatrimonio({
     if (largura <= 0 || pontos.length < 2) return null;
     const gutter = v.oculto ? 0 : GUTTER;
     const larguraPlot = Math.max(1, largura - gutter - 6);
-    const alturaPlot = ALTURA - 10;
+    const alturaPlot = altura - 10;
 
     const valores = pontos.map((p) => p.valor);
     let min = Math.min(...valores);
@@ -92,7 +93,7 @@ export function GraficoPatrimonio({
     const area = `${linha} L${coords[coords.length - 1].x.toFixed(2)},${base.toFixed(2)} L${coords[0].x.toFixed(2)},${base.toFixed(2)} Z`;
 
     return { gutter, larguraPlot, coords, linha, area, base, min, max, x, y };
-  }, [largura, pontos, v.oculto]);
+  }, [largura, pontos, v.oculto, altura]);
 
   const aoMover = useCallback((e: PointerEvent<HTMLDivElement>) => {
     if (!desenho || !area) return;
@@ -127,7 +128,7 @@ export function GraficoPatrimonio({
   if (carregando) {
     return (
       <div className='mt-5' aria-busy>
-        <Skeleton className='h-[176px] w-full rounded-2xl' />
+        <Skeleton className={cx('w-full rounded-2xl', altura === 112 ? 'h-28' : altura === 144 ? 'h-36' : 'h-44')} />
       </div>
     );
   }
@@ -176,8 +177,8 @@ export function GraficoPatrimonio({
         <>
           <svg
             width={largura}
-            height={ALTURA}
-            viewBox={`0 0 ${largura} ${ALTURA}`}
+            height={altura}
+            viewBox={`0 0 ${largura} ${altura}`}
             className={cx('block overflow-visible', corLinha)}
             aria-hidden
           >
@@ -192,7 +193,7 @@ export function GraficoPatrimonio({
             {!v.oculto ? (
               <g className='text-text-tertiary'>
                 {rotuloY.map((valor, i) => {
-                  const y = 5 + (i / 2) * (ALTURA - 15);
+                  const y = 5 + (i / 2) * (altura - 15);
                   return (
                     <g key={i}>
                       <line
@@ -267,7 +268,7 @@ export function GraficoPatrimonio({
           ) : null}
         </>
       ) : (
-        <div className='h-[176px]' aria-hidden />
+        <div style={{ height: altura }} aria-hidden />
       )}
     </div>
   );

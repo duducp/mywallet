@@ -17,6 +17,7 @@ import { Money, Delta, DeltaPill } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { GraficoPatrimonio } from '@/components/carteira/GraficoPatrimonio';
 import { useSeriesPrecos } from '@/components/carteira/use-historico';
+import { useDensidade } from '@/lib/densidade';
 
 const ROTULO_CURTO: Record<Periodo, string> = {
   '24h': '24h',
@@ -115,6 +116,9 @@ export function CartaoPatrimonio({
   carregando: boolean;
 }) {
   const [periodo, setPeriodo] = useState<Periodo>('30d');
+  const { densidade } = useDensidade();
+  const compacto = densidade !== 'padrao';
+  const enxuto = densidade === 'enxuto';
 
   const precosAtuais = useMemo(
     () => new Map(cots.map((c) => [c.simbolo.toUpperCase(), c.cotacao])),
@@ -138,7 +142,12 @@ export function CartaoPatrimonio({
   const temPeriodo = !historicoCarregando && pontos.length >= 2 && cobertura >= 0.999 && !falhou;
 
   return (
-    <Surface className='relative mb-4 overflow-hidden p-5 lg:p-6'>
+    <Surface
+      className={cx(
+        'relative overflow-hidden',
+        enxuto ? 'mb-2.5 p-3.5' : compacto ? 'mb-3 p-4 lg:p-5' : 'mb-4 p-5 lg:p-6',
+      )}
+    >
       <div aria-hidden className='pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-500/50 to-transparent' />
 
       {carregando ? (
@@ -169,7 +178,7 @@ export function CartaoPatrimonio({
             <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
           </div>
 
-          <p className='mt-4 text-[clamp(1.9rem,10.5vw,3.25rem)] font-semibold leading-none tracking-tight tabular-nums text-text-primary'>
+          <p className={cx('text-[clamp(1.9rem,10.5vw,3.25rem)] font-semibold leading-none tracking-tight tabular-nums text-text-primary', enxuto ? 'mt-3' : 'mt-4')}>
             {semDados ? '—' : <Valor tipo='brl' valor={atual} />}
           </p>
 
@@ -177,7 +186,7 @@ export function CartaoPatrimonio({
             <p className='mt-3 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
           ) : (
             <div
-              className='mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5'
+              className={cx('flex flex-wrap items-center gap-x-2.5 gap-y-1.5', enxuto ? 'mt-2.5' : 'mt-3.5')}
               title={temPeriodo ? 'Variação do patrimônio no período, incluindo aportes e vendas' : undefined}
             >
               {temPeriodo && variacao?.percentual != null ? (
@@ -204,6 +213,7 @@ export function CartaoPatrimonio({
               cobertura={cobertura}
               onRecarregar={recarregar}
               variacao={variacao}
+              altura={enxuto ? 112 : compacto ? 144 : 176}
             />
           ) : null}
 
@@ -213,7 +223,7 @@ export function CartaoPatrimonio({
             </p>
           ) : null}
 
-          <div className='mt-5 grid grid-cols-2 gap-4 border-t border-separator-border pt-4'>
+          <div className={cx('grid grid-cols-2 gap-4 border-t border-separator-border', enxuto ? 'mt-3 pt-3' : 'mt-5 pt-4')}>
             <Metrica icone={WalletLinear} tom='accent' rotulo='Capital investido'>
               {semDados ? '—' : <Valor tipo='brl' valor={investido} />}
             </Metrica>
@@ -223,7 +233,7 @@ export function CartaoPatrimonio({
           </div>
 
           {!semDados ? (
-            <div className='mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-separator-border pt-3 text-caption-1-regular text-text-tertiary'>
+            <div className={cx('flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-separator-border text-caption-1-regular text-text-tertiary', enxuto ? 'mt-2 pt-2' : 'mt-3 pt-3')}>
               <span className='whitespace-nowrap'>Resultado não realizado</span>
               <span className='flex shrink-0 items-center gap-2'>
                 <Money valor={naoReal} tom='auto' className='text-caption-1-semibold' />

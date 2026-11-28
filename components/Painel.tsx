@@ -31,8 +31,10 @@ import { useShell } from '@/components/ui/shell-context';
 import { CartaoPatrimonio } from '@/components/carteira/CartaoPatrimonio';
 import { DicasAssistente } from '@/components/carteira/DicasAssistente';
 import { ListaAtivos } from '@/components/carteira/ListaAtivos';
+import { SeletorDensidade } from '@/components/carteira/SeletorDensidade';
 import { useSeriesPrecos } from '@/components/carteira/use-historico';
-import { idsDosAtivos } from '@/lib/historico-carteira';
+import { idsDosAtivos, variacao24h } from '@/lib/historico-carteira';
+import { useDensidade } from '@/lib/densidade';
 import { DadosLancamento, DadosPosicao } from '@/components/Detalhes';
 import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
@@ -139,6 +141,7 @@ export default function Painel() {
   const abaUrl = searchParams.get('aba');
   const { abrirChat } = useShell();
   const { mostrar } = useToast();
+  const { densidade } = useDensidade();
   const v = useValores();
   const [lancs, setLancs] = useState<Lancamento[]>(() => lerCache()?.lancs ?? []);
   const [cots, setCots] = useState<Cotacao[]>(() => lerCache()?.cots ?? []);
@@ -523,15 +526,16 @@ export default function Painel() {
   const { series: series7d } = useSeriesPrecos(idsAtivos, 7);
   const ticker = useMemo(() => {
     const vistos = new Set<string>();
-    const itens: { simbolo: string; preco: number; variacao: number | null; usuario?: boolean }[] = [];
+    const itens: { simbolo: string; preco: number; variacao: number | null }[] = [];
     for (const p of posicoes) {
       if (p.saldo <= EPS || p.cotacao == null || vistos.has(p.simbolo)) continue;
       vistos.add(p.simbolo);
       itens.push({
         simbolo: p.simbolo,
         preco: p.cotacao,
-        variacao: p.medio > 0 ? ((p.cotacao - p.medio) / p.medio) * 100 : null,
-        usuario: true,
+        // Variação de mercado 24h (a mesma para qualquer pessoa), não o
+        // resultado da posição do usuário.
+        variacao: variacao24h(series7d.get(p.simbolo.toUpperCase())),
       });
     }
     for (const s of DESTAQUES) {
@@ -542,7 +546,7 @@ export default function Painel() {
       itens.push({ simbolo: s, preco: destaque.preco, variacao: destaque.variacao });
     }
     return itens;
-  }, [posicoes, precosDestaque]);
+  }, [posicoes, precosDestaque, series7d]);
   const ativos = useMemo(() => [...new Set(lancs.map((l) => l.simbolo))].sort(), [lancs]);
   const plataformas = useMemo(() => [...new Set(lancs.map((l) => l.plataforma))].sort(), [lancs]);
 
@@ -786,17 +790,18 @@ export default function Painel() {
         </p>
       )}
 
-      <div className='mb-3'>
+      <div className={cx('flex flex-wrap items-center justify-between gap-2', densidade === 'enxuto' ? 'mb-2' : 'mb-3')}>
         <SegmentedControl
           rotulo='Seção da carteira'
           valor={aba}
           onChange={mudarAba}
-          className='w-full sm:w-auto'
+          className='w-auto'
           opcoes={[
             { valor: 'posicoes', rotulo: 'Ativos' },
             { valor: 'lancamentos', rotulo: 'Lançamentos' },
           ]}
         />
+        <SeletorDensidade />
       </div>
 
       {aba === 'lancamentos' ? (

@@ -68,7 +68,7 @@ components/
   FormAcesso.tsx  formulário de acesso compartilhado por Login, Dialog e /conta
   AcessoPendente.tsx  tela de espera/rejeição de cadastro
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
-                 ListaAtivos, Sparkline e hook do histórico
+                 ListaAtivos, Sparkline, SeletorDensidade e hook do histórico
   base/          componentes BoardUI instalados (não editar estilo à mão)
   ui/            app-shell, shell-gate, shell-context, page-header, surface,
                  stat, money, segmented-control, data-view, dialog,
@@ -80,6 +80,7 @@ lib/
   usuarios.ts    perfis, aprovação e admin
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   historico-carteira.ts  série real de patrimônio (lançamentos + preços)
+  densidade.tsx  preferência Padrão/Compacto/Enxuto da Carteira (localStorage)
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
   precos.ts      chama a Edge Function `precos` (cache global)
@@ -208,6 +209,14 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   o desktop mantém saldo, preço médio e resultado
 - O filtro de ativo/plataforma continua valendo para o card, a lista e os
   lançamentos, como já era documentado em “Filtros e ordenação”
+- O seletor “Densidade” (ao lado das abas Ativos/Lançamentos) grava
+  `mywallet:densidade` em `localStorage` com três níveis: Padrão, Compacto e
+  Enxuto. Ela ajusta paddings, altura do gráfico e a quantidade de dicas/
+  indicadores exibidos; não altera cálculos nem remove acesso à análise
+  completa ou aos detalhes do ativo
+- A faixa de cotações (`TickerPrecos`) mostra a variação de mercado de 24h,
+  inclusive para ativos em carteira; não é o resultado da posição e por isso
+  não é mascarada pelo olho
 
 ## Análise de mercado
 

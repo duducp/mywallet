@@ -171,6 +171,24 @@ export function montarSeriePatrimonio({
   return { pontos, cobertura };
 }
 
+/**
+ * Variação de mercado nas últimas 24h a partir de uma série de preços.
+ * É dado público do ativo (não é o resultado da posição do usuário).
+ */
+export function variacao24h(serie: PontoPreco[] | undefined): number | null {
+  if (!serie || serie.length < 2) return null;
+  const [tFim, precoFim] = serie[serie.length - 1];
+  const alvo = tFim - 24 * 60 * 60 * 1000;
+  let base: number | null = null;
+  for (const [t, preco] of serie) {
+    if (t > alvo) break;
+    base = preco;
+  }
+  if (base == null) base = serie[0][1];
+  if (!(base > 0) || !(precoFim > 0)) return null;
+  return ((precoFim - base) / base) * 100;
+}
+
 export function variacaoDaSerie(pontos: PontoPatrimonio[]): { absoluta: number; percentual: number | null } | null {
   if (pontos.length < 2) return null;
   const primeiro = pontos[0].valor;
