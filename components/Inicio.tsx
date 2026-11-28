@@ -407,13 +407,6 @@ export default function Inicio() {
                   </button>
                 ))}
               </div>
-              <button
-                type='button'
-                onClick={alertas.alternarModo}
-                className='text-caption-1-semibold text-accent-600 transition hover:underline dark:text-accent-400'
-              >
-                {alertas.modoAlerta === 'modal' ? 'Usar toast' : 'Usar modal'}
-              </button>
             </div>
 
             <Button className='mt-3 w-full' onClick={alertas.fecharResumo}>Entendi</Button>

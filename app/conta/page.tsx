@@ -81,7 +81,7 @@ export default function Conta() {
   const [adicionando, setAdicionando] = useState(false);
   const [formOcupado, setFormOcupado] = useState(false);
   const [resetForm, setResetForm] = useState(0);
-  const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
+  const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('toast');
   const [silencio, setSilencio] = useState(0);
   const [secao, setSecao] = useState<Secao>(() => {
     const salva = secaoDaUrl();
