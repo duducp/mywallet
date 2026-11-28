@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogoMyWallet } from '@/components/ui/logo';
 import { supabase } from '@/lib/supabase';
+import { destinoAposSair, useContas } from '@/lib/contas';
 import {
   confirmarTotp,
   listarFatores,
@@ -21,6 +22,7 @@ import { useToast } from '@/components/ui/toast';
 export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) {
   const router = useRouter();
   const { mostrar } = useToast();
+  const { contas, ativa } = useContas();
   const codigoRef = useRef<HTMLInputElement>(null);
   const [fator, setFator] = useState<FatorTotp | null>(null);
   const [recuperacao, setRecuperacao] = useState<StatusRecuperacao | null>(null);
@@ -78,10 +80,11 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
   async function sair() {
     if (saindo) return;
     setSaindo(true);
+    const destino = destinoAposSair(contas, ativa);
     try {
       await supabase.auth.signOut();
     } finally {
-      router.replace('/');
+      router.replace(destino);
     }
   }
 
