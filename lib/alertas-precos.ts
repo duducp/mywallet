@@ -11,8 +11,8 @@ export const DURACOES_SILENCIO = [
 ] as const;
 
 export function lerModoAlerta(): ModoAlertaPrecos {
-  if (typeof window === 'undefined') return 'modal';
-  return localStorage.getItem(MODO_KEY) === 'toast' ? 'toast' : 'modal';
+  if (typeof window === 'undefined') return 'toast';
+  return localStorage.getItem(MODO_KEY) === 'modal' ? 'modal' : 'toast';
 }
 
 export function salvarModoAlerta(modo: ModoAlertaPrecos) {

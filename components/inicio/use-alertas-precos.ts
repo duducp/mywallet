@@ -8,10 +8,8 @@ import {
   lerModoAlerta,
   precosSilenciados,
   reativarPrecos,
-  salvarModoAlerta,
   silenciarPrecos,
   silenciadoAte,
-  type ModoAlertaPrecos,
 } from '@/lib/alertas-precos';
 import {
   guardarHistoricoPrecos,
@@ -50,7 +48,6 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
   const [modalAberto, setModalAberto] = useState(false);
   const [mostrarTodosAtivos, setMostrarTodosAtivos] = useState(false);
   const [silencioAte, setSilencioAte] = useState(0);
-  const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
 
   const atualizacoesRef = useRef<ResumoPrecos[]>([]);
   const modalAbertoRef = useRef(false);
@@ -70,7 +67,6 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
   // Preferências e histórico salvos.
   useEffect(() => {
     setSilencioAte(silenciadoAte());
-    setModoAlerta(lerModoAlerta());
     const historico = lerHistoricoPrecos();
     if (!historico.length) return;
     ultimoResumoVistoRef.current = historico[historico.length - 1]?.quando ?? null;
@@ -200,17 +196,6 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
     });
   }
 
-  function alternarModo() {
-    const novo: ModoAlertaPrecos = modoAlerta === 'modal' ? 'toast' : 'modal';
-    setModoAlerta(novo);
-    salvarModoAlerta(novo);
-    fecharResumo();
-    mostrar(
-      novo === 'toast' ? 'Alertas de preço agora aparecem como resumo.' : 'Alertas de preço voltam a abrir o modal.',
-      'info',
-    );
-  }
-
   const resumoAtual = atualizacoes[indiceAtualizacao] ?? null;
   const deltaAtualizacao = resumoAtual ? resumoAtual.depois.atual - resumoAtual.antes.atual : 0;
   const pctAtualizacao = resumoAtual && resumoAtual.antes.atual > 0
@@ -236,9 +221,7 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
     alternarTodos: () => setMostrarTodosAtivos((atual) => !atual),
     irPara: (indice: number) => setIndiceAtualizacao(Math.max(0, Math.min(atualizacoes.length - 1, indice))),
     silencioAte,
-    modoAlerta,
     silenciar,
     reativar,
-    alternarModo,
   };
 }
