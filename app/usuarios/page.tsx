@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { CheckCircleLinear, CloseCircleLinear, RefreshLinear } from 'solar-icon-set';
 import { useSessao } from '@/lib/useSessao';
 import { useShell } from '@/components/ui/shell-context';
@@ -45,7 +44,6 @@ const ESTILO_STATUS: Record<StatusUsuario, string> = {
 };
 
 export default function Usuarios() {
-  const router = useRouter();
   const pronto = useSessao();
   const { admin } = useShell();
   const { ativa } = useContas();
@@ -114,7 +112,7 @@ export default function Usuarios() {
   if (!admin) {
     return (
       <div className='w-full pb-4'>
-        <PageHeader titulo='Usuários' voltar onVoltar={() => router.push('/')} privacidade={false} />
+        <PageHeader titulo='Usuários' privacidade={false} />
         <Surface className='p-6 text-center'>
           <p className='text-title-3-semibold text-text-primary'>Acesso restrito</p>
           <p className='mt-2 text-body-2-regular text-text-tertiary'>
@@ -130,8 +128,6 @@ export default function Usuarios() {
       <PageHeader
         titulo='Usuários'
         subtitulo='Aprove, rejeite ou revogue acessos'
-        voltar
-        onVoltar={() => router.push('/conta')}
         privacidade={false}
       />
 

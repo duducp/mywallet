@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { MagicStickLinear, RefreshLinear, WalletLinear, InfoCircleLinear, WidgetLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { supabase } from '@/lib/supabase';
@@ -149,7 +148,6 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
 }
 
 export default function AnalisePage() {
-  const router = useRouter();
   const pronto = useSessao();
   const { mostrar } = useToast();
   const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
@@ -247,9 +245,6 @@ export default function AnalisePage() {
       <PageHeader
         titulo='Análises'
         subtitulo='Cenários a partir das suas posições e dos preços'
-        voltar
-        voltarNoMobile={false}
-        onVoltar={() => router.push('/')}
         acoes={
           carregando ? (
             <span role='status' aria-label='Gerando análise' className='grid size-10 place-items-center text-text-secondary'>

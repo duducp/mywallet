@@ -45,13 +45,9 @@ function Topo({
   return (
     <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]', pagina && 'lg:border-0 lg:px-0 lg:pb-4 lg:pt-0')}>
       <div className='flex min-w-0 items-center gap-2.5'>
-        {pagina ? (
-          <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onFechar} />
-        ) : (
-          <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
-            <MagicStickLinear size={16} />
-          </div>
-        )}
+        <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
+          <MagicStickLinear size={16} />
+        </div>
         <div className='min-w-0'>
           <strong className={cx('block truncate text-text-primary', pagina ? 'text-title-2-semibold' : 'text-body-medium')}>Assistente</strong>
           <div
