@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Cotacao, Lancamento } from '@/lib/supabase';
-import { calcularCarteira, EPS, type Posicao } from '@/lib/carteira';
+import { calcularCarteira, EPS, resumoCarteira } from '@/lib/carteira';
 import { MOEDAS } from '@/lib/util';
 import {
   lerModoAlerta,
@@ -28,14 +28,6 @@ type Opcoes = {
   visivel: boolean;
   bloqueado: boolean;
 };
-
-function resumoCarteira(posicoes: Posicao[]) {
-  const comCotacao = posicoes.filter((p) => p.valorAtual != null);
-  const atual = comCotacao.reduce((s, p) => s + (p.valorAtual ?? 0), 0);
-  const investido = comCotacao.reduce((s, p) => s + p.custo, 0);
-  const naoReal = atual - investido;
-  return { atual, naoReal, pct: investido ? (naoReal / investido) * 100 : 0 };
-}
 
 export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Opcoes) {
   const { mostrar } = useToast();
@@ -225,3 +217,5 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
     reativar,
   };
 }
+
+export type AlertasPrecos = ReturnType<typeof useAlertasPrecos>;

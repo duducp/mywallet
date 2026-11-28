@@ -17,6 +17,15 @@ export type Posicao = {
   realizado: number;
 };
 
+/** Resumo do patrimônio para o card e para o impacto dos alertas. */
+export function resumoCarteira(posicoes: Posicao[]) {
+  const comCotacao = posicoes.filter((p) => p.valorAtual != null);
+  const atual = comCotacao.reduce((s, p) => s + (p.valorAtual ?? 0), 0);
+  const investido = comCotacao.reduce((s, p) => s + p.custo, 0);
+  const naoReal = atual - investido;
+  return { atual, investido, naoReal, pct: investido ? (naoReal / investido) * 100 : 0 };
+}
+
 const fmtData = (d: string) => d.split('-').reverse().join('/');
 
 // Ordem cronológica: data, compras antes de vendas no mesmo dia, depois ordem de criação.
