@@ -99,7 +99,7 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
         )}
       >
         <Icone size={23} aria-hidden />
-        <span className='w-full truncate text-center text-caption-1-medium'>{rotulo}</span>
+        <span className='w-full truncate text-center text-caption-2-medium'>{rotulo}</span>
         <span
           aria-hidden
           className={cx('absolute bottom-0 h-[3px] w-6 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
