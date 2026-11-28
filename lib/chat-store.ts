@@ -7,6 +7,7 @@ import {
   type ThreadMessageLike,
 } from '@assistant-ui/react';
 import type { Bloco } from '@/lib/chat-blocos';
+import { previaDe } from '@/lib/chat-preview';
 
 const MAX = 60;
 const chave = (uid: string) => `mywallet:chat:v2:${uid}`;
@@ -15,7 +16,10 @@ const chaveAntiga = (uid: string) => `mywallet:chat:${uid}`;
 type ItemSalvo = { parentId: string | null; message: ThreadMessage };
 export type Salvo = { headId: string | null; messages: ItemSalvo[] };
 
-const SEGUROS = new Set(['text', 'data', 'tool-call']);
+const SEGUROS = new Set(['text', 'data', 'tool-call', 'image']);
+// Precisa ficar abaixo de MAX_PREVIAS (24) em lib/chat-preview.ts para que as
+// imagens persistidas sempre tenham uma miniatura disponível.
+const MAX_IMAGENS_SALVAS = 16;
 
 type MensagemAntiga = {
   role: 'user' | 'assistant';
@@ -27,25 +31,45 @@ type MensagemAntiga = {
 };
 
 function semMidia(message: ThreadMessage): ThreadMessage {
-  const tinhaImagem =
-    (Array.isArray(message.content) && message.content.some((p) => p.type === 'image')) ||
-    (message.attachments?.length ?? 0) > 0;
-
-  const conteudo = Array.isArray(message.content)
+  const doConteudo = Array.isArray(message.content)
     ? message.content.filter(
         (p) => SEGUROS.has(p.type) && !(p.type === 'data' && p.name === 'etapa'),
       )
     : message.content;
 
-  const temTexto =
-    Array.isArray(conteudo) && conteudo.some((p) => p.type === 'text' && p.text);
+  const semImagem = Array.isArray(doConteudo)
+    ? doConteudo.filter((p) => p.type !== 'image')
+    : doConteudo;
 
-  // Um turno só com imagem perderia o conteúdo ao persistir: guarda o
-  // placeholder para o reload e para o contexto enviado ao modelo.
-  const content =
-    message.role === 'user' && tinhaImagem && !temTexto
-      ? [{ type: 'text' as const, text: 'Segue o comprovante.' }, ...(Array.isArray(conteudo) ? conteudo : [])]
-      : conteudo;
+  const imagens: { type: 'image'; image: string }[] = [];
+  const vistos = new Set<string>();
+  const adicionar = (p: { type?: string; image?: unknown }) => {
+    if (p.type !== 'image' || typeof p.image !== 'string' || vistos.has(p.image)) return;
+    vistos.add(p.image);
+    imagens.push({ type: 'image', image: previaDe(p.image) ?? p.image });
+  };
+
+  if (Array.isArray(doConteudo)) {
+    for (const p of doConteudo) adicionar(p as { type?: string; image?: unknown });
+  }
+  for (const anexo of message.attachments ?? []) {
+    for (const p of anexo.content ?? []) {
+      adicionar(p as { type?: string; image?: unknown });
+    }
+  }
+
+  const temTexto = Array.isArray(semImagem)
+    && semImagem.some((p) => p.type === 'text' && p.text);
+
+  // Um turno só com imagem mantém o placeholder para o reload e para o
+  // contexto enviado ao modelo.
+  const content = [
+    ...(message.role === 'user' && imagens.length > 0 && !temTexto
+      ? [{ type: 'text' as const, text: 'Segue o comprovante.' }]
+      : []),
+    ...(Array.isArray(semImagem) ? semImagem : []),
+    ...imagens,
+  ];
 
   return { ...message, content, attachments: undefined } as ThreadMessage;
 }
@@ -77,23 +101,103 @@ export function lerHistorico(uid: string): Salvo {
   }
 }
 
+function comLimiteDeImagens(messages: ItemSalvo[]): ItemSalvo[] {
+  let restantes = MAX_IMAGENS_SALVAS;
+  const saida = new Array<ItemSalvo>(messages.length);
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const item = messages[i];
+    if (!Array.isArray(item.message.content)) {
+      saida[i] = item;
+      continue;
+    }
+    let mudou = false;
+    const content = item.message.content.map((p) => {
+      if (p.type !== 'image') return p;
+      if (restantes > 0) {
+        restantes--;
+        return p;
+      }
+      mudou = true;
+      return {
+        type: 'text' as const,
+        text: '📷 Comprovante antigo (imagem liberada para economizar espaço).',
+      };
+    });
+    saida[i] = mudou
+      ? { ...item, message: { ...item.message, content } as ThreadMessage }
+      : item;
+  }
+  return saida;
+}
+
+function removerImagemMaisAntiga(messages: ItemSalvo[]): boolean {
+  for (const item of messages) {
+    if (!Array.isArray(item.message.content)) continue;
+    const indice = item.message.content.findIndex((p) => p.type === 'image');
+    if (indice < 0) continue;
+    const content = item.message.content.map((p, i) => i === indice
+      ? {
+          type: 'text' as const,
+          text: '📷 Comprovante antigo (imagem liberada para economizar espaço).',
+        }
+      : p);
+    item.message = { ...item.message, content } as ThreadMessage;
+    return true;
+  }
+  return false;
+}
+
+function removerTodasAsImagens(messages: ItemSalvo[]): boolean {
+  let removeu = false;
+  for (const item of messages) {
+    if (!Array.isArray(item.message.content)) continue;
+    if (!item.message.content.some((p) => p.type === 'image')) continue;
+    const content = item.message.content.map((p) => p.type === 'image'
+      ? {
+          type: 'text' as const,
+          text: '📷 Comprovante antigo (imagem liberada para economizar espaço).',
+        }
+      : p);
+    item.message = { ...item.message, content } as ThreadMessage;
+    removeu = true;
+  }
+  return removeu;
+}
+
 function gravar(uid: string, salvo: Salvo) {
   if (typeof window === 'undefined') return false;
-  const messages = salvo.messages.slice(-MAX).map((i) => ({ ...i }));
+
+  const recentes = salvo.messages.slice(-MAX).map((i) => ({
+    parentId: i.parentId,
+    message: { ...i.message } as ThreadMessage,
+  }));
+  const messages = comLimiteDeImagens(recentes);
   const mantidos = new Set(messages.map((i) => i.message.id));
   for (const item of messages) {
     if (item.parentId !== null && !mantidos.has(item.parentId)) item.parentId = null;
   }
-  try {
-    localStorage.setItem(chave(uid), JSON.stringify({
-      headId: salvo.headId ?? messages.at(-1)?.message.id ?? null,
-      messages: messages.map((i) => ({ parentId: i.parentId, message: serializar(i.message) })),
-    }));
-    return true;
-  } catch {
-    // Sem espaço ou storage bloqueado: a conversa segue em memória.
-    return false;
+
+  const headId = salvo.headId && mantidos.has(salvo.headId)
+    ? salvo.headId
+    : messages.at(-1)?.message.id ?? null;
+
+  const conteudo = () => JSON.stringify({
+    headId,
+    messages: messages.map((i) => ({ parentId: i.parentId, message: serializar(i.message) })),
+  });
+
+  for (let tentativa = 0; tentativa < 6; tentativa++) {
+    try {
+      localStorage.setItem(chave(uid), conteudo());
+      return true;
+    } catch {
+      const removeu = tentativa < 5
+        ? removerImagemMaisAntiga(messages)
+        : removerTodasAsImagens(messages);
+      if (!removeu) return false;
+    }
   }
+  return false;
 }
 
 export function limparHistorico(uid: string) {
