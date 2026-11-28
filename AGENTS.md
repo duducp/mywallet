@@ -215,9 +215,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 
 ## Assistente (chat)
 
-- `POST /api/chat` recebe `{ hoje, imagem?, messages, resumo? }` e responde em
-  **SSE** (`text/event-stream`) com eventos `etapa`, `delta`, `fim` e `erro`;
-  o `fim` traz `{ resposta, mudou, ui? }`
+- `POST /api/chat` recebe `{ hoje, imagens?, messages, resumo? }` (até 4
+  imagens por mensagem) e responde em **SSE** (`text/event-stream`) com eventos
+  `etapa`, `delta`, `fim` e `erro`; o `fim` traz `{ resposta, mudou, ui? }`
 - A confirmação de card (`{ confirmacao }`) continua em JSON
 - `GET /api/chat` devolve o uso do usuário (hora/dia/imagens) para o contador
 - Ferramentas: `registrar_compra`, `registrar_venda`, `atualizar_precos`,
@@ -233,18 +233,26 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `lib/chat-runtime.ts`; o `components/Chat.tsx` é só o shell (header, uso,
   três modos) e é carregado sob demanda pelo `AppShell`
 - `lib/chat-store.ts` é o histórico em localStorage
-  (`mywallet:chat:v2:<uid>`, últimas 60 mensagens, sem imagens e sem a etapa
-  transitória), com migração automática da chave antiga
+  (`mywallet:chat:v2:<uid>`, últimas 60 mensagens, sem a etapa transitória),
+  com migração automática da chave antiga; imagens viram miniaturas locais
+  (até 16 e ~1,5 MB no total, com descarte das mais antigas sob cota)
 - Blocos de UI do modelo continuam em `lib/chat-blocos.ts` e são renderizados
   como `data` parts (`name: 'ui'`) pelo `ChatBlocos`, fora da bolha
 - Confirmação/cancelamento de lançamento viajam em `metadata.custom` da
   mensagem, não como tool call; a resposta confirmada marca
   `custom.confirmacao` e esconde "Regenerar" para não duplicar o lançamento
 - Anexos usam o `AttachmentAdapter` (compressão em `lib/imagem.ts`, aceita
-  qualquer arquivo e valida imagem com toast); ditado usa
-  `WebSpeechDictationAdapter` (`pt-BR`)
+  qualquer arquivo e valida imagem com toast; até 4 imagens por mensagem);
+  ditado usa `WebSpeechDictationAdapter` (`pt-BR`)
 - O `Thread` é source-owned em `components/chat`, com tokens BoardUI; o texto do
   assistente usa `components/ui/texto-rico.tsx`
+- Ao ler comprovante, o assistente pergunta a plataforma quando o nome não está
+  legível ou é ambíguo, em vez de propor o lançamento
+- Quando uma resposta traz vários cards de confirmação, aparece “Confirmar
+  todos”/“Cancelar todos”; a confirmação roda em sequência e uma falha não
+  impede as outras, com o resultado por card
+- O uso de imagens é contado por imagem em `uso_assistente.imagens`; rode
+  `scripts/uso-assistente.sql` antes de publicar a rota que usa `p_imagens`
 
 ## Navegação
 
@@ -255,6 +263,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - Lançamentos e Análises também aparecem no menu lateral do desktop
 - O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
   e em `/assistente` em tela cheia
+- “Ver carteira” e “Novo lançamento” nos cards do assistente fecham o painel
+  flutuante ao navegar; em `/assistente` a navegação é normal
 - No mobile, apenas o fluxo de lançamento (`/nova`, `/editar/[id]`) abre em
   **overlay de tela cheia sobre o menu**, com header sticky e botão de voltar;
   o menu reaparece ao voltar. As demais telas (Análises, Detalhes, Contas)
