@@ -57,6 +57,7 @@ app/
   redefinir-senha/page.tsx fora do shell autenticado
   adicionar-conta/page.tsx  redireciona para /contas?adicionar=1
   contas/page.tsx            gerenciar contas (trocar, adicionar, sair)
+  usuarios/page.tsx         administração de usuários (admin)
   globals.css              overrides do tema escuro, safe-area e keyframes
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
   api/coingecko/           proxies server-side de preços/busca
@@ -65,6 +66,7 @@ components/
   FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
   TickerPrecos.tsx
   FormAcesso.tsx  formulário de acesso compartilhado por Login e /contas
+  AcessoPendente.tsx  tela de espera/rejeição de cadastro
   base/          componentes BoardUI instalados (não editar estilo à mão)
   ui/            app-shell, shell-gate, shell-context, page-header, surface,
                  stat, money, segmented-control, data-view, dialog,
@@ -72,6 +74,7 @@ components/
 lib/
   supabase.ts    cliente, tipos e helpers de dados (inclui `brl`)
   contas.tsx     registro local das contas salvas e troca de sessão
+  usuarios.ts    perfis, aprovação e admin
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
@@ -266,6 +269,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   leva a `/contas` e “Adicionar conta” a `/contas?adicionar=1`
 - A seção “Contas” de `/conta` é só um atalho para `/contas`; “Sair” da conta
   ativa continua em **Conta → Sessão** e também em `/contas`
+- Item “Usuários” na sidebar (só admin) e seção “Administração” em Minha conta
+  (mobile) levam a `/usuarios`
 - Até 5 contas salvas por navegador; a troca é instantânea e remonta o conteúdo
   autenticado por `uid` (`AppShell`)
 - `/nova` é uma página própria; não abre mais modal
@@ -325,6 +330,19 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `precos_mercado` e `app_config` ficam de fora
 - O dashboard precisa de passkey habilitado (Authentication → Passkeys) com o
   RP ID `mywallet-duducp.vercel.app`
+- Cadastros novos nascem **pendentes** em `public.usuarios` (trigger em
+  `auth.users`); o `ShellGate` mostra a tela de espera até a aprovação
+- O super usuário é uma flag `admin` na tabela (definida por
+  `scripts/usuarios.sql`, hoje `duducp2013@gmail.com`); não há promoção pela UI
+- `/usuarios` (só admin) lista, aprova, rejeita e revoga acessos via RPC
+  `definir_status_usuario`; a própria conta e outros admins não podem ser
+  revogados
+- O cadastro pede nome e sobrenome, enviados no metadata do `signUp`
+- Políticas restritivas em `lancamentos`, `analises_mercado` e
+  `uso_assistente` exigem `usuario_aprovado()`; `/api/chat` e a análise
+  retornam 403 para pendentes
+- Se a tabela `usuarios` ainda não existir, o app libera (fallback) e
+  `/usuarios` avisa para rodar `scripts/usuarios.sql`
 
 ## Privacidade de valores
 
@@ -390,6 +408,12 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 ## Segurança
 
 - RLS é obrigatório em todas as tabelas; o app sempre filtra por `user_id`/RLS
+- A aprovação de cadastro é garantida por políticas RLS **restritivas**
+  (`usuario_aprovado()`) em `lancamentos`, `analises_mercado` e
+  `uso_assistente`; não dependa só da tela de espera
+- Nunca permita update direto de `usuarios.status`/`admin` pelo cliente: use a
+  RPC `definir_status_usuario` e mantenha o `revoke` de insert/update/delete
+- Rode `scripts/usuarios.sql` no Supabase antes do deploy que ativa o gate
 - Funções de cron (`public.solicitar_analises`, `public.solicitar_precos_edge`)
   são `SECURITY DEFINER`: o `execute` fica revogado de `public`, `anon` e
   `authenticated` (só o dono/postgres executa). Nunca remova esse revoke
