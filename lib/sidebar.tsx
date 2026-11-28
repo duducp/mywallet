@@ -1,34 +1,19 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  CHAVE_SIDEBAR,
+  LARGURA_PADRAO,
+  LARGURA_TRILHO,
+  limitarLargura,
+  larguraValida,
+} from '@/lib/sidebar-constantes';
 
-export const CHAVE_SIDEBAR = 'mywallet:sidebar';
-export const LARGURA_PADRAO = 272;
-export const LARGURA_MIN = 216;
-export const LARGURA_MAX = 360;
-export const LARGURA_TRILHO = 80;
+export { CHAVE_SIDEBAR, LARGURA_MAX, LARGURA_MIN, LARGURA_PADRAO, LARGURA_TRILHO, limitarLargura } from '@/lib/sidebar-constantes';
 
 export type EstadoSidebar = { largura: number; recolhida: boolean };
 
 export const SIDEBAR_PADRAO: EstadoSidebar = { largura: LARGURA_PADRAO, recolhida: false };
-
-// O teto de 40% da viewport só encolhe a exibição; a largura preferida salva
-// não muda. Abaixo de ~900px o teto é menor que 360, mas a sidebar só existe
-// a partir de lg (1024px), onde o teto nunca corta a preferência.
-export function limitarLargura(
-  largura: number,
-  viewport: number = typeof window === 'undefined' ? 0 : document.documentElement.clientWidth,
-): number {
-  const tetoViewport = viewport > 0 ? Math.round(viewport * 0.4) : LARGURA_MAX;
-  const teto = Math.max(LARGURA_MIN, Math.min(LARGURA_MAX, tetoViewport));
-  const numero = Number.isFinite(largura) ? Math.round(largura) : LARGURA_PADRAO;
-  return Math.min(teto, Math.max(LARGURA_MIN, numero));
-}
-
-function larguraValida(largura: unknown): number {
-  if (typeof largura !== 'number' || !Number.isFinite(largura)) return LARGURA_PADRAO;
-  return Math.min(LARGURA_MAX, Math.max(LARGURA_MIN, Math.round(largura)));
-}
 
 function persistir(estado: EstadoSidebar) {
   try {
@@ -54,7 +39,7 @@ function lerEstado(): EstadoSidebar {
 
 function aplicarNoDocumento(largura: number, recolhida: boolean) {
   if (typeof document === 'undefined') return;
-  const efetiva = recolhida ? LARGURA_TRILHO : limitarLargura(largura);
+  const efetiva = recolhida ? LARGURA_TRILHO : limitarLargura(largura, document.documentElement.clientWidth);
   document.documentElement.style.setProperty('--sb-w', `${efetiva}px`);
   document.documentElement.dataset.sidebar = recolhida ? 'recolhida' : 'expandida';
 }

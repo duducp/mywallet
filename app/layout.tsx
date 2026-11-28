@@ -14,6 +14,8 @@ import { PwaRegister } from '@/components/pwa-register';
 import { RolagemAutoOculta } from '@/components/ui/rolagem';
 import { ContasProvider } from '@/lib/contas';
 import { DensidadeProvider } from '@/lib/densidade';
+import { CHAVE_SIDEBAR, LARGURA_MAX, LARGURA_MIN, LARGURA_PADRAO, LARGURA_TRILHO } from '@/lib/sidebar-constantes';
+import { SidebarProvider } from '@/lib/sidebar';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -51,6 +53,10 @@ export const viewport: Viewport = {
   ],
 };
 
+// Tema, densidade e largura da sidebar aplicados antes do primeiro paint.
+// Os valores vêm de lib/sidebar-constantes para não divergirem do provider.
+const bootstrap = `try{var t=localStorage.getItem('mywallet:tema');var d=t==='dark'||((!t||t==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';var z=localStorage.getItem('mywallet:densidade');if(z==='padrao')z='confortavel';if(!z)z='enxuto';if(z==='compacto'||z==='enxuto')document.documentElement.dataset.densidade=z;try{var sb=localStorage.getItem('${CHAVE_SIDEBAR}');var s=sb?JSON.parse(sb):null;var w=(s&&typeof s.largura==='number'&&isFinite(s.largura))?Math.round(s.largura):${LARGURA_PADRAO};w=Math.min(${LARGURA_MAX},Math.max(${LARGURA_MIN},w));var vw=document.documentElement.clientWidth||innerWidth;var teto=Math.max(${LARGURA_MIN},Math.min(${LARGURA_MAX},Math.round(vw*0.4)));w=Math.min(teto,w);var rec=!!(s&&s.recolhida===true);document.documentElement.dataset.sidebar=rec?'recolhida':'expandida';document.documentElement.style.setProperty('--sb-w',(rec?${LARGURA_TRILHO}:w)+'px')}catch(e){}}catch(e){}`;
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
@@ -59,7 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: "try{var t=localStorage.getItem('mywallet:tema');var d=t==='dark'||((!t||t==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';var z=localStorage.getItem('mywallet:densidade');if(z==='padrao')z='confortavel';if(!z)z='enxuto';if(z==='compacto'||z==='enxuto')document.documentElement.dataset.densidade=z;}catch(e){}",
+            __html: bootstrap,
           }}
         />
       </head>
@@ -70,7 +76,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <ContasProvider>
             <Suspense fallback={null}>
               <DensidadeProvider>
-                <ShellGate>{children}</ShellGate>
+                <SidebarProvider>
+                  <ShellGate>{children}</ShellGate>
+                </SidebarProvider>
               </DensidadeProvider>
             </Suspense>
           </ContasProvider>
