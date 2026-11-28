@@ -16,6 +16,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { ComTooltip } from '@/components/ui/icone-botao';
 import { Dialog } from '@/components/ui/dialog';
 import { ShellProvider } from '@/components/ui/shell-context';
+import { AtalhosProvider } from '@/components/ui/atalhos-provider';
 
 const ChatDinamico = dynamic(() => import('@/components/Chat'), {
   ssr: false,
@@ -357,6 +358,7 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
             </Button>
           </div>
         </Dialog>
+        <AtalhosProvider onAssistente={abrirChat} bloqueado={chatAberto || contasAberto} />
       </ShellProvider>
     </PrivacidadeProvider>
   );
