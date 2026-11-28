@@ -15,13 +15,15 @@ import { cx } from '@/utils/cx';
 import { criarClienteVerificacao, supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { useSessao } from '@/lib/useSessao';
-import { LIMITE_CONTAS, useContas } from '@/lib/contas';
+import { LIMITE_CONTAS, destinoAposSair, useContas } from '@/lib/contas';
 import { lerMeuPerfil } from '@/lib/usuarios';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
+import { FormAcesso } from '@/components/FormAcesso';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
+import { LinhaConta } from '@/components/ui/lista-contas';
 import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
@@ -64,15 +66,20 @@ export default function Conta() {
   const pronto = useSessao();
   const { mostrar } = useToast();
   const { admin } = useShell();
-  const { contas, ativa } = useContas();
+  const { contas, ativa, trocar: trocarContaSalva } = useContas();
   const email = contas.find((c) => c.uid === ativa)?.email ?? '';
   const secoes = admin ? SECOES : SECOES.filter((s) => s.id !== 'admin');
   const atualRef = useRef<HTMLInputElement>(null);
   const novaRef = useRef<HTMLInputElement>(null);
   const confRef = useRef<HTMLInputElement>(null);
+  const trocandoRef = useRef(false);
   const [aviso, setAviso] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [saindo, setSaindo] = useState(false);
+  const [trocandoConta, setTrocandoConta] = useState<string | null>(null);
+  const [adicionando, setAdicionando] = useState(false);
+  const [formOcupado, setFormOcupado] = useState(false);
+  const [resetForm, setResetForm] = useState(0);
   const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
   const [silencio, setSilencio] = useState(0);
   const [secao, setSecao] = useState<Secao>(() => {
@@ -173,25 +180,47 @@ export default function Conta() {
     setSalvando(false);
   }
 
+  const outras = contas.filter((c) => c.uid !== ativa);
+  const limiteAtingido = contas.length >= LIMITE_CONTAS;
+
+  async function trocarConta(uid: string) {
+    if (trocandoRef.current || trocandoConta) return;
+    trocandoRef.current = true;
+    setTrocandoConta(uid);
+    try {
+      await trocarContaSalva(uid);
+    } finally {
+      trocandoRef.current = false;
+      setTrocandoConta(null);
+    }
+  }
+
+  function cancelarAdicionar() {
+    setAdicionando(false);
+    setResetForm((n) => n + 1);
+  }
+
   async function sair() {
     if (saindo) return;
     setSaindo(true);
+    const destino = destinoAposSair(contas, ativa);
     try {
       await supabase.auth.signOut();
     } finally {
       limparSessaoLocal();
-      router.replace('/');
+      router.replace(destino);
     }
   }
 
   async function sairDeTodos() {
     if (saindoTudo) return;
     setSaindoTudo(true);
+    const destino = destinoAposSair(contas, ativa);
     try {
       await supabase.auth.signOut({ scope: 'global' });
     } finally {
       limparSessaoLocal();
-      router.replace('/');
+      router.replace(destino);
     }
   }
 
@@ -306,24 +335,79 @@ export default function Conta() {
                 {contas.length} de {LIMITE_CONTAS} contas salvas neste navegador.
               </p>
 
-              <div className='mt-4 flex flex-col gap-2 sm:flex-row'>
-                <Button
-                  variant='secondary'
-                  leadingIcon={UsersGroupTwoRoundedLinear}
-                  onClick={() => router.push('/contas')}
-                  className='w-full sm:w-auto'
-                >
-                  Gerenciar contas
-                </Button>
-                {contas.length < LIMITE_CONTAS ? (
-                  <Button
-                    leadingIcon={AddCircleLinear}
-                    onClick={() => router.push('/adicionar-conta')}
-                    className='w-full sm:w-auto'
-                  >
-                    Adicionar conta
-                  </Button>
-                ) : null}
+              {outras.length > 0 ? (
+                <div className='mt-5'>
+                  <p className='text-caption-1-semibold uppercase tracking-[0.12em] text-text-tertiary'>Trocar conta</p>
+                  <ul aria-label='Trocar conta' className='mt-2 flex flex-col gap-2'>
+                    {outras.map((conta) => (
+                      <li key={conta.uid}>
+                        <LinhaConta
+                          email={conta.email}
+                          carregando={trocandoConta === conta.uid}
+                          ocupado={!!trocandoConta || formOcupado}
+                          descricao='Salva neste navegador'
+                          acao={
+                            <Button
+                              size='small'
+                              variant='secondary'
+                              onClick={() => trocarConta(conta.uid)}
+                              disabled={!!trocandoConta || formOcupado}
+                              aria-busy={trocandoConta === conta.uid}
+                              aria-label={`Trocar para ${conta.email}`}
+                            >
+                              Trocar
+                            </Button>
+                          }
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              <div className='mt-5 border-t border-separator-border pt-4'>
+                {adicionando ? (
+                  <>
+                    <p className='text-title-3-semibold text-text-primary'>Adicionar conta</p>
+                    <p className='mt-1 text-body-2-regular text-text-secondary'>
+                      Entre com outra conta. A conta atual continua salva.
+                    </p>
+                    <div className='mt-4'>
+                      <FormAcesso
+                        modo='adicionar'
+                        resetKey={resetForm}
+                        bloqueado={!!trocandoConta}
+                        onOcupado={setFormOcupado}
+                        aoEntrar={cancelarAdicionar}
+                      />
+                    </div>
+                    <Button
+                      variant='ghost'
+                      className='mt-4 w-full'
+                      disabled={formOcupado}
+                      onClick={cancelarAdicionar}
+                    >
+                      Cancelar
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant='secondary'
+                      leadingIcon={AddCircleLinear}
+                      onClick={() => setAdicionando(true)}
+                      disabled={limiteAtingido || !!trocandoConta}
+                      className='w-full'
+                    >
+                      Adicionar conta
+                    </Button>
+                    {limiteAtingido ? (
+                      <p role='status' className='mt-2 text-center text-caption-1-regular text-text-tertiary'>
+                        Limite de {LIMITE_CONTAS} contas. Saia de uma para adicionar outra.
+                      </p>
+                    ) : null}
+                  </>
+                )}
               </div>
             </Surface>
           ) : null}
