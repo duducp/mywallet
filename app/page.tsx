@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import Login from '@/components/Login';
-import Carteira from '@/components/Carteira';
+import Inicio from '@/components/Inicio';
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
@@ -20,5 +20,5 @@ export default function Home() {
   }, []);
 
   if (carregando) return null;
-  return session ? <Carteira /> : <Login />;
+  return session ? <Inicio /> : <Login />;
 }

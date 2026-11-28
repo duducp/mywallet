@@ -208,7 +208,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
 
   return (
     <PrivacidadeProvider>
-      <ShellProvider value={{ abrirChat, abrirContas, admin }}>
+      <ShellProvider value={{ abrirChat, abrirContas, admin, nome }}>
         <aside className='fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-separator-border bg-background-secondary-default px-3 py-5 lg:flex'>
           <Link href='/' className='mb-7 flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-background-tertiary-hover'>
             <span className='grid size-10 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'><LogoMyWallet size={20} /></span>
