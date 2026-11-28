@@ -162,6 +162,7 @@ async function* confirmarLote(
   blocos: BlocoConfirmacao[],
   onMudou: () => void,
   onUso: () => void,
+  abortSignal?: AbortSignal,
 ): AsyncGenerator<ChatModelRunResult, void, unknown> {
   const ok: string[] = [];
   const falhou: string[] = [];
@@ -169,58 +170,65 @@ async function* confirmarLote(
   const ui: Bloco[] = [];
   let mudou = false;
 
-  for (let i = 0; i < blocos.length; i++) {
-    const b = blocos[i];
-    yield { content: conteudo('', `Confirmando ${i + 1} de ${blocos.length}…`) };
+  try {
+    for (let i = 0; i < blocos.length; i++) {
+      if (abortSignal?.aborted) break;
+      const b = blocos[i];
+      if (!b.id) {
+        falhas.push(`Falha em ${b.simbolo}: confirme este lançamento individualmente.`);
+        continue;
+      }
+      yield { content: conteudo('', `Confirmando ${i + 1} de ${blocos.length}…`) };
 
-    if (b.id && confirmados.has(b.id)) {
-      ok.push(b.id);
-      continue;
-    }
+      if (confirmados.has(b.id)) {
+        ok.push(b.id);
+        continue;
+      }
 
-    let resp: Response | undefined;
-    let j: {
-      erro?: string;
-      resposta?: string;
-      mudou?: boolean;
-      jaConfirmado?: boolean;
-      ui?: unknown;
-    } | null = null;
+      let resp: Response | undefined;
+      let j: {
+        erro?: string;
+        resposta?: string;
+        mudou?: boolean;
+        jaConfirmado?: boolean;
+        ui?: unknown;
+      } | null = null;
 
-    try {
-      resp = await fetchComSessao('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hoje: hoje(), confirmacao: b }),
-      });
-      j = await resp.json().catch(() => null);
-    } catch (e) {
-      if (b.id) falhou.push(b.id);
-      falhas.push(`Falha em ${b.simbolo}: ${mensagemAmigavel((e as Error).message)}`);
-      continue;
-    }
+      try {
+        resp = await fetchComSessao('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hoje: hoje(), confirmacao: b }),
+        });
+        j = await resp.json().catch(() => null);
+      } catch (e) {
+        falhou.push(b.id);
+        falhas.push(`Falha em ${b.simbolo}: ${mensagemAmigavel((e as Error).message)}`);
+        continue;
+      }
 
-    if (!resp?.ok || (!j?.mudou && !j?.jaConfirmado)) {
-      if (b.id) falhou.push(b.id);
-      falhas.push(`Falha em ${b.simbolo}: ${mensagemAmigavel(String(j?.erro ?? j?.resposta ?? 'não foi possível confirmar.'))}`);
-      continue;
-    }
+      if (!resp?.ok || (!j?.mudou && !j?.jaConfirmado)) {
+        falhou.push(b.id);
+        falhas.push(`Falha em ${b.simbolo}: ${mensagemAmigavel(String(j?.erro ?? j?.resposta ?? 'não foi possível confirmar.'))}`);
+        continue;
+      }
 
-    if (b.id) {
       confirmados.add(b.id);
       ok.push(b.id);
+      if (j.mudou) mudou = true;
+      if (Array.isArray(j.ui)) ui.push(...(j.ui as Bloco[]));
     }
-    if (j.mudou) mudou = true;
-    if (Array.isArray(j.ui)) ui.push(...(j.ui as Bloco[]));
+  } finally {
+    if (mudou) onMudou();
+    onUso();
   }
 
-  if (mudou) onMudou();
-  onUso();
+  if (abortSignal?.aborted) return;
 
   const total = blocos.length;
   const resumo = ok.length === total
-    ? `${ok.length} lançamento${ok.length === 1 ? '' : 's'} confirmado${ok.length === 1 ? '' : 's'}.`
-    : `${ok.length} de ${total} lançamentos confirmados.`;
+    ? `${ok.length} ${ok.length === 1 ? 'lançamento confirmado' : 'lançamentos confirmados'}.`
+    : `${ok.length} de ${total} ${total === 1 ? 'lançamento confirmado' : 'lançamentos confirmados'}.`;
   const resposta = [resumo, ...falhas].join('\n');
 
   yield {
@@ -228,7 +236,7 @@ async function* confirmarLote(
     metadata: {
       custom: {
         confirmacao: true,
-        confirmacoesOk: ok,
+        confirmacoesOk: [...new Set(ok)],
         confirmacoesFalhou: falhou,
       },
     },
@@ -253,9 +261,18 @@ export function criarModelAdapter({
       }
 
       if (Array.isArray(custom.confirmacoes) && custom.confirmacoes.length > 0) {
+        const vistos = new Set<string>();
         const blocos = (custom.confirmacoes as unknown[])
-          .filter((b): b is BlocoConfirmacao => Boolean(b) && typeof b === 'object');
-        yield* confirmarLote(blocos, onMudou, onUso);
+          .filter((b): b is BlocoConfirmacao => Boolean(b)
+            && typeof b === 'object'
+            && (b as BlocoConfirmacao).tipo === 'confirmacao')
+          .filter((b) => {
+            if (!b.id) return true;
+            if (vistos.has(b.id)) return false;
+            vistos.add(b.id);
+            return true;
+          });
+        yield* confirmarLote(blocos, onMudou, onUso, abortSignal);
         return;
       }
 
@@ -264,12 +281,7 @@ export function criarModelAdapter({
         if (confirmados.has(ultima.id)) {
           yield {
             content: [{ type: 'text', text: 'Este lançamento já foi confirmado.' }],
-            metadata: {
-              custom: {
-                confirmacao: true,
-                confirmacaoIds: confirmacao.id ? [confirmacao.id] : [],
-              },
-            },
+            metadata: { custom: { confirmacao: true } },
           };
           return;
         }
@@ -301,12 +313,7 @@ export function criarModelAdapter({
         onUso();
         yield {
           content: comBlocos(String(j?.resposta ?? 'Lançamento confirmado.'), j?.ui),
-          metadata: {
-            custom: {
-              confirmacao: true,
-              confirmacaoIds: confirmacao.id ? [confirmacao.id] : [],
-            },
-          },
+          metadata: { custom: { confirmacao: true } },
         };
         return;
       }
