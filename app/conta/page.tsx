@@ -27,6 +27,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SegurancaTotp } from '@/components/SegurancaTotp';
 import { SegurancaPasskeys } from '@/components/SegurancaPasskeys';
 import { useToast } from '@/components/ui/toast';
+import { useShell } from '@/components/ui/shell-context';
 import {
   DURACOES_SILENCIO,
   lerModoAlerta,
@@ -43,6 +44,7 @@ const SECOES = [
   { id: 'aparencia', rotulo: 'Aparência', icone: PaletteLinear },
   { id: 'alertas', rotulo: 'Alertas de preço', icone: BellLinear },
   { id: 'sessao', rotulo: 'Sessão', icone: Logout3Linear },
+  { id: 'admin', rotulo: 'Administração', icone: UsersGroupTwoRoundedLinear },
 ] as const;
 
 type Secao = (typeof SECOES)[number]['id'];
@@ -57,8 +59,10 @@ export default function Conta() {
   const router = useRouter();
   const pronto = useSessao();
   const { mostrar } = useToast();
+  const { admin } = useShell();
   const { contas, ativa } = useContas();
   const email = contas.find((c) => c.uid === ativa)?.email ?? '';
+  const secoes = admin ? SECOES : SECOES.filter((s) => s.id !== 'admin');
   const atualRef = useRef<HTMLInputElement>(null);
   const novaRef = useRef<HTMLInputElement>(null);
   const confRef = useRef<HTMLInputElement>(null);
@@ -67,7 +71,10 @@ export default function Conta() {
   const [saindo, setSaindo] = useState(false);
   const [modoAlerta, setModoAlerta] = useState<ModoAlertaPrecos>('modal');
   const [silencio, setSilencio] = useState(0);
-  const [secao, setSecao] = useState<Secao>(secaoDaUrl);
+  const [secao, setSecao] = useState<Secao>(() => {
+    const salva = secaoDaUrl();
+    return salva === 'admin' && !admin ? 'contas' : salva;
+  });
   const [mostrarSenhas, setMostrarSenhas] = useState(false);
   const [sairTudoAberto, setSairTudoAberto] = useState(false);
   const [saindoTudo, setSaindoTudo] = useState(false);
@@ -83,7 +90,7 @@ export default function Conta() {
   }
 
   function aoTeclarTab(e: React.KeyboardEvent<HTMLButtonElement>, indice: number) {
-    const ultimo = SECOES.length - 1;
+    const ultimo = secoes.length - 1;
     let proximo = -1;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') proximo = indice === ultimo ? 0 : indice + 1;
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') proximo = indice === 0 ? ultimo : indice - 1;
@@ -91,7 +98,7 @@ export default function Conta() {
     else if (e.key === 'End') proximo = ultimo;
     if (proximo < 0) return;
     e.preventDefault();
-    mudarSecao(SECOES[proximo].id);
+    mudarSecao(secoes[proximo].id);
     tabsRef.current[proximo]?.focus();
   }
 
@@ -195,7 +202,7 @@ export default function Conta() {
           aria-label='Seções da conta'
           className='-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:sticky lg:top-8 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0'
         >
-          {SECOES.map(({ id, rotulo, icone: Icone }, indice) => {
+          {secoes.map(({ id, rotulo, icone: Icone }, indice) => {
             const ativo = secao === id;
             return (
               <button
@@ -388,6 +395,25 @@ export default function Conta() {
                   Sair de todos
                 </Button>
               </div>
+            </Surface>
+          ) : null}
+
+          {secao === 'admin' && admin ? (
+            <Surface className='flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between'>
+              <div className='min-w-0'>
+                <p className='text-body-medium text-text-primary'>Administração</p>
+                <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
+                  Aprove, rejeite ou revogue o acesso de cadastros.
+                </p>
+              </div>
+              <Button
+                variant='secondary'
+                leadingIcon={UsersGroupTwoRoundedLinear}
+                onClick={() => router.push('/usuarios')}
+                className='w-full sm:w-auto'
+              >
+                Abrir usuários
+              </Button>
             </Surface>
           ) : null}
         </div>

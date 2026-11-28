@@ -180,6 +180,23 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
             Assistente
           </Link>
 
+          {admin ? (
+            <Link
+              href='/usuarios'
+              aria-current={pathname.startsWith('/usuarios') ? 'page' : undefined}
+              className={cx(
+                'relative mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
+                pathname.startsWith('/usuarios')
+                  ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
+                  : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
+              )}
+            >
+              {pathname.startsWith('/usuarios') ? <span aria-hidden className='absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400' /> : null}
+              <UsersGroupTwoRoundedLinear size={18} aria-hidden />
+              Usuários
+            </Link>
+          ) : null}
+
           <Link href='/nova' className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-text-white shadow-xs'>
             <AddCircleLinear size={18} aria-hidden />
             Novo lançamento
