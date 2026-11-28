@@ -252,14 +252,15 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - Lançamentos e Análises também aparecem no menu lateral do desktop
 - O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
   e em `/assistente` em tela cheia
-- No mobile, telas secundárias (`/nova`, `/editar/[id]`, `/detalhes`,
-  `/analise`, `/contas`) abrem em **overlay sobre o menu**, com header sticky
-  e botão de voltar; o menu reaparece ao voltar
+- No mobile, apenas o fluxo de lançamento (`/nova`, `/editar/[id]`) abre em
+  **overlay de tela cheia sobre o menu**, com header sticky e botão de voltar;
+  o menu reaparece ao voltar. As demais telas (Análises, Detalhes, Contas)
+  mantêm a barra inferior visível
 - Dialogs (filtros, exclusão) viram **bottom sheets** no mobile
 - `/redefinir-senha` fica **fora** do shell autenticado
 - `/contas` (dentro do shell) gerencia as contas: conta atual, trocar, sair e
-  adicionar; no mobile é tela secundária (overlay). `/adicionar-conta`
-  redireciona para `/contas?adicionar=1`
+  adicionar; no mobile é uma página normal, com o menu inferior visível.
+  `/adicionar-conta` redireciona para `/contas?adicionar=1`
 - O bloco de conta da sidebar (desktop) e o avatar do `PageHeader` (mobile)
   abrem o Dialog “Contas” com troca instantânea; “Gerenciar contas” leva a
   `/contas` e “Adicionar conta” a `/contas?adicionar=1`

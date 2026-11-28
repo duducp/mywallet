@@ -55,10 +55,7 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
   const naCarteira = pathname === '/';
   const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
   const secundaria = pathname.startsWith('/nova')
-    || pathname.startsWith('/editar')
-    || pathname.startsWith('/detalhes')
-    || pathname.startsWith('/analise')
-    || pathname.startsWith('/contas');
+    || pathname.startsWith('/editar');
 
   // No mobile, telas secundárias cobrem o menu e travam o scroll de trás.
   useEffect(() => {
