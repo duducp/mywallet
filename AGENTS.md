@@ -51,6 +51,8 @@ app/
   page.tsx                 login + início (client)
   layout.tsx               metadata, <html lang="pt-BR"> e providers
   carteira/page.tsx        posições e lançamentos (client)
+  analise/page.tsx         análise de mercado (client)
+  detalhes/page.tsx        detalhes de ativo/lançamento (client)
   assistente/page.tsx      chat em tela cheia
   conta/page.tsx           troca de senha
   nova/page.tsx            novo lançamento (página, sem modal)
@@ -86,7 +88,8 @@ lib/
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
   precos.ts      chama a Edge Function `precos` (cache global)
-  alertas-precos.ts  preferência modal/toast e silêncio (sessionStorage)
+  alertas-precos.ts  preferência modal/toast (localStorage) e silêncio
+                     por sessão (sessionStorage)
   chat-blocos.ts tipos dos blocos de UI do chat
   useSessao.ts   guarda de sessão no cliente
   use-carteira.ts  dados compartilhados: cache, realtime, posições e séries
@@ -138,9 +141,10 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - `lancamentos` e `precos_mercado` estão na publicação
   `supabase_realtime` (script `scripts/realtime.sql`; `replica identity full`
   nas tabelas do usuário para eventos de DELETE)
-- `useDadosCarteira` (`lib/use-carteira.ts`) assina `postgres_changes` com
-  filtro `user_id` e, como fallback, atualiza ao recuperar foco/visibilidade e a
-  cada 60s; Início e Carteira consomem o mesmo hook
+- `useDadosCarteira` (`lib/use-carteira.ts`) assina `postgres_changes` para
+  `lancamentos` com filtro `user_id` e para `precos_mercado` sem filtro
+  (global); como fallback, atualiza ao recuperar foco/visibilidade e a cada
+  60s. Início e Carteira consomem o mesmo hook
 - Quando os preços mudam depois da primeira carga, um Dialog na Home mostra preço
   anterior/novo, variação e o impacto no valor total da carteira. Ele guarda
   até 10 resumos com navegação “Atualização X de Y” (o mais recente por
@@ -212,9 +216,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   realizado segue visível no rodapé do card
 - A variação mostrada no período é a diferença de patrimônio entre o primeiro e
   o último ponto (inclui aportes e vendas do período)
-- "Seus ativos" (`ListaAtivos`, na Carteira) usa a mesma lista de posições, com chips
-  de plataforma (dados reais), sparkline de 7 dias quando há série e acesso ao
-  Dialog de detalhes; o desktop mantém saldo, preço médio e resultado
+- "Seus ativos" (`ListaAtivos`, na Carteira) usa a mesma lista de posições,
+  com chips de plataforma (dados reais), sparkline de 7 dias quando há série e
+  acesso ao Dialog de detalhes; o desktop mantém saldo, preço médio e resultado
 - O filtro de ativo/plataforma e a ordenação valem para as posições e os
   lançamentos dentro da Carteira (`/carteira`), com os filtros também expostos
   no Dialog “Filtros e ordenação”
@@ -223,9 +227,10 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `mywallet:densidade` em `localStorage` e aplica `data-densidade` no `<html>`.
   Os níveis são Confortável, Compacto e Enxuto, com **Enxuto como padrão**; o
   CSS escala a base `--spacing` do Tailwind, então paddings, gaps e alturas de
-  controle diminuem sem mudar a tipografia. Na Home, Compacto/Enxuto também
-  reduzem o gráfico, a quantidade de dicas e os chips secundários; cálculos,
-  análise completa e detalhes continuam iguais
+  controle diminuem sem mudar a tipografia. Na Home, Compacto reduz o gráfico e
+  a quantidade de dicas; Enxuto reduz ainda mais e esconde os chips secundários
+  (inclusive os de `DicasAssistente`); cálculos, análise completa e detalhes
+  continuam iguais
 - A faixa de cotações (`TickerPrecos`) mostra a variação de mercado de 24h,
   inclusive para ativos em carteira; não é o resultado da posição e por isso
   não é mascarada pelo olho
@@ -250,7 +255,7 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - A Home lê a análise salva e mostra dicas por ativo
   (`components/carteira/DicasAssistente.tsx`), reconsultando a tabela a cada
   5 min; acima de 6h o card avisa que está desatualizada e o CTA vira
-  “Atualizar análise”
+  “Atualizar”
 - Quando a análise muda com a Home aberta, um Dialog mostra o resumo novo
   (risco, resumo e alertas) com “Ver análise”, sem abrir na primeira carga e
   esperando o modal de preços fechar para não empilhar
@@ -471,8 +476,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   nulo; o modo cron atualiza todos os ativos conhecidos
 - Ativos sem preço em `precos_mercado` (sem `coingecko_id` reconhecido) ficam
   com “-” até a função conseguir resolver o identificador
-- A Home mostra a data/hora de `precos_mercado.atualizado_em` mais recente
-  (“Atualizado em dd/mm às hh:mm”)
+- A Home mostra a data/hora de `precos_mercado.atualizado_em` mais recente:
+  “Atualizado às hh:mm” quando é de hoje, senão “Atualizado dd/mm hh:mm”
 - Alertas de preço ficam na Home: a preferência **modal** ou **toast** fica no
   `localStorage` (`mywallet:alertas-precos`) e pode ser ajustada em
   **Conta → Alertas de preço** ou no próprio modal. No modo toast, um aviso

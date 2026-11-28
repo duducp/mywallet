@@ -21,10 +21,10 @@ npm install
 npm run dev
 ```
 
-Build verificado localmente com Node 24.22.1 / npm 11.19.1:
+Build de produção:
 
 ```sh
-npm run build   # ✓ compilou, 8 rotas
+npm run build   # build de produção
 ```
 
 ## Variáveis de ambiente
@@ -44,9 +44,10 @@ natureza) como fallback; as demais precisam vir de env vars.
 ## Estrutura
 
 ```
-app/          rotas (/, conta, nova, editar/[id], cotacao/[simbolo],
-              redefinir-senha, api/chat)
-components/   Login, Inicio, Carteira, Chat, FormLancamento, FormCotacao,
-              CampoData, IconeCripto
-lib/          supabase, carteira, cache, util, useSessao
+app/          rotas (/, carteira, analise, detalhes, conta, contas, nova,
+              editar/[id], redefinir-senha, adicionar-conta, usuarios,
+              assistente, api/chat, api/coingecko)
+components/   Login, Inicio, Carteira, Chat, FormLancamento, CampoData,
+              IconeCripto
+lib/          supabase, carteira, cache, util, useSessao, use-carteira
 ```
