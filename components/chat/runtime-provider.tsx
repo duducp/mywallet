@@ -8,6 +8,7 @@ import {
   WebSpeechDictationAdapter,
 } from '@assistant-ui/react';
 import { assinarHistorico, criarHistorico, lerHistorico, type Salvo } from '@/lib/chat-store';
+import { limparPrevias } from '@/lib/chat-preview';
 import { criarAnexos, criarModelAdapter } from '@/lib/chat-runtime';
 import { useToast } from '@/components/ui/toast';
 
@@ -42,6 +43,9 @@ function SincroniaAbas({ uid }: { uid: string }) {
 
 export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
   const callbacks = useRef({ onMudou, onUso });
+  useEffect(() => {
+    limparPrevias();
+  }, [uid]);
   useLayoutEffect(() => {
     callbacks.current = { onMudou, onUso };
   });

@@ -8,10 +8,13 @@ import type {
 } from '@assistant-ui/react';
 import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
 import { fetchComSessao } from '@/lib/api';
-import { comprimirImagem } from '@/lib/imagem';
+import { comprimirImagem, reduzirImagem } from '@/lib/imagem';
+import { lembrarPrevia } from '@/lib/chat-preview';
 import { hoje } from '@/lib/util';
 
 type Evento = Record<string, unknown>;
+
+const MAX_IMAGENS = 4;
 
 // Confirmações já aplicadas nesta sessão. Este Set vive só em memória: ele
 // impede que o mesmo pedido de confirmação gere um lançamento duplicado quando
@@ -70,19 +73,26 @@ async function* lerEventos(resp: Response): AsyncGenerator<Evento> {
   }
 }
 
-function imagemDe(message: ThreadMessage | undefined): string | null {
-  if (!message || message.role !== 'user') return null;
-  const naMensagem = message.content.find(
-    (p): p is { type: 'image'; image: string } => p.type === 'image',
-  );
-  if (naMensagem) return naMensagem.image;
-  for (const anexo of message.attachments ?? []) {
-    const parte = anexo.content?.find(
-      (p): p is { type: 'image'; image: string } => p.type === 'image',
-    );
-    if (parte) return parte.image;
+function imagemDeParte(p: unknown): string | null {
+  if (!p || typeof p !== 'object') return null;
+  const parte = p as { type?: string; image?: unknown };
+  return parte.type === 'image' && typeof parte.image === 'string' ? parte.image : null;
+}
+
+function imagensDe(message: ThreadMessage | undefined): string[] {
+  if (!message || message.role !== 'user') return [];
+  const lista: string[] = [];
+  for (const p of message.content) {
+    const img = imagemDeParte(p);
+    if (img) lista.push(img);
   }
-  return null;
+  for (const anexo of message.attachments ?? []) {
+    for (const p of anexo.content ?? []) {
+      const img = imagemDeParte(p);
+      if (img) lista.push(img);
+    }
+  }
+  return [...new Set(lista)].slice(0, MAX_IMAGENS);
 }
 
 function textoDe(message: ThreadMessage): string {
@@ -92,7 +102,7 @@ function textoDe(message: ThreadMessage): string {
     .join('\n')
     .trim();
   if (texto) return texto;
-  if (message.role === 'user' && imagemDe(message)) return 'Segue o comprovante.';
+  if (message.role === 'user' && imagensDe(message).length > 0) return 'Segue o comprovante.';
   return '';
 }
 
@@ -194,7 +204,7 @@ export function criarModelAdapter({
       }
 
       const { resumo, conversa } = montarPedido(messages);
-      const imagem = imagemDe(ultima);
+      const imagens = imagensDe(ultima);
 
       try {
         let resp: Response;
@@ -203,7 +213,7 @@ export function criarModelAdapter({
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: abortSignal,
-            body: JSON.stringify({ hoje: hoje(), imagem, resumo, messages: conversa }),
+            body: JSON.stringify({ hoje: hoje(), imagens, resumo, messages: conversa }),
           });
         } catch (e) {
           if ((e as Error).name === 'AbortError') return;
@@ -264,6 +274,7 @@ export function criarAnexos({
   onErro?: (erro: unknown) => void;
 } = {}): AttachmentAdapter {
   const comprimidos = new Map<string, string>();
+  const ativos = new Set<string>();
 
   return {
     accept: '*',
@@ -275,9 +286,18 @@ export function criarAnexos({
         onErro?.(erro);
         throw erro;
       }
+      if (ativos.size >= MAX_IMAGENS) {
+        const erro = new Error('Você pode anexar até 4 imagens por mensagem.');
+        onErro?.(erro);
+        throw erro;
+      }
+      const id = crypto.randomUUID();
+      ativos.add(id);
       try {
-        const id = crypto.randomUUID();
-        comprimidos.set(id, await comprimirImagem(file));
+        const completa = await comprimirImagem(file);
+        const previa = await reduzirImagem(completa);
+        lembrarPrevia(completa, previa);
+        comprimidos.set(id, completa);
         return {
           id,
           type: 'image',
@@ -287,6 +307,7 @@ export function criarAnexos({
           status: { type: 'requires-action' as const, reason: 'composer-send' as const },
         };
       } catch (erro) {
+        ativos.delete(id);
         onErro?.(erro);
         throw erro;
       }
@@ -294,6 +315,7 @@ export function criarAnexos({
     async send(attachment) {
       const image = comprimidos.get(attachment.id);
       comprimidos.delete(attachment.id);
+      ativos.delete(attachment.id);
       if (!image) throw new Error('Não consegui preparar essa imagem.');
       return {
         ...attachment,
@@ -303,6 +325,7 @@ export function criarAnexos({
     },
     async remove(attachment) {
       comprimidos.delete(attachment.id);
+      ativos.delete(attachment.id);
     },
   };
 }
