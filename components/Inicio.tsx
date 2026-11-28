@@ -21,6 +21,7 @@ import { DicasAssistente } from '@/components/carteira/DicasAssistente';
 import { useAlertasPrecos } from '@/components/inicio/use-alertas-precos';
 import { DialogoPrecos } from '@/components/inicio/DialogoPrecos';
 import { DialogoAnalise } from '@/components/inicio/DialogoAnalise';
+import { FinanceOverview } from '@/components/inicio/FinanceOverview';
 import { useDadosCarteira } from '@/lib/use-carteira';
 import { variacao24h } from '@/lib/historico-carteira';
 import type { AnaliseMercado } from '@/lib/analise';
@@ -250,6 +251,8 @@ export default function Inicio() {
             semDados={semDados}
             carregando={carregando}
           />
+
+          <FinanceOverview />
 
           {temSaldo ? (
             <DicasAssistente
