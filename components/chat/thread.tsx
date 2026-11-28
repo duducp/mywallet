@@ -118,9 +118,11 @@ function RolarParaFim() {
 function ImagemAmpliavel({
   src,
   onAbrir,
+  cobrir = false,
 }: {
   src: string;
   onAbrir: (src: string) => void;
+  cobrir?: boolean;
 }) {
   return (
     <button
@@ -133,7 +135,10 @@ function ImagemAmpliavel({
       <img
         src={src}
         alt='Comprovante enviado'
-        className='block h-full max-h-[220px] w-full cursor-zoom-in object-cover'
+        className={cx(
+          'block max-h-[220px] w-full cursor-zoom-in',
+          cobrir ? 'object-cover' : 'object-contain',
+        )}
       />
     </button>
   );
@@ -142,9 +147,11 @@ function ImagemAmpliavel({
 function AnexoImagem({
   anexo,
   onAbrir,
+  cobrir = false,
 }: {
   anexo: Attachment;
   onAbrir: (src: string) => void;
+  cobrir?: boolean;
 }) {
   const src = anexo.content?.find(
     (p): p is { type: 'image'; image: string } => p.type === 'image',
@@ -156,28 +163,39 @@ function AnexoImagem({
     ) : null;
   }
 
-  return <ImagemAmpliavel src={src} onAbrir={onAbrir} />;
+  return <ImagemAmpliavel src={src} onAbrir={onAbrir} cobrir={cobrir} />;
 }
 
 function AnexosUsuario({ onAbrir }: { onAbrir: (src: string) => void }) {
-  const imagensBrutas = useAuiState((s) => s.message.content
-    .filter((p) => p.type === 'image' && typeof p.image === 'string')
-    .map((p) => (p.type === 'image' ? p.image : ''))
-    .join('|'));
-  const imagens = imagensBrutas ? imagensBrutas.split('|') : [];
-  const anexos = useAuiState((s) => s.message.attachments?.length ?? 0);
-  const grade = Math.max(imagens.length, anexos) > 1;
+  const imagens = useAuiState((s) => s.message.content.reduce(
+    (total, p) => total + (p.type === 'image' ? 1 : 0),
+    0,
+  ));
+  const anexos = useAuiState((s) => (s.message.attachments ?? []).filter(
+    (a) => a.content?.some((p) => p.type === 'image'),
+  ).length);
+
+  if (imagens === 0 && anexos === 0) return null;
+
+  const grade = Math.max(imagens, anexos) > 1;
 
   return (
     <div className={cx('grid max-w-full gap-1.5', grade ? 'grid-cols-2' : 'grid-cols-1')}>
-      {imagens.map((src) => (
-        <ImagemAmpliavel key={src} src={src} onAbrir={onAbrir} />
-      ))}
-      {imagens.length === 0 ? (
+      {imagens > 0 ? (
+        <MessagePrimitive.Parts>
+          {({ part }) => {
+            const p = part as unknown as ParteLike;
+            if (p.type !== 'image' || !p.image) return null;
+            return <ImagemAmpliavel src={p.image} onAbrir={onAbrir} cobrir={grade} />;
+          }}
+        </MessagePrimitive.Parts>
+      ) : (
         <MessagePrimitive.Attachments>
-          {({ attachment }) => <AnexoImagem anexo={attachment} onAbrir={onAbrir} />}
+          {({ attachment }) => (
+            <AnexoImagem anexo={attachment} onAbrir={onAbrir} cobrir={grade} />
+          )}
         </MessagePrimitive.Attachments>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -209,20 +227,20 @@ function MensagemUsuario() {
       >
         {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
       </time>
-      <Dialog
-        aberto={ampliada !== null}
-        onFechar={() => setAmpliada(null)}
-        titulo='Comprovante'
-        className='sm:max-w-3xl'
-      >
-        {ampliada ? (
+      {ampliada !== null ? (
+        <Dialog
+          aberto
+          onFechar={() => setAmpliada(null)}
+          titulo='Comprovante'
+          className='sm:max-w-3xl'
+        >
           <img
             src={ampliada}
             alt='Comprovante enviado'
-            className='mt-3 max-h-[80dvh] w-full object-contain'
+            className='mt-3 max-h-[70dvh] w-full object-contain'
           />
-        ) : null}
-      </Dialog>
+        </Dialog>
+      ) : null}
     </MessagePrimitive.Root>
   );
 }
