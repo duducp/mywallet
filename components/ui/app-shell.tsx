@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowRightLinear, ChartSquareLinear, ListCheckLinear, MagicStickLinear, UserCircleLinear, UsersGroupTwoRoundedLinear, WalletLinear } from 'solar-icon-set';
+import { usePathname, useRouter } from 'next/navigation';
+import { AddCircleLinear, AltArrowRightLinear, ChartSquareLinear, HomeLinear, MagicStickLinear, UserCircleLinear, UsersGroupTwoRoundedLinear, WalletLinear } from 'solar-icon-set';
 import { atualizarDados } from '@/lib/atualizar';
 import { PrivacidadeProvider } from '@/lib/privacidade';
 import { useContas } from '@/lib/contas';
@@ -38,11 +38,11 @@ const preaquecerChat = () => {
   void carregarChat();
 };
 
-type ChaveNav = 'carteira' | 'lancamentos' | 'analises' | 'conta';
+type ChaveNav = 'inicio' | 'carteira' | 'analises' | 'conta';
 
 const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; chave: ChaveNav }[] = [
-  { href: '/', rotulo: 'Carteira', Icone: WalletLinear, chave: 'carteira' },
-  { href: '/?aba=lancamentos', rotulo: 'Lançamentos', Icone: ListCheckLinear, chave: 'lancamentos' },
+  { href: '/', rotulo: 'Início', Icone: HomeLinear, chave: 'inicio' },
+  { href: '/carteira', rotulo: 'Carteira', Icone: WalletLinear, chave: 'carteira' },
   { href: '/analise', rotulo: 'Análises', Icone: ChartSquareLinear, chave: 'analises' },
   { href: '/conta', rotulo: 'Conta', Icone: UserCircleLinear, chave: 'conta' },
 ];
@@ -52,7 +52,6 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
   const iniciaisConta = iniciaisUsuario({ nome, sobrenome: '', email });
 
   const pathname = usePathname();
-  const params = useSearchParams();
   const router = useRouter();
   const { contas, trocar } = useContas();
   const { mostrar } = useToast();
@@ -105,8 +104,6 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
     }
   }
 
-  const naCarteira = pathname === '/';
-  const abaAtual = params.get('aba') === 'lancamentos' ? 'lancamentos' : 'posicoes';
   const secundaria = pathname.startsWith('/nova')
     || pathname.startsWith('/editar');
 
@@ -143,8 +140,8 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
   }, [contasAberto]);
 
   function ativo(chave: ChaveNav) {
-    if (chave === 'carteira') return naCarteira && abaAtual !== 'lancamentos';
-    if (chave === 'lancamentos') return naCarteira && abaAtual === 'lancamentos';
+    if (chave === 'inicio') return pathname === '/';
+    if (chave === 'carteira') return pathname.startsWith('/carteira');
     if (chave === 'analises') return pathname.startsWith('/analise');
     return pathname.startsWith('/conta');
   }
@@ -171,12 +168,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
           <Icone size={21} aria-hidden />
         </span>
         <span className='w-full truncate text-center text-caption-2-medium'>
-          {chave === 'lancamentos' ? (
-            <>
-              <span className='min-[360px]:hidden'>Lançar</span>
-              <span className='hidden min-[360px]:inline'>{rotulo}</span>
-            </>
-          ) : rotulo}
+          {rotulo}
         </span>
         <span
           aria-hidden

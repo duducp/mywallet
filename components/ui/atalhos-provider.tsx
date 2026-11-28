@@ -55,8 +55,9 @@ export function AtalhosProvider({ onAssistente, bloqueado = false }: {
 
       if (sequenciaRef.current === 'g') {
         limparSequencia();
-        if (tecla === 'c') router.push('/');
-        else if (tecla === 'l') router.push('/?aba=lancamentos');
+        if (tecla === 'i') router.push('/');
+        else if (tecla === 'c') router.push('/carteira');
+        else if (tecla === 'l') router.push('/carteira?aba=lancamentos');
         else if (tecla === 'a') router.push('/analise');
         else if (tecla === 'p') router.push('/conta');
         else return;

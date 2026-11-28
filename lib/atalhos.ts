@@ -9,6 +9,7 @@ export type Atalho = {
 
 // Registro único: o mesmo array alimenta o handler e o modal de ajuda.
 export const ATALHOS: Atalho[] = [
+  { id: 'inicio', teclas: ['g', 'i'], descricao: 'Ir para o início', grupo: 'Navegação' },
   { id: 'carteira', teclas: ['g', 'c'], descricao: 'Ir para a carteira', grupo: 'Navegação' },
   { id: 'lancamentos', teclas: ['g', 'l'], descricao: 'Ir para os lançamentos', grupo: 'Navegação' },
   { id: 'analises', teclas: ['g', 'a'], descricao: 'Ir para as análises', grupo: 'Navegação' },
