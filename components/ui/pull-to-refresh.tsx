@@ -84,7 +84,7 @@ export function PullToRefresh({ children, onRefresh }: { children: ReactNode; on
     <>
       <div
         aria-hidden={!visivel}
-        className='pointer-events-none fixed inset-x-0 top-0 z-[65] flex justify-center pt-[max(0.5rem,env(safe-area-inset-top))] lg:hidden'
+        className='pointer-events-none fixed inset-x-0 top-0 z-[65] flex justify-center pt-[max(calc(var(--spacing)*2),env(safe-area-inset-top))] lg:hidden'
       >
         <div
           style={{ transform: `translateY(${atualizando ? LIMITE : dist}px)`, opacity: visivel ? 1 : 0 }}

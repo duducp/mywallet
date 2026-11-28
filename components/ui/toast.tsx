@@ -144,7 +144,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         aria-live='polite'
         data-react-aria-top-layer='true'
-        className='pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-4 sm:items-end'
+        className='pointer-events-none fixed inset-x-4 bottom-[calc(var(--spacing)*18_+_env(safe-area-inset-bottom))] z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-4 sm:items-end'
       >
         {toasts.map((t) => <ToastItem key={t.id} t={t} remover={remover} />)}
       </div>

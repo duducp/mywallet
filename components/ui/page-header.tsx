@@ -20,7 +20,7 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
     <>
       <header
         className={cx(
-          'sticky top-0 z-30 -mx-4 mb-2 flex items-center justify-between gap-3 border-b border-separator-border bg-background-full/90 px-4 pb-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur lg:items-start',
+          'sticky top-0 z-30 -mx-4 mb-2 flex items-center justify-between gap-3 border-b border-separator-border bg-background-full/90 px-4 pb-3.5 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))] backdrop-blur lg:items-start',
           !subtitulo && 'mb-5',
           'lg:static lg:mx-0 lg:mb-7 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none',
           className,

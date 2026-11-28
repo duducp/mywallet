@@ -127,7 +127,7 @@ export function Composer() {
   const anexos = useAuiState((s) => s.composer.attachments.length);
 
   return (
-    <ComposerPrimitive.Root className='px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
+    <ComposerPrimitive.Root className='px-3 pb-[max(calc(var(--spacing)*3),env(safe-area-inset-bottom))]'>
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div className='flex flex-col rounded-[20px] border border-border-button-default bg-background-tertiary-default p-3 transition-[box-shadow,border-color] focus-within:ring-2 focus-within:ring-border-focus-ring'>
           <Anexos />

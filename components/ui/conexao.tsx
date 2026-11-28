@@ -35,7 +35,7 @@ export function Conexao() {
     <div
       role='status'
       aria-live='polite'
-      className='pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)_+_0.5rem)] z-[90] flex justify-center px-4 lg:top-4'
+      className='pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)_+_var(--spacing)*2)] z-[90] flex justify-center px-4 lg:top-4'
     >
       <div className='flex max-w-md items-center gap-2 rounded-full border border-border-error-default bg-background-tertiary-error px-3.5 py-2 text-caption-1-semibold text-text-error-primary shadow-lg backdrop-blur'>
         <DangerTriangleLinear size={16} className='shrink-0' aria-hidden />

@@ -30,7 +30,7 @@ export function Dialog({ aberto, onFechar, titulo, children, className, acaoCabe
     >
       <Modal
         className={cx(
-          'sheet-entrada relative max-h-[92%] w-full overflow-y-auto rounded-t-3xl border border-border-button-default bg-background-primary-default px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 shadow-xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-3xl sm:p-6',
+          'sheet-entrada relative max-h-[92%] w-full overflow-y-auto rounded-t-3xl border border-border-button-default bg-background-primary-default px-5 pb-[max(calc(var(--spacing)*6),env(safe-area-inset-bottom))] pt-2 shadow-xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-3xl sm:p-6',
           className,
         )}
       >

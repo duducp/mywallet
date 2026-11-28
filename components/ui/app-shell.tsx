@@ -154,7 +154,7 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
         href={href}
         aria-current={selecionado ? 'page' : undefined}
         className={cx(
-          'relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 pt-1.5 transition-colors',
+          'relative flex min-h-[calc(var(--spacing)*12)] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 pt-1.5 transition-colors',
           selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary',
         )}
       >
@@ -315,7 +315,7 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
         </aside>
 
         <div className={cx('lg:pl-60', secundaria && 'tela-app max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:bg-background-full max-lg:h-[var(--vv-height,100dvh)] max-lg:top-[var(--vv-top,0px)] max-lg:bottom-auto')}>
-          <div className={cx('mx-auto w-full max-w-[1180px] px-4 pt-0 lg:px-8 lg:pt-9', secundaria ? 'pb-8 lg:pb-16' : 'pb-[calc(7rem_+_env(safe-area-inset-bottom))] lg:pb-16')}>
+          <div className={cx('mx-auto w-full max-w-[1180px] px-4 pt-0 lg:px-8 lg:pt-9', secundaria ? 'pb-8 lg:pb-16' : 'pb-[calc(var(--spacing)*28_+_env(safe-area-inset-bottom))] lg:pb-16')}>
             <div key={`${uid}:${pathname}`} className={cx(!secundaria && 'animate-[page-in_220ms_ease-out] motion-reduce:animate-none')}>
               {secundaria
                 ? children
@@ -327,7 +327,7 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
         <nav
           aria-label='Navegação principal'
           inert={secundaria || undefined}
-          className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden'
+          className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default/95 pb-[max(calc(var(--spacing)*2),env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden'
         >
           <div className='grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_56px_minmax(0,1fr)_minmax(0,1fr)] items-end px-1'>
             {itemNav(NAV[0])}
@@ -355,7 +355,7 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
               onFocus={preaquecerChat}
               onTouchStart={preaquecerChat}
               aria-label='Abrir assistente'
-              className='fixed bottom-[calc(4.75rem_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-900/70 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
+              className='fixed bottom-[calc(var(--spacing)*19_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-900/70 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
             >
               <MagicStickLinear size={22} aria-hidden />
             </button>
