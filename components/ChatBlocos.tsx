@@ -63,7 +63,7 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{v.brlMercado(b.cotacao)}</strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>
-        <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar('/')}>Ver carteira</Button>
+        <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar('/carteira')}>Ver carteira</Button>
         {b.id ? (
           <Button
             variant='secondary'

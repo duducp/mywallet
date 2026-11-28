@@ -141,7 +141,9 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
 
   function ativo(chave: ChaveNav) {
     if (chave === 'inicio') return pathname === '/';
-    if (chave === 'carteira') return pathname.startsWith('/carteira');
+    if (chave === 'carteira') {
+      return pathname.startsWith('/carteira') || pathname.startsWith('/detalhes');
+    }
     if (chave === 'analises') return pathname.startsWith('/analise');
     return pathname.startsWith('/conta');
   }

@@ -115,7 +115,7 @@ function Conteudo() {
         titulo={titulo}
         subtitulo={subtitulo}
         voltar
-        onVoltar={() => router.push('/')}
+        onVoltar={() => router.push('/carteira')}
       />
 
       {erro ? (
@@ -134,7 +134,7 @@ function Conteudo() {
           titulo='Detalhes não encontrados'
           descricao='Esse item pode ter sido removido ou o link está incompleto.'
         >
-          <Button variant='secondary' onClick={() => router.push('/')}>Voltar à carteira</Button>
+          <Button variant='secondary' onClick={() => router.push('/carteira')}>Voltar à carteira</Button>
         </EmptyState>
       ) : (
         <>
