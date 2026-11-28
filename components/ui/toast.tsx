@@ -138,8 +138,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={valor}>
       {children}
+      {/* O `inert` que o React Aria aplica fora de um modal alcança este
+          container; a marca de top layer mantém o toast clicável por cima de
+          qualquer Dialog. */}
       <div
         aria-live='polite'
+        data-react-aria-top-layer='true'
         className='pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-4 sm:items-end'
       >
         {toasts.map((t) => <ToastItem key={t.id} t={t} remover={remover} />)}
