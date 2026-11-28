@@ -18,9 +18,7 @@ import { Input } from '@/components/base/input/input';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
 import { PageHeader } from '@/components/ui/page-header';
-import { Surface } from '@/components/ui/surface';
-import { Stat } from '@/components/ui/stat';
-import { Money, Delta, DeltaPill } from '@/components/ui/money';
+import { Money, DeltaPill } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Dialog } from '@/components/ui/dialog';
@@ -30,7 +28,11 @@ import { DataView, type Coluna } from '@/components/ui/data-view';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import { useShell } from '@/components/ui/shell-context';
-import { DicasAnalise } from '@/components/DicasAnalise';
+import { CartaoPatrimonio } from '@/components/carteira/CartaoPatrimonio';
+import { DicasAssistente } from '@/components/carteira/DicasAssistente';
+import { ListaAtivos } from '@/components/carteira/ListaAtivos';
+import { useSeriesPrecos } from '@/components/carteira/use-historico';
+import { idsDosAtivos } from '@/lib/historico-carteira';
 import { DadosLancamento, DadosPosicao } from '@/components/Detalhes';
 import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
@@ -516,6 +518,9 @@ export default function Painel() {
   }
 
   const { posicoes, resultado } = useMemo(() => calcularCarteira(lancs, cots), [lancs, cots]);
+  // Identificadores da CoinGecko e série de 7 dias para a tendência de cada ativo.
+  const idsAtivos = useMemo(() => idsDosAtivos(posicoes, lancs, cots, MOEDAS), [posicoes, lancs, cots]);
+  const { series: series7d } = useSeriesPrecos(idsAtivos, 7);
   const ticker = useMemo(() => {
     const vistos = new Set<string>();
     const itens: { simbolo: string; preco: number; variacao: number | null; usuario?: boolean }[] = [];
@@ -569,6 +574,13 @@ export default function Painel() {
     () => posicoes.filter((p) => passaAP(p.simbolo, p.plataforma)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [posicoes, filtro]
+  );
+  // O card de patrimônio reflete os mesmos filtros da lista (ativo/plataforma),
+  // como já acontecia antes do redesign.
+  const lancsFiltrados = useMemo(
+    () => lancs.filter((l) => passaAP(l.simbolo, l.plataforma)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lancs, filtro.ativo, filtro.plataforma],
   );
   const abertas = useMemo(() => {
     const chave = (p: Posicao): number | string | null =>
@@ -696,35 +708,22 @@ export default function Painel() {
     },
   ];
 
-  const colunasPos: Coluna<Posicao>[] = [
-    {
-      chave: 'ativo',
-      titulo: 'Ativo',
-      principal: true,
-      render: (p) => (
-        <div className='flex items-center gap-2.5'>
-          <IconeCripto simbolo={p.simbolo} />
-          <div className='min-w-0'>
-            <p className='truncate text-body-medium text-text-primary'>{p.nome}</p>
-            <p className='truncate text-caption-1-regular text-text-tertiary'>{p.simbolo} · {p.plataforma}</p>
-          </div>
-        </div>
-      ),
-    },
-    { chave: 'saldo', titulo: 'Saldo', alinhamento: 'direita', render: (p) => <Valor tipo='qtd' valor={p.saldo} /> },
-    { chave: 'medio', titulo: 'Preço médio', alinhamento: 'direita', render: (p) => <Valor tipo='brl' valor={p.medio} /> },
-    { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (p) => (p.cotacao != null ? v.brlMercado(p.cotacao) : '-') },
-    { chave: 'valorAtual', titulo: 'Valor atual', alinhamento: 'direita', render: (p) => <Valor tipo='brl' valor={p.valorAtual} /> },
-    { chave: 'lucro', titulo: 'Lucro / Prejuízo', alinhamento: 'direita', render: (p) => <Money valor={p.lucro} /> },
-    { chave: 'pct', titulo: '%', alinhamento: 'direita', render: (p) => <Delta valor={p.pct} /> },
-    { chave: 'realizado', titulo: 'Realizado', alinhamento: 'direita', render: (p) => <Money valor={p.realizado} /> },
-  ];
+  const acoesFiltro = (
+    <>
+      <Button variant='secondary' size='small' leadingIcon={FilterLinear} onClick={() => setFiltrosAbertos(true)} className='rounded-full'>
+        Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
+      </Button>
+      <Button variant='secondary' size='small' leadingIcon={ordemAtual.dir === 'desc' ? AltArrowDownLinear : AltArrowUpLinear} onClick={inverterOrdem} aria-label='Inverter ordenação' className='rounded-full'>
+        Ordem
+      </Button>
+    </>
+  );
 
   return (
     <div className='pb-4'>
       <PageHeader
         titulo='Carteira'
-        subtitulo='Visão por ativo e plataforma'
+        subtitulo='Acompanhe seus investimentos'
         atalhoContas
         acoes={atualizacoes.length || silencioAte > Date.now() ? (
           <div className='flex items-center gap-2'>
@@ -760,47 +759,21 @@ export default function Painel() {
         </p>
       ) : null}
 
-      <Surface className='relative mb-4 overflow-hidden p-5 lg:p-7'>
-        <div aria-hidden className='pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-500/60 to-transparent' />
-        {carregando ? (
-          <div className='relative grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center' aria-busy>
-            <div className='space-y-2'>
-              <Skeleton className='h-3 w-32' />
-              <Skeleton className='h-10 w-56 lg:h-12' />
-              <Skeleton className='h-5 w-40' />
-            </div>
-            <div className='grid grid-cols-2 gap-4 border-t border-separator-border pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0'>
-              <div className='space-y-2'><Skeleton className='h-3 w-20' /><Skeleton className='h-6 w-28' /></div>
-              <div className='space-y-2'><Skeleton className='h-3 w-24' /><Skeleton className='h-6 w-28' /></div>
-            </div>
-          </div>
-        ) : (
-          <div className='relative grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center'>
-            <div className='min-w-0'>
-              <p className='text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Patrimônio em carteira</p>
-              <p className='mt-2 text-[2.25rem] font-semibold leading-none tracking-tight tabular-nums text-text-primary lg:text-[3rem]'>
-                {semDados ? '—' : <Valor tipo='brl' valor={atual} />}
-              </p>
-              {semDados ? (
-                <p className='mt-3 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
-              ) : (
-                <div className='mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5'>
-                  <DeltaPill valor={pctTotal} />
-                  <Money valor={naoReal} tom='auto' className='text-body-2-semibold' />
-                  <span className='text-body-2-regular text-text-tertiary'>não realizado</span>
-                </div>
-              )}
-            </div>
-            <div className='grid grid-cols-2 gap-4 border-t border-separator-border pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0'>
-              <Stat rotulo='Investido' valor={semDados ? '—' : <Valor tipo='brl' valor={investido} />} />
-              <Stat rotulo='Lucro realizado' valor={semDados ? '—' : <Money valor={realizado} />} />
-            </div>
-          </div>
-        )}
-      </Surface>
+      <CartaoPatrimonio
+        lancs={lancsFiltrados}
+        cots={cots}
+        ids={idsAtivos}
+        atual={atual}
+        investido={investido}
+        realizado={realizado}
+        naoReal={naoReal}
+        pctNaoReal={pctTotal}
+        semDados={semDados}
+        carregando={carregando}
+      />
 
       {temSaldo ? (
-        <DicasAnalise
+        <DicasAssistente
           analise={analise}
           carregando={analiseCarregando}
           posicoes={posicoes}
@@ -814,26 +787,24 @@ export default function Painel() {
         </p>
       )}
 
-      <div className='mb-3 flex flex-col gap-2 sm:flex-row sm:items-center'>
+      <div className='mb-3'>
         <SegmentedControl
           rotulo='Seção da carteira'
           valor={aba}
           onChange={mudarAba}
           className='w-full sm:w-auto'
           opcoes={[
+            { valor: 'posicoes', rotulo: 'Ativos' },
             { valor: 'lancamentos', rotulo: 'Lançamentos' },
-            { valor: 'posicoes', rotulo: 'Posições' },
           ]}
         />
-        <div className='flex items-center gap-2 sm:ms-auto'>
-          <Button variant='secondary' size='small' leadingIcon={FilterLinear} onClick={() => setFiltrosAbertos(true)} className='rounded-full'>
-            Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
-          </Button>
-          <Button variant='secondary' size='small' leadingIcon={ordemAtual.dir === 'desc' ? AltArrowDownLinear : AltArrowUpLinear} onClick={inverterOrdem} aria-label='Inverter ordenação' className='rounded-full'>
-            Ordem
-          </Button>
-        </div>
       </div>
+
+      {aba === 'lancamentos' ? (
+        <div className='mb-3 flex items-center justify-end gap-2'>
+          {acoesFiltro}
+        </div>
+      ) : null}
 
       {nFiltros > 0 && (
         <div className='mb-3 flex flex-wrap gap-1.5'>
@@ -939,50 +910,14 @@ export default function Painel() {
           <Button onClick={() => router.push('/nova')} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
         </EmptyState>
       ) : (
-        <DataView
-          itens={abertas}
-          colunas={colunasPos}
-          chave={(p) => p.simbolo + '|' + p.plataforma}
-          onItemClick={(p) => setDetalhePos(p)}
-          rotuloItem={(p) => `Ver detalhes de ${p.simbolo} na ${p.plataforma}`}
-          card={(p) => (
-            <article className='rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'>
-              <div className='flex items-center justify-between gap-3'>
-                <div className='flex min-w-0 items-center gap-2.5'>
-                  <IconeCripto simbolo={p.simbolo} />
-                  <div className='min-w-0'>
-                    <p className='truncate text-body-medium text-text-primary'>{p.nome}</p>
-                    <p className='truncate text-caption-1-regular text-text-tertiary'>{p.simbolo} · {p.plataforma}</p>
-                  </div>
-                </div>
-                <span className='flex shrink-0 items-center gap-2'>
-                  <DeltaPill valor={p.pct} />
-                  <AltArrowRightLinear size={16} className='text-text-tertiary' aria-hidden />
-                </span>
-              </div>
-
-              <div className='mt-4 flex items-end justify-between gap-3'>
-                <div className='min-w-0'>
-                  <p className='text-caption-1-medium text-text-tertiary'>Valor atual</p>
-                  <p className='text-title-2-semibold tabular-nums text-text-primary'>
-                    {p.valorAtual != null ? <Valor tipo='brl' valor={p.valorAtual} /> : '—'}
-                  </p>
-                </div>
-                <div className='shrink-0 text-right'>
-                  <p className='text-caption-1-medium text-text-tertiary'>Lucro</p>
-                  <Money valor={p.lucro} className='text-body-medium' />
-                </div>
-              </div>
-
-              <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-separator-border pt-3'>
-                <Campo rotulo='Saldo'><Valor tipo='qtd' valor={p.saldo} /></Campo>
-                <Campo rotulo='Preço médio'><Valor tipo='brl' valor={p.medio} /></Campo>
-                <Campo rotulo='Cotação'>{p.cotacao != null ? v.brlMercado(p.cotacao) : '-'}</Campo>
-                <Campo rotulo='Realizado'><Money valor={p.realizado} tom='neutro' /></Campo>
-              </dl>
-
-            </article>
-          )}
+        <ListaAtivos
+          posicoes={abertas}
+          series7d={series7d}
+          plataformas={plataformas}
+          plataformaAtiva={filtro.plataforma}
+          onFiltrarPlataforma={(nome) => setFiltro((p) => ({ ...p, plataforma: p.plataforma === nome ? '' : nome }))}
+          onAbrir={setDetalhePos}
+          acoes={acoesFiltro}
         />
       )}
 

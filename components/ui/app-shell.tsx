@@ -95,15 +95,29 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
         href={href}
         aria-current={selecionado ? 'page' : undefined}
         className={cx(
-          'relative mx-0.5 flex min-w-0 flex-col items-center gap-0.5 pb-2 pt-1.5 transition-colors',
-          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-secondary hover:text-text-primary',
+          'relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 pt-1.5 transition-colors',
+          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary',
         )}
       >
-        <Icone size={23} aria-hidden />
-        <span className='w-full truncate text-center text-caption-2-medium'>{rotulo}</span>
+        <span
+          className={cx(
+            'grid size-8 place-items-center rounded-full transition-colors',
+            selecionado && 'bg-accent-50 dark:bg-accent-900/60',
+          )}
+        >
+          <Icone size={21} aria-hidden />
+        </span>
+        <span className='w-full truncate text-center text-caption-2-medium'>
+          {chave === 'lancamentos' ? (
+            <>
+              <span className='min-[360px]:hidden'>Lançar</span>
+              <span className='hidden min-[360px]:inline'>{rotulo}</span>
+            </>
+          ) : rotulo}
+        </span>
         <span
           aria-hidden
-          className={cx('absolute bottom-0 h-[3px] w-6 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
+          className={cx('absolute bottom-0 h-[2.5px] w-7 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
         />
       </Link>
     );
@@ -234,16 +248,16 @@ export function AppShell({ email, uid, admin, children }: { email: string; uid: 
         <nav
           aria-label='Navegação principal'
           inert={secundaria || undefined}
-          className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default pb-[max(0.35rem,env(safe-area-inset-bottom))] lg:hidden'
+          className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden'
         >
-          <div className='grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_44px_minmax(0,1fr)_minmax(0,1fr)] items-end px-1'>
+          <div className='grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_56px_minmax(0,1fr)_minmax(0,1fr)] items-end px-1'>
             {itemNav(NAV[0])}
             {itemNav(NAV[1])}
 
             <ComTooltip rotulo='Novo lançamento'>
               <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
-                <span className='-mt-4 grid size-12 place-items-center rounded-full bg-accent-600 text-text-white shadow-lg ring-4 ring-background-primary-default'>
-                  <IconeMais size={22} />
+                <span className='-mt-5 grid size-14 place-items-center rounded-full bg-button-primary text-text-white shadow-lg ring-4 ring-background-primary-default transition-transform active:scale-95'>
+                  <IconeMais size={24} />
                 </span>
               </Link>
             </ComTooltip>

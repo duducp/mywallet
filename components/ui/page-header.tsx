@@ -39,13 +39,13 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
             <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onVoltar} />
           ) : null}
           <div className='min-w-0 flex-1'>
-            <h1 className='truncate text-title-3-semibold text-text-primary lg:text-title-2-semibold'>{titulo}</h1>
+            <h1 className='truncate text-title-1-semibold text-text-primary'>{titulo}</h1>
             {subtitulo ? (
-              <div className='mt-1 hidden text-body-2-regular leading-snug text-text-secondary lg:block'>{subtitulo}</div>
+              <div className='mt-0.5 text-caption-1-regular leading-snug text-text-secondary sm:text-body-2-regular'>{subtitulo}</div>
             ) : null}
           </div>
         </div>
-        <div className='flex shrink-0 items-center gap-1 sm:gap-2'>
+        <div className='flex shrink-0 items-center gap-1'>
           {privacidade ? <PrivacidadeBotao /> : null}
           {acoes}
           {atalhoContas && email ? (
@@ -54,16 +54,13 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
               onClick={abrirContas}
               aria-label='Trocar de conta'
               title={email}
-              className='grid size-8 place-items-center rounded-full bg-accent-50 text-caption-1-semibold text-accent-700 outline-none transition-colors hover:bg-accent-100 focus-visible:ring-2 focus-visible:ring-border-focus-ring dark:bg-accent-900/60 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
+              className='grid size-10 place-items-center rounded-full bg-accent-50 text-caption-1-semibold text-accent-700 outline-none transition-colors hover:bg-accent-100 focus-visible:ring-2 focus-visible:ring-border-focus-ring dark:bg-accent-900/60 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
             >
               {(email[0] ?? '?').toUpperCase()}
             </button>
           ) : null}
         </div>
       </header>
-      {subtitulo ? (
-        <div className='mb-4 text-body-2-regular leading-snug text-text-secondary lg:hidden'>{subtitulo}</div>
-      ) : null}
     </>
   );
 }

@@ -60,13 +60,15 @@ app/
   usuarios/page.tsx         administração de usuários (admin)
   globals.css              overrides do tema escuro, safe-area e keyframes
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
-  api/coingecko/           proxies server-side de preços/busca
+  api/coingecko/           proxies server-side de preços, busca e histórico
 components/
   Login.tsx  Painel.tsx  Chat.tsx  ChatBlocos.tsx
   FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
   TickerPrecos.tsx
   FormAcesso.tsx  formulário de acesso compartilhado por Login e /contas
   AcessoPendente.tsx  tela de espera/rejeição de cadastro
+  carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
+                 ListaAtivos, Sparkline e hook do histórico
   base/          componentes BoardUI instalados (não editar estilo à mão)
   ui/            app-shell, shell-gate, shell-context, page-header, surface,
                  stat, money, segmented-control, data-view, dialog,
@@ -76,6 +78,7 @@ lib/
   contas.tsx     registro local das contas salvas e troca de sessão
   usuarios.ts    perfis, aprovação e admin
   carteira.ts    cálculo de posições, saldo, lucro e realizado
+  historico-carteira.ts  série real de patrimônio (lançamentos + preços)
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
   precos.ts      chama a Edge Function `precos` (cache global)
@@ -183,6 +186,28 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `style:`, `docs:`, `chore:`), em inglês, imperativo, ≤72 caracteres
 - Commits pequenos e focados; não misture refactor com feature
 
+## Carteira
+
+- Layout em `components/Painel.tsx` composto por
+  `components/carteira/CartaoPatrimonio`, `DicasAssistente` e `ListaAtivos`
+- O card de patrimônio tem seletor de período (24h, 7, 30, 90 dias e total) e
+  gráfico de linha/área construído com dados reais: quantidade em posse de cada
+  lançamento × histórico de preços da CoinGecko. Não existe série simulada;
+  sem histórico suficiente (ou sem cobertura de todos os ativos) o card mostra
+  um estado vazio honesto e mantém o patrimônio atual
+- `lib/historico-carteira.ts` monta a série; `useSeriesPrecos` (em
+  `components/carteira/use-historico.ts`) busca e cacheia por 10 min no cliente
+- Os períodos não alteram os cálculos de posição: "Capital investido" e
+  "Lucro realizado" continuam vindo de `calcularCarteira`, e o resultado não
+  realizado segue visível no rodapé do card
+- A variação mostrada no período é a diferença de patrimônio entre o primeiro e
+  o último ponto (inclui aportes e vendas do período)
+- "Seus ativos" usa a mesma lista de posições, com chips de plataforma (dados
+  reais), sparkline de 7 dias quando há série e acesso ao Dialog de detalhes;
+  o desktop mantém saldo, preço médio e resultado
+- O filtro de ativo/plataforma continua valendo para o card, a lista e os
+  lançamentos, como já era documentado em “Filtros e ordenação”
+
 ## Análise de mercado
 
 - A geração roda na edge function `supabase/functions/analises` (Deno), que
@@ -201,8 +226,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   pelo Supabase, sem passar pela API do Next
 - Tela em `/analise`, com entrada pelo card “Dicas do assistente” na Carteira
 - A Carteira lê a análise salva e mostra dicas por ativo
-  (`components/DicasAnalise.tsx`), reconsultando a tabela a cada 5 min; acima
-  de 6h o card avisa que está desatualizada e o CTA vira “Atualizar análise”
+  (`components/carteira/DicasAssistente.tsx`), reconsultando a tabela a cada
+  5 min; acima de 6h o card avisa que está desatualizada e o CTA vira
+  “Atualizar análise”
 - Quando a análise muda com a Carteira aberta, um Dialog mostra o resumo novo
   (risco, resumo e alertas) com “Ver análise”, sem abrir na primeira carga e
   esperando o modal de preços/filtros fechar para não empilhar
@@ -380,8 +406,13 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 ## CoinGecko
 
 - Todas as chamadas do app passam por `lib/coingecko.ts` (server-only)
-- Componentes de cliente usam `/api/coingecko/prices` e
-  `/api/coingecko/search`; não chame `api.coingecko.com` no browser
+- Componentes de cliente usam `/api/coingecko/prices`,
+  `/api/coingecko/search` e `/api/coingecko/market-chart`; não chame
+  `api.coingecko.com` no browser
+- `/api/coingecko/market-chart?id=&dias=` aceita 1, 7, 30, 90 ou 365 dias,
+  exige Bearer do Supabase e cacheia a série por 10 min na instância. É a única
+  fonte do gráfico de patrimônio e das sparklines; falha vira estado vazio, sem
+  simular histórico
 - A chave é opcional: sem ela, as chamadas seguem sem header
 - A CoinGecko não valida a chave em `/simple/price` (só em `/ping`)
 - Preços globais ficam em `public.precos_mercado` e são atualizados a cada
