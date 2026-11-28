@@ -225,7 +225,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   acesso ao Dialog de detalhes; o desktop mantém saldo, preço médio e resultado
 - O filtro de ativo/plataforma e a ordenação valem para as posições e os
   lançamentos dentro da Carteira (`/carteira`), com os filtros também expostos
-  no Dialog “Filtros e ordenação”
+  no Dialog “Filtros e ordenação”. A aba Lançamentos renderiza 50 por vez
+  (“Carregar mais”), mas os cálculos usam todos os lançamentos
 - A densidade fica em **Conta → Aparência** e vale para **todo o site**:
   `DensidadeProvider` (montado no `app/layout.tsx`) grava
   `mywallet:densidade` em `localStorage` e aplica `data-densidade` no `<html>`.

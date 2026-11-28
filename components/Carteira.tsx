@@ -33,6 +33,9 @@ type CampoL = 'data' | 'numero' | 'valor' | 'resultado' | 'cotacao' | 'quantidad
 type CampoP = 'custo' | 'lucro' | 'cotacao' | 'saldo' | 'ativo';
 
 const FILTRO_VAZIO = { ativo: '', plataforma: '', de: '', ate: '' };
+// A lista é renderizada em blocos; os cálculos continuam usando todos os
+// lançamentos (custo médio e realizado).
+const PAGINA_LANCAMENTOS = 50;
 const OPCOES_L: { v: CampoL; t: string }[] = [
   { v: 'data', t: 'Data' },
   { v: 'numero', t: 'Número' },
@@ -84,6 +87,7 @@ export default function Carteira() {
   const { lancs, posicoes, resultado, series7d, carregando, erroCarga, carregar } = useDadosCarteira();
   const [aba, setAba] = useState<Aba>(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
+  const [visiveisL, setVisiveisL] = useState(PAGINA_LANCAMENTOS);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [ordemL, setOrdemL] = useState<{ campo: CampoL; dir: Dir }>({ campo: 'data', dir: 'desc' });
   const [ordemP, setOrdemP] = useState<{ campo: CampoP; dir: Dir }>({ campo: 'custo', dir: 'desc' });
@@ -98,6 +102,11 @@ export default function Carteira() {
   useEffect(() => {
     setAba(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
   }, [abaUrl]);
+
+  // Filtro ou ordenação novos voltam para o primeiro bloco da lista.
+  useEffect(() => {
+    setVisiveisL(PAGINA_LANCAMENTOS);
+  }, [filtro, ordemL]);
 
   // Deixa as telas mais usadas pré-carregadas para a navegação parecer instantânea.
   useEffect(() => {
@@ -138,6 +147,11 @@ export default function Carteira() {
         comparar(a.numero ?? 0, b.numero ?? 0, 'desc'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lancs, filtro, ordemL, resultado]);
+
+  const listaVisivel = useMemo(
+    () => lista.slice(0, visiveisL),
+    [lista, visiveisL],
+  );
 
   const posAP = useMemo(
     () => posicoes.filter((p) => passaAP(p.simbolo, p.plataforma)),
@@ -342,13 +356,14 @@ export default function Carteira() {
             )}
           </EmptyState>
         ) : (
-          <DataView
-            itens={lista}
-            colunas={colunasLanc}
-            chave={(l) => l.id}
-            onItemClick={(l) => setDetalheLanc(l)}
-            rotuloItem={(l) => `Ver detalhes do lançamento #${l.numero ?? '-'} de ${l.simbolo}`}
-            card={(l) => {
+          <>
+            <DataView
+              itens={listaVisivel}
+              colunas={colunasLanc}
+              chave={(l) => l.id}
+              onItemClick={(l) => setDetalheLanc(l)}
+              rotuloItem={(l) => `Ver detalhes do lançamento #${l.numero ?? '-'} de ${l.simbolo}`}
+              card={(l) => {
               const res = resultado.get(l.id) ?? null;
               const total = totalLancamento(l);
               return (
@@ -393,7 +408,21 @@ export default function Carteira() {
                 </article>
               );
             }}
-          />
+            />
+            {lista.length > visiveisL ? (
+              <div className='mt-3 flex flex-col items-center gap-1.5'>
+                <Button
+                  variant='secondary'
+                  onClick={() => setVisiveisL((n) => n + PAGINA_LANCAMENTOS)}
+                >
+                  Carregar mais
+                </Button>
+                <span className='text-caption-1-regular text-text-tertiary'>
+                  Mostrando {listaVisivel.length} de {lista.length}
+                </span>
+              </div>
+            ) : null}
+          </>
         )
       ) : abertas.length === 0 ? (
         <EmptyState
