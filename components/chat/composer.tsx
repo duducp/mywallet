@@ -118,7 +118,8 @@ export function Composer() {
       const mensagem = s.thread.messages[i];
       if (mensagem.role !== 'user') continue;
       const custom = mensagem.metadata.custom as Record<string, unknown> | undefined;
-      return (Boolean(custom?.confirmacao) || Array.isArray(custom?.confirmacoes))
+      return (Boolean(custom?.confirmacao)
+        || (Array.isArray(custom?.confirmacoes) && custom.confirmacoes.length > 0))
         && s.thread.isRunning;
     }
     return false;
@@ -152,14 +153,23 @@ export function Composer() {
                   />
                 </ComposerPrimitive.AddAttachment>
                 {anexos > 0 ? (
-                  <span className='text-caption-1-regular text-text-tertiary' aria-label={`${anexos} de 4 imagens`}>
-                    {anexos}/4
-                  </span>
+                  <span className='text-caption-1-regular text-text-tertiary'>{anexos}/4</span>
                 ) : null}
               </>
             ) : (
-              <span className='text-caption-1-regular text-text-tertiary'>4/4 imagens</span>
+              <>
+                <BotaoIcone
+                  icone={GalleryLinear}
+                  rotulo='Limite de 4 imagens atingido'
+                  className='size-9'
+                  disabled
+                />
+                <span className='text-caption-1-regular text-text-tertiary'>4/4</span>
+              </>
             )}
+            <span className='sr-only' role='status' aria-live='polite'>
+              {anexos > 0 ? `${anexos} de 4 imagens` : ''}
+            </span>
 
             <span className='flex-1 text-caption-1-regular text-text-tertiary'>
               <span className='hidden pointer-coarse:hidden sm:inline'>Enter envia · Shift+Enter nova linha</span>
