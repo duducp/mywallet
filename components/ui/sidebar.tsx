@@ -143,7 +143,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
           href='/'
           aria-label={recolhida ? 'MyWallet' : undefined}
           className={cx(
-            'flex min-w-0 items-center gap-3 rounded-2xl transition-colors hover:bg-background-tertiary-hover',
+            'flex w-full min-w-0 items-center gap-3 rounded-2xl transition-colors hover:bg-background-tertiary-hover',
             recolhida ? 'justify-center p-1.5' : 'px-2 py-1.5',
           )}
         >
@@ -151,7 +151,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
             <LogoMyWallet size={20} />
           </span>
           {recolhida ? null : (
-            <span className='min-w-0'>
+            <span className='min-w-0 flex-1'>
               <span className='block text-title-3-semibold text-text-primary'>MyWallet</span>
               <span className='block truncate text-caption-1-regular text-text-tertiary'>Cripto em reais</span>
             </span>
