@@ -536,6 +536,17 @@ async function executar(sb: SupabaseClient, uid: string, nome: string, input: Re
   }
 }
 
+async function acessoLiberado(sb: SupabaseClient, uid: string) {
+  const { data, error } = await sb
+    .from('usuarios')
+    .select('status')
+    .eq('id', uid)
+    .maybeSingle();
+  // Tabela ausente (código antes do SQL) mantém o comportamento antigo.
+  if (error) return true;
+  return data?.status === 'aprovado';
+}
+
 export async function GET(req: Request) {
   const auth = req.headers.get('authorization') ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
@@ -547,6 +558,10 @@ export async function GET(req: Request) {
   });
   const { data: u, error } = await sb.auth.getUser(token);
   if (error || !u.user) return Response.json({ erro: 'Sessão inválida.' }, { status: 401 });
+
+  if (!(await acessoLiberado(sb, u.user.id))) {
+    return Response.json({ erro: 'Cadastro aguardando aprovação.' }, { status: 403 });
+  }
 
   const agora = Date.now();
   const umaHora = new Date(agora - 3600000).toISOString();
@@ -581,6 +596,10 @@ export async function POST(req: Request) {
   const { data: u, error: eu } = await sb.auth.getUser(token);
   if (eu || !u.user) return Response.json({ erro: 'Sessão inválida. Entre de novo.' }, { status: 401 });
   const uid = u.user.id;
+
+  if (!(await acessoLiberado(sb, uid))) {
+    return Response.json({ erro: 'Cadastro aguardando aprovação.' }, { status: 403 });
+  }
 
   const body = await req.json().catch(() => ({}));
   const hoje: string = typeof body.hoje === 'string' && dataOk(body.hoje) ? body.hoje : new Date().toISOString().slice(0, 10);
