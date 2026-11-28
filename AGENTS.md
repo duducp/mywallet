@@ -311,6 +311,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   aplica antes do primeiro paint; `--sb-w` governa a largura do `aside` e o
   `padding-left` do conteúdo. Antes da hidratação, um estado recolhido esconde
   o conteúdo da sidebar para ele não vazar do trilho
+- Durante o arraste, `Esc` cancela e restaura a largura anterior. Estreitar a
+  janela reaplica o teto de 40% só na exibição; a largura salva não é
+  sobrescrita e volta ao normal quando a janela cresce
 - A barra inferior tem 4 itens com o botão central “+”: Carteira, Lançamentos,
   Análises e Conta (o ícone fica maior e o rótulo menor)
 - Lançamentos e Análises também aparecem no menu lateral do desktop
