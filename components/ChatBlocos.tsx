@@ -11,11 +11,32 @@ type Props = {
   blocos: Bloco[];
   onNavegar: (destino: string) => void;
   onConfirmar: (b: BlocoConfirmacao) => void;
+  onConfirmarTodos: (b: BlocoConfirmacao[]) => void;
   onCancelar: (b: BlocoConfirmacao) => void;
+  onCancelarTodos: (b: BlocoConfirmacao[]) => void;
   onDesfazer: (id: string) => void;
   ocupado: boolean;
   confirmados?: Set<string>;
+  cancelados?: Set<string>;
+  falhou?: Set<string>;
 };
+
+type EstadoCard = 'pendente' | 'confirmado' | 'cancelado' | 'falhou';
+
+function estadoDe(
+  b: BlocoConfirmacao,
+  conjuntos: {
+    confirmados?: Set<string>;
+    cancelados?: Set<string>;
+    falhou?: Set<string>;
+  },
+): EstadoCard {
+  if (!b.id) return 'pendente';
+  if (conjuntos.confirmados?.has(b.id)) return 'confirmado';
+  if (conjuntos.cancelados?.has(b.id)) return 'cancelado';
+  if (conjuntos.falhou?.has(b.id)) return 'falhou';
+  return 'pendente';
+}
 
 function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
   b: Extract<Bloco, { tipo: 'lancamento' }>;
@@ -58,20 +79,31 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
   );
 }
 
-function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado, confirmados }: {
+function CardConfirmacao({
+  b,
+  onConfirmar,
+  onCancelar,
+  ocupado,
+  confirmados,
+  cancelados,
+  falhou,
+}: {
   b: BlocoConfirmacao;
   onConfirmar: (b: BlocoConfirmacao) => void;
   onCancelar: (b: BlocoConfirmacao) => void;
   ocupado: boolean;
   confirmados?: Set<string>;
+  cancelados?: Set<string>;
+  falhou?: Set<string>;
 }) {
-  const [estado, setEstado] = useState<'pendente' | 'confirmado' | 'cancelado'>(
-    b.id && confirmados?.has(b.id) ? 'confirmado' : 'pendente',
-  );
+  const [local, setLocal] = useState<'pendente' | 'confirmado' | 'cancelado'>('pendente');
+  const derivado = estadoDe(b, { confirmados, cancelados, falhou });
+  const estado = local !== 'pendente' ? local : derivado;
   const v = useValores();
-  const parado = ocupado || estado !== 'pendente';
   const taxa = b.taxa ?? 0;
   const total = b.operacao === 'compra' ? b.valor + taxa : b.operacao === 'venda' ? b.valor - taxa : b.valor;
+  const podeConfirmar = estado === 'pendente' || estado === 'falhou';
+
   return (
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
@@ -87,22 +119,67 @@ function CardConfirmacao({ b, onConfirmar, onCancelar, ocupado, confirmados }: {
         {taxa > 0 ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Taxa</span><strong className='text-text-primary'><Valor tipo='brl' valor={taxa} /></strong></div> : null}
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Cotação</span><strong className='text-text-primary'>{v.brlMercado(b.cotacao)}</strong></div>
       </div>
-      <div className='mt-3 flex flex-wrap gap-2'>
-        <Button size='small' disabled={parado} onClick={() => { setEstado('confirmado'); onConfirmar(b); }}>
-          {estado === 'confirmado' ? 'Confirmado' : 'Confirmar'}
+      <div className='mt-3 flex flex-wrap items-center gap-2'>
+        <Button
+          size='small'
+          disabled={ocupado || !podeConfirmar}
+          onClick={() => { setLocal('confirmado'); onConfirmar(b); }}
+        >
+          {estado === 'confirmado' ? 'Confirmado' : estado === 'falhou' ? 'Tentar de novo' : 'Confirmar'}
         </Button>
-        <Button variant='secondary' size='small' disabled={parado} onClick={() => { setEstado('cancelado'); onCancelar(b); }}>
+        <Button
+          variant='secondary'
+          size='small'
+          disabled={ocupado || estado === 'cancelado' || estado === 'confirmado'}
+          onClick={() => { setLocal('cancelado'); onCancelar(b); }}
+        >
           {estado === 'cancelado' ? 'Cancelado' : 'Cancelar'}
         </Button>
+        {estado === 'falhou' ? (
+          <span className='text-body-2-medium text-text-error-primary'>Falhou</span>
+        ) : null}
       </div>
     </div>
   );
 }
 
-export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar, onDesfazer, ocupado, confirmados }: Props) {
+export default function ChatBlocos({
+  blocos,
+  onNavegar,
+  onConfirmar,
+  onConfirmarTodos,
+  onCancelar,
+  onCancelarTodos,
+  onDesfazer,
+  ocupado,
+  confirmados,
+  cancelados,
+  falhou,
+}: Props) {
   const v = useValores();
+  const confirmacoes = blocos.filter(
+    (b): b is BlocoConfirmacao => b.tipo === 'confirmacao',
+  );
+  const pendentes = confirmacoes.filter((b) => {
+    const estado = estadoDe(b, { confirmados, cancelados, falhou });
+    return estado === 'pendente' || estado === 'falhou';
+  });
+
   return (
     <>
+      {confirmacoes.length >= 2 && pendentes.length > 0 && !ocupado ? (
+        <div className='flex flex-wrap items-center gap-2 self-stretch rounded-2xl border border-border-button-default bg-background-secondary-default p-2.5 text-body-2-regular'>
+          <span className='me-auto text-text-secondary'>
+            {pendentes.length} lançamento{pendentes.length === 1 ? '' : 's'} para confirmar
+          </span>
+          <Button size='small' onClick={() => onConfirmarTodos(pendentes)}>
+            Confirmar todos ({pendentes.length})
+          </Button>
+          <Button variant='secondary' size='small' onClick={() => onCancelarTodos(pendentes)}>
+            Cancelar todos
+          </Button>
+        </div>
+      ) : null}
       {blocos.map((b, i) => {
         if (b.tipo === 'carteira') {
           return (
@@ -153,6 +230,8 @@ export default function ChatBlocos({ blocos, onNavegar, onConfirmar, onCancelar,
               onCancelar={onCancelar}
               ocupado={ocupado}
               confirmados={confirmados}
+              cancelados={cancelados}
+              falhou={falhou}
             />
           );
         }
