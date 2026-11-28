@@ -599,10 +599,6 @@ export default function Carteira() {
           </>
         ) : null}
       </Dialog>
-
-      <p className='py-7 text-center text-caption-1-regular text-text-tertiary'>
-        v{process.env.NEXT_PUBLIC_APP_VERSION} · {process.env.NEXT_PUBLIC_COMMIT}
-      </p>
     </div>
   );
 }

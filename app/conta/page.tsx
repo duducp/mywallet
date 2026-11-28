@@ -596,6 +596,10 @@ export default function Conta() {
         </div>
       </div>
 
+      <p className='py-7 text-center text-caption-1-regular text-text-tertiary'>
+        v{process.env.NEXT_PUBLIC_APP_VERSION} · {process.env.NEXT_PUBLIC_COMMIT}
+      </p>
+
       <Dialog
         aberto={sairTudoAberto}
         onFechar={() => { if (!saindoTudo) setSairTudoAberto(false); }}
