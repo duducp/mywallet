@@ -81,6 +81,8 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
 
   // Compara apenas cargas novas: `versao` evita alertar na primeira carga.
   useEffect(() => {
+    // Contrato de `useDadosCarteira`: `lancs`, `cots` e `versao` chegam no
+    // mesmo commit. Sem isso, o snapshot anterior poderia ficar defasado.
     if (versao === ultimaVersaoRef.current) return;
     ultimaVersaoRef.current = versao;
     const antes = anteriorRef.current;
@@ -159,15 +161,17 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
 
   // Libera o resumo quando a aba volta a ficar visível e não há outro diálogo.
   useEffect(() => {
-    if (modalAberto || !visivel || !atualizacoes.length) return;
+    if (modalAbertoRef.current || !visivel) return;
     if (bloqueado) return;
     if (lerModoAlerta() !== 'modal') return;
     if (precosSilenciados()) return;
-    const ultima = atualizacoes[atualizacoes.length - 1];
+    const lista = atualizacoesRef.current;
+    if (!lista.length) return;
+    const ultima = lista[lista.length - 1];
     if (!ultima || ultima.quando === ultimoResumoVistoRef.current) return;
     ultimoResumoVistoRef.current = ultima.quando;
     modalAbertoRef.current = true;
-    setIndiceAtualizacao(atualizacoes.length - 1);
+    setIndiceAtualizacao(lista.length - 1);
     setModalAberto(true);
   }, [atualizacoes, visivel, bloqueado, modalAberto]);
 
