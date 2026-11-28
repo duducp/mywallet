@@ -97,7 +97,7 @@ export function SidebarAlca() {
       onLostPointerCapture={cancelar}
       onDoubleClick={() => definirLargura(LARGURA_PADRAO)}
       onKeyDown={teclado}
-      className='group absolute inset-y-0 -right-1.5 z-20 hidden w-3 cursor-col-resize touch-none select-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring lg:flex'
+      className='group fixed inset-y-0 left-[var(--sb-w)] z-40 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none select-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring lg:flex'
     >
       <span
         aria-hidden

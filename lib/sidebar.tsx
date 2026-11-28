@@ -103,6 +103,15 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     aplicarNoDocumento(estadoRef.current.largura, estadoRef.current.recolhida);
   }, [viewport]);
 
+  useEffect(() => {
+    // Só libera o conteúdo depois que o React reflete o estado aplicado no HTML,
+    // para não pintar o conteúdo expandido dentro do trilho de 80px.
+    const recolhidaNoDocumento = document.documentElement.dataset.sidebar === 'recolhida';
+    if (estado.recolhida === recolhidaNoDocumento) {
+      document.documentElement.dataset.sidebarPronto = '';
+    }
+  }, [estado.recolhida]);
+
   const definirLargura = useCallback((largura: number) => {
     const atual = estadoRef.current;
     aplicar({ ...atual, largura: limitarLargura(largura, viewport) }, true);

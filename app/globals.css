@@ -27,6 +27,12 @@ html[data-densidade='enxuto'] {
   --sb-w: 272px;
 }
 
+/* Antes da hidratação o HTML da sidebar vem no modo expandido. Se a preferência
+ * salva é recolhida, esconde o conteúdo para ele não vazar do trilho de 80px. */
+html[data-sidebar='recolhida']:not([data-sidebar-pronto]) [data-menu-lateral] > * {
+  display: none;
+}
+
 /* A largura anima ao recolher/expandir; o arraste desliga a transição logo
  * abaixo para acompanhar o ponteiro sem atraso. */
 @media (min-width: 1024px) {
