@@ -1,20 +1,16 @@
 type Tarefa = () => Promise<void> | void;
 
-let tarefa: Tarefa | null = null;
+const tarefas = new Set<Tarefa>();
 
 // Registra a rotina de recarga da tela atual. Retorna a função de limpeza.
 export function registrarAtualizacao(fn: Tarefa) {
-  tarefa = fn;
+  tarefas.add(fn);
   return () => {
-    if (tarefa === fn) tarefa = null;
+    tarefas.delete(fn);
   };
 }
 
 export async function atualizarDados(): Promise<void> {
-  if (!tarefa) return;
-  try {
-    await tarefa();
-  } catch {
-    // A tela já mostra o erro; o gesto apenas termina.
-  }
+  if (!tarefas.size) return;
+  await Promise.allSettled([...tarefas].map(async (fn) => fn()));
 }
