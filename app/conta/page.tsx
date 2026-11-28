@@ -8,6 +8,7 @@ import {
   LockKeyholeLinear,
   Logout3Linear,
   PaletteLinear,
+  UserCircleLinear,
   UsersGroupTwoRoundedLinear,
 } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
@@ -15,12 +16,14 @@ import { criarClienteVerificacao, supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { useSessao } from '@/lib/useSessao';
 import { LIMITE_CONTAS, useContas } from '@/lib/contas';
+import { lerMeuPerfil } from '@/lib/usuarios';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { Dialog } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { TemaControl } from '@/components/ui/tema-control';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -40,6 +43,7 @@ import {
 
 const SECOES = [
   { id: 'contas', rotulo: 'Contas', icone: UsersGroupTwoRoundedLinear },
+  { id: 'perfil', rotulo: 'Perfil', icone: UserCircleLinear },
   { id: 'senha', rotulo: 'Conta e segurança', icone: LockKeyholeLinear },
   { id: 'aparencia', rotulo: 'Aparência', icone: PaletteLinear },
   { id: 'alertas', rotulo: 'Alertas de preço', icone: BellLinear },
@@ -75,6 +79,10 @@ export default function Conta() {
     const salva = secaoDaUrl();
     return salva === 'admin' && !admin ? 'contas' : salva;
   });
+  const [nome, setNome] = useState('');
+  const [sobrenome, setSobrenome] = useState('');
+  const [carregandoPerfil, setCarregandoPerfil] = useState(true);
+  const [salvandoPerfil, setSalvandoPerfil] = useState(false);
   const [mostrarSenhas, setMostrarSenhas] = useState(false);
   const [sairTudoAberto, setSairTudoAberto] = useState(false);
   const [saindoTudo, setSaindoTudo] = useState(false);
@@ -115,6 +123,20 @@ export default function Conta() {
     setModoAlerta(lerModoAlerta());
     setSilencio(silenciadoAte());
   }, []);
+
+  useEffect(() => {
+    if (!pronto || !ativa) return;
+    let vivo = true;
+    lerMeuPerfil(ativa, email)
+      .then((perfil) => {
+        if (!vivo) return;
+        setNome(perfil.nome);
+        setSobrenome(perfil.sobrenome);
+      })
+      .catch(() => {})
+      .finally(() => { if (vivo) setCarregandoPerfil(false); });
+    return () => { vivo = false; };
+  }, [pronto, ativa, email]);
 
   async function trocar() {
     setAviso('');
@@ -170,6 +192,32 @@ export default function Conta() {
     } finally {
       limparSessaoLocal();
       router.replace('/');
+    }
+  }
+
+  async function salvarPerfil() {
+    const n = nome.trim();
+    const s = sobrenome.trim();
+    if (n.length < 2 || s.length < 2) {
+      mostrar('Preencha nome e sobrenome.', 'erro');
+      return;
+    }
+    if (n.length > 60 || s.length > 60) {
+      mostrar('Nome e sobrenome devem ter no máximo 60 caracteres.', 'erro');
+      return;
+    }
+    setSalvandoPerfil(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ data: { nome: n, sobrenome: s } });
+      if (error) {
+        mostrar('Não foi possível salvar: ' + error.message, 'erro');
+        return;
+      }
+      setNome(n);
+      setSobrenome(s);
+      mostrar('Nome atualizado.', 'sucesso');
+    } finally {
+      setSalvandoPerfil(false);
     }
   }
 
@@ -277,6 +325,42 @@ export default function Conta() {
                   </Button>
                 ) : null}
               </div>
+            </Surface>
+          ) : null}
+
+          {secao === 'perfil' ? (
+            <Surface className='p-6'>
+              <h2 className='text-title-3-semibold text-text-primary'>Perfil</h2>
+              <p className='mt-1 text-body-2-regular text-text-tertiary'>
+                Seu nome aparece na administração de usuários.
+              </p>
+
+              {carregandoPerfil ? (
+                <div className='mt-5 space-y-3'>
+                  <Skeleton className='h-11 w-full rounded-lg' />
+                  <Skeleton className='h-11 w-full rounded-lg' />
+                </div>
+              ) : (
+                <div className='mt-5 flex flex-col gap-4'>
+                  <Input
+                    label='Nome'
+                    value={nome}
+                    onChange={setNome}
+                    autoComplete='given-name'
+                    placeholder='Seu nome'
+                  />
+                  <Input
+                    label='Sobrenome'
+                    value={sobrenome}
+                    onChange={setSobrenome}
+                    autoComplete='family-name'
+                    placeholder='Seu sobrenome'
+                  />
+                  <Button onClick={salvarPerfil} disabled={salvandoPerfil} className='w-full sm:w-auto'>
+                    {salvandoPerfil ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar nome'}
+                  </Button>
+                </div>
+              )}
             </Surface>
           ) : null}
 

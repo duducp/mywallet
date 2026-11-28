@@ -338,6 +338,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `definir_status_usuario`; a própria conta e outros admins não podem ser
   revogados
 - O cadastro pede nome e sobrenome, enviados no metadata do `signUp`
+- Nome/sobrenome podem ser alterados em **Conta → Perfil**; `auth.updateUser`
+  grava no metadata e o trigger sincroniza `public.usuarios` (a lista admin)
 - Políticas restritivas em `lancamentos`, `analises_mercado` e
   `uso_assistente` exigem `usuario_aprovado()`; `/api/chat` e a análise
   retornam 403 para pendentes
