@@ -54,9 +54,9 @@ create policy "usuarios_leitura" on public.usuarios
   for select to authenticated
   using (id = (select auth.uid()) or public.e_admin());
 
-grant select on public.usuarios to authenticated;
 -- Sem escrita direta: status/admin só mudam pela RPC security definer.
-revoke insert, update, delete on public.usuarios from anon, authenticated;
+revoke all on public.usuarios from anon, authenticated;
+grant select on public.usuarios to authenticated;
 
 -- Trigger: cria a linha no cadastro e sincroniza e-mail/nome.
 create or replace function public.sincronizar_usuario()
