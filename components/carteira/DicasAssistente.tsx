@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRightLinear, MagicStickLinear } from 'solar-icon-set';
+import { AltArrowDownLinear, AltArrowRightLinear, AltArrowUpLinear, ArrowRightLinear, MagicStickLinear } from 'solar-icon-set';
 import type { AnaliseMercado, Risco, Sugestao, Tendencia } from '@/lib/analise';
 import type { Posicao } from '@/lib/carteira';
 import { EPS } from '@/lib/carteira';
@@ -43,17 +43,21 @@ const ROTULO_RISCO: Record<Risco, string> = {
   alto: 'Risco alto',
 };
 
-const ROTULO_TENDENCIA: Record<Tendencia, string> = {
-  alta: 'Alta',
-  baixa: 'Baixa',
-  lateral: 'Lateral',
-};
-
 const TOM_TENDENCIA: Record<Tendencia, string> = {
   alta: 'text-state-success-text',
   baixa: 'text-text-error-primary',
   lateral: 'text-text-tertiary',
 };
+
+const ICONE_TENDENCIA = {
+  alta: AltArrowUpLinear,
+  baixa: AltArrowDownLinear,
+  lateral: AltArrowRightLinear,
+} as const;
+
+function rotuloTendencia(t: Tendencia) {
+  return t === 'lateral' ? 'Tendência lateral' : `Tendência de ${t}`;
+}
 
 function rotuloData(iso: string) {
   const data = new Date(iso);
@@ -163,24 +167,31 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
       <div className='mt-3 border-t border-separator-border pt-1'>
         {dicas.length ? (
           <ul className='divide-y divide-separator-border'>
-            {dicas.map((a) => (
-              <li key={a.simbolo} className='flex items-center gap-2.5 py-2.5'>
-                <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold', TOM[a.sugestao])}>
-                  {ROTULO[a.sugestao]}
-                </span>
-                <span className={cx('shrink-0 text-caption-1-semibold', TOM_TENDENCIA[a.tendencia])}>
-                  {ROTULO_TENDENCIA[a.tendencia]}
-                </span>
-                <span
-                  className='shrink-0 text-caption-1-medium tabular-nums text-text-tertiary'
-                  title='Confiança da sugestão'
-                >
-                  {Math.round(a.confianca)}%
-                </span>
-                <IconeCripto simbolo={a.simbolo} tamanho={18} />
-                <span className='min-w-0 truncate text-body-2-semibold text-text-primary'>{a.simbolo}</span>
-              </li>
-            ))}
+            {dicas.map((a) => {
+              const IconeTendencia = ICONE_TENDENCIA[a.tendencia];
+              return (
+                <li key={a.simbolo} className='flex items-center gap-2.5 py-2.5'>
+                  <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold', TOM[a.sugestao])}>
+                    {ROTULO[a.sugestao]}
+                  </span>
+                  <IconeCripto simbolo={a.simbolo} tamanho={18} />
+                  <span className='min-w-0 truncate text-body-2-semibold text-text-primary'>{a.simbolo}</span>
+                  <span className='ms-auto flex shrink-0 items-center gap-1.5'>
+                    <span
+                      role='img'
+                      aria-label={rotuloTendencia(a.tendencia)}
+                      title={rotuloTendencia(a.tendencia)}
+                      className={cx('grid place-items-center', TOM_TENDENCIA[a.tendencia])}
+                    >
+                      <IconeTendencia size={15} aria-hidden />
+                    </span>
+                    <span className='whitespace-nowrap text-caption-1-medium tabular-nums text-text-tertiary'>
+                      {Math.round(a.confianca)}% conf.
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className='py-2 text-caption-1-regular text-text-tertiary'>
