@@ -96,9 +96,7 @@ function CardConfirmacao({
   cancelados?: Set<string>;
   falhou?: Set<string>;
 }) {
-  const [local, setLocal] = useState<'pendente' | 'confirmado' | 'cancelado'>('pendente');
-  const derivado = estadoDe(b, { confirmados, cancelados, falhou });
-  const estado = local !== 'pendente' ? local : derivado;
+  const estado = estadoDe(b, { confirmados, cancelados, falhou });
   const v = useValores();
   const taxa = b.taxa ?? 0;
   const total = b.operacao === 'compra' ? b.valor + taxa : b.operacao === 'venda' ? b.valor - taxa : b.valor;
@@ -123,7 +121,7 @@ function CardConfirmacao({
         <Button
           size='small'
           disabled={ocupado || !podeConfirmar}
-          onClick={() => { setLocal('confirmado'); onConfirmar(b); }}
+          onClick={() => onConfirmar(b)}
         >
           {estado === 'confirmado' ? 'Confirmado' : estado === 'falhou' ? 'Tentar de novo' : 'Confirmar'}
         </Button>
@@ -131,12 +129,12 @@ function CardConfirmacao({
           variant='secondary'
           size='small'
           disabled={ocupado || estado === 'cancelado' || estado === 'confirmado'}
-          onClick={() => { setLocal('cancelado'); onCancelar(b); }}
+          onClick={() => onCancelar(b)}
         >
           {estado === 'cancelado' ? 'Cancelado' : 'Cancelar'}
         </Button>
         {estado === 'falhou' ? (
-          <span className='text-body-2-medium text-text-error-primary'>Falhou</span>
+          <span role='status' aria-live='polite' className='text-body-2-medium text-text-error-primary'>Falhou</span>
         ) : null}
       </div>
     </div>
@@ -161,6 +159,7 @@ export default function ChatBlocos({
     (b): b is BlocoConfirmacao => b.tipo === 'confirmacao',
   );
   const pendentes = confirmacoes.filter((b) => {
+    if (!b.id) return false;
     const estado = estadoDe(b, { confirmados, cancelados, falhou });
     return estado === 'pendente' || estado === 'falhou';
   });
@@ -169,8 +168,8 @@ export default function ChatBlocos({
     <>
       {confirmacoes.length >= 2 && pendentes.length > 0 && !ocupado ? (
         <div className='flex flex-wrap items-center gap-2 self-stretch rounded-2xl border border-border-button-default bg-background-secondary-default p-2.5 text-body-2-regular'>
-          <span className='me-auto text-text-secondary'>
-            {pendentes.length} lançamento{pendentes.length === 1 ? '' : 's'} para confirmar
+          <span role='status' aria-live='polite' className='me-auto text-text-secondary'>
+            {pendentes.length} lançamento{pendentes.length === 1 ? '' : 's'} nesta resposta para confirmar
           </span>
           <Button size='small' onClick={() => onConfirmarTodos(pendentes)}>
             Confirmar todos ({pendentes.length})

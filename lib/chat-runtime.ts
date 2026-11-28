@@ -288,7 +288,17 @@ export function criarModelAdapter({
 
         yield { content: conteudo('', 'Registrando…') };
 
-        let resp: Response;
+        const falhouId = (texto: string) => ({
+          content: [{ type: 'text' as const, text: texto }],
+          metadata: {
+            custom: {
+              confirmacao: true,
+              confirmacoesFalhou: confirmacao.id ? [confirmacao.id] : [],
+            },
+          },
+        });
+
+        let resp: Response | undefined;
         let j: { erro?: string; resposta?: string; mudou?: boolean; jaConfirmado?: boolean; ui?: unknown } | null = null;
         try {
           // Sem abortSignal: é uma escrita. Parar não pode interromper no meio
@@ -300,12 +310,20 @@ export function criarModelAdapter({
           });
           j = await resp.json().catch(() => null);
         } catch (e) {
-          throw new Error(mensagemAmigavel((e as Error).message));
+          onUso();
+          yield falhouId(mensagemAmigavel((e as Error).message));
+          return;
         }
 
-        if (!resp.ok) throw new Error(mensagemAmigavel(j?.erro ?? 'Falha ao confirmar o lançamento.'));
+        if (!resp?.ok) {
+          onUso();
+          yield falhouId(mensagemAmigavel(j?.erro ?? 'Falha ao confirmar o lançamento.'));
+          return;
+        }
         if (!j?.mudou && !j?.jaConfirmado) {
-          throw new Error(mensagemAmigavel(String(j?.resposta ?? 'Não foi possível confirmar o lançamento.')));
+          onUso();
+          yield falhouId(mensagemAmigavel(String(j?.resposta ?? 'Não foi possível confirmar o lançamento.')));
+          return;
         }
 
         confirmados.add(ultima.id);

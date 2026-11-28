@@ -16,34 +16,38 @@ export function ParteBloco({ blocos }: { blocos: Bloco[] }) {
   } = useAcoes();
   const ocupado = useAuiState((s) => s.thread.isRunning);
 
-  const confirmadosStr = useAuiState((s) => {
-    const ids: string[] = [];
+  const estadosStr = useAuiState((s) => {
+    const mapa = new Map<string, string>();
     for (const m of s.thread.messages) {
       const custom = (m.metadata as { custom?: Record<string, unknown> } | undefined)?.custom;
+      if (Array.isArray(custom?.cancelados)) {
+        for (const id of custom.cancelados) mapa.set(String(id), 'cancelado');
+      }
+      if (Array.isArray(custom?.confirmacoesFalhou)) {
+        for (const id of custom.confirmacoesFalhou) mapa.set(String(id), 'falhou');
+      }
       const conf = custom?.confirmacao as { id?: string } | undefined;
-      if (conf?.id) ids.push(conf.id);
-      if (Array.isArray(custom?.confirmacoesOk)) ids.push(...custom.confirmacoesOk.map(String));
+      if (conf?.id) mapa.set(conf.id, 'confirmado');
+      if (Array.isArray(custom?.confirmacoesOk)) {
+        for (const id of custom.confirmacoesOk) mapa.set(String(id), 'confirmado');
+      }
     }
-    return ids.join(',');
-  });
-  const canceladosStr = useAuiState((s) => {
-    const ids: string[] = [];
-    for (const m of s.thread.messages) {
-      const custom = (m.metadata as { custom?: Record<string, unknown> } | undefined)?.custom;
-      if (Array.isArray(custom?.cancelados)) ids.push(...custom.cancelados.map(String));
-    }
-    return ids.join(',');
-  });
-  const falhouStr = useAuiState((s) => {
-    const ids: string[] = [];
-    for (const m of s.thread.messages) {
-      const custom = (m.metadata as { custom?: Record<string, unknown> } | undefined)?.custom;
-      if (Array.isArray(custom?.confirmacoesFalhou)) ids.push(...custom.confirmacoesFalhou.map(String));
-    }
-    return ids.join(',');
+    return [...mapa.entries()].map(([id, estado]) => `${id}:${estado}`).join(',');
   });
 
-  const conjunto = (bruto: string) => new Set(bruto ? bruto.split(',') : []);
+  const confirmados = new Set<string>();
+  const cancelados = new Set<string>();
+  const falhou = new Set<string>();
+  if (estadosStr) {
+    for (const par of estadosStr.split(',')) {
+      const corte = par.indexOf(':');
+      const id = par.slice(0, corte);
+      const estado = par.slice(corte + 1);
+      if (estado === 'confirmado') confirmados.add(id);
+      else if (estado === 'cancelado') cancelados.add(id);
+      else falhou.add(id);
+    }
+  }
 
   return (
     <ChatBlocos
@@ -55,9 +59,9 @@ export function ParteBloco({ blocos }: { blocos: Bloco[] }) {
       onCancelarTodos={cancelarTodos}
       onDesfazer={(id) => void desfazer(id)}
       ocupado={ocupado}
-      confirmados={conjunto(confirmadosStr)}
-      cancelados={conjunto(canceladosStr)}
-      falhou={conjunto(falhouStr)}
+      confirmados={confirmados}
+      cancelados={cancelados}
+      falhou={falhou}
     />
   );
 }
