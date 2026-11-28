@@ -323,8 +323,8 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - No desktop, a sidebar abre em 272px e pode ser arrastada entre 216px e 360px
   (teto de 40% da viewport) pela alça da borda direita; duplo clique na alça
   restaura 272px, setas ←/→ ajustam 16px (Shift: 48px) e Home/End vão aos
-  limites. O botão do topo recolhe para um trilho de 80px com tooltips,
-  mantendo navegação, novo lançamento e troca de conta
+  limites. O botão na borda entre conteúdo e menu recolhe para um trilho de
+  80px com tooltips, mantendo navegação, novo lançamento e troca de conta
 - A preferência fica em `mywallet:sidebar` (`{ largura, recolhida }`), é do
   dispositivo, como tema e densidade, e o script inline do `app/layout.tsx`
   aplica antes do primeiro paint; `--sb-w` governa a largura do `aside` e o

@@ -127,8 +127,9 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
   );
 
   return (
-    <aside
-      id='menu-lateral'
+    <>
+      <aside
+        id='menu-lateral'
       data-menu-lateral
       className={cx(
         'fixed inset-y-0 left-0 z-30 hidden w-[var(--sb-w)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain border-r border-separator-border bg-background-secondary-default py-5 [scrollbar-gutter:stable] lg:flex',
@@ -137,7 +138,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
     >
       {recolhida ? null : <SidebarAlca />}
 
-      <div className={cx('flex items-center gap-2', recolhida ? 'mb-3 flex-col' : 'mb-7 justify-between')}>
+      <div className={cx('flex items-center', recolhida ? 'mb-3 justify-center' : 'mb-7')}>
         <Link
           href='/'
           aria-label={recolhida ? 'MyWallet' : undefined}
@@ -156,17 +157,6 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
             </span>
           )}
         </Link>
-
-        <ComTooltip rotulo={recolhida ? 'Expandir menu' : 'Recolher menu'}>
-          <button
-            type='button'
-            onClick={alternarRecolhida}
-            aria-label={recolhida ? 'Expandir menu lateral' : 'Recolher menu lateral'}
-            className='grid size-8 shrink-0 place-items-center rounded-lg text-text-tertiary outline-none transition-colors hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring'
-          >
-            {recolhida ? <AltArrowRightLinear size={16} aria-hidden /> : <AltArrowLeftLinear size={16} aria-hidden />}
-          </button>
-        </ComTooltip>
       </div>
 
       {recolhida ? null : (
@@ -235,5 +225,18 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
         )}
       </div>
     </aside>
+
+    <ComTooltip rotulo={recolhida ? 'Expandir menu' : 'Recolher menu'}>
+      <button
+        type='button'
+        data-alternar-sidebar
+        onClick={alternarRecolhida}
+        aria-label={recolhida ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+        className='fixed top-1/2 left-[var(--sb-w)] z-50 hidden size-7 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-separator-border bg-background-primary-default text-text-tertiary shadow-sm outline-none transition-colors hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring lg:grid'
+      >
+        {recolhida ? <AltArrowRightLinear size={14} aria-hidden /> : <AltArrowLeftLinear size={14} aria-hidden />}
+      </button>
+    </ComTooltip>
+  </>
   );
 }

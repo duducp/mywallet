@@ -33,6 +33,11 @@ html[data-sidebar='recolhida']:not([data-sidebar-pronto]) [data-menu-lateral] > 
   display: none;
 }
 
+/* Mesma trava para o botão da borda, que nasce com a seta de recolher. */
+html[data-sidebar='recolhida']:not([data-sidebar-pronto]) [data-alternar-sidebar] {
+  display: none;
+}
+
 /* A largura anima ao recolher/expandir; o arraste desliga a transição logo
  * abaixo para acompanhar o ponteiro sem atraso. */
 @media (min-width: 1024px) {
