@@ -142,7 +142,7 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
 
           <p className='mb-2 px-3 text-caption-1-semibold uppercase tracking-[0.12em] text-text-tertiary'>Menu</p>
           <nav aria-label='Principal' className='flex flex-col gap-1'>
-            {NAV.filter((item) => item.chave !== 'conta').map(({ href, rotulo, Icone, chave }) => {
+            {NAV.map(({ href, rotulo, Icone, chave }) => {
               const selecionado = ativo(chave);
               return (
                 <Link
@@ -327,7 +327,16 @@ export function AppShell({ email, uid, children }: { email: string; uid: string;
               );
             })}
           </ul>
-          <div className='mt-4 flex flex-col gap-2 sm:flex-row'>
+          <div className='mt-4 flex flex-col gap-2'>
+            <Button
+              variant='secondary'
+              className='w-full'
+              leadingIcon={UserCircleLinear}
+              disabled={!!trocandoConta}
+              onClick={() => { setContasAberto(false); router.push('/conta'); }}
+            >
+              Minha conta
+            </Button>
             <Button
               variant='secondary'
               className='w-full'
