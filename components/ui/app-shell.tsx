@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, MagicStickLinear, UserCircleLinear } from 'solar-icon-set';
 import { atualizarDados } from '@/lib/atualizar';
 import { NAV, navAtiva, type ChaveNav } from '@/lib/navegacao';
+import { comRetorno, retornoAtual } from '@/lib/retorno';
 import { PrivacidadeProvider } from '@/lib/privacidade';
 import { useContas } from '@/lib/contas';
 import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
@@ -277,7 +278,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
             {itemNav(NAV[1])}
 
             <ComTooltip rotulo='Novo lançamento'>
-              <Link href='/nova' aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
+              <Link href={comRetorno('/nova', retornoAtual(pathname, params.get('aba'), params.get('de')))} aria-label='Novo lançamento' className='flex flex-col items-center pb-1'>
                 <span className='-mt-5 grid size-14 place-items-center rounded-full bg-button-primary text-text-white shadow-lg ring-4 ring-background-primary-default transition-transform active:scale-95'>
                   <IconeMais size={24} />
                 </span>

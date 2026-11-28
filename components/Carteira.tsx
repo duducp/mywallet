@@ -7,6 +7,7 @@ import { supabase, type Lancamento } from '@/lib/supabase';
 import { EPS, totalLancamento, type Posicao } from '@/lib/carteira';
 import { fmtData } from '@/lib/util';
 import { useDadosCarteira } from '@/lib/use-carteira';
+import { comRetorno } from '@/lib/retorno';
 import { ComTooltip, IconeBotao } from '@/components/ui/icone-botao';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -116,9 +117,12 @@ export default function Carteira() {
     router.prefetch('/');
   }, [router]);
 
+  const deAtual = aba === 'lancamentos' ? '/carteira?aba=lancamentos' : '/carteira';
+
   function mudarAba(nova: Aba) {
+    if (nova === aba) return;
     setAba(nova);
-    router.replace(nova === 'lancamentos' ? '/carteira?aba=lancamentos' : '/carteira', { scroll: false });
+    router.push(nova === 'lancamentos' ? '/carteira?aba=lancamentos' : '/carteira', { scroll: false });
   }
 
   const ativos = useMemo(() => [...new Set(lancs.map((l) => l.simbolo))].sort(), [lancs]);
@@ -216,7 +220,7 @@ export default function Carteira() {
   }
 
   const irVender = (simbolo: string, plataforma: string) => {
-    const q = new URLSearchParams({ tipo: 'venda', simbolo, plataforma });
+    const q = new URLSearchParams({ tipo: 'venda', simbolo, plataforma, de: deAtual });
     router.push(`/nova?${q.toString()}`);
   };
 
@@ -348,7 +352,7 @@ export default function Carteira() {
           >
             {lancs.length === 0 ? (
               <>
-                <Button onClick={() => router.push('/nova')} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
+                <Button onClick={() => router.push(comRetorno('/nova', deAtual))} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
                 <Button variant='secondary' onClick={abrirChat}>Falar com o assistente</Button>
               </>
             ) : (
@@ -430,7 +434,7 @@ export default function Carteira() {
           titulo={temSaldo ? 'Nada com esses filtros' : 'Você não tem saldo em nenhum ativo'}
           descricao={temSaldo ? 'Ajuste os filtros para ver suas posições.' : 'Registre uma compra para começar a acompanhar suas posições.'}
         >
-          <Button onClick={() => router.push('/nova')} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
+          <Button onClick={() => router.push(comRetorno('/nova', deAtual))} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
         </EmptyState>
       ) : (
         <ListaAtivos
@@ -518,7 +522,7 @@ export default function Carteira() {
             onClick={() => {
               const id = detalheLanc.id;
               setDetalheLanc(null);
-              router.push(`/detalhes?tipo=lancamento&id=${encodeURIComponent(id)}`);
+              router.push(comRetorno(`/detalhes?tipo=lancamento&id=${encodeURIComponent(id)}`, deAtual));
             }}
           />
         ) : undefined}
@@ -537,7 +541,7 @@ export default function Carteira() {
                 onClick={() => {
                   const id = detalheLanc.id;
                   setDetalheLanc(null);
-                  router.push('/editar/' + id);
+                  router.push(comRetorno('/editar/' + id, deAtual));
                 }}
               >
                 Editar
@@ -574,7 +578,7 @@ export default function Carteira() {
                 plataforma: detalhePos.plataforma,
               });
               setDetalhePos(null);
-              router.push('/detalhes?' + q.toString());
+              router.push(comRetorno('/detalhes?' + q.toString(), deAtual));
             }}
           />
         ) : undefined}

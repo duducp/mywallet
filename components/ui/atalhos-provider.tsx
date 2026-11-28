@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ATALHOS, GRUPOS_ATALHOS, ehCampoDeTexto } from '@/lib/atalhos';
+import { comRetorno, retornoAtual } from '@/lib/retorno';
 import { salvarTema } from '@/lib/tema';
 import { usePrivacidade } from '@/lib/privacidade';
 import { Dialog } from '@/components/ui/dialog';
@@ -17,6 +18,8 @@ export function AtalhosProvider({ onAssistente, bloqueado = false }: {
   bloqueado?: boolean;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { alternar } = usePrivacidade();
   const [ajudaAberta, setAjudaAberta] = useState(false);
   const sequenciaRef = useRef<'g' | null>(null);
@@ -77,7 +80,7 @@ export function AtalhosProvider({ onAssistente, bloqueado = false }: {
 
       if (tecla === 'n') {
         e.preventDefault();
-        router.push('/nova');
+        router.push(comRetorno('/nova', retornoAtual(pathname, searchParams.get('aba'), searchParams.get('de'))));
       } else if (tecla === 'a') {
         e.preventDefault();
         onAssistente();

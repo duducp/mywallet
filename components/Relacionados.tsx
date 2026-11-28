@@ -15,12 +15,16 @@ const badgeTipo = (t: string) => t === 'compra'
     ? 'bg-state-success-base text-state-success-text'
     : 'bg-background-tertiary-error text-text-error-primary';
 
-function hrefLancamento(id: string) {
-  return `/detalhes?${new URLSearchParams({ tipo: 'lancamento', id }).toString()}`;
+function hrefLancamento(id: string, de?: string) {
+  const params = new URLSearchParams({ tipo: 'lancamento', id });
+  if (de) params.set('de', de);
+  return `/detalhes?${params.toString()}`;
 }
 
-function hrefPosicao(simbolo: string, plataforma: string) {
-  return `/detalhes?${new URLSearchParams({ tipo: 'posicao', simbolo, plataforma }).toString()}`;
+function hrefPosicao(simbolo: string, plataforma: string, de?: string) {
+  const params = new URLSearchParams({ tipo: 'posicao', simbolo, plataforma });
+  if (de) params.set('de', de);
+  return `/detalhes?${params.toString()}`;
 }
 
 function maisRecentes(lancs: Lancamento[]) {
@@ -30,10 +34,10 @@ function maisRecentes(lancs: Lancamento[]) {
   });
 }
 
-function LinhaLancamento({ lancamento }: { lancamento: Lancamento }) {
+function LinhaLancamento({ lancamento, de }: { lancamento: Lancamento; de?: string }) {
   return (
     <Link
-      href={hrefLancamento(lancamento.id)}
+      href={hrefLancamento(lancamento.id, de)}
       className='flex items-center justify-between gap-3 rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2.5 outline-none transition-colors hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring'
     >
       <span className='flex min-w-0 items-center gap-2.5'>
@@ -59,21 +63,22 @@ function LinhaLancamento({ lancamento }: { lancamento: Lancamento }) {
   );
 }
 
-function ListaLancamentos({ lancs, vazio }: { lancs: Lancamento[]; vazio: string }) {
+function ListaLancamentos({ lancs, vazio, de }: { lancs: Lancamento[]; vazio: string; de?: string }) {
   if (!lancs.length) {
     return <p className='text-body-2-regular text-text-tertiary'>{vazio}</p>;
   }
   return (
     <div className='flex flex-col gap-2'>
-      {lancs.map((l) => <LinhaLancamento key={l.id} lancamento={l} />)}
+      {lancs.map((l) => <LinhaLancamento key={l.id} lancamento={l} de={de} />)}
     </div>
   );
 }
 
-export function RelacionadosLancamento({ lancamento, lancs, posicao }: {
+export function RelacionadosLancamento({ lancamento, lancs, posicao, de }: {
   lancamento: Lancamento;
   lancs: Lancamento[];
   posicao: Posicao | null;
+  de?: string;
 }) {
   const relacionados = maisRecentes(
     lancs.filter((l) =>
@@ -89,7 +94,7 @@ export function RelacionadosLancamento({ lancamento, lancs, posicao }: {
 
       {posicao ? (
         <Link
-          href={hrefPosicao(posicao.simbolo, posicao.plataforma)}
+          href={hrefPosicao(posicao.simbolo, posicao.plataforma, de)}
           className='mt-3 flex items-center justify-between gap-3 rounded-2xl border border-border-button-default bg-background-primary-default p-3.5 outline-none transition-colors hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring'
         >
           <span className='flex min-w-0 items-center gap-2.5'>
@@ -121,15 +126,17 @@ export function RelacionadosLancamento({ lancamento, lancs, posicao }: {
         <ListaLancamentos
           lancs={relacionados}
           vazio='Nenhum outro lançamento deste ativo nesta plataforma.'
+          de={de}
         />
       </div>
     </>
   );
 }
 
-export function RelacionadosPosicao({ posicao, lancs }: {
+export function RelacionadosPosicao({ posicao, lancs, de }: {
   posicao: Posicao;
   lancs: Lancamento[];
+  de?: string;
 }) {
   const relacionados = maisRecentes(
     lancs.filter((l) => l.simbolo === posicao.simbolo && l.plataforma === posicao.plataforma),
@@ -149,7 +156,7 @@ export function RelacionadosPosicao({ posicao, lancs }: {
       <div className='mt-3'>
         {visiveis.length ? (
           <div className='flex flex-col gap-2'>
-            {visiveis.map((l) => <LinhaLancamento key={l.id} lancamento={l} />)}
+            {visiveis.map((l) => <LinhaLancamento key={l.id} lancamento={l} de={de} />)}
           </div>
         ) : (
           <EmptyState

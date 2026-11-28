@@ -17,11 +17,13 @@ import { DicaAtivo } from '@/components/DicaAtivo';
 import { RelacionadosLancamento, RelacionadosPosicao } from '@/components/Relacionados';
 import { InsightsLancamento, InsightsPosicao } from '@/components/Insights';
 import { buscarAnaliseSalva, type AnaliseMercado } from '@/lib/analise';
+import { comRetorno, destinoRetorno } from '@/lib/retorno';
 
 function Conteudo() {
   const router = useRouter();
   const params = useSearchParams();
   const pronto = useSessao();
+  const retorno = destinoRetorno(params.get('de'), '/carteira');
   const tipo = params.get('tipo');
   const id = params.get('id') ?? '';
   const simbolo = (params.get('simbolo') ?? '').toUpperCase();
@@ -115,7 +117,7 @@ function Conteudo() {
         titulo={titulo}
         subtitulo={subtitulo}
         voltar
-        onVoltar={() => router.push('/carteira')}
+        onVoltar={() => router.push(retorno)}
       />
 
       {erro ? (
@@ -134,7 +136,7 @@ function Conteudo() {
           titulo='Detalhes não encontrados'
           descricao='Esse item pode ter sido removido ou o link está incompleto.'
         >
-          <Button variant='secondary' onClick={() => router.push('/carteira')}>Voltar à carteira</Button>
+          <Button variant='secondary' onClick={() => router.push(retorno)}>Voltar à carteira</Button>
         </EmptyState>
       ) : (
         <>
@@ -149,7 +151,7 @@ function Conteudo() {
                 <Button
                   className='mt-6 w-full'
                   leadingIcon={PenLinear}
-                  onClick={() => router.push('/editar/' + lancamento.id)}
+                  onClick={() => router.push(comRetorno('/editar/' + lancamento.id, retorno))}
                 >
                   Editar lançamento
                 </Button>
@@ -161,7 +163,7 @@ function Conteudo() {
                   className='mt-6 w-full'
                   leadingIcon={MoneyBagLinear}
                   onClick={() => {
-                    const q = new URLSearchParams({ tipo: 'venda', simbolo: posicao.simbolo, plataforma: posicao.plataforma });
+                    const q = new URLSearchParams({ tipo: 'venda', simbolo: posicao.simbolo, plataforma: posicao.plataforma, de: retorno });
                     router.push('/nova?' + q.toString());
                   }}
                 >
@@ -200,9 +202,10 @@ function Conteudo() {
                 lancamento={lancamento}
                 lancs={lancs}
                 posicao={posicaoDoLancamento}
+                de={retorno}
               />
             ) : posicao ? (
-              <RelacionadosPosicao posicao={posicao} lancs={lancs} />
+              <RelacionadosPosicao posicao={posicao} lancs={lancs} de={retorno} />
             ) : null}
           </Surface>
         </>

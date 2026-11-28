@@ -9,6 +9,7 @@ import { atualizarPrecos } from '@/lib/precos';
 import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, canonPlataforma, resolverId } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
 import { useSessao } from '@/lib/useSessao';
+import { destinoRetorno } from '@/lib/retorno';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
 import { Button } from '@/components/base/buttons/button';
@@ -42,7 +43,7 @@ export default function FormLancamento({ id }: Props) {
   const pronto = useSessao();
   const { mostrar } = useToast();
   const v = useValores();
-  const fechar = () => router.push('/');
+  const fechar = () => router.push(destinoRetorno(consulta()?.get('de') ?? null));
   const [tipo, setTipo] = useState<Tipo>(() => {
     const t = consulta()?.get('tipo');
     return t === 'venda' || t === 'ganho' ? t : 'compra';

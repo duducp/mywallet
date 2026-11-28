@@ -7,6 +7,7 @@ import { cx } from '@/utils/cx';
 import { useContas } from '@/lib/contas';
 import { useSidebar } from '@/lib/sidebar';
 import { NAV, navAtiva, type ChaveNav } from '@/lib/navegacao';
+import { comRetorno, retornoAtual } from '@/lib/retorno';
 import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
 import { ComTooltip } from '@/components/ui/icone-botao';
 import { LogoMyWallet } from '@/components/ui/logo';
@@ -72,6 +73,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
   const iniciaisConta = iniciaisUsuario({ nome, sobrenome: '', email });
 
   const ativo = (chave: ChaveNav) => navAtiva(chave, pathname, params.get('aba'));
+  const deAtual = retornoAtual(pathname, params.get('aba'), params.get('de'));
 
   const botaoConta = (
     <button
@@ -203,7 +205,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
       {recolhida ? (
         <ComTooltip rotulo='Novo lançamento'>
           <Link
-            href='/nova'
+            href={comRetorno('/nova', deAtual)}
             aria-label='Novo lançamento'
             className='mx-auto mt-4 grid size-11 place-items-center rounded-xl bg-button-primary text-text-white shadow-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring'
           >
@@ -212,7 +214,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
         </ComTooltip>
       ) : (
         <Link
-          href='/nova'
+          href={comRetorno('/nova', deAtual)}
           className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-text-white shadow-xs'
         >
           <AddCircleLinear size={18} aria-hidden />
