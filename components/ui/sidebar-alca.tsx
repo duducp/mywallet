@@ -44,6 +44,7 @@ export function SidebarAlca() {
     if (e.button !== 0 || !e.isPrimary || ponteiro.current !== null) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.focus();
     ponteiro.current = e.pointerId;
     larguraInicial.current = largura;
     xInicial.current = e.clientX;
