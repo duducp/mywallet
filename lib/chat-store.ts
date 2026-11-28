@@ -20,6 +20,13 @@ const SEGUROS = new Set(['text', 'data', 'tool-call', 'image']);
 // Precisa ficar abaixo de MAX_PREVIAS (24) em lib/chat-preview.ts para que as
 // imagens persistidas sempre tenham uma miniatura disponível.
 const MAX_IMAGENS_SALVAS = 16;
+// Orçamento total das imagens no localStorage (base64), abaixo dos ~5 MB do
+// navegador, que ainda guardam contas, tema e outros dados.
+const MAX_BYTES_IMAGENS = 2_500_000;
+// Sem miniatura registrada, uma imagem acima disso é a imagem completa: não
+// pode ir para o localStorage.
+const LIMITE_IMAGEM_SALVA = 300_000;
+const IMAGEM_ANTIGA = '📷 Comprovante antigo (imagem liberada para economizar espaço).';
 
 type MensagemAntiga = {
   role: 'user' | 'assistant';
@@ -43,10 +50,16 @@ function semMidia(message: ThreadMessage): ThreadMessage {
 
   const imagens: { type: 'image'; image: string }[] = [];
   const vistos = new Set<string>();
+  let descartou = false;
   const adicionar = (p: { type?: string; image?: unknown }) => {
     if (p.type !== 'image' || typeof p.image !== 'string' || vistos.has(p.image)) return;
     vistos.add(p.image);
-    imagens.push({ type: 'image', image: previaDe(p.image) ?? p.image });
+    const previa = previaDe(p.image);
+    if (!previa && p.image.length > LIMITE_IMAGEM_SALVA) {
+      descartou = true;
+      return;
+    }
+    imagens.push({ type: 'image', image: previa ?? p.image });
   };
 
   if (Array.isArray(doConteudo)) {
@@ -66,6 +79,9 @@ function semMidia(message: ThreadMessage): ThreadMessage {
   const content = [
     ...(message.role === 'user' && imagens.length > 0 && !temTexto
       ? [{ type: 'text' as const, text: 'Segue o comprovante.' }]
+      : []),
+    ...(descartou && temTexto
+      ? [{ type: 'text' as const, text: IMAGEM_ANTIGA }]
       : []),
     ...(Array.isArray(semImagem) ? semImagem : []),
     ...imagens,
@@ -103,6 +119,7 @@ export function lerHistorico(uid: string): Salvo {
 
 function comLimiteDeImagens(messages: ItemSalvo[]): ItemSalvo[] {
   let restantes = MAX_IMAGENS_SALVAS;
+  let bytes = 0;
   const saida = new Array<ItemSalvo>(messages.length);
   for (let i = messages.length - 1; i >= 0; i--) {
     const item = messages[i];
@@ -113,15 +130,14 @@ function comLimiteDeImagens(messages: ItemSalvo[]): ItemSalvo[] {
     let mudou = false;
     const content = item.message.content.map((p) => {
       if (p.type !== 'image') return p;
-      if (restantes > 0) {
+      const tamanho = typeof p.image === 'string' ? p.image.length : 0;
+      if (restantes > 0 && bytes + tamanho <= MAX_BYTES_IMAGENS) {
         restantes--;
+        bytes += tamanho;
         return p;
       }
       mudou = true;
-      return {
-        type: 'text' as const,
-        text: '📷 Comprovante antigo (imagem liberada para economizar espaço).',
-      };
+      return { type: 'text' as const, text: IMAGEM_ANTIGA };
     });
     saida[i] = mudou
       ? { ...item, message: { ...item.message, content } as ThreadMessage }
@@ -136,10 +152,7 @@ function removerImagemMaisAntiga(messages: ItemSalvo[]): boolean {
     const indice = item.message.content.findIndex((p) => p.type === 'image');
     if (indice < 0) continue;
     const content = item.message.content.map((p, i) => i === indice
-      ? {
-          type: 'text' as const,
-          text: '📷 Comprovante antigo (imagem liberada para economizar espaço).',
-        }
+      ? { type: 'text' as const, text: IMAGEM_ANTIGA }
       : p);
     item.message = { ...item.message, content } as ThreadMessage;
     return true;
@@ -153,10 +166,7 @@ function removerTodasAsImagens(messages: ItemSalvo[]): boolean {
     if (!Array.isArray(item.message.content)) continue;
     if (!item.message.content.some((p) => p.type === 'image')) continue;
     const content = item.message.content.map((p) => p.type === 'image'
-      ? {
-          type: 'text' as const,
-          text: '📷 Comprovante antigo (imagem liberada para economizar espaço).',
-        }
+      ? { type: 'text' as const, text: IMAGEM_ANTIGA }
       : p);
     item.message = { ...item.message, content } as ThreadMessage;
     removeu = true;
