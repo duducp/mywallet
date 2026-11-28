@@ -55,8 +55,8 @@ app/
   nova/page.tsx            novo lançamento (página, sem modal)
   editar/[id]/page.tsx     editar lançamento
   redefinir-senha/page.tsx fora do shell autenticado
-  adicionar-conta/page.tsx  redireciona para /contas?adicionar=1
-  contas/page.tsx            gerenciar contas (trocar, adicionar, sair)
+  adicionar-conta/page.tsx  redireciona para o login
+  contas/page.tsx            seletor de contas deslogado (entrar/remover)
   usuarios/page.tsx         administração de usuários (admin)
   globals.css              overrides do tema escuro, safe-area e keyframes
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
@@ -65,17 +65,18 @@ components/
   Login.tsx  Painel.tsx  Chat.tsx  ChatBlocos.tsx
   FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
   TickerPrecos.tsx
-  FormAcesso.tsx  formulário de acesso compartilhado por Login e /contas
+  FormAcesso.tsx  formulário de acesso compartilhado por Login, Dialog e /conta
   AcessoPendente.tsx  tela de espera/rejeição de cadastro
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico
   base/          componentes BoardUI instalados (não editar estilo à mão)
   ui/            app-shell, shell-gate, shell-context, page-header, surface,
                  stat, money, segmented-control, data-view, dialog,
-                 campo-sugestoes, empty-state, skeleton, spinner, toast
+                 lista-contas, campo-sugestoes, empty-state, skeleton, spinner,
+                 toast
 lib/
   supabase.ts    cliente, tipos e helpers de dados (inclui `brl`)
-  contas.tsx     registro local das contas salvas e troca de sessão
+  contas.tsx     registro local das contas salvas, troca e destino após sair
   usuarios.ts    perfis, aprovação e admin
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   historico-carteira.ts  série real de patrimônio (lançamentos + preços)
@@ -283,18 +284,22 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   e em `/assistente` em tela cheia
 - No mobile, apenas o fluxo de lançamento (`/nova`, `/editar/[id]`) abre em
   **overlay de tela cheia sobre o menu**, com header sticky e botão de voltar;
-  o menu reaparece ao voltar. As demais telas (Análises, Detalhes, Contas)
-  mantêm a barra inferior visível
+  o menu reaparece ao voltar. As demais telas (Análises, Detalhes) mantêm a
+  barra inferior visível
 - Dialogs (filtros, exclusão) viram **bottom sheets** no mobile
 - `/redefinir-senha` fica **fora** do shell autenticado
-- `/contas` (dentro do shell) gerencia as contas: conta atual, trocar, sair e
-  adicionar; no mobile é uma página normal, com o menu inferior visível.
-  `/adicionar-conta` redireciona para `/contas?adicionar=1`
-- O bloco de conta da sidebar (desktop) e o avatar do `PageHeader` na Carteira
-  (mobile) abrem o Dialog “Contas” com troca instantânea; “Gerenciar contas”
-  leva a `/contas` e “Adicionar conta” a `/contas?adicionar=1`
-- A seção “Contas” de `/conta` é só um atalho para `/contas`; “Sair” da conta
-  ativa continua em **Conta → Sessão** e também em `/contas`
+- `/contas` existe apenas **deslogada**: é o seletor de contas no estilo Google
+  (marca, lista de contas salvas com “Entrar” e “Remover”, “Adicionar conta” e
+  “Ir para o login”). Com sessão ativa ou sem contas salvas, redireciona para `/`.
+  `/adicionar-conta` também redireciona para `/`
+- O bloco de conta no rodapé da sidebar abre o Dialog “Contas” com troca
+  instantânea; **dois cliques** alternam para a próxima conta salva (com uma só,
+  mostra um toast). O diálogo mantém “Minha conta” e “Adicionar conta” (formulário
+  inline, sem deslogar) e não tem mais “Gerenciar contas”. O header mobile não
+  tem avatar de conta
+- A seção “Contas” de `/conta` mantém o cartão da conta atual, o contador e a
+  lista “Trocar conta” (caminho de troca no mobile), além de “Adicionar conta”
+  inline; “Sair” da conta ativa continua em **Conta → Sessão**
 - Item “Usuários” na sidebar (só admin) e seção “Administração” em Minha conta
   (mobile) levam a `/usuarios`
 - Até 5 contas salvas por navegador; a troca é instantânea e remonta o conteúdo
@@ -473,8 +478,9 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
   `ContasProvider` (`lib/contas.tsx`) regrava a conta ativa em
   `SIGNED_IN`/`TOKEN_REFRESHED` para não reaproveitar um refresh token
   rotacionado. “Sair” da conta ativa revoga a sessão e remove a conta; em
-  `/contas`, “Sair” de outra conta apenas esquece os tokens locais neste
-  navegador, sem revogar outros aparelhos
+  `/contas`, “Remover” apenas esquece os tokens locais neste navegador, sem
+  revogar outros aparelhos. O destino após sair vem de `destinoAposSair`
+  (`lib/contas.tsx`): `/contas` se restarem outras contas salvas, senão `/`
 - Não use `service_role` no cliente
 - Não exponha dados de um usuário para outro: sempre filtrar por `user_id`/RLS
 - Não remova as proteções de SSO da Vercel sem pedido explícito
