@@ -7,7 +7,7 @@ let dados: { lancs: Lancamento[]; cots: Cotacao[] } | null = null;
 
 export const lerCache = () => dados;
 export const guardarCache = (lancs: Lancamento[], cots: Cotacao[]) => { dados = { lancs, cots }; };
-export const limparCache = () => { dados = null; };
+const limparCache = () => { dados = null; };
 
 // Limpa tudo o que é local da conta: cache em memória e histórico da sessão.
 export const limparSessaoLocal = () => {

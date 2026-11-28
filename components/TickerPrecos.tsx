@@ -5,7 +5,7 @@ import { AltArrowDownLinear, AltArrowUpLinear } from 'solar-icon-set';
 import { useValores } from '@/lib/privacidade';
 import { cx } from '@/utils/cx';
 
-export type ItemTicker = {
+type ItemTicker = {
   simbolo: string;
   preco: number;
   /** Variação de mercado (24h), exibida sem máscara de privacidade. */
@@ -19,7 +19,6 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
   const faixaRef = useRef<HTMLDivElement>(null);
   const grupoRef = useRef<HTMLDivElement>(null);
   const [larguraGrupo, setLarguraGrupo] = useState(0);
-  const [larguraFaixa, setLarguraFaixa] = useState(0);
   const [repeticoes, setRepeticoes] = useState(1);
   const [pausado, setPausado] = useState(false);
   const [arrastando, setArrastando] = useState(false);
@@ -43,7 +42,6 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
       const grupo = grupoEl.offsetWidth;
       const visivel = faixa.clientWidth;
       setLarguraGrupo(grupo);
-      setLarguraFaixa(visivel);
       // Repetir a lista o suficiente para a emenda (uma "metade") ficar sempre
       // além do limite de rolagem; senão o scrollLeft bate no fim e trava.
       setRepeticoes(grupo > 0 && visivel > 0 ? Math.max(1, Math.ceil(visivel / grupo)) : 1);

@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { CalendarLinear } from 'solar-icon-set';
+import { fmtData } from '@/lib/util';
 
 // Data digitada no formato brasileiro (dd/mm/aaaa). O valor que sai daqui é sempre AAAA-MM-DD ou vazio.
-const paraTexto = (iso: string) => (iso && iso.length === 10 ? iso.split('-').reverse().join('/') : '');
+const paraTexto = (iso: string) => (iso && iso.length === 10 ? fmtData(iso) : '');
 
 function paraISO(t: string): string | null {
   if (t.length !== 10) return null;

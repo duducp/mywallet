@@ -1,7 +1,6 @@
 import type { Cotacao, Lancamento } from '@/lib/supabase';
 
 export const EPS = 1e-9;
-const TOL = 5e-9;
 
 export type Posicao = {
   simbolo: string;
@@ -25,8 +24,6 @@ export function resumoCarteira(posicoes: Posicao[]) {
   const naoReal = atual - investido;
   return { atual, investido, naoReal, pct: investido ? (naoReal / investido) * 100 : 0 };
 }
-
-const fmtData = (d: string) => d.split('-').reverse().join('/');
 
 // Ordem cronológica: data, compras antes de vendas no mesmo dia, depois ordem de criação.
 // É a mesma ordem usada pela trava de saldo no banco.
@@ -87,19 +84,4 @@ export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
   });
 
   return { posicoes, resultado };
-}
-
-// Primeiro dia em que o saldo de um ativo numa plataforma fica negativo (ou null).
-function primeiroSaldoNegativo(ls: Lancamento[], simbolo: string, plataforma: string): string | null {
-  let saldo = 0;
-  for (const l of ordenar(ls.filter((x) => x.simbolo === simbolo && x.plataforma === plataforma))) {
-    saldo += l.tipo === 'venda' ? -l.quantidade : l.quantidade;
-    if (saldo < -TOL) return l.data;
-  }
-  return null;
-}
-
-// Saldo negativo é permitido; a função fica como no-op para compatibilidade.
-export function validarSaldo(_ls: Lancamento[], _mudanca: { novo?: Lancamento; removerId?: string }): string | null {
-  return null;
 }

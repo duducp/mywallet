@@ -15,7 +15,7 @@ import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
 import { useToast } from '@/components/ui/toast';
 
-export const CHAVE_CONTAS = 'mywallet:contas:v1';
+const CHAVE_CONTAS = 'mywallet:contas:v1';
 export const LIMITE_CONTAS = 5;
 
 export type ContaSalva = {
@@ -31,6 +31,24 @@ type Registro = { ativa: string | null; contas: ContaSalva[] };
 
 export function destinoAposSair(contas: ContaSalva[], uidSaindo: string | null) {
   return contas.some((c) => c.uid !== uidSaindo) ? '/contas' : '/';
+}
+
+/**
+ * Encerra a sessão (deste aparelho ou de todos) e devolve o destino após sair.
+ * Centraliza o logout para que toda tela limpe o cache local antes de navegar.
+ */
+export async function sairDaConta(
+  contas: ContaSalva[],
+  ativa: string | null,
+  opcoes: { todos?: boolean } = {},
+): Promise<string> {
+  const destino = destinoAposSair(contas, ativa);
+  try {
+    await supabase.auth.signOut(opcoes.todos ? { scope: 'global' } : undefined);
+  } finally {
+    limparSessaoLocal();
+  }
+  return destino;
 }
 
 const VAZIO: Registro = { ativa: null, contas: [] };
@@ -69,7 +87,7 @@ function normalizarConta(valor: unknown): ContaSalva | null {
   };
 }
 
-export function lerContas(): Registro {
+function lerContas(): Registro {
   if (typeof window === 'undefined') return VAZIO;
   try {
     const bruto = localStorage.getItem(CHAVE_CONTAS);

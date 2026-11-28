@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
-import { mercado } from '@/lib/coingecko';
-import { usuarioDoRequest, dentroDoLimite } from '@/lib/api-auth';
+import { ID_COINGECKO, mercado } from '@/lib/coingecko';
+import { erroCoinGecko, exigirUsuario } from '@/lib/api-auth';
 import type { PontoPreco } from '@/lib/historico-carteira';
 
-const ID_VALIDO = /^[a-z0-9-]+$/i;
 const DIAS_VALIDOS = new Set([1, 7, 30, 90, 365]);
 const TTL_MS = 10 * 60_000;
 const MAX_ENTRADAS = 120;
@@ -13,17 +12,14 @@ const MAX_ENTRADAS = 120;
 const cache = new Map<string, { expira: number; precos: PontoPreco[] }>();
 
 export async function GET(req: Request) {
-  const userId = await usuarioDoRequest(req);
-  if (!userId) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-  if (!dentroDoLimite(userId)) {
-    return NextResponse.json({ error: 'Muitas requisições' }, { status: 429, headers: { 'Retry-After': '300' } });
-  }
+  const auth = await exigirUsuario(req);
+  if (auth instanceof NextResponse) return auth;
 
   const url = new URL(req.url);
   const id = (url.searchParams.get('id') ?? '').trim();
   const dias = Number(url.searchParams.get('dias'));
 
-  if (!ID_VALIDO.test(id) || !DIAS_VALIDOS.has(dias)) {
+  if (!ID_COINGECKO.test(id) || !DIAS_VALIDOS.has(dias)) {
     return NextResponse.json({ error: 'id ou dias inválidos' }, { status: 400 });
   }
 
@@ -37,17 +33,10 @@ export async function GET(req: Request) {
   try {
     const r = await mercado(id, dias);
     if (!r.ok) {
-      const texto = await r.text();
-      let mensagem = 'Histórico indisponível na CoinGecko';
-      try {
-        const j = JSON.parse(texto);
-        const st = j?.status ?? j?.error?.status;
-        if (st?.error_code === 10012) mensagem = 'Histórico só está disponível nos últimos 365 dias no plano Demo.';
-        else if (st?.error_message) mensagem = String(st.error_message).slice(0, 200);
-      } catch {
-        // mantém a mensagem padrão
-      }
-      return NextResponse.json({ error: mensagem }, { status: r.status });
+      return NextResponse.json(
+        { error: erroCoinGecko(await r.text(), 'Histórico indisponível na CoinGecko') },
+        { status: r.status },
+      );
     }
 
     const j = await r.json();

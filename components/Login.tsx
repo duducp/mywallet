@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogoMyWallet } from '@/components/ui/logo';
 import { useContas, type ContaSalva } from '@/lib/contas';
 import { FormAcesso } from '@/components/FormAcesso';
 import { Surface } from '@/components/ui/surface';
+import { TelaAcesso } from '@/components/ui/tela-acesso';
 import { Spinner } from '@/components/ui/spinner';
 import { TemaControl } from '@/components/ui/tema-control';
 import { cx } from '@/utils/cx';
@@ -32,17 +32,8 @@ export default function Login() {
   }
 
   return (
-    <div className='flex min-h-dvh w-full items-center justify-center px-4 pb-[calc(var(--spacing)*10_+_env(safe-area-inset-bottom))] pt-[calc(var(--spacing)*10_+_env(safe-area-inset-top))]'>
-      <div className='w-full max-w-[400px]'>
-        <div className='mb-8 flex flex-col items-center text-center'>
-          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'>
-            <LogoMyWallet size={24} />
-          </div>
-          <h1 className='text-title-2-semibold text-text-primary'>MyWallet</h1>
-          <p className='mt-1 text-body-regular text-text-secondary'>Acompanhe sua carteira de criptomoedas</p>
-        </div>
-
-        <Surface className='p-6 sm:p-7'>
+    <TelaAcesso titulo='MyWallet' descricao='Acompanhe sua carteira de criptomoedas'>
+      <Surface className='p-6 sm:p-7'>
           <h2 className='text-title-3-semibold text-text-primary'>Entrar na conta</h2>
           <p className='mt-1 text-body-2-regular text-text-secondary'>Use seu e-mail e senha para continuar.</p>
 
@@ -91,12 +82,11 @@ export default function Login() {
           <div className='mt-6'>
             <FormAcesso bloqueado={trocandoUid !== null} onOcupado={setFormOcupado} resetKey={resetKey} />
           </div>
-        </Surface>
+      </Surface>
 
-        <div className='mt-6'>
-          <TemaControl expandir />
-        </div>
+      <div className='mt-6'>
+        <TemaControl expandir />
       </div>
-    </div>
+    </TelaAcesso>
   );
 }

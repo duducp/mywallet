@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { limparSessaoLocal } from '@/lib/cache';
-import { destinoAposSair, useContas } from '@/lib/contas';
+import { sairDaConta, useContas } from '@/lib/contas';
 import { precisaSegundoFator } from '@/lib/mfa';
 import { lerMeuPerfil } from '@/lib/usuarios';
 import { AppShell } from '@/components/ui/app-shell';
@@ -36,11 +36,10 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
   const sair = useCallback(async () => {
     if (saindo) return;
     setSaindo(true);
-    const destino = destinoAposSair(contas, ativa ?? session?.user.id ?? null);
     try {
-      await supabase.auth.signOut();
-    } finally {
+      const destino = await sairDaConta(contas, ativa ?? session?.user.id ?? null);
       router.replace(destino);
+    } finally {
       setSaindo(false);
     }
   }, [router, saindo, contas, ativa, session]);

@@ -1,6 +1,7 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
 import { calcularCarteira, EPS } from './carteira.ts';
-import { MOEDAS, mercado, resolverId } from './coingecko.ts';
+import { MOEDAS, mercado, resolverId } from '../_shared/coingecko.ts';
+import { admin, getAppSecret } from '../_shared/supabase.ts';
+import { cors, json } from '../_shared/http.ts';
 import type { AnaliseMercado, AtivoAnalise, Cotacao, Lancamento, Risco, Sugestao, Tendencia } from './tipos.ts';
 
 const BASE_URL = Deno.env.get('DEEPSEEK_BASE_URL') || 'https://api.deepseek.com';
@@ -15,41 +16,10 @@ class LimiteError extends Error {
   status = 429;
 }
 
-const admin = createClient(
-  Deno.env.get('SUPABASE_URL')!,
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  { auth: { persistSession: false, autoRefreshToken: false } },
-);
-
-// Segredos ficam criptografados no Vault; a RPC é exclusiva da service role.
-async function getAppSecret(nome: string): Promise<string | null> {
-  const { data, error } = await admin.rpc('get_app_secret', { p_nome: nome });
-  if (error) {
-    console.error('get_app_secret', nome, error.message);
-    return null;
-  }
-  return typeof data === 'string' ? data : null;
-}
-
 type Metrica = Omit<AtivoAnalise, 'tendencia' | 'sugestao' | 'confianca' | 'suporte' | 'resistencia' | 'cenario_positivo' | 'cenario_negativo' | 'motivo'>;
 type Ponto = { t: number; p: number };
 
 const cacheSeries = new Map<string, { expira: number; pontos: Ponto[] }>();
-
-function cors() {
-  return {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  };
-}
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...cors(), 'Content-Type': 'application/json', Connection: 'keep-alive' },
-  });
-}
 
 function rsi(precos: number[], periodo = 14): number | null {
   if (precos.length < periodo + 1) return null;

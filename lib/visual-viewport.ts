@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 // Acompanha o viewport visível. Com o teclado virtual aberto, `height` encolhe
 // e `offsetTop` muda quando o usuário rola a página; overlays fixos precisam
 // usar esses valores, senão o bottom sheet fica atrás do teclado.
-export type ViewportVisivel = {
+type ViewportVisivel = {
   height: number;
   offsetTop: number;
 };

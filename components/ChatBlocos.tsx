@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
 import { useValores } from '@/lib/privacidade';
+import { fmtData } from '@/lib/util';
 import { Button } from '@/components/base/buttons/button';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
@@ -52,7 +53,7 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
         <strong>{b.operacao === 'compra' ? 'Compra registrada' : b.operacao === 'venda' ? 'Venda registrada' : 'Ganho registrado'}</strong>
-        <span>{b.data.split('-').reverse().join('/')}</span>
+        <span>{fmtData(b.data)}</span>
       </div>
       <div className='grid gap-1 text-body-2-regular'>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Ativo</span><strong className='text-text-primary'>{b.simbolo}</strong></div>
@@ -107,7 +108,7 @@ function CardConfirmacao({
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
         <strong>Confirmar lançamento</strong>
-        <span>{b.data.split('-').reverse().join('/')}</span>
+        <span>{fmtData(b.data)}</span>
       </div>
       <div className='grid gap-1 text-body-2-regular'>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Tipo</span><strong className='text-text-primary'>{b.operacao === 'compra' ? 'Compra' : b.operacao === 'venda' ? 'Venda' : 'Ganho'}</strong></div>

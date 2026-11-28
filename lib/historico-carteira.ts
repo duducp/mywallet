@@ -33,7 +33,7 @@ function inicioDoDia(data: string): number {
 }
 
 /** Data do primeiro lançamento (AAAA-MM-DD) ou null. */
-export function primeiroLancamento(lancs: Lancamento[]): string | null {
+function primeiroLancamento(lancs: Lancamento[]): string | null {
   let menor: string | null = null;
   for (const l of lancs) {
     if (!l.data) continue;

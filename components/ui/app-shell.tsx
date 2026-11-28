@@ -18,7 +18,7 @@ import { IconeMais } from '@/components/ui/logo';
 import { ComTooltip } from '@/components/ui/icone-botao';
 import { Dialog } from '@/components/ui/dialog';
 import { LinhaConta } from '@/components/ui/lista-contas';
-import { FormAcesso } from '@/components/FormAcesso';
+import { FormAdicionarConta } from '@/components/ui/form-adicionar-conta';
 import { useToast } from '@/components/ui/toast';
 import { ShellProvider } from '@/components/ui/shell-context';
 import { Sidebar } from '@/components/ui/sidebar';
@@ -343,28 +343,15 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
           permiteFechar={!formOcupado}
         >
           {adicionando ? (
-            <>
-              <p className='mt-1 text-body-2-regular text-text-secondary'>
-                Entre com outra conta. A conta atual continua salva.
-              </p>
-              <div className='mt-4'>
-                <FormAcesso
-                  modo='adicionar'
-                  resetKey={resetForm}
-                  bloqueado={!!trocandoConta}
-                  onOcupado={setFormOcupado}
-                  aoEntrar={() => setContasAberto(false)}
-                />
-              </div>
-              <Button
-                variant='ghost'
-                className='mt-4 w-full'
-                disabled={formOcupado}
-                onClick={() => setAdicionando(false)}
-              >
-                Voltar
-              </Button>
-            </>
+            <FormAdicionarConta
+              resetKey={resetForm}
+              bloqueado={!!trocandoConta}
+              ocupado={formOcupado}
+              onOcupado={setFormOcupado}
+              aoEntrar={() => setContasAberto(false)}
+              onCancelar={() => setAdicionando(false)}
+              rotuloCancelar='Voltar'
+            />
           ) : (
             <>
               <p className='mt-1 text-body-2-regular text-text-secondary'>

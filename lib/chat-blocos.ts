@@ -1,4 +1,4 @@
-export type PosicaoBloco = {
+type PosicaoBloco = {
   simbolo: string;
   plataforma: string;
   saldo: number;

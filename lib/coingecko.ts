@@ -2,6 +2,9 @@ import { MOEDAS, escolherId } from '@/lib/util';
 
 const BASE = 'https://api.coingecko.com/api/v3';
 
+/** Ids aceitos nos endpoints públicos da CoinGecko (ex.: bitcoin, usd-coin). */
+export const ID_COINGECKO = /^[a-z0-9-]+$/i;
+
 function cabecalhos(): Record<string, string> {
   const chave = process.env.COINGECKO_API_KEY?.trim();
   return chave ? { 'x-cg-demo-api-key': chave } : {};

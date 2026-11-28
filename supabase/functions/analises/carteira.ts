@@ -14,6 +14,11 @@ export function ordenar(ls: Lancamento[]): Lancamento[] {
   });
 }
 
+// Valor total do lançamento: compra paga a taxa, venda recebe o líquido e o
+// ganho vale o valor informado. Deve espelhar lib/carteira.ts.
+export const totalLancamento = (l: Pick<Lancamento, 'tipo' | 'valor' | 'taxa'>) =>
+  l.tipo === 'compra' ? l.valor + l.taxa : l.tipo === 'venda' ? l.valor - l.taxa : l.valor;
+
 export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
   const cot = new Map(cotacoes.map((c) => [c.simbolo.toUpperCase(), c.cotacao] as [string, number]));
   const mapa = new Map<string, { simbolo: string; nome: string; plataforma: string; saldo: number; custo: number; realizado: number }>();
@@ -29,12 +34,12 @@ export function calcularCarteira(ls: Lancamento[], cotacoes: Cotacao[]) {
     p.nome = l.nome;
     if (l.tipo !== 'venda') {
       p.saldo += l.quantidade;
-      p.custo += l.valor + l.taxa;
+      p.custo += totalLancamento(l);
     } else {
       const medio = p.saldo > EPS ? p.custo / p.saldo : 0;
       const qtdCoberta = Math.min(l.quantidade, Math.max(p.saldo, 0));
       const custoVendido = qtdCoberta * medio;
-      const lucro = l.valor - l.taxa - custoVendido;
+      const lucro = totalLancamento(l) - custoVendido;
       p.realizado += lucro;
       resultado.set(l.id, lucro);
       p.saldo -= l.quantidade;

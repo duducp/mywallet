@@ -1,14 +1,8 @@
 'use client';
 
-import type { AnaliseMercado, Risco } from '@/lib/analise';
+import { ESTILO_RISCO, ROTULO_RISCO, type AnaliseMercado } from '@/lib/analise';
 import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
-
-const ESTILO_RISCO: Record<Risco, string> = {
-  baixo: 'bg-state-success-base text-state-success-text',
-  medio: 'bg-state-warning-base text-state-warning-text',
-  alto: 'bg-background-tertiary-error text-text-error-primary',
-};
 
 export function DialogoAnalise({ aberto, analise, onFechar, onVerAnalise }: {
   aberto: boolean;
@@ -28,7 +22,7 @@ export function DialogoAnalise({ aberto, analise, onFechar, onVerAnalise }: {
 
           <div className='mt-3 flex flex-wrap items-center gap-2'>
             <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_RISCO[analise.risco]}`}>
-              Risco {analise.risco}
+              {ROTULO_RISCO[analise.risco]}
             </span>
             <span className='text-caption-1-regular text-text-tertiary'>
               {analise.ativos.length} ativo(s) analisado(s)

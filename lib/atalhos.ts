@@ -1,6 +1,6 @@
-export type GrupoAtalho = 'Navegação' | 'Ações' | 'Ajuda';
+type GrupoAtalho = 'Navegação' | 'Ações' | 'Ajuda';
 
-export type Atalho = {
+type Atalho = {
   id: string;
   teclas: string[];
   descricao: string;

@@ -1,7 +1,16 @@
 'use client';
 
 import { AltArrowDownLinear, AltArrowRightLinear, AltArrowUpLinear, ArrowRightLinear, MagicStickLinear } from 'solar-icon-set';
-import type { AnaliseMercado, Risco, Sugestao, Tendencia } from '@/lib/analise';
+import {
+  ESTILO_SUGESTAO,
+  ESTILO_TENDENCIA,
+  ROTULO_RISCO,
+  ROTULO_SUGESTAO_CURTO,
+  TOM_RISCO,
+  rotuloTendencia,
+  type AnaliseMercado,
+  type Sugestao,
+} from '@/lib/analise';
 import type { Posicao } from '@/lib/carteira';
 import { EPS } from '@/lib/carteira';
 import { Surface } from '@/components/ui/surface';
@@ -17,47 +26,11 @@ const ORDEM: Record<Sugestao, number> = {
   manter: 3,
 };
 
-const ROTULO: Record<Sugestao, string> = {
-  manter: 'Manter',
-  comprar_aos_poucos: 'Comprar',
-  vender_parcial: 'Vender',
-  aguardar: 'Aguardar',
-};
-
-const TOM: Record<Sugestao, string> = {
-  manter: 'bg-background-tertiary-default text-text-secondary',
-  comprar_aos_poucos: 'bg-state-success-base text-state-success-text',
-  vender_parcial: 'bg-background-tertiary-error text-text-error-primary',
-  aguardar: 'bg-state-warning-base text-state-warning-text',
-};
-
-const TOM_RISCO: Record<Risco, string> = {
-  baixo: 'text-state-success-text',
-  medio: 'text-state-warning-text',
-  alto: 'text-text-error-primary',
-};
-
-const ROTULO_RISCO: Record<Risco, string> = {
-  baixo: 'Risco baixo',
-  medio: 'Risco médio',
-  alto: 'Risco alto',
-};
-
-const TOM_TENDENCIA: Record<Tendencia, string> = {
-  alta: 'text-state-success-text',
-  baixa: 'text-text-error-primary',
-  lateral: 'text-text-tertiary',
-};
-
 const ICONE_TENDENCIA = {
   alta: AltArrowUpLinear,
   baixa: AltArrowDownLinear,
   lateral: AltArrowRightLinear,
 } as const;
-
-function rotuloTendencia(t: Tendencia) {
-  return t === 'lateral' ? 'Tendência lateral' : `Tendência de ${t}`;
-}
 
 function rotuloData(iso: string) {
   const data = new Date(iso);
@@ -171,8 +144,8 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
               const IconeTendencia = ICONE_TENDENCIA[a.tendencia];
               return (
                 <li key={a.simbolo} className='flex items-center gap-2.5 py-2.5'>
-                  <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold', TOM[a.sugestao])}>
-                    {ROTULO[a.sugestao]}
+                  <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold', ESTILO_SUGESTAO[a.sugestao])}>
+                    {ROTULO_SUGESTAO_CURTO[a.sugestao]}
                   </span>
                   <IconeCripto simbolo={a.simbolo} tamanho={18} />
                   <span className='min-w-0 truncate text-body-2-semibold text-text-primary'>{a.simbolo}</span>
@@ -181,7 +154,7 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
                       role='img'
                       aria-label={rotuloTendencia(a.tendencia)}
                       title={rotuloTendencia(a.tendencia)}
-                      className={cx('grid place-items-center', TOM_TENDENCIA[a.tendencia])}
+                      className={cx('grid place-items-center', ESTILO_TENDENCIA[a.tendencia])}
                     >
                       <IconeTendencia size={15} aria-hidden />
                     </span>

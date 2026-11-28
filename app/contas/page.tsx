@@ -6,9 +6,9 @@ import { AddCircleLinear, Logout3Linear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { useContas } from '@/lib/contas';
 import { Button } from '@/components/base/buttons/button';
-import { LogoMyWallet } from '@/components/ui/logo';
 import { LinhaConta } from '@/components/ui/lista-contas';
 import { Surface } from '@/components/ui/surface';
+import { TelaAcesso } from '@/components/ui/tela-acesso';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TemaControl } from '@/components/ui/tema-control';
 
@@ -63,17 +63,8 @@ export default function Contas() {
   }
 
   return (
-    <div className='flex min-h-dvh w-full items-center justify-center px-4 pb-[calc(var(--spacing)*10_+_env(safe-area-inset-bottom))] pt-[calc(var(--spacing)*10_+_env(safe-area-inset-top))]'>
-      <div className='w-full max-w-[400px]'>
-        <div className='mb-8 flex flex-col items-center text-center'>
-          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'>
-            <LogoMyWallet size={24} />
-          </div>
-          <h1 className='text-title-2-semibold text-text-primary'>Contas</h1>
-          <p className='mt-1 text-body-regular text-text-secondary'>Escolha uma conta salva neste navegador</p>
-        </div>
-
-        <Surface className='p-6 sm:p-7'>
+    <TelaAcesso titulo='Contas' descricao='Escolha uma conta salva neste navegador'>
+      <Surface className='p-6 sm:p-7'>
           <ul aria-label='Contas salvas neste navegador' className='flex flex-col gap-2'>
             {contas.map((conta) => (
               <li key={conta.uid}>
@@ -128,12 +119,11 @@ export default function Contas() {
               Ir para o login
             </Button>
           </div>
-        </Surface>
+      </Surface>
 
-        <div className='mt-6'>
-          <TemaControl expandir />
-        </div>
+      <div className='mt-6'>
+        <TemaControl expandir />
       </div>
-    </div>
+    </TelaAcesso>
   );
 }

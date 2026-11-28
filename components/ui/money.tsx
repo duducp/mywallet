@@ -2,7 +2,7 @@
 
 import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
-import { useEspiar } from '@/components/ui/valor';
+import { Mascaravel, useEspiar } from '@/components/ui/valor';
 
 export function Money({ valor, tom = 'auto', className }: {
   valor: number | null;
@@ -31,20 +31,15 @@ export function Money({ valor, tom = 'auto', className }: {
               : 'text-text-secondary';
 
   return (
-    <span
-      {...props}
-      title={mascarado ? 'Mantenha pressionado para ver' : undefined}
-      className={cx(
-        'tabular-nums',
-        mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
-        mascarado && 'underline decoration-dotted underline-offset-2',
-        cor,
-        className,
-      )}
+    <Mascaravel
+      mascaravel={mascaravel}
+      mascarado={mascarado}
+      props={props}
+      rotulo='Valor oculto'
+      className={cx(cor, className)}
     >
-      <span aria-hidden={mascarado ? true : undefined}>{espiando ? brlMercado(valor) : brl(valor)}</span>
-      {mascarado ? <span className='sr-only'>Valor oculto</span> : null}
-    </span>
+      {espiando ? brlMercado(valor) : brl(valor)}
+    </Mascaravel>
   );
 }
 
@@ -55,20 +50,18 @@ export function Delta({ valor, className }: { valor: number | null; className?: 
   if (valor == null) return <span className={cx('text-text-tertiary', className)}>-</span>;
   const mascarado = mascaravel && !espiando;
   return (
-    <span
-      {...props}
-      title={mascarado ? 'Mantenha pressionado para ver' : undefined}
+    <Mascaravel
+      mascaravel={mascaravel}
+      mascarado={mascarado}
+      props={props}
+      rotulo='Percentual oculto'
       className={cx(
-        'tabular-nums',
         oculto ? 'text-text-primary' : valor > 0 ? 'text-state-success-text' : valor < 0 ? 'text-text-error-primary' : 'text-text-secondary',
-        mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
-        mascarado && 'underline decoration-dotted underline-offset-2',
         className,
       )}
     >
-      <span aria-hidden={mascarado ? true : undefined}>{espiando ? pctMercado(valor) : pct(valor)}</span>
-      {mascarado ? <span className='sr-only'>Percentual oculto</span> : null}
-    </span>
+      {espiando ? pctMercado(valor) : pct(valor)}
+    </Mascaravel>
   );
 }
 
@@ -85,11 +78,13 @@ export function DeltaPill({ valor, className }: { valor: number | null; classNam
   const neutro = valor === 0;
   const mascarado = mascaravel && !espiando;
   return (
-    <span
-      {...props}
-      title={mascarado ? 'Mantenha pressionado para ver' : undefined}
+    <Mascaravel
+      mascaravel={mascaravel}
+      mascarado={mascarado}
+      props={props}
+      rotulo='Percentual oculto'
       className={cx(
-        'inline-flex items-center rounded-full px-2 py-0.5 text-caption-1-semibold tabular-nums',
+        'inline-flex items-center rounded-full px-2 py-0.5 text-caption-1-semibold',
         oculto
           ? 'border border-border-button-default bg-background-tertiary-default text-text-primary'
           : neutro
@@ -97,13 +92,10 @@ export function DeltaPill({ valor, className }: { valor: number | null; classNam
             : positivo
               ? 'bg-state-success-base text-state-success-text'
               : 'bg-background-tertiary-error text-text-error-primary',
-        mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
-        mascarado && 'underline decoration-dotted underline-offset-2',
         className,
       )}
     >
-      <span aria-hidden={mascarado ? true : undefined}>{espiando ? pctMercado(valor) : pct(valor)}</span>
-      {mascarado ? <span className='sr-only'>Percentual oculto</span> : null}
-    </span>
+      {espiando ? pctMercado(valor) : pct(valor)}
+    </Mascaravel>
   );
 }

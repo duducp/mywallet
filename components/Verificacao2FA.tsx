@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogoMyWallet } from '@/components/ui/logo';
-import { supabase } from '@/lib/supabase';
-import { destinoAposSair, useContas } from '@/lib/contas';
+import { sairDaConta, useContas } from '@/lib/contas';
 import {
   confirmarTotp,
   listarFatores,
@@ -16,6 +14,7 @@ import {
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Surface } from '@/components/ui/surface';
+import { TelaAcesso } from '@/components/ui/tela-acesso';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 
@@ -80,12 +79,8 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
   async function sair() {
     if (saindo) return;
     setSaindo(true);
-    const destino = destinoAposSair(contas, ativa);
-    try {
-      await supabase.auth.signOut();
-    } finally {
-      router.replace(destino);
-    }
+    const destino = await sairDaConta(contas, ativa);
+    router.replace(destino);
   }
 
   const temRecuperacao = recuperacao?.situacao === 'ok' && recuperacao.restantes > 0;
@@ -102,17 +97,8 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
           : 'Nenhum autenticador encontrado nesta conta.';
 
   return (
-    <div className='flex min-h-dvh w-full items-center justify-center px-4 pb-[calc(var(--spacing)*10_+_env(safe-area-inset-bottom))] pt-[calc(var(--spacing)*10_+_env(safe-area-inset-top))]'>
-      <div className='w-full max-w-[400px]'>
-        <div className='mb-8 flex flex-col items-center text-center'>
-          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'>
-            <LogoMyWallet size={24} />
-          </div>
-          <h1 className='text-title-2-semibold text-text-primary'>Verificação em duas etapas</h1>
-          <p className='mt-1 text-body-regular text-text-tertiary'>{dica}</p>
-        </div>
-
-        <Surface className='p-6 sm:p-7'>
+    <TelaAcesso titulo='Verificação em duas etapas' descricao={dica}>
+      <Surface className='p-6 sm:p-7'>
           {carregando ? (
             <div role='status' className='flex flex-col items-center gap-2 py-6'>
               <Spinner />
@@ -206,8 +192,7 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
           <Button variant='ghost' onClick={sair} disabled={saindo} className='mt-4 w-full'>
             {saindo ? 'Saindo…' : 'Sair'}
           </Button>
-        </Surface>
-      </div>
-    </div>
+      </Surface>
+    </TelaAcesso>
   );
 }

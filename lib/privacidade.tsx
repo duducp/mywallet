@@ -12,7 +12,7 @@ import {
 import { brl as brlOriginal } from '@/lib/supabase';
 import { fmtQtd } from '@/lib/util';
 
-export const CHAVE_VALORES = 'mywallet:valores-ocultos';
+const CHAVE_VALORES = 'mywallet:valores-ocultos';
 
 const MASCARA_BRL = 'R$ ••••••';
 const MASCARA_QTD = '••••';
@@ -79,7 +79,7 @@ export function usePrivacidade(): Privacidade {
   return valor;
 }
 
-export type FormatoPct = {
+type FormatoPct = {
   /** Mostra "+" para valores maiores ou iguais a zero (inclui zero). Padrão: true. */
   sinal?: boolean;
   /** Casas decimais. Padrão: 2. */

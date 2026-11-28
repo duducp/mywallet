@@ -1,29 +1,22 @@
 import { NextResponse } from 'next/server';
-import { precos } from '@/lib/coingecko';
-import { usuarioDoRequest, dentroDoLimite } from '@/lib/api-auth';
-
-const ID_VALIDO = /^[a-z0-9-]+$/i;
+import { ID_COINGECKO, precos } from '@/lib/coingecko';
+import { exigirUsuario, repassarCoinGecko } from '@/lib/api-auth';
 
 export async function GET(req: Request) {
-  const userId = await usuarioDoRequest(req);
-  if (!userId) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-  if (!dentroDoLimite(userId)) return NextResponse.json({ error: 'Muitas requisições' }, { status: 429, headers: { 'Retry-After': '300' } });
+  const auth = await exigirUsuario(req);
+  if (auth instanceof NextResponse) return auth;
 
   const ids = (new URL(req.url).searchParams.get('ids') ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
 
-  if (!ids.length || ids.length > 250 || ids.some((id) => !ID_VALIDO.test(id))) {
+  if (!ids.length || ids.length > 250 || ids.some((id) => !ID_COINGECKO.test(id))) {
     return NextResponse.json({ error: 'ids inválidos' }, { status: 400 });
   }
 
   try {
-    const r = await precos(ids);
-    return new NextResponse(await r.text(), {
-      status: r.status,
-      headers: { 'content-type': r.headers.get('content-type') ?? 'application/json' },
-    });
+    return await repassarCoinGecko(await precos(ids));
   } catch {
     return NextResponse.json({ error: 'CoinGecko indisponível' }, { status: 502 });
   }

@@ -73,12 +73,18 @@ components/
   inicio/        use-alertas-precos (comparação de preços, modal/toast/silêncio)
                  DialogoPrecos e DialogoAnalise (diálogos da Home)
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
-                 ListaAtivos, Sparkline e hook do histórico
+                 ListaAtivos, Sparkline e hook do histórico; peças da lista de
+                 lançamentos (cartao-lancamento, colunas-lancamentos,
+                 dialogo-filtros, dialogo-apagar, dialogos-detalhe)
+  conta/         seções de /conta (contas, perfil, senha, aparência, alertas,
+                 sessão)
   base/          componentes BoardUI instalados (não editar estilo à mão)
   ui/            app-shell, shell-gate, shell-context, sidebar, sidebar-alca,
                  page-header, surface, stat, money, segmented-control, data-view,
                  dialog, densidade-control, lista-contas, campo-sugestoes,
-                 empty-state, skeleton, spinner, toast
+                 empty-state, skeleton, spinner, toast, campo-dado,
+                 nav-secoes, tela-acesso, form-adicionar-conta,
+                 erro-carga-carteira
 lib/
   supabase.ts    cliente, tipos e helpers de dados (inclui `brl`)
   contas.tsx     registro local das contas salvas, troca e destino após sair
@@ -92,7 +98,10 @@ lib/
   navegacao.ts   itens de navegação e regra de rota ativa
   cache.ts       cache em memória das telas de cadastro
   coingecko.ts   helper server-only da CoinGecko
+  funcoes.ts     chamada autenticada às Edge Functions do Supabase
   precos.ts      chama a Edge Function `precos` (cache global)
+  lancamento.ts  rótulo e estilo do tipo de lançamento (compra/venda/ganho)
+  chat-ferramentas.ts  definições e execução das ferramentas do assistente
   alertas-precos.ts  preferência modal/toast (localStorage) e silêncio
                      por sessão (sessionStorage)
   chat-blocos.ts tipos dos blocos de UI do chat
@@ -102,6 +111,7 @@ lib/
   util.ts        formatação, moedas conhecidas, resolverId (cliente)
 supabase/functions/analises  edge function (Deno) que gera e salva a análise
 supabase/functions/precos    edge function que atualiza o cache de preços
+supabase/functions/_shared   helpers comuns das funções (http, supabase, CoinGecko)
 docs/superpowers/specs|plans  designs e planos de features não triviais
 ```
 

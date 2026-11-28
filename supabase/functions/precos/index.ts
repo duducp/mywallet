@@ -1,76 +1,6 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
-
-const BASE = 'https://api.coingecko.com/api/v3';
-
-const MOEDAS: Record<string, string> = {
-  BTC: 'bitcoin',
-  ETH: 'ethereum',
-  SOL: 'solana',
-  USDT: 'tether',
-  XAUT: 'tether-gold',
-  USDC: 'usd-coin',
-  BNB: 'binancecoin',
-  XRP: 'ripple',
-  ADA: 'cardano',
-  DOGE: 'dogecoin',
-  DOT: 'polkadot',
-  LTC: 'litecoin',
-  LINK: 'chainlink',
-  AVAX: 'avalanche-2',
-  TRX: 'tron',
-  SHIB: 'shiba-inu',
-};
-
-const admin = createClient(
-  Deno.env.get('SUPABASE_URL')!,
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  { auth: { persistSession: false, autoRefreshToken: false } },
-);
-
-function cors() {
-  return {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  };
-}
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...cors(), 'Content-Type': 'application/json', Connection: 'keep-alive' },
-  });
-}
-
-async function getAppSecret(nome: string): Promise<string | null> {
-  const { data, error } = await admin.rpc('get_app_secret', { p_nome: nome });
-  if (error) {
-    console.error('get_app_secret', nome, error.message);
-    return null;
-  }
-  return typeof data === 'string' ? data : null;
-}
-
-function pegar(caminho: string, chave: string | null): Promise<Response> {
-  return fetch(`${BASE}${caminho}`, {
-    headers: chave ? { 'x-cg-demo-api-key': chave } : {},
-  });
-}
-
-async function resolverId(simbolo: string, atual: string | null, chave: string | null): Promise<string | null> {
-  if (atual) return atual;
-  const s = simbolo.toUpperCase();
-  if (MOEDAS[s]) return MOEDAS[s];
-  try {
-    const r = await pegar(`/search?query=${encodeURIComponent(s)}`, chave);
-    if (!r.ok) return null;
-    const j = await r.json();
-    const achado = (j.coins ?? []).find((c: { symbol?: string }) => c.symbol?.toUpperCase() === s);
-    return achado?.id ?? null;
-  } catch {
-    return null;
-  }
-}
+import { pegar, resolverId } from '../_shared/coingecko.ts';
+import { admin, getAppSecret } from '../_shared/supabase.ts';
+import { cors, json } from '../_shared/http.ts';
 
 type Linha = { simbolo: string; coingecko_id: string | null };
 
@@ -126,7 +56,7 @@ async function atualizar(userId: string | null) {
 
   for (const [simbolo, id] of porSimbolo) {
     if (id) continue;
-    const resolvido = await resolverId(simbolo, null, chave);
+    const resolvido = await resolverId({ coingecko_id: null, simbolo }, chave);
     if (resolvido) porSimbolo.set(simbolo, resolvido);
   }
 

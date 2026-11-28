@@ -16,7 +16,18 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/base/buttons/button';
 import IconeCripto from '@/components/IconeCripto';
 import { useToast } from '@/components/ui/toast';
-import type { AnaliseMercado, AtivoAnalise, Risco, Sugestao, Tendencia } from '@/lib/analise';
+import { classeNavSecao, classeNavSecoes } from '@/components/ui/nav-secoes';
+import { chamarFuncao } from '@/lib/funcoes';
+import {
+  ESTILO_RISCO,
+  ESTILO_SUGESTAO,
+  ESTILO_TENDENCIA,
+  ROTULO_RISCO,
+  ROTULO_SUGESTAO,
+  rotuloTendencia,
+  type AnaliseMercado,
+  type AtivoAnalise,
+} from '@/lib/analise';
 
 const ETAPAS = ['Lendo suas posições…', 'Buscando o histórico de 30 dias…', 'Analisando com IA…'];
 
@@ -27,32 +38,6 @@ const SECOES_ANALISE = [
 ] as const;
 
 type SecaoAnalise = (typeof SECOES_ANALISE)[number]['id'];
-
-const ROTULO_SUGESTAO: Record<Sugestao, string> = {
-  manter: 'Manter',
-  comprar_aos_poucos: 'Comprar aos poucos',
-  vender_parcial: 'Vender parcial',
-  aguardar: 'Aguardar',
-};
-
-const ESTILO_SUGESTAO: Record<Sugestao, string> = {
-  manter: 'bg-background-tertiary-default text-text-secondary',
-  comprar_aos_poucos: 'bg-state-success-base text-state-success-text',
-  vender_parcial: 'bg-background-tertiary-error text-text-error-primary',
-  aguardar: 'bg-state-warning-base text-state-warning-text',
-};
-
-const ESTILO_TENDENCIA: Record<Tendencia, string> = {
-  alta: 'text-state-success-text',
-  baixa: 'text-text-error-primary',
-  lateral: 'text-text-tertiary',
-};
-
-const ESTILO_RISCO: Record<Risco, string> = {
-  baixo: 'bg-state-success-base text-state-success-text',
-  medio: 'bg-state-warning-base text-state-warning-text',
-  alto: 'bg-background-tertiary-error text-text-error-primary',
-};
 
 function Pct({ valor, usuario = false }: { valor: number | null; usuario?: boolean }) {
   const v = useValores();
@@ -80,7 +65,7 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
           </div>
         </div>
         <span className={`shrink-0 text-caption-1-semibold ${ESTILO_TENDENCIA[a.tendencia]}`}>
-          {a.tendencia === 'alta' ? 'Tendência de alta' : a.tendencia === 'baixa' ? 'Tendência de baixa' : 'Lateral'}
+          {rotuloTendencia(a.tendencia)}
         </span>
       </div>
 
@@ -216,13 +201,7 @@ export default function AnalisePage() {
       const { data: sessao } = await supabase.auth.getSession();
       const token = sessao.session?.access_token;
       if (!token) throw new Error('Sessão inválida. Entre de novo.');
-      const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/analises`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
-        },
-      });
+      const r = await chamarFuncao('analises', token);
       const j = await r.json();
       if (!r.ok) throw new Error(j.erro ?? 'Não consegui gerar a análise.');
       setAnalise(j as AnaliseMercado);
@@ -266,7 +245,7 @@ export default function AnalisePage() {
         {comSidebar ? (
           <nav
             aria-label='Seções da análise'
-            className='-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:sticky lg:top-8 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0'
+            className={classeNavSecoes}
           >
             {SECOES_ANALISE.map(({ id, rotulo, icone: Icone }) => {
               const ativa = secaoAtiva === id;
@@ -276,12 +255,7 @@ export default function AnalisePage() {
                   href={`#${id}`}
                   onClick={() => setSecaoAtiva(id)}
                   aria-current={ativa ? 'location' : undefined}
-                  className={cx(
-                    'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-body-2-medium transition-colors',
-                    ativa
-                      ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-                      : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
-                  )}
+                  className={classeNavSecao(ativa)}
                 >
                   <Icone size={18} aria-hidden />
                   {rotulo}
@@ -332,7 +306,7 @@ export default function AnalisePage() {
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <h2 className='text-title-3-semibold text-text-primary'>Panorama da carteira</h2>
               <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_RISCO[analise.risco]}`}>
-                Risco {analise.risco === 'medio' ? 'médio' : analise.risco}
+                {ROTULO_RISCO[analise.risco]}
               </span>
             </div>
             <p className='mt-2 text-body-2-regular text-text-secondary'>{analise.resumo}</p>

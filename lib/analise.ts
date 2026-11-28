@@ -2,6 +2,59 @@ export type Tendencia = 'alta' | 'baixa' | 'lateral';
 export type Sugestao = 'manter' | 'comprar_aos_poucos' | 'vender_parcial' | 'aguardar';
 export type Risco = 'baixo' | 'medio' | 'alto';
 
+// Rótulos e estilos compartilhados pelas telas que mostram a análise.
+export const ROTULO_SUGESTAO: Record<Sugestao, string> = {
+  manter: 'Manter',
+  comprar_aos_poucos: 'Comprar aos poucos',
+  vender_parcial: 'Vender parcial',
+  aguardar: 'Aguardar',
+};
+
+// Versão curta usada nas listas compactas da Home.
+export const ROTULO_SUGESTAO_CURTO: Record<Sugestao, string> = {
+  manter: 'Manter',
+  comprar_aos_poucos: 'Comprar',
+  vender_parcial: 'Vender',
+  aguardar: 'Aguardar',
+};
+
+export const ESTILO_SUGESTAO: Record<Sugestao, string> = {
+  manter: 'bg-background-tertiary-default text-text-secondary',
+  comprar_aos_poucos: 'bg-state-success-base text-state-success-text',
+  vender_parcial: 'bg-background-tertiary-error text-text-error-primary',
+  aguardar: 'bg-state-warning-base text-state-warning-text',
+};
+
+export const ESTILO_TENDENCIA: Record<Tendencia, string> = {
+  alta: 'text-state-success-text',
+  baixa: 'text-text-error-primary',
+  lateral: 'text-text-tertiary',
+};
+
+export const ESTILO_RISCO: Record<Risco, string> = {
+  baixo: 'bg-state-success-base text-state-success-text',
+  medio: 'bg-state-warning-base text-state-warning-text',
+  alto: 'bg-background-tertiary-error text-text-error-primary',
+};
+
+export const TOM_RISCO: Record<Risco, string> = {
+  baixo: 'text-state-success-text',
+  medio: 'text-state-warning-text',
+  alto: 'text-text-error-primary',
+};
+
+export const ROTULO_RISCO: Record<Risco, string> = {
+  baixo: 'Risco baixo',
+  medio: 'Risco médio',
+  alto: 'Risco alto',
+};
+
+export function rotuloTendencia(t: Tendencia) {
+  if (t === 'alta') return 'Tendência de alta';
+  if (t === 'baixa') return 'Tendência de baixa';
+  return 'Tendência lateral';
+}
+
 export type AtivoAnalise = {
   simbolo: string;
   nome: string;

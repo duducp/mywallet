@@ -25,7 +25,7 @@ function dadosErro(error: unknown): DadosErro {
   return { mensagem: e?.message ?? '', codigo: e?.code ?? '' };
 }
 
-export function traduzirErroMfa(error: unknown): string {
+function traduzirErroMfa(error: unknown): string {
   const { mensagem, codigo } = dadosErro(error);
   if (codigo.includes('mfa_recovery_codes_locked')) {
     return 'Muitos códigos errados. Aguarde alguns minutos e tente de novo.';
@@ -90,7 +90,7 @@ type Nivel = 'aal1' | 'aal2' | (string & {});
 // quando `proximo` é 'aal2'. `null` quer dizer desconhecido (a leitura falhou
 // ou não há sessão): quem chama não pode tratar `null` como "não há segundo
 // fator".
-export async function nivelAal(): Promise<{ atual: Nivel | null; proximo: Nivel | null }> {
+async function nivelAal(): Promise<{ atual: Nivel | null; proximo: Nivel | null }> {
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (error) return { atual: null, proximo: null };
   return { atual: data.currentLevel ?? null, proximo: data.nextLevel ?? null };
@@ -132,7 +132,7 @@ async function limparFatoresPendentes() {
   }
 }
 
-export type InscricaoTotp = {
+type InscricaoTotp = {
   id: string;
   qr: string;
   segredo: string;

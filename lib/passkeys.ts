@@ -18,7 +18,7 @@ export function suportaPasskey(): boolean {
   return typeof window !== 'undefined' && !!window.PublicKeyCredential;
 }
 
-export function traduzirErroPasskey(error: unknown): string {
+function traduzirErroPasskey(error: unknown): string {
   const { mensagem, codigo, nome } = dadosErro(error);
 
   if (codigo === 'passkey_disabled') return 'Passkey não está habilitado neste projeto.';

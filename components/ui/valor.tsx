@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
 
@@ -69,13 +69,42 @@ export function useEspiar(podeEspiar: boolean) {
   return { espiando, props };
 }
 
-export type ValorProps = {
+type ValorProps = {
   tipo: 'brl' | 'qtd' | 'pct';
   valor: number | null;
   sinal?: boolean;
   casas?: number;
   className?: string;
 };
+
+/**
+ * Base compartilhada dos valores mascaráveis: aplica o gesto de segurar para
+ * revelar, o aviso visual e o texto para leitores de tela.
+ */
+export function Mascaravel({ mascaravel, mascarado, props, className, rotulo, children }: {
+  mascaravel: boolean;
+  mascarado: boolean;
+  props: ReturnType<typeof useEspiar>['props'];
+  className?: string;
+  rotulo: string;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      {...props}
+      title={mascarado ? 'Mantenha pressionado para ver' : undefined}
+      className={cx(
+        'tabular-nums',
+        mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
+        mascarado && 'underline decoration-dotted underline-offset-2',
+        className,
+      )}
+    >
+      <span aria-hidden={mascarado ? true : undefined}>{children}</span>
+      {mascarado ? <span className='sr-only'>{rotulo}</span> : null}
+    </span>
+  );
+}
 
 export function Valor({ tipo, valor, sinal = true, casas = 2, className }: ValorProps) {
   const v = useValores();
@@ -100,17 +129,8 @@ export function Valor({ tipo, valor, sinal = true, casas = 2, className }: Valor
         : v.pct(valor, { sinal, casas });
 
   return (
-    <span
-      {...props}
-      title={mascarado ? 'Mantenha pressionado para ver' : undefined}
-      className={cx(
-        'tabular-nums',
-        mascaravel && 'cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none]',
-        mascarado && 'underline decoration-dotted underline-offset-2',
-        className,
-      )}
-    >
+    <Mascaravel mascaravel={mascaravel} mascarado={mascarado} props={props} className={className} rotulo='Valor oculto'>
       {texto}
-    </span>
+    </Mascaravel>
   );
 }

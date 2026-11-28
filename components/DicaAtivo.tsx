@@ -1,30 +1,15 @@
 'use client';
 
 import { ArrowRightLinear, MagicStickLinear } from 'solar-icon-set';
-import type { AtivoAnalise, Sugestao, Tendencia } from '@/lib/analise';
+import {
+  ESTILO_SUGESTAO,
+  ROTULO_SUGESTAO,
+  rotuloTendencia,
+  type AtivoAnalise,
+} from '@/lib/analise';
 import { useValores } from '@/lib/privacidade';
 import { Button } from '@/components/base/buttons/button';
 import { Skeleton } from '@/components/ui/skeleton';
-
-const ROTULO: Record<Sugestao, string> = {
-  manter: 'Manter',
-  comprar_aos_poucos: 'Comprar aos poucos',
-  vender_parcial: 'Vender parcial',
-  aguardar: 'Aguardar',
-};
-
-const TOM: Record<Sugestao, string> = {
-  manter: 'bg-background-tertiary-default text-text-secondary',
-  comprar_aos_poucos: 'bg-state-success-base text-state-success-text',
-  vender_parcial: 'bg-background-tertiary-error text-text-error-primary',
-  aguardar: 'bg-state-warning-base text-state-warning-text',
-};
-
-function rotuloTendencia(t: Tendencia) {
-  if (t === 'alta') return 'Tendência de alta';
-  if (t === 'baixa') return 'Tendência de baixa';
-  return 'Tendência lateral';
-}
 
 function rotuloRsi(rsi: number | null) {
   if (rsi == null) return null;
@@ -100,8 +85,8 @@ export function DicaAtivo({ ativo, geradoEm, carregando, onAbrir }: {
 
       <div className='mt-4 rounded-2xl border border-border-button-default bg-background-primary-default p-4'>
         <div className='flex flex-wrap items-center gap-2'>
-          <span className={`rounded-full px-2.5 py-0.5 text-caption-1-semibold ${TOM[ativo.sugestao]}`}>
-            {ROTULO[ativo.sugestao]}
+          <span className={`rounded-full px-2.5 py-0.5 text-caption-1-semibold ${ESTILO_SUGESTAO[ativo.sugestao]}`}>
+            {ROTULO_SUGESTAO[ativo.sugestao]}
           </span>
           <span className='text-body-medium text-text-primary'>{ativo.simbolo}</span>
           {ativo.precoAtual != null ? (

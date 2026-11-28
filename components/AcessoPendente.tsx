@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LogoMyWallet } from '@/components/ui/logo';
 import { Button } from '@/components/base/buttons/button';
 import { Surface } from '@/components/ui/surface';
+import { TelaAcesso } from '@/components/ui/tela-acesso';
 import { Spinner } from '@/components/ui/spinner';
 
 export function AcessoPendente({ email, status, onVerificar, onSair, saindo }: {
@@ -30,18 +30,8 @@ export function AcessoPendente({ email, status, onVerificar, onSair, saindo }: {
   const rejeitado = status === 'rejeitado';
 
   return (
-    <div className='flex min-h-dvh w-full items-center justify-center px-4'>
-      <div className='w-full max-w-[400px]'>
-        <div className='mb-6 flex flex-col items-center text-center'>
-          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'>
-            <LogoMyWallet size={24} />
-          </div>
-          <h1 className='text-title-2-semibold text-text-primary'>
-            {rejeitado ? 'Cadastro não aprovado' : 'Cadastro em análise'}
-          </h1>
-        </div>
-
-        <Surface className='p-6 text-center'>
+    <TelaAcesso titulo={rejeitado ? 'Cadastro não aprovado' : 'Cadastro em análise'}>
+      <Surface className='p-6 text-center'>
           <p className='text-body-2-regular text-text-secondary'>
             {rejeitado
               ? 'Seu cadastro não foi aprovado. Fale com o administrador se achar que foi um engano.'
@@ -53,8 +43,7 @@ export function AcessoPendente({ email, status, onVerificar, onSair, saindo }: {
           <Button variant='ghost' className='mt-2 w-full' onClick={onSair} disabled={saindo}>
             {saindo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair'}
           </Button>
-        </Surface>
-      </div>
-    </div>
+      </Surface>
+    </TelaAcesso>
   );
 }

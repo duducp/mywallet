@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 export type Densidade = 'confortavel' | 'compacto' | 'enxuto';
 
-export const CHAVE_DENSIDADE = 'mywallet:densidade';
+const CHAVE_DENSIDADE = 'mywallet:densidade';
 
 export const DENSIDADES: { valor: Densidade; rotulo: string; descricao: string }[] = [
   { valor: 'confortavel', rotulo: 'Confortável', descricao: 'Mais espaço entre cards, controles e seções.' },
@@ -12,7 +12,7 @@ export const DENSIDADES: { valor: Densidade; rotulo: string; descricao: string }
   { valor: 'enxuto', rotulo: 'Enxuto', descricao: 'Máximo de conteúdo por tela; ideal para telas pequenas.' },
 ];
 
-export const DENSIDADE_PADRAO: Densidade = 'enxuto';
+const DENSIDADE_PADRAO: Densidade = 'enxuto';
 
 function lerDensidade(): Densidade {
   if (typeof window === 'undefined') return DENSIDADE_PADRAO;

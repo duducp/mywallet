@@ -13,7 +13,7 @@ export type Usuario = {
   aprovado_em: string | null;
 };
 
-export type PerfilUsuario = Pick<Usuario, 'id' | 'email' | 'nome' | 'sobrenome' | 'status' | 'admin'>;
+type PerfilUsuario = Pick<Usuario, 'id' | 'email' | 'nome' | 'sobrenome' | 'status' | 'admin'>;
 
 const COLUNAS = 'id, email, nome, sobrenome, status, admin, criado_em, aprovado_em';
 

@@ -4,16 +4,10 @@ import Link from 'next/link';
 import { AltArrowRightLinear, MoneyBagLinear, WalletLinear } from 'solar-icon-set';
 import type { Lancamento } from '@/lib/supabase';
 import { totalLancamento, type Posicao } from '@/lib/carteira';
+import { badgeTipo, rotuloTipo } from '@/lib/lancamento';
 import { fmtData } from '@/lib/util';
 import { Valor } from '@/components/ui/valor';
 import { EmptyState } from '@/components/ui/empty-state';
-
-const rotuloTipo = (t: string) => (t === 'compra' ? 'Compra' : t === 'venda' ? 'Venda' : 'Ganho');
-const badgeTipo = (t: string) => t === 'compra'
-  ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-  : t === 'ganho'
-    ? 'bg-state-success-base text-state-success-text'
-    : 'bg-background-tertiary-error text-text-error-primary';
 
 function hrefLancamento(id: string, de?: string) {
   const params = new URLSearchParams({ tipo: 'lancamento', id });

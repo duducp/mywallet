@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogoMyWallet } from '@/components/ui/logo';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Surface } from '@/components/ui/surface';
+import { TelaAcesso } from '@/components/ui/tela-acesso';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 
@@ -56,15 +56,7 @@ export default function RedefinirSenha() {
   }
 
   return (
-    <div className='flex min-h-dvh w-full items-center justify-center px-4 pb-[calc(var(--spacing)*10_+_env(safe-area-inset-bottom))] pt-[calc(var(--spacing)*10_+_env(safe-area-inset-top))]'>
-      <div className='w-full max-w-[400px]'>
-        <div className='mb-8 flex flex-col items-center text-center'>
-          <div className='mb-4 grid size-12 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'>
-            <LogoMyWallet size={24} />
-          </div>
-          <h1 className='text-title-2-semibold text-text-primary'>Redefinir senha</h1>
-        </div>
-
+    <TelaAcesso titulo='Redefinir senha'>
         {estado === 'invalido' && (
           <Surface className='p-6'>
             <p className='text-body-regular text-text-secondary'>
@@ -89,7 +81,6 @@ export default function RedefinirSenha() {
             </Button>
           </Surface>
         )}
-      </div>
-    </div>
+    </TelaAcesso>
   );
 }

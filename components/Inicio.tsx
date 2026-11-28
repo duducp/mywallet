@@ -14,6 +14,7 @@ import { Button } from '@/components/base/buttons/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton, SkeletonLinhas } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErroCargaCarteira } from '@/components/ui/erro-carga-carteira';
 import { useShell } from '@/components/ui/shell-context';
 import { CartaoPatrimonio } from '@/components/carteira/CartaoPatrimonio';
 import { DicasAssistente } from '@/components/carteira/DicasAssistente';
@@ -220,13 +221,7 @@ export default function Inicio() {
       ) : null}
 
       {erroCarga && lancs.length === 0 ? (
-        <EmptyState
-          icone={RefreshLinear}
-          titulo='Não consegui carregar sua carteira'
-          descricao='Verifique sua conexão e tente de novo.'
-        >
-          <Button onClick={() => carregar(true)} leadingIcon={RefreshLinear}>Tentar de novo</Button>
-        </EmptyState>
+        <ErroCargaCarteira onTentar={() => carregar(true)} />
       ) : carregando ? (
         <div className='space-y-3' aria-busy>
           <Skeleton className='h-56 w-full rounded-3xl' />

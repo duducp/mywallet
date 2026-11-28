@@ -11,9 +11,9 @@ import {
 
 export { CHAVE_SIDEBAR, LARGURA_MAX, LARGURA_MIN, LARGURA_PADRAO, LARGURA_TRILHO, limitarLargura } from '@/lib/sidebar-constantes';
 
-export type EstadoSidebar = { largura: number; recolhida: boolean };
+type EstadoSidebar = { largura: number; recolhida: boolean };
 
-export const SIDEBAR_PADRAO: EstadoSidebar = { largura: LARGURA_PADRAO, recolhida: false };
+const SIDEBAR_PADRAO: EstadoSidebar = { largura: LARGURA_PADRAO, recolhida: false };
 
 function persistir(estado: EstadoSidebar) {
   try {
