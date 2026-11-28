@@ -724,7 +724,6 @@ export default function Painel() {
       <PageHeader
         titulo='Carteira'
         subtitulo='Acompanhe seus investimentos'
-        atalhoContas
         acoes={atualizacoes.length || silencioAte > Date.now() ? (
           <div className='flex items-center gap-2'>
             {atualizacoes.length ? (

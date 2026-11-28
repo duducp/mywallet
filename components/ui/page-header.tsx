@@ -5,10 +5,8 @@ import { ArrowLeftLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
 import { PrivacidadeBotao } from '@/components/ui/privacidade-botao';
-import { useContas } from '@/lib/contas';
-import { useShell } from '@/components/ui/shell-context';
 
-export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privacidade = true, atalhoContas = false, className }: {
+export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privacidade = true, className }: {
   titulo: string;
   subtitulo?: ReactNode;
   voltar?: boolean;
@@ -16,14 +14,8 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
   acoes?: ReactNode;
   // Use false em telas sem valores exibidos.
   privacidade?: boolean;
-  /** Mostra o avatar de troca de conta no mobile (só na home). */
-  atalhoContas?: boolean;
   className?: string;
 }) {
-  const { contas, ativa } = useContas();
-  const { abrirContas } = useShell();
-  const email = contas.find((c) => c.uid === ativa)?.email ?? '';
-
   return (
     <>
       <header
@@ -48,17 +40,6 @@ export function PageHeader({ titulo, subtitulo, voltar, onVoltar, acoes, privaci
         <div className='flex shrink-0 items-center gap-1'>
           {privacidade ? <PrivacidadeBotao /> : null}
           {acoes}
-          {atalhoContas && email ? (
-            <button
-              type='button'
-              onClick={abrirContas}
-              aria-label='Trocar de conta'
-              title={email}
-              className='grid size-10 place-items-center rounded-full bg-accent-50 text-caption-1-semibold text-accent-700 outline-none transition-colors hover:bg-accent-100 focus-visible:ring-2 focus-visible:ring-border-focus-ring dark:bg-accent-900/60 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
-            >
-              {(email[0] ?? '?').toUpperCase()}
-            </button>
-          ) : null}
         </div>
       </header>
     </>
