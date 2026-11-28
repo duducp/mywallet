@@ -9,6 +9,7 @@ import { atualizarDados } from '@/lib/atualizar';
 import { NAV, navAtiva, type ChaveNav } from '@/lib/navegacao';
 import { PrivacidadeProvider } from '@/lib/privacidade';
 import { useContas } from '@/lib/contas';
+import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
 import { cx } from '@/utils/cx';
 import { Button } from '@/components/base/buttons/button';
 import { PullToRefresh } from '@/components/ui/pull-to-refresh';
@@ -51,6 +52,8 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
   const [formOcupado, setFormOcupado] = useState(false);
   const [resetForm, setResetForm] = useState(0);
   const cliqueConta = useRef<number | null>(null);
+  const cliqueContaMobile = useRef<number | null>(null);
+  const iniciaisConta = iniciaisUsuario({ nome, sobrenome: '', email });
 
   const cancelarCliqueConta = () => {
     if (cliqueConta.current !== null) {
@@ -117,7 +120,21 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
     setChatAberto(false);
   }, [uid]);
 
-  useEffect(() => cancelarCliqueConta, []);
+  useEffect(() => () => {
+    cancelarCliqueConta();
+    if (cliqueContaMobile.current !== null) {
+      window.clearTimeout(cliqueContaMobile.current);
+      cliqueContaMobile.current = null;
+    }
+  }, []);
+
+  // Se a rota mudar antes da janela do duplo toque, não navega para Conta.
+  useEffect(() => {
+    if (cliqueContaMobile.current !== null) {
+      window.clearTimeout(cliqueContaMobile.current);
+      cliqueContaMobile.current = null;
+    }
+  }, [pathname]);
 
   // Fechar o diálogo descarta o formulário de adicionar conta.
   useEffect(() => {
@@ -154,6 +171,56 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
         <span className='w-full truncate text-center text-caption-2-medium'>
           {rotulo}
         </span>
+        <span
+          aria-hidden
+          className={cx('absolute bottom-0 h-[2.5px] w-7 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
+        />
+      </Link>
+    );
+  }
+
+  function itemConta() {
+    const selecionado = ativo('conta');
+    const cancelar = () => {
+      if (cliqueContaMobile.current !== null) {
+        window.clearTimeout(cliqueContaMobile.current);
+        cliqueContaMobile.current = null;
+      }
+    };
+    const clicar = (e: React.MouseEvent<HTMLAnchorElement>) => {
+      // Espera a janela do duplo toque antes de navegar.
+      if (cliqueContaMobile.current !== null) return;
+      e.preventDefault();
+      cliqueContaMobile.current = window.setTimeout(() => {
+        cliqueContaMobile.current = null;
+        router.push('/conta');
+      }, 250);
+    };
+    const duploClique = (e: React.MouseEvent<HTMLAnchorElement>) => {
+      e.preventDefault();
+      cancelar();
+      void alternarConta();
+    };
+    return (
+      <Link
+        href='/conta'
+        aria-current={selecionado ? 'page' : undefined}
+        onClick={clicar}
+        onDoubleClick={duploClique}
+        className={cx(
+          'relative flex min-h-[calc(var(--spacing)*12)] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 pt-1.5 transition-colors',
+          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary',
+        )}
+      >
+        <span
+          className={cx(
+            'grid size-8 place-items-center rounded-full text-caption-2-semibold transition-colors',
+            selecionado ? 'bg-accent-600 text-text-white' : 'bg-background-tertiary-default text-text-primary',
+          )}
+        >
+          {iniciaisConta}
+        </span>
+        <span className='w-full truncate text-center text-caption-2-medium'>Conta</span>
         <span
           aria-hidden
           className={cx('absolute bottom-0 h-[2.5px] w-7 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
@@ -225,7 +292,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
             </ComTooltip>
 
             {itemNav(NAV[2])}
-            {itemNav(NAV[3])}
+            {itemConta()}
           </div>
         </nav>
 

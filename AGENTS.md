@@ -356,8 +356,10 @@ Tabelas usadas: `lancamentos`, `precos_mercado` e `uso_assistente`
 - O bloco de conta no rodapé da sidebar abre o Dialog “Contas” com troca
   instantânea; **dois cliques** alternam para a próxima conta salva (com uma só,
   mostra um toast). O diálogo mantém “Minha conta” e “Adicionar conta” (formulário
-  inline, sem deslogar) e não tem mais “Gerenciar contas”. O header mobile não
-  tem avatar de conta
+  inline, sem deslogar) e não tem mais “Gerenciar contas”. No mobile, o item
+  **Conta** da barra inferior mostra as iniciais no lugar do ícone e o **toque
+  duplo** alterna entre as contas (o toque simples abre `/conta` após 250 ms). O
+  header mobile não tem avatar de conta
 - A seção “Contas” de `/conta` mantém o cartão da conta atual, o contador e a
   lista “Trocar conta” (caminho de troca no mobile), além de “Adicionar conta”
   inline; “Sair” da conta ativa continua em **Conta → Sessão**
