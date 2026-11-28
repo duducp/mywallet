@@ -118,10 +118,12 @@ export function Composer() {
       const mensagem = s.thread.messages[i];
       if (mensagem.role !== 'user') continue;
       const custom = mensagem.metadata.custom as Record<string, unknown> | undefined;
-      return Boolean(custom?.confirmacao) && s.thread.isRunning;
+      return (Boolean(custom?.confirmacao) || Array.isArray(custom?.confirmacoes))
+        && s.thread.isRunning;
     }
     return false;
   });
+  const anexos = useAuiState((s) => s.composer.attachments.length);
 
   return (
     <ComposerPrimitive.Root className='px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
@@ -140,13 +142,24 @@ export function Composer() {
           />
 
           <div className='mt-1 flex items-center gap-2'>
-            <ComposerPrimitive.AddAttachment asChild>
-              <BotaoIcone
-                icone={GalleryLinear}
-                rotulo='Anexar comprovante'
-                className='size-9'
-              />
-            </ComposerPrimitive.AddAttachment>
+            {anexos < 4 ? (
+              <>
+                <ComposerPrimitive.AddAttachment asChild>
+                  <BotaoIcone
+                    icone={GalleryLinear}
+                    rotulo='Anexar comprovante (até 4)'
+                    className='size-9'
+                  />
+                </ComposerPrimitive.AddAttachment>
+                {anexos > 0 ? (
+                  <span className='text-caption-1-regular text-text-tertiary' aria-label={`${anexos} de 4 imagens`}>
+                    {anexos}/4
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <span className='text-caption-1-regular text-text-tertiary'>4/4 imagens</span>
+            )}
 
             <span className='flex-1 text-caption-1-regular text-text-tertiary'>
               <span className='hidden pointer-coarse:hidden sm:inline'>Enter envia · Shift+Enter nova linha</span>
