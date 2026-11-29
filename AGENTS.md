@@ -716,10 +716,12 @@ protegendo por `user_id`.
 - Os preços em destaque da faixa também são revalidados quando `versao` muda
   (realtime/60 s/foco), com folga de 30 s entre chamadas à CoinGecko
 - Alertas de preço ficam na Home: o **toast** é o padrão e pode ser trocado por
-  **modal** em **Conta → Alertas de preço** (a preferência fica no
-  `localStorage`, `mywallet:alertas-precos`, e é do dispositivo). No modo toast,
-  um aviso curto abre o resumo ao tocar em “Ver”; no modal, o resumo abre
-  sozinho
+  **modal** ou **desativado** em **Conta → Alertas de preço** (a preferência
+  fica no `localStorage`, `mywallet:alertas-precos`, e é do dispositivo). No modo
+  toast, um aviso curto abre o resumo ao tocar em “Ver”; no modal, o resumo abre
+  sozinho. Desativado não mostra aviso nenhum, mas as cotações continuam
+  atualizando em segundo plano e os resumos seguem no histórico do ícone de
+  gráfico no cabeçalho
 - O silêncio é por sessão (`sessionStorage`, `mywallet:silenciar-precos`), com
   30 min / 1 h / 4 h / 24 h; enquanto silenciado nenhum alerta aparece, mas os
   resumos continuam disponíveis no histórico do modal. O header mostra um sino

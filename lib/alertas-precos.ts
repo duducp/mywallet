@@ -1,4 +1,4 @@
-export type ModoAlertaPrecos = 'modal' | 'toast';
+export type ModoAlertaPrecos = 'modal' | 'toast' | 'off';
 
 const MODO_KEY = 'mywallet:alertas-precos';
 const SILENCIO_KEY = 'mywallet:silenciar-precos';
@@ -12,7 +12,8 @@ export const DURACOES_SILENCIO = [
 
 export function lerModoAlerta(): ModoAlertaPrecos {
   if (typeof window === 'undefined') return 'toast';
-  return localStorage.getItem(MODO_KEY) === 'modal' ? 'modal' : 'toast';
+  const salvo = localStorage.getItem(MODO_KEY);
+  return salvo === 'modal' || salvo === 'off' ? salvo : 'toast';
 }
 
 export function salvarModoAlerta(modo: ModoAlertaPrecos) {

@@ -126,8 +126,14 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
     guardarHistoricoPrecos(lista);
     setIndiceAtualizacao(lista.length - 1);
 
-    const silenciado = precosSilenciados();
-    if (silenciado) {
+    const modo = lerModoAlerta();
+    // Desativado: sem aviso, mas o resumo entra no histórico (o gráfico no
+    // cabeçalho continua abrindo) e as cotações seguem atualizando.
+    if (modo === 'off') {
+      ultimoResumoVistoRef.current = resumo.quando;
+      return;
+    }
+    if (precosSilenciados()) {
       ultimoResumoVistoRef.current = resumo.quando;
       return;
     }
@@ -135,7 +141,7 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
     // de liberação avisar quando a tela voltar a ficar livre.
     if (bloqueado) return;
 
-    if (lerModoAlerta() === 'toast') {
+    if (modo === 'toast') {
       ultimoResumoVistoRef.current = resumo.quando;
       const primeiro = resumo.mudancas[0];
       const texto = resumo.mudancas.length === 1 && primeiro
@@ -162,9 +168,14 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
     if (!lista.length) return;
     const ultima = lista[lista.length - 1];
     if (!ultima || ultima.quando === ultimoResumoVistoRef.current) return;
+    const modo = lerModoAlerta();
+    if (modo === 'off') {
+      ultimoResumoVistoRef.current = ultima.quando;
+      return;
+    }
     if (precosSilenciados()) return;
 
-    if (lerModoAlerta() === 'toast') {
+    if (modo === 'toast') {
       ultimoResumoVistoRef.current = ultima.quando;
       const primeiro = ultima.mudancas[0];
       const texto = ultima.mudancas.length === 1 && primeiro

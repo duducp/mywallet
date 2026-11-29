@@ -37,6 +37,12 @@ export function SecaoAlertas() {
   function mudarModo(valor: ModoAlertaPrecos) {
     setModoAlerta(valor);
     salvarModoAlerta(valor);
+    if (valor === 'off') {
+      // Desativado substitui o silêncio temporário; ao voltar, não fica um
+      // prazo antigo escondido.
+      reativarPrecos();
+      setSilencio(0);
+    }
   }
 
   function silenciar(ms: number, rotulo: string) {
@@ -54,7 +60,7 @@ export function SecaoAlertas() {
   return (
     <Surface className='p-6'>
       <p className='text-body-medium text-text-primary'>Alertas de preço</p>
-      <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Escolha como avisar quando os preços mudarem.</p>
+      <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Escolha como avisar quando os preços mudarem, ou desligue só os avisos.</p>
 
       <SegmentedControl
         className='mt-3'
@@ -65,39 +71,44 @@ export function SecaoAlertas() {
         opcoes={[
           { valor: 'modal', rotulo: 'Modal' },
           { valor: 'toast', rotulo: 'Toast' },
+          { valor: 'off', rotulo: 'Desativado' },
         ]}
       />
       <p className='mt-2 text-caption-1-regular text-text-tertiary'>
         {modoAlerta === 'modal'
           ? 'O resumo abre sozinho a cada mudança.'
-          : 'Um aviso aparece; toque nele para abrir o resumo.'}
+          : modoAlerta === 'toast'
+            ? 'Um aviso aparece; toque nele para abrir o resumo.'
+            : 'Nenhum aviso aparece. As cotações continuam atualizando em segundo plano.'}
       </p>
 
-      <div className='mt-4 border-t border-separator-border pt-3'>
-        <div className='flex items-center justify-between gap-2'>
-          <p className='text-caption-1-semibold text-text-secondary'>Silenciar por</p>
-          {silencio > Date.now() ? (
-            <span className='rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-tertiary'>
-              Até {new Date(silencio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-            </span>
-          ) : null}
-        </div>
+      {modoAlerta !== 'off' ? (
+        <div className='mt-4 border-t border-separator-border pt-3'>
+          <div className='flex items-center justify-between gap-2'>
+            <p className='text-caption-1-semibold text-text-secondary'>Silenciar por</p>
+            {silencio > Date.now() ? (
+              <span className='rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-tertiary'>
+                Até {new Date(silencio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            ) : null}
+          </div>
 
-        <div className='mt-2 flex flex-wrap gap-2'>
-          {DURACOES_SILENCIO.map((d) => (
-            <Button key={d.rotulo} variant='secondary' size='small' onClick={() => silenciar(d.ms, d.rotulo)}>
-              {d.rotulo}
-            </Button>
-          ))}
-          {silencio > Date.now() ? (
-            <Button variant='ghost' size='small' onClick={reativar}>Reativar</Button>
-          ) : null}
-        </div>
+          <div className='mt-2 flex flex-wrap gap-2'>
+            {DURACOES_SILENCIO.map((d) => (
+              <Button key={d.rotulo} variant='secondary' size='small' onClick={() => silenciar(d.ms, d.rotulo)}>
+                {d.rotulo}
+              </Button>
+            ))}
+            {silencio > Date.now() ? (
+              <Button variant='ghost' size='small' onClick={reativar}>Reativar</Button>
+            ) : null}
+          </div>
 
-        <p className='mt-2 text-caption-1-regular text-text-tertiary'>
-          O silêncio vale só nesta sessão do navegador. A preferência de Modal/Toast fica neste aparelho.
-        </p>
-      </div>
+          <p className='mt-2 text-caption-1-regular text-text-tertiary'>
+            O silêncio vale só nesta sessão do navegador. A preferência de aviso fica neste aparelho.
+          </p>
+        </div>
+      ) : null}
     </Surface>
   );
 }
