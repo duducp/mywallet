@@ -4,17 +4,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear,
-  ArrowRightDownLinear, ArrowRightUpLinear, BillListLinear, FilterLinear,
-  TransferHorizontalLinear, WadOfMoneyLinear, WalletLinear,
+  BillListLinear, FilterLinear, WadOfMoneyLinear, WalletLinear,
 } from 'solar-icon-set';
 import { useFinancialEntries } from '@/lib/use-finance';
 import {
   accountBalances, currentMonth, monthKey, monthLabel, shiftMonth, summaryOf,
-  categoryLabel, type EntryKind, type FinancialEntry,
+  type EntryKind, type FinancialEntry,
 } from '@/lib/finance';
 import { fmtData } from '@/lib/util';
 import { comRetorno } from '@/lib/retorno';
-import { cx } from '@/utils/cx';
 import { Button } from '@/components/base/buttons/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
@@ -24,7 +22,10 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton, SkeletonLinhas } from '@/components/ui/skeleton';
 import { IconeBotao } from '@/components/ui/icone-botao';
+import { DataView } from '@/components/ui/data-view';
 import { EntryDialog } from '@/components/finance/EntryDialog';
+import { CartaoMovimentacao } from '@/components/finance/cartao-movimentacao';
+import { useColunasMovimentacoes } from '@/components/finance/colunas-movimentacoes';
 import { ChipFiltro } from '@/components/ui/chip-filtro';
 import { DialogoFiltrosDinheiro, type OrdemDinheiro } from '@/components/finance/dialogo-filtros-dinheiro';
 
@@ -69,11 +70,17 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
     return ordem === 'antigas' ? [...lista].reverse() : lista;
   }, [entries, mes, filtro, conta, ordem]);
 
-  const porDia = useMemo(() => {
-    const mapa = new Map<string, FinancialEntry[]>();
-    for (const e of visiveis) mapa.set(e.occurred_on, [...(mapa.get(e.occurred_on) ?? []), e]);
-    return [...mapa.entries()];
-  }, [visiveis]);
+  // Número de exibição: posição da movimentação no histórico, do mais antigo
+  // para o mais novo (não muda com filtro nem com o mês aberto).
+  const numeros = useMemo(() => {
+    const ordenadas = [...entries].sort(
+      (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
+    );
+    const mapa = new Map<string, number>();
+    ordenadas.forEach((e, i) => mapa.set(e.id, i + 1));
+    return mapa;
+  }, [entries]);
+  const colunas = useColunasMovimentacoes(numeros);
 
   useEffect(() => {
     router.prefetch('/nova?aba=dinheiro');
@@ -254,54 +261,14 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
           )
         ) : (
           <div className='flex flex-col gap-4'>
-            {porDia.map(([dia, itens]) => (
-              <section key={dia}>
-                <p className='mb-1.5 px-1 text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>
-                  {fmtData(dia)}
-                </p>
-                <Surface className='divide-y divide-separator-border'>
-                  {itens.map((e) => {
-                    const entrada = e.type === 'income';
-                    const transferencia = e.type === 'transfer';
-                    return (
-                      <button
-                        key={e.id}
-                        type='button'
-                        onClick={() => setAberta(e)}
-                        className='flex w-full items-center gap-3 px-3 py-3 text-left transition-colors first:rounded-t-3xl last:rounded-b-3xl hover:bg-background-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
-                      >
-                        <span
-                          className={cx(
-                            'grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default',
-                            transferencia ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary',
-                          )}
-                        >
-                          {transferencia
-                            ? <TransferHorizontalLinear size={18} aria-hidden />
-                            : entrada
-                              ? <ArrowRightUpLinear size={18} aria-hidden />
-                              : <ArrowRightDownLinear size={18} aria-hidden />}
-                        </span>
-                        <span className='min-w-0 flex-1'>
-                          <span className='block truncate text-body-2-medium text-text-primary'>{e.description}</span>
-                          <span className='block truncate text-caption-1-regular text-text-tertiary'>
-                            {categoryLabel(e.type, e.category)}
-                            {transferencia
-                              ? e.account && e.account_to ? ` · ${e.account} → ${e.account_to}` : ''
-                              : e.account ? ` · ${e.account}` : ''}
-                          </span>
-                        </span>
-                        <Money
-                          valor={transferencia ? e.amount : entrada ? e.amount : -e.amount}
-                          tom={transferencia ? 'neutro' : 'auto'}
-                          className='shrink-0 text-body-2-medium tabular-nums'
-                        />
-                      </button>
-                    );
-                  })}
-                </Surface>
-              </section>
-            ))}
+            <DataView
+              itens={visiveis}
+              colunas={colunas}
+              chave={(e) => e.id}
+              onItemClick={(e) => setAberta(e)}
+              rotuloItem={(e) => `Ver detalhes da movimentação #${numeros.get(e.id) ?? '-'} de ${fmtData(e.occurred_on)}`}
+              card={(e) => <CartaoMovimentacao entry={e} numero={numeros.get(e.id)} />}
+            />
 
             <Surface className='flex items-center justify-between gap-2 px-4 py-3'>
               <span className='text-caption-1-regular text-text-tertiary'>Saldo acumulado</span>

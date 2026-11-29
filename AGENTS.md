@@ -80,8 +80,9 @@ components/
                  DialogoPrecos, DialogoAnalise (diálogos da Home),
                  FinanceOverview (resumo do dinheiro) e CryptoOverview
                  (resumo da cripto) no topo da Home
-  finance/       EntryForm (entrada/saída), EntryDialog (detalhes, editar,
-                 apagar) e icons (ícone de cada categoria)
+  finance/       EntryForm (entrada/saída/transferência), EntryDialog (detalhes,
+                 editar, apagar), icons (ícone de cada categoria), colunas-
+                 movimentacoes e cartao-movimentacao (tabela e card da lista)
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico; peças da lista de
                  lançamentos (cartao-lancamento, colunas-lancamentos,
@@ -329,7 +330,9 @@ protegendo por `user_id`.
   setas de mês, “Voltar para este mês”, entradas/saídas/saldo); abaixo vêm o
   card **Contas** e a seção **Movimentações**, com contagem no cabeçalho,
   botões **Filtros** (conta e ordem no diálogo) e **Nova**, filtro de tipo,
-  lista agrupada por dia e “Saldo acumulado”; clicar numa linha abre
+  tabela `DataView` no padrão do cripto (`# · Data · Descrição · Tipo ·
+  Categoria · Conta · Valor`, card equivalente no mobile; o `#` é a posição no
+  histórico, calculada na hora) e “Saldo acumulado”; clicar numa linha abre
   `EntryDialog` com editar e apagar. O cabeçalho e as ações seguem o padrão da
   aba Cripto; `/finance` apenas redireciona para essa aba (preservando
   `?month=`)
@@ -352,8 +355,9 @@ protegendo por `user_id`.
   seguem o mesmo desenho: badge, título em caption, CTA em pill, divisória e
   métricas. Esses valores são dados do usuário e obedecem ao olho (`Money`). O
   saldo acumulado também entra no patrimônio total do card acima
-- O assistente registra movimentações financeiras (entrada/saída); transferência
-  entre contas ainda só pelo formulário
+- O assistente registra entradas, saídas e transferências de dinheiro; consultar
+  a carteira devolve também saldo por conta, transferências recentes e o
+  patrimônio total (cripto + dinheiro)
 
 ## Análise de mercado
 
@@ -394,16 +398,18 @@ protegendo por `user_id`.
 - A confirmação de card (`{ confirmacao }`) continua em JSON
 - `GET /api/chat` devolve o uso do usuário (hora/dia/imagens) para o contador
 - Ferramentas: `registrar_compra`, `registrar_venda`, `registrar_ganho`,
-  `registrar_movimentacao` (entrada/saída de dinheiro), `atualizar_precos`,
-  `consultar_preco`, `consultar_carteira`, `propor_lancamento`,
-  `fora_do_escopo`
+  `registrar_movimentacao` (entrada/saída/transferência de dinheiro),
+  `atualizar_precos`, `consultar_preco`, `consultar_carteira`,
+  `propor_lancamento`, `fora_do_escopo`
 - `ui` é uma lista de blocos tipados (`carteira`, `cotacoes`, `lancamento`,
   `movimentacao`) definidos em `lib/chat-blocos.ts`; `lancamento` e
   `movimentacao` incluem `id` para desfazer (tabela `lancamentos` ou
   `financial_entries`)
 - `consultar_carteira` também devolve o dinheiro em conta (entradas − saídas),
-  exibido no card da carteira, e aceita `mes` (AAAA-MM) para o recorte mensal;
-  compra/venda de cripto nunca vira movimentação de dinheiro
+  `saldo_por_conta`, `transferencias_recentes` e `patrimonio_total`
+  (cripto + dinheiro); aceita `mes` (AAAA-MM) para o recorte mensal. O dinheiro
+  é exibido no card da carteira; compra/venda de cripto nunca vira movimentação
+  de dinheiro
 - **Nunca** renderize HTML/markup gerado pelo modelo (`dangerouslySetInnerHTML`
   é proibido); Markdown leve vai por `components/ui/texto-rico.tsx`
 - O `ui` não volta para o modelo; o histórico enviado à IA é só
