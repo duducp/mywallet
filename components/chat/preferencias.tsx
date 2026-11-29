@@ -7,10 +7,7 @@ import { lerAssistenteInicio, salvarAssistenteInicio } from '@/lib/assistente-in
 
 type Valor = 'off' | 'on';
 
-/**
- * Preferências do assistente. Hoje só a abertura automática ao acessar o app;
- * a escolha fica neste aparelho (como tema e densidade).
- */
+/** Preferências do assistente; a escolha fica neste aparelho. */
 export function PreferenciasAssistente({
   aberto,
   onFechar,
@@ -30,30 +27,21 @@ export function PreferenciasAssistente({
   }
 
   return (
-    <Dialog aberto={aberto} onFechar={onFechar} titulo='Preferências do assistente'>
-      <div className='mt-4 border-t border-separator-border pt-4'>
-        <p className='text-body-2-medium text-text-primary'>Abrir o assistente ao iniciar</p>
-        <p className='mt-1 text-caption-1-regular text-text-tertiary'>
-          Ao acessar o app neste aparelho, o assistente já aparece. No desktop como
-          drawer; no celular, em tela cheia.
-        </p>
-
+    <Dialog aberto={aberto} onFechar={onFechar} titulo='Assistente'>
+      <div className='mt-4 flex items-center justify-between gap-3 border-t border-separator-border pt-4'>
+        <div className='min-w-0'>
+          <p className='text-body-2-medium text-text-primary'>Abrir ao iniciar</p>
+          <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Só neste aparelho.</p>
+        </div>
         <SegmentedControl
-          className='mt-3'
-          expandir
           rotulo='Abrir o assistente ao iniciar'
           valor={inicio}
           onChange={mudar}
           opcoes={[
-            { valor: 'off', rotulo: 'Desligado' },
-            { valor: 'on', rotulo: 'Ligado' },
+            { valor: 'off', rotulo: 'Não' },
+            { valor: 'on', rotulo: 'Sim' },
           ]}
         />
-
-        <p className='mt-2 text-caption-1-regular text-text-tertiary'>
-          Vale só neste aparelho. Navegar entre as telas não reabre o assistente; ele
-          aparece de novo na próxima vez que você acessar o app.
-        </p>
       </div>
     </Dialog>
   );
