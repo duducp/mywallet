@@ -402,8 +402,8 @@ protegendo por `user_id`.
   em rem encolhem juntos), força fundo branco/texto escuro e margem de 12mm.
   Aviso fixo: relatório informativo, não substitui a apuração oficial nem
   contador
-- Entrada em **Conta → Relatório anual** e atalho no cabeçalho da Carteira; a
-  página não tem ação de escrita
+- Entrada pelo atalho no cabeçalho da Carteira; a página não tem ação de
+  escrita
 
 ## Análise de mercado
 
