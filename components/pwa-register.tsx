@@ -12,48 +12,84 @@ export function PwaRegister() {
     if (process.env.NODE_ENV !== 'production') return;
     if (!('serviceWorker' in navigator)) return;
 
-    let pediuAtualizacao = false;
-    const aoTrocarControle = () => {
-      // Sempre recarrega quando o usuário pediu; antes o reload dependia de a
-      // página já estar sob controle do worker, o que falhava na 1ª instalação.
-      if (pediuAtualizacao) window.location.reload();
+    const PENDENTE = 'mywallet:sw-atualizacao';
+    const RETOMAR_MS = 60_000;
+
+    const lerPedido = () => {
+      try { return Number(window.sessionStorage.getItem(PENDENTE) ?? 0); } catch { return 0; }
     };
-    navigator.serviceWorker.addEventListener('controllerchange', aoTrocarControle);
-
-    const avisar = (worker: ServiceWorker | null) => {
-      if (!worker || !navigator.serviceWorker.controller || avisado.current) return;
-
-      const oferecer = () => {
-        if (worker.state !== 'installed' || avisado.current) return;
-        avisado.current = true;
-        mostrar('Nova versão disponível.', 'info', {
-          duracao: null,
-          acao: {
-            rotulo: 'Atualizar',
-            onClick: () => {
-              pediuAtualizacao = true;
-              worker.postMessage({ tipo: 'ativar' });
-              // Fallback: se o navegador não disparar controllerchange (por
-              // exemplo, worker sem controle da página), recarrega mesmo assim.
-              window.setTimeout(() => {
-                if (pediuAtualizacao) window.location.reload();
-              }, 1500);
-            },
-          },
-        });
-      };
-
-      if (worker.state === 'installed') oferecer();
-      else worker.addEventListener('statechange', oferecer);
+    const marcarPedido = () => {
+      try { window.sessionStorage.setItem(PENDENTE, String(Date.now())); } catch { /* modo privado */ }
+    };
+    const limparPedido = () => {
+      try { window.sessionStorage.removeItem(PENDENTE); } catch { /* modo privado */ }
     };
 
     let registro: ServiceWorkerRegistration | null = null;
+    let pediuAtualizacao = false;
+
+    const aoTrocarControle = () => {
+      // Só recarrega quando foi um pedido nosso; a 1ª instalação também troca
+      // de controlador e não deve recarregar a página.
+      if (!pediuAtualizacao) return;
+      limparPedido();
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', aoTrocarControle);
+
+    // Pede a ativação e retoma uma vez se o worker continuar esperando. Nunca
+    // recarrega no braço: recarregar sem ativar deixava o toast voltar em loop.
+    const ativar = (alvo: ServiceWorker | null) => {
+      if (!alvo) return;
+      pediuAtualizacao = true;
+      marcarPedido();
+      alvo.postMessage({ tipo: 'ativar' });
+
+      window.setTimeout(async () => {
+        if (!pediuAtualizacao) return;
+        const atual = await navigator.serviceWorker.getRegistration();
+        if (atual?.waiting) atual.waiting.postMessage({ tipo: 'ativar' });
+      }, 2000);
+    };
+
+    const tratarPendente = (registration: ServiceWorkerRegistration) => {
+      const alvo = registration.waiting;
+      if (!alvo || !navigator.serviceWorker.controller) return;
+
+      // Um pedido recente que não concluiu: retoma a ativação sem repetir o toast.
+      const pedidoEm = lerPedido();
+      if (pedidoEm && Date.now() - pedidoEm < RETOMAR_MS) {
+        ativar(alvo);
+        return;
+      }
+
+      if (avisado.current) return;
+      avisado.current = true;
+      mostrar('Nova versão disponível.', 'info', {
+        duracao: null,
+        acao: {
+          rotulo: 'Atualizar',
+          onClick: () => ativar(registration.waiting ?? alvo),
+        },
+      });
+    };
 
     const registrar = async () => {
       try {
         registro = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-        registro.addEventListener('updatefound', () => avisar(registro?.installing ?? null));
-        avisar(registro.waiting);
+
+        registro.addEventListener('updatefound', () => {
+          const novo = registro?.installing;
+          if (!novo || !registro) return;
+          const aoMudar = () => {
+            if (novo.state !== 'installed') return;
+            novo.removeEventListener('statechange', aoMudar);
+            if (registro) tratarPendente(registro);
+          };
+          novo.addEventListener('statechange', aoMudar);
+        });
+
+        tratarPendente(registro);
       } catch {
         // Sem PWA: o app continua funcionando normalmente no navegador.
       }
