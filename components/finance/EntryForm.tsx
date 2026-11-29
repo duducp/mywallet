@@ -38,6 +38,9 @@ import { categoryIcon, entryTypeIcon } from '@/components/finance/icons';
 
 const MAX_DESCRICAO = 120;
 
+type FormType = EntryKind | 'savings';
+type SavingsDirection = 'guardar' | 'resgatar';
+
 // Categorias fixas: um chip selecionado, sem texto livre que possa virar vazio.
 function CategoryPicker({ type, value, onChange, error }: {
   type: EntryType;
@@ -110,10 +113,17 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
   const voltarPara = destinoRetorno(de, '/carteira?aba=dinheiro');
   const destinoPadrao = '/carteira?aba=dinheiro';
 
-  const [type, setType] = useState<EntryKind>(() => {
+  const [formType, setFormType] = useState<FormType>(() => {
     const t = params.get('type');
+    if (t === 'savings' || t === 'caixinha') return 'savings';
     return t === 'income' || t === 'transfer' ? t : 'expense';
   });
+  const [savingsDirection, setSavingsDirection] = useState<SavingsDirection>(
+    () => (params.get('direcao') === 'resgatar' ? 'resgatar' : 'guardar'),
+  );
+  const type: EntryKind = formType === 'savings'
+    ? (savingsDirection === 'guardar' ? 'expense' : 'income')
+    : formType;
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
@@ -173,7 +183,12 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
           router.replace(voltarPara);
           return;
         }
-        setType(original.type);
+        if (original.category === 'savings') {
+          setFormType('savings');
+          setSavingsDirection(original.type === 'income' ? 'resgatar' : 'guardar');
+        } else {
+          setFormType(original.type);
+        }
         setDescription(original.description);
         setAmount(paraCampo(original.amount));
         setCategory(original.category);
@@ -190,16 +205,21 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
     return () => { vivo = false; };
   }, [id, mostrar, router, voltarPara]);
 
-  function trocarTipo(novo: EntryKind) {
-    setType(novo);
-    setCategory('');
+  function trocarTipo(novo: FormType) {
+    setFormType(novo);
+    setCategory(novo === 'savings' ? 'savings' : '');
     setErrors({});
+    if (novo === 'savings') setSavingsDirection('guardar');
   }
 
   async function salvar() {
     if (saving) return;
     const valor = lerNumero(amount);
-    const transferencia = type === 'transfer';
+    const transferencia = formType === 'transfer';
+    const caixinha = formType === 'savings';
+    const typeDb: EntryKind = caixinha
+      ? (savingsDirection === 'guardar' ? 'expense' : 'income')
+      : formType;
     const proximos: typeof errors = {};
     if (!description.trim()) proximos.description = 'Informe uma descrição.';
     if (!valor || valor <= 0) proximos.amount = 'Informe um valor maior que zero.';
@@ -207,6 +227,8 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
       if (!account.trim()) proximos.account = 'Informe a conta de origem.';
       if (!accountTo.trim()) proximos.accountTo = 'Informe a conta de destino.';
       else if (account.trim() && account.trim() === accountTo.trim()) proximos.accountTo = 'Escolha uma conta diferente da origem.';
+    } else if (caixinha) {
+      if (!account.trim()) proximos.account = 'Informe a conta.';
     } else if (!category.trim()) {
       proximos.category = 'Escolha uma categoria.';
     }
@@ -215,13 +237,13 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
 
     setSaving(true);
     const dados = {
-      type,
+      type: typeDb,
       description: description.trim(),
       amount: Number((valor ?? 0).toFixed(2)),
-      // Transferência usa um código fixo; a categoria não se aplica.
-      category: type === 'transfer' ? 'transfer' : category,
+      // Transferência e caixinha usam códigos fixos; a categoria não se aplica.
+      category: transferencia ? 'transfer' : caixinha ? 'savings' : category,
       account: account.trim() || null,
-      account_to: type === 'transfer' ? accountTo.trim() : null,
+      account_to: transferencia ? accountTo.trim() : null,
       occurred_on: occurredOn || hoje(),
     };
     const { error } = id
@@ -242,8 +264,8 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
   if (!pronto || (id && carregando)) return <Skeleton className='h-64 rounded-3xl' />;
 
   const entrada = type === 'income';
-  const transferencia = type === 'transfer';
-  const caixinha = category === 'savings';
+  const transferencia = formType === 'transfer';
+  const caixinha = formType === 'savings';
   const TypeIcon = caixinha ? Safe2Linear : entryTypeIcon(type);
   const CategoryIcon = categoryIcon(entrada ? 'income' : 'expense', category);
   const valor = lerNumero(amount);
@@ -277,7 +299,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
       {ocultarCabecalho ? null : (
         <PageHeader
           titulo={id ? 'Editar movimentação' : 'Nova movimentação'}
-          subtitulo={id ? 'Ajuste os dados e salve' : 'Entrada ou saída de dinheiro'}
+          subtitulo={id ? 'Ajuste os dados e salve' : 'Entrada, saída, transferência ou caixinha'}
           voltar
           onVoltar={sair}
           privacidade={false}
@@ -289,14 +311,15 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
           <Surface className='p-5'>
             <SegmentedControl
               rotulo='Tipo de movimentação'
-              valor={type}
+              valor={formType}
               onChange={trocarTipo}
-              className='mb-5'
+              className='mb-5 max-[359px]:grid max-[359px]:grid-cols-2 max-[359px]:gap-1'
               expandir
               opcoes={[
-                { valor: 'income', rotulo: 'Entrada', icone: entryTypeIcon('income') },
-                { valor: 'expense', rotulo: 'Saída', icone: entryTypeIcon('expense') },
-                { valor: 'transfer', rotulo: 'Transf.', rotuloAcessivel: 'Transferir', icone: entryTypeIcon('transfer') },
+                { valor: 'income', rotulo: 'Entrada' },
+                { valor: 'expense', rotulo: 'Saída' },
+                { valor: 'transfer', rotulo: 'Transf.', rotuloAcessivel: 'Transferir' },
+                { valor: 'savings', rotulo: 'Cofre', rotuloAcessivel: 'Caixinha' },
               ]}
             />
             <div className='grid gap-4 sm:grid-cols-2'>
@@ -314,8 +337,8 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                   placeholder={
                     transferencia
                       ? 'Transferência para a poupança'
-                      : category === 'savings'
-                        ? entrada
+                      : caixinha
+                        ? savingsDirection === 'resgatar'
                           ? 'Resgate da caixinha Viagem'
                           : 'Caixinha Viagem'
                         : entrada
@@ -325,10 +348,10 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                             : 'Mercado da semana'
                   }
                   hint={
-                    category === 'savings'
-                      ? entrada
-                        ? 'Volta ao saldo disponível; não conta como entrada.'
-                        : 'Sai do saldo disponível e fica fora do patrimônio.'
+                    caixinha
+                      ? savingsDirection === 'guardar'
+                        ? 'Sai do saldo disponível; fica guardado na caixinha.'
+                        : 'Volta ao saldo disponível; não conta como entrada.'
                       : !transferencia && !entrada && category === 'transfer'
                         ? 'Inclua o nome de quem recebeu.'
                         : undefined
@@ -353,15 +376,61 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                 hint={
                   transferencia
                     ? 'Muda de conta sem entrar em entradas ou saídas.'
-                    : entrada
-                      ? 'Dinheiro que entrou na conta.'
-                      : 'Dinheiro que saiu da conta.'
+                    : caixinha
+                      ? savingsDirection === 'guardar'
+                        ? 'Sai do saldo disponível e fica guardado.'
+                        : 'Volta ao saldo disponível.'
+                      : entrada
+                        ? 'Dinheiro que entrou na conta.'
+                        : 'Dinheiro que saiu da conta.'
                 }
               />
             </div>
           </Surface>
 
-          {transferencia ? (
+          {caixinha ? (
+            <Surface className='p-5'>
+              <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
+                <Safe2Linear className='size-5 text-foreground-icon-tertiary' aria-hidden />
+                Caixinha e data
+              </h2>
+              <p className='mt-1 text-caption-1-regular text-text-tertiary'>
+                É um lançamento só: guardar tira do saldo disponível; resgatar devolve.
+              </p>
+              <div className='mt-4 grid gap-4'>
+                <SegmentedControl
+                  rotulo='Movimento da caixinha'
+                  valor={savingsDirection}
+                  onChange={(valor) => setSavingsDirection(valor === 'resgatar' ? 'resgatar' : 'guardar')}
+                  expandir
+                  opcoes={[
+                    { valor: 'guardar', rotulo: 'Guardar' },
+                    { valor: 'resgatar', rotulo: 'Resgatar' },
+                  ]}
+                />
+                <FilterSelect
+                  label={savingsDirection === 'guardar' ? 'De' : 'Para'}
+                  icon={CardLinear}
+                  value={account}
+                  onChange={(novo) => {
+                    setAccount(novo);
+                    if (errors.account) setErrors((atual) => ({ ...atual, account: undefined }));
+                  }}
+                  options={opcoesConta}
+                  placeholder='Nubank'
+                  hint={savingsDirection === 'guardar' ? 'Conta de onde o dinheiro saiu.' : 'Conta que recebe o resgate.'}
+                  error={errors.account}
+                />
+                <div>
+                  <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
+                    <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
+                    Data
+                  </span>
+                  <CampoData value={occurredOn} onChange={setOccurredOn} />
+                </div>
+              </div>
+            </Surface>
+          ) : transferencia ? (
             <Surface className='p-5'>
               <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
                 <TransferHorizontalLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
@@ -461,7 +530,11 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                       : 'Saída'}
               </span>
             </SummaryRow>
-            {transferencia ? (
+            {caixinha ? (
+              <SummaryRow icon={CardLinear} label='Conta'>
+                {account.trim() || '—'}
+              </SummaryRow>
+            ) : transferencia ? (
               <>
                 <SummaryRow icon={CardLinear} label='De'>
                   {account.trim() || '—'}

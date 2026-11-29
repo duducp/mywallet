@@ -27,7 +27,6 @@ export const INCOME_CATEGORIES: Categoria[] = [
   { value: 'investment', label: 'Investimentos' },
   { value: 'gift', label: 'Presente' },
   { value: 'refund', label: 'Reembolso' },
-  { value: 'savings', label: 'Resgate da caixinha' },
   { value: 'adjustment', label: 'Ajuste' },
   { value: 'other', label: 'Outros' },
 ];
@@ -43,7 +42,6 @@ export const EXPENSE_CATEGORIES: Categoria[] = [
   { value: 'bills', label: 'Contas' },
   { value: 'taxes', label: 'Impostos' },
   { value: 'transfer', label: 'Transferência' },
-  { value: 'savings', label: 'Caixinha' },
   { value: 'adjustment', label: 'Ajuste' },
   { value: 'other', label: 'Outros' },
 ];
@@ -86,6 +84,9 @@ export function cashBalance(entries: FinancialEntry[]): number {
 
 export function categoryLabel(type: EntryKind, value: string): string {
   if (type === 'transfer') return 'Transferência';
+  if (value === CAIXINHA_CATEGORY) {
+    return type === 'income' ? 'Resgate da caixinha' : 'Caixinha';
+  }
   const achada = categoriesOf(type).find((c) => c.value === value);
   return achada?.label ?? value;
 }

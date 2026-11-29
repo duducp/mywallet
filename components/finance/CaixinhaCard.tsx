@@ -37,9 +37,9 @@ export function CaixinhaCard({ entries }: { entries: FinancialEntry[] }) {
         </p>
       </div>
       <p className='mt-3 text-caption-1-regular text-text-tertiary'>
-        Guarde com a categoria <strong className='font-semibold text-text-secondary'>Caixinha</strong> em uma saída;
-        para trazer de volta, use <strong className='font-semibold text-text-secondary'>Resgate da caixinha</strong> em
-        uma entrada.
+        Use <strong className='font-semibold text-text-secondary'>Cofre → Guardar</strong> para colocar dinheiro na
+        caixinha e <strong className='font-semibold text-text-secondary'>Cofre → Resgatar</strong> para trazer de
+        volta. É um lançamento por movimento.
       </p>
       <button
         type='button'
