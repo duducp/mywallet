@@ -237,9 +237,15 @@ export default function Carteira() {
         />
       </div>
 
-      {aba === 'lancamentos' ? (
-        <div className='mb-3 flex items-center justify-end gap-2'>
-          {acoesFiltro}
+      {aba === 'lancamentos' && !carregando && !(erroCarga && lancs.length === 0) ? (
+        <div className='mb-3 flex items-center justify-between gap-3'>
+          <div className='min-w-0'>
+            <h2 className='text-title-3-semibold text-text-primary'>Lançamentos</h2>
+            <p className='text-caption-1-regular text-text-tertiary'>
+              {lista.length} {lista.length === 1 ? 'lançamento' : 'lançamentos'}
+            </p>
+          </div>
+          <div className='flex shrink-0 items-center gap-2'>{acoesFiltro}</div>
         </div>
       ) : null}
 
