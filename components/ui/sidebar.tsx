@@ -159,7 +159,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
           {recolhida ? null : (
             <span className='min-w-0 flex-1'>
               <span className='block text-title-3-semibold text-text-primary'>MyWallet</span>
-              <span className='block truncate text-caption-1-regular text-text-tertiary'>Cripto em reais</span>
+              <span className='block truncate text-caption-1-regular text-text-tertiary'>Cripto e dinheiro em reais</span>
             </span>
           )}
         </Link>
@@ -203,10 +203,10 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
       ) : null}
 
       {recolhida ? (
-        <ComTooltip rotulo='Novo lançamento'>
+        <ComTooltip rotulo='Novo lançamento de cripto'>
           <Link
             href={comRetorno('/nova', deAtual)}
-            aria-label='Novo lançamento'
+            aria-label='Novo lançamento de cripto'
             className='mx-auto mt-4 grid size-11 place-items-center rounded-xl bg-button-primary text-text-white shadow-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring'
           >
             <AddCircleLinear size={20} aria-hidden />
@@ -218,7 +218,7 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
           className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-text-white shadow-xs'
         >
           <AddCircleLinear size={18} aria-hidden />
-          Novo lançamento
+          Lançamento de cripto
         </Link>
       )}
 
