@@ -304,7 +304,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
           data-conteudo-lateral
           className={cx('lg:pl-[var(--sb-w)]', secundaria && 'tela-app max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:bg-background-full max-lg:h-[var(--vv-height,100dvh)] max-lg:top-[var(--vv-top,0px)] max-lg:bottom-auto')}
         >
-          <div className={cx('mx-auto w-full max-w-[1180px] px-4 pt-0 lg:px-8 lg:pt-9', secundaria ? 'pb-8 lg:pb-16' : 'pb-[calc(var(--spacing)*28_+_env(safe-area-inset-bottom))] lg:pb-16')}>
+          <div className={cx('mx-auto w-full max-w-[1180px] px-4 pt-0 lg:px-8 lg:pt-9', secundaria ? 'pb-[calc(var(--spacing)*26_+_env(safe-area-inset-bottom))] lg:pb-16' : 'pb-[calc(var(--spacing)*28_+_env(safe-area-inset-bottom))] lg:pb-16')}>
             <div key={`${uid}:${pathname}`} className={cx(!secundaria && 'animate-[page-in_220ms_ease-out] motion-reduce:animate-none')}>
               {secundaria
                 ? children

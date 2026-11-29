@@ -451,7 +451,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
             <Button variant='secondary' onClick={sair} disabled={saving} className='w-full'>Cancelar</Button>
           </div>
 
-          <div className='fixed inset-x-0 bottom-[var(--vv-keyboard,0px)] z-30 border-t border-separator-border bg-background-primary-default/95 px-4 pb-[calc(var(--spacing)*3_+_env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden'>
+          <div className='barra-formulario fixed inset-x-0 bottom-[var(--vv-keyboard,0px)] z-30 border-t border-separator-border bg-background-primary-default/95 px-4 pb-[calc(var(--spacing)*3_+_env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden'>
             <div className='mx-auto flex max-w-[560px] items-center gap-3'>
               <div className='min-w-0 flex-1'>
                 <p className='text-caption-1-medium text-text-tertiary'>{rotuloTotal}</p>

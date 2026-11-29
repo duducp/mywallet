@@ -12,6 +12,20 @@ body {
   }
 }
 
+/* Cadastro em tela cheia no mobile: o cabeçalho rola com o conteúdo em vez de
+ * ficar preso no topo, e a barra fixa de salvar some enquanto o teclado está
+ * aberto — sobra espaço para o formulário. */
+@media (max-width: 1023px) {
+  .tela-app header.sticky {
+    position: static;
+  }
+
+  html[data-keyboard='true'] .tela-app .barra-formulario,
+  .tela-app:has(input:focus, textarea:focus) .barra-formulario {
+    display: none;
+  }
+}
+
 /* Densidade global: escala a base de espaçamento do Tailwind (--spacing),
  * apertando paddings, gaps e alturas em todo o site sem mexer na tipografia. */
 html[data-densidade='compacto'] {

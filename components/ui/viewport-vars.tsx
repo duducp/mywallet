@@ -18,7 +18,11 @@ export function ViewportVars() {
       // Diferença entre o layout e o viewport visível. Só conta como teclado
       // acima de um limite para não confundir com a barra de endereço do iOS.
       const sobra = window.innerHeight - vv.height - vv.offsetTop;
-      raiz.style.setProperty('--vv-keyboard', `${sobra > 120 ? sobra : 0}px`);
+      const teclado = sobra > 120;
+      raiz.style.setProperty('--vv-keyboard', `${teclado ? sobra : 0}px`);
+      // O CSS esconde a barra fixa dos formulários enquanto a pessoa digita.
+      if (teclado) raiz.dataset.keyboard = 'true';
+      else delete raiz.dataset.keyboard;
     };
 
     aplicar();
