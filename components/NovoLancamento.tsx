@@ -56,7 +56,7 @@ export default function NovoLancamento() {
     <div className='pb-4'>
       <PageHeader
         titulo='Novo lançamento'
-        subtitulo='Cripto ou dinheiro, no mesmo lugar'
+        subtitulo='Dinheiro ou cripto, no mesmo lugar'
         voltar
         voltarNoDesktop={!veioDaCarteira}
         onVoltar={sair}
@@ -69,8 +69,8 @@ export default function NovoLancamento() {
           onChange={trocarAba}
           expandir
           opcoes={[
-            { valor: 'cripto', rotulo: 'Cripto', icone: WalletLinear },
             { valor: 'dinheiro', rotulo: 'Dinheiro', icone: WadOfMoneyLinear },
+            { valor: 'cripto', rotulo: 'Cripto', icone: WalletLinear },
           ]}
         />
       </div>
