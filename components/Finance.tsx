@@ -27,6 +27,7 @@ import { EntryDialog } from '@/components/finance/EntryDialog';
 import { CartaoMovimentacao } from '@/components/finance/cartao-movimentacao';
 import { ContasCard } from '@/components/finance/ContasCard';
 import { DialogoDetalheConta } from '@/components/finance/DialogoDetalheConta';
+import { DailyFlowChart } from '@/components/finance/DailyFlowChart';
 import { useColunasMovimentacoes } from '@/components/finance/colunas-movimentacoes';
 import { ChipFiltro } from '@/components/ui/chip-filtro';
 import { DialogoFiltrosDinheiro, type OrdemDinheiro } from '@/components/finance/dialogo-filtros-dinheiro';
@@ -57,6 +58,10 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const resumo = useMemo(() => summaryOf(entries, mes), [entries, mes]);
   const acumulado = useMemo(() => summaryOf(entries).balance, [entries]);
   const saldos = useMemo(() => accountBalances(entries), [entries]);
+  const temFluxo = useMemo(
+    () => entries.some((e) => e.type !== 'transfer' && monthKey(e.occurred_on) === mes),
+    [entries, mes],
+  );
 
   // Top categorias de saída do mês, para o gráfico do resumo (independe dos
   // filtros da lista: o card fala do mês inteiro).
@@ -203,6 +208,17 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
                 );
               })}
             </ul>
+          </div>
+        ) : null}
+
+        {temFluxo ? (
+          <div className='mt-4 border-t border-separator-border pt-4'>
+            <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>
+              Entradas e saídas por dia
+            </p>
+            <div className='mt-3'>
+              <DailyFlowChart entries={entries} month={mes} />
+            </div>
           </div>
         ) : null}
       </Surface>
