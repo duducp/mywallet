@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { cx } from '@/utils/cx';
 import { Money } from '@/components/ui/money';
+import { BrandAvatar } from '@/components/ui/brand-avatar';
 
 export type SaldoConta = { account: string; balance: number };
 
@@ -46,17 +47,11 @@ export function ContasCard({ saldos, ativa, onAbrir }: {
                   selecionada ? 'bg-accent-50 dark:bg-accent-900/40' : 'hover:bg-background-secondary-hover',
                 )}
               >
-                <span
-                  className={cx(
-                    'grid size-9 shrink-0 place-items-center rounded-full text-caption-1-semibold',
-                    selecionada
-                      ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-                      : 'bg-background-tertiary-default text-text-secondary',
-                  )}
-                  aria-hidden
-                >
-                  {(account[0] ?? '?').toUpperCase()}
-                </span>
+                <BrandAvatar
+                  name={account}
+                  size={36}
+                  className={selecionada ? 'ring-2 ring-accent-500' : undefined}
+                />
                 <span className='min-w-0 flex-1'>
                   <span className={cx(
                     'block truncate text-body-2-medium',

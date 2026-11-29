@@ -342,8 +342,8 @@ protegendo por `user_id`.
   mês em `?month=AAAA-MM` (padrão o atual) no card **Resumo do mês** (badge,
   setas de mês, “Voltar para este mês”, entradas/saídas/saldo e o gráfico de
   **saídas por categoria** — top 4 + Outros, barras em `accent-500`); abaixo vêm
-  o card **Saldo por conta** (avatar com iniciais, total no rodapé e detalhe em
-  diálogo ao tocar) e a seção **Movimentações**, com contagem no cabeçalho,
+  o card **Saldo por conta** (logo da conta, iniciais quando não houver, total
+  no rodapé e detalhe em diálogo ao tocar) e a seção **Movimentações**, com contagem no cabeçalho,
   botões **Filtros** (conta e ordem no diálogo) e **Nova**, filtro de tipo,
   tabela `DataView` no padrão do cripto (`# · Data · Descrição · Tipo ·
   Categoria · Conta · Valor`, card equivalente no mobile; o `#` é a posição no

@@ -8,6 +8,7 @@ import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
 import { CampoDado } from '@/components/ui/campo-dado';
 import { Money } from '@/components/ui/money';
+import { BrandAvatar } from '@/components/ui/brand-avatar';
 
 /** Detalhe rápido de uma conta, no mesmo desenho do detalhe de posição. */
 export function DialogoDetalheConta({ conta, entries, onFechar, onVerMovimentacoes }: {
@@ -26,12 +27,7 @@ export function DialogoDetalheConta({ conta, entries, onFechar, onVerMovimentaco
       {conta && resumo ? (
         <>
           <div className='mt-4 flex items-start gap-3'>
-            <span
-              className='grid size-9 shrink-0 place-items-center rounded-full bg-accent-50 text-caption-1-semibold text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-              aria-hidden
-            >
-              {(conta[0] ?? '?').toUpperCase()}
-            </span>
+            <BrandAvatar name={conta} size={36} />
             <div className='min-w-0 flex-1'>
               <p className='truncate text-body-medium text-text-primary'>{conta}</p>
               <p className='truncate text-caption-1-regular text-text-tertiary'>Saldo derivado do histórico</p>
