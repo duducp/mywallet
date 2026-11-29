@@ -37,6 +37,7 @@ export function FilterSelect({
   error,
   icon: Icon,
   limit = 6,
+  quickLimit = 4,
 }: {
   label: string;
   value: string;
@@ -48,6 +49,8 @@ export function FilterSelect({
   icon?: Icone;
   /** Quantas opções mostrar por vez; o restante aparece ao digitar. */
   limit?: number;
+  /** Quantos atalhos ficam visíveis fora da lista (0 esconde os atalhos). */
+  quickLimit?: number;
 }) {
   const listId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -57,9 +60,14 @@ export function FilterSelect({
   // Ao só focar, mostra o começo da lista; o filtro vale enquanto a pessoa digita.
   const term = typing ? brandKey(value) : '';
 
-  const selectedCoin = options.find(
-    (option) => option.coin && brandKey(option.value) === brandKey(value),
-  )?.coin;
+  const selected = options.find((option) => brandKey(option.value) === brandKey(value));
+  const selectedCoin = selected?.coin;
+
+  // Atalhos fora da lista: primeiro o que a pessoa já usa (a ordem recebida),
+  // sem repetir o valor atual.
+  const quick = options
+    .filter((option) => brandKey(option.value) !== brandKey(value))
+    .slice(0, quickLimit);
 
   const filtered = useMemo(
     () =>
@@ -145,11 +153,37 @@ export function FilterSelect({
         placeholder={placeholder}
         hint={hint}
         leadingIcon={Icon}
-        leadingAddon={selectedCoin ? <IconeCripto simbolo={selectedCoin} tamanho={18} /> : undefined}
+        leadingAddon={
+          selectedCoin ? (
+            <IconeCripto simbolo={selectedCoin} tamanho={18} />
+          ) : selected?.brand ? (
+            <BrandAvatar name={selected.brand} size={18} />
+          ) : undefined
+        }
         isInvalid={!!error}
         errorMessage={error}
         autoComplete='off'
       />
+
+      {quickLimit > 0 && quick.length > 0 ? (
+        <div role='group' aria-label={`Sugestões de ${label}`} className='mt-1.5 flex flex-wrap gap-1.5'>
+          {quick.map((option) => (
+            <button
+              key={option.value}
+              type='button'
+              onClick={() => choose(option)}
+              className='inline-flex items-center gap-1.5 rounded-full border border-border-button-default py-1 pe-2.5 ps-1 text-caption-1-medium text-text-secondary transition-colors hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+            >
+              {option.coin ? (
+                <IconeCripto simbolo={option.coin} tamanho={18} />
+              ) : option.brand ? (
+                <BrandAvatar name={option.brand} size={18} />
+              ) : null}
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {open && filtered.length > 0 ? (
         <ul

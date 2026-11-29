@@ -323,9 +323,9 @@ protegendo por `user_id`.
   (`scripts/transfers.sql`); `amount` é sempre positivo e o sinal vem do tipo.
   `category` usa códigos em inglês com rótulo pt-BR em `lib/finance.ts`
   (salário, freelance, moradia, alimentação…) e é escolhida em chips fixos, sem
-  texto livre; `account` é texto livre com sugestões das contas já usadas e
-  das marcas de `lib/brands.ts` (logos em `public/marcas`, com fallback de
-  iniciais)
+  texto livre; `account` é texto livre com uma lista filtrável e atalhos: as
+  contas já usadas vêm primeiro e o catálogo de `lib/brands.ts` completa
+  (logos em `public/marcas`, com fallback de iniciais)
 - **Transferência** usa uma linha só: `account` é a origem, `account_to` é o
   destino (coluna nova, `scripts/transfers.sql`) e `category` fica `transfer`.
   Ela não entra em entradas/saídas (`summaryOf`) nem no caixa do patrimônio
@@ -381,8 +381,9 @@ protegendo por `user_id`.
   ativos (símbolo + nome, com o ícone do ativo no campo e nas opções) e o que a
   pessoa já usou; **Plataforma** usa a mesma lista filtrável, com as exchanges
   primeiro e as marcas compartilhadas com conta depois, limitada a 6 opções por
-  vez. Os dois campos aceitam texto livre para ativos e plataformas fora da
-  lista
+  vez. Fora da lista, até 4 atalhos repetem as primeiras opções (o que a pessoa
+  já usa primeiro); os dois campos aceitam texto livre para ativos e
+  plataformas fora da lista
 - As duas telas de cadastro seguem o mesmo esqueleto: cards de seção na coluna
   esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
   mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do

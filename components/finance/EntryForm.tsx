@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { ComponentType, ReactNode } from 'react';
 import {
@@ -17,7 +17,7 @@ import { categoriesOf, categoryLabel, monthKey, type EntryKind, type EntryType }
 import { clearFinanceCache } from '@/lib/finance-cache';
 import { fetchFinancialAccounts, fetchFinancialEntry } from '@/lib/finance-data';
 import { hoje, lerNumero, paraCampo, soNumeros, fmtData } from '@/lib/util';
-import { brandsFor } from '@/lib/brands';
+import { brandKey, brandsFor } from '@/lib/brands';
 import { destinoRetorno } from '@/lib/retorno';
 import { useSessao } from '@/lib/useSessao';
 import { cx } from '@/utils/cx';
@@ -26,7 +26,7 @@ import { Input } from '@/components/base/input/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { CampoSugestoes } from '@/components/ui/campo-sugestoes';
+import { FilterSelect, type FilterOption } from '@/components/ui/filter-select';
 import { Spinner } from '@/components/ui/spinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Money } from '@/components/ui/money';
@@ -120,6 +120,18 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
   const [accountTo, setAccountTo] = useState('');
   const [occurredOn, setOccurredOn] = useState(hoje());
   const [contas, setContas] = useState<string[]>([]);
+
+  // Contas já usadas primeiro; depois o catálogo de bancos e fintechs.
+  const opcoesConta = useMemo<FilterOption[]>(() => {
+    const porNome = new Map<string, FilterOption>();
+    for (const conta of contas) {
+      porNome.set(brandKey(conta), { value: conta, label: conta, brand: conta });
+    }
+    for (const brand of brandsFor('account')) {
+      porNome.set(brandKey(brand.name), { value: brand.name, label: brand.name, brand: brand.name });
+    }
+    return [...porNome.values()];
+  }, [contas]);
   const [saving, setSaving] = useState(false);
   const [carregando, setCarregando] = useState(!!id);
   const [errors, setErrors] = useState<{ description?: string; amount?: string; category?: string; account?: string; accountTo?: string }>({});
@@ -318,33 +330,31 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
               </h2>
               <div className='mt-4 grid gap-4'>
                 <div className='grid gap-4 sm:grid-cols-2'>
-                  <CampoSugestoes
+                  <FilterSelect
                     label='De'
-                    icone={CardLinear}
-                    brands={brandsFor('account')}
+                    icon={CardLinear}
                     value={account}
                     onChange={(novo) => {
                       setAccount(novo);
                       if (errors.account) setErrors((atual) => ({ ...atual, account: undefined }));
                     }}
-                    sugestoes={contas}
+                    options={opcoesConta}
                     placeholder='Nubank'
                     hint='Conta de origem.'
-                    erro={errors.account}
+                    error={errors.account}
                   />
-                  <CampoSugestoes
+                  <FilterSelect
                     label='Para'
-                    icone={CardLinear}
-                    brands={brandsFor('account')}
+                    icon={CardLinear}
                     value={accountTo}
                     onChange={(novo) => {
                       setAccountTo(novo);
                       if (errors.accountTo) setErrors((atual) => ({ ...atual, accountTo: undefined }));
                     }}
-                    sugestoes={contas}
+                    options={opcoesConta}
                     placeholder='Poupança'
                     hint='Conta de destino.'
-                    erro={errors.accountTo}
+                    error={errors.accountTo}
                   />
                 </div>
                 <div>
@@ -372,13 +382,12 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                     if (errors.category) setErrors((atual) => ({ ...atual, category: undefined }));
                   }}
                 />
-                <CampoSugestoes
+                <FilterSelect
                   label='Conta'
-                  icone={CardLinear}
-                  brands={brandsFor('account')}
+                  icon={CardLinear}
                   value={account}
                   onChange={setAccount}
-                  sugestoes={contas}
+                  options={opcoesConta}
                   placeholder='Opcional'
                   hint='De onde o dinheiro saiu ou entrou.'
                 />
