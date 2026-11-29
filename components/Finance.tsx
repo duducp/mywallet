@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear,
-  BillListLinear, FilterLinear, WadOfMoneyLinear, WalletLinear,
+  BillListLinear, FilterLinear, WadOfMoneyLinear,
 } from 'solar-icon-set';
 import { useFinancialEntries } from '@/lib/use-finance';
 import {
@@ -25,6 +25,7 @@ import { IconeBotao } from '@/components/ui/icone-botao';
 import { DataView } from '@/components/ui/data-view';
 import { EntryDialog } from '@/components/finance/EntryDialog';
 import { CartaoMovimentacao } from '@/components/finance/cartao-movimentacao';
+import { ContasCard } from '@/components/finance/ContasCard';
 import { useColunasMovimentacoes } from '@/components/finance/colunas-movimentacoes';
 import { ChipFiltro } from '@/components/ui/chip-filtro';
 import { DialogoFiltrosDinheiro, type OrdemDinheiro } from '@/components/finance/dialogo-filtros-dinheiro';
@@ -157,27 +158,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         ) : null}
       </Surface>
 
-      {saldos.length ? (
-        <Surface className='mb-4 p-4'>
-          <div className='flex items-center gap-2.5'>
-            <span className='grid size-8 shrink-0 place-items-center rounded-xl bg-background-tertiary-default text-text-secondary' aria-hidden>
-              <WalletLinear size={16} />
-            </span>
-            <div className='min-w-0'>
-              <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>Contas</p>
-              <p className='text-caption-1-regular text-text-tertiary'>Saldo a partir do histórico</p>
-            </div>
-          </div>
-          <ul className='mt-2 divide-y divide-separator-border'>
-            {saldos.map((saldo) => (
-              <li key={saldo.account} className='flex items-center justify-between gap-3 py-2'>
-                <span className='truncate text-body-2-regular text-text-secondary'>{saldo.account}</span>
-                <Money valor={saldo.balance} className='shrink-0 text-body-2-medium tabular-nums' />
-              </li>
-            ))}
-          </ul>
-        </Surface>
-      ) : null}
+      {saldos.length ? <ContasCard saldos={saldos} ativa={conta} onSelecionar={setConta} /> : null}
 
       <div className='mb-3 flex items-center justify-between gap-3'>
         <div className='min-w-0'>

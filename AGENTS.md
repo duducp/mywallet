@@ -82,7 +82,8 @@ components/
                  (resumo da cripto) no topo da Home
   finance/       EntryForm (entrada/saída/transferência), EntryDialog (detalhes,
                  editar, apagar), icons (ícone de cada categoria), colunas-
-                 movimentacoes e cartao-movimentacao (tabela e card da lista)
+                 movimentacoes e cartao-movimentacao (tabela e card da lista) e
+                 ContasCard (saldo por conta)
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico; peças da lista de
                  lançamentos (cartao-lancamento, colunas-lancamentos,
@@ -318,7 +319,8 @@ protegendo por `user_id`.
   Ela não entra em entradas/saídas (`summaryOf`) nem no caixa do patrimônio
   (`lib/patrimonio.ts`). O saldo por conta é derivado com `accountBalances`
   (entradas − saídas + transferências recebidas − enviadas), sem tabela própria,
-  e aparece no card “Contas” da aba Dinheiro
+  e aparece no card “Saldo por conta” da aba Dinheiro (tocar na conta filtra
+  as movimentações)
 - Rode `scripts/transfers.sql` no Supabase **antes** do deploy: sem ele, salvar
   transferência falha no banco (tipo e coluna novas)
 - RLS: políticas permissivas por `user_id` + restritivas `requires_approval`
@@ -329,7 +331,8 @@ protegendo por `user_id`.
 - A aba **Dinheiro** (`/carteira?aba=dinheiro`, `Finance` embutido) mostra o
   mês em `?month=AAAA-MM` (padrão o atual) no card **Resumo do mês** (badge,
   setas de mês, “Voltar para este mês”, entradas/saídas/saldo); abaixo vêm o
-  card **Contas** e a seção **Movimentações**, com contagem no cabeçalho,
+  card **Saldo por conta** (avatar com iniciais, total no rodapé e filtro ao
+  tocar) e a seção **Movimentações**, com contagem no cabeçalho,
   botões **Filtros** (conta e ordem no diálogo) e **Nova**, filtro de tipo,
   tabela `DataView` no padrão do cripto (`# · Data · Descrição · Tipo ·
   Categoria · Conta · Valor`, card equivalente no mobile; o `#` é a posição no
