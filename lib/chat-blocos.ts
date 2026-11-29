@@ -22,8 +22,25 @@ export type BlocoConfirmacao = {
   cotacao: number;
 };
 
+export type BlocoMovimentacao = {
+  tipo: 'movimentacao';
+  id?: string;
+  movimento: 'entrada' | 'saida';
+  descricao: string;
+  categoria: string;
+  conta?: string | null;
+  valor: number;
+  data: string;
+};
+
 export type Bloco =
-  | { tipo: 'carteira'; posicoes: PosicaoBloco[]; realizado: number }
+  | {
+      tipo: 'carteira';
+      posicoes: PosicaoBloco[];
+      realizado: number;
+      dinheiro?: { entradas: number; saidas: number; saldo: number } | null;
+    }
+  | BlocoMovimentacao
   | { tipo: 'cotacoes'; itens: { simbolo: string; preco: number | null }[] }
   | {
       tipo: 'lancamento';

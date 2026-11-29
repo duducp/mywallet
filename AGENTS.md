@@ -364,10 +364,17 @@ protegendo por `user_id`.
   `etapa`, `delta`, `fim` e `erro`; o `fim` traz `{ resposta, mudou, ui? }`
 - A confirmação de card (`{ confirmacao }`) continua em JSON
 - `GET /api/chat` devolve o uso do usuário (hora/dia/imagens) para o contador
-- Ferramentas: `registrar_compra`, `registrar_venda`, `atualizar_precos`,
-  `consultar_preco`, `consultar_carteira`, `fora_do_escopo`
-- `ui` é uma lista de blocos tipados (`carteira`, `cotacoes`, `lancamento`)
-  definidos em `lib/chat-blocos.ts`; `lancamento` inclui `id` para desfazer
+- Ferramentas: `registrar_compra`, `registrar_venda`, `registrar_ganho`,
+  `registrar_movimentacao` (entrada/saída de dinheiro), `atualizar_precos`,
+  `consultar_preco`, `consultar_carteira`, `propor_lancamento`,
+  `fora_do_escopo`
+- `ui` é uma lista de blocos tipados (`carteira`, `cotacoes`, `lancamento`,
+  `movimentacao`) definidos em `lib/chat-blocos.ts`; `lancamento` e
+  `movimentacao` incluem `id` para desfazer (tabela `lancamentos` ou
+  `financial_entries`)
+- `consultar_carteira` também devolve o dinheiro em conta (entradas − saídas),
+  exibido no card da carteira; compra/venda de cripto nunca vira movimentação
+  de dinheiro
 - **Nunca** renderize HTML/markup gerado pelo modelo (`dangerouslySetInnerHTML`
   é proibido); Markdown leve vai por `components/ui/texto-rico.tsx`
 - O `ui` não volta para o modelo; o histórico enviado à IA é só

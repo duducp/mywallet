@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, ordenar, EPS } from '@/lib/carteira';
+import { categoriesOf, categoryLabel, type EntryType } from '@/lib/finance';
 import { atualizarPrecos } from '@/lib/precos';
 import { MOEDAS } from '@/lib/util';
 import { historico, precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
@@ -15,6 +16,30 @@ export const txt = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 export const dataOk = (d: string) => d.length === 10 && !isNaN(Date.parse(d));
 const r2 = (v: number) => v.toFixed(2);
 const q8 = (v: number) => Number(v.toFixed(8));
+
+// Aceita o valor tecnico ('food'), o rotulo em pt-BR ('Alimentação') ou nada.
+function categoriaValida(type: EntryType, bruta: string): string {
+  const alvo = bruta.trim().toLowerCase();
+  if (!alvo) return 'other';
+  const lista = categoriesOf(type);
+  const achada = lista.find(
+    (c) => c.value === alvo || c.label.toLowerCase() === alvo,
+  );
+  return achada?.value ?? 'other';
+}
+
+async function resumoDinheiro(sb: SupabaseClient) {
+  const { data, error } = await sb.from('financial_entries').select('type, amount');
+  if (error) return null;
+  let entradas = 0;
+  let saidas = 0;
+  for (const linha of data ?? []) {
+    const valor = Number((linha as { amount?: number }).amount ?? 0);
+    if ((linha as { type?: string }).type === 'income') entradas += valor;
+    else saidas += valor;
+  }
+  return { entradas: Number(r2(entradas)), saidas: Number(r2(saidas)), saldo: Number(r2(entradas - saidas)) };
+}
 
 const TOOLS = [
   {
@@ -87,6 +112,25 @@ const TOOLS = [
     },
   },
   {
+    name: 'registrar_movimentacao',
+    description: 'Registra uma entrada (dinheiro recebido) ou uma saida (dinheiro gasto) no controle financeiro do MyWallet. Nao use para compra ou venda de cripto. Precisa de movimento, descricao e valor.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        movimento: { type: 'string', enum: ['entrada', 'saida'], description: 'entrada para dinheiro recebido, saida para dinheiro gasto' },
+        descricao: { type: 'string', description: 'Descricao curta, ex.: Salario de novembro, Mercado do mes' },
+        valor: { type: 'number', description: 'Valor em reais, sempre positivo' },
+        categoria: {
+          type: 'string',
+          description: 'Categoria. Entrada: salary, freelance, investment, gift, refund, other. Saida: housing, food, transport, health, education, leisure, shopping, bills, taxes, other. Omita para usar other.',
+        },
+        conta: { type: 'string', description: 'Conta ou carteira de onde saiu/entrou o dinheiro (opcional), ex.: Nubank' },
+        data: { type: 'string', description: 'Data no formato AAAA-MM-DD. Padrao: hoje.' },
+      },
+      required: ['movimento', 'descricao', 'valor'],
+    },
+  },
+  {
     name: 'atualizar_precos',
     description: 'Atualiza os precos de mercado na CoinGecko e devolve os precos atuais dos ativos em carteira (com saldo). Sem simbolos, atualiza todos.',
     input_schema: {
@@ -125,6 +169,7 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
   try {
     if (nome === 'consultar_carteira') {
       const [ls, cs] = await Promise.all([buscarLancamentos(sb), buscarCotacoes(sb)]);
+      const dinheiro = await resumoDinheiro(sb);
       const { posicoes, resultado } = calcularCarteira(ls, cs);
       const abertas = posicoes.filter((p) => Math.abs(p.saldo) > EPS).map((p) => ({
         simbolo: p.simbolo, plataforma: p.plataforma, saldo: q8(p.saldo), preco_medio: p.medio, custo: p.custo,
@@ -137,10 +182,11 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
         resultado: l.tipo === 'venda' ? resultado.get(l.id) ?? null : undefined,
       }));
       return {
-        texto: JSON.stringify({ posicoes_em_carteira: abertas, lucro_realizado_total: realizado, ultimos_lancamentos: ultimos }),
+        texto: JSON.stringify({ posicoes_em_carteira: abertas, lucro_realizado_total: realizado, dinheiro_em_conta: dinheiro, ultimos_lancamentos: ultimos }),
         ui: [{
           tipo: 'carteira',
           realizado,
+          ...(dinheiro ? { dinheiro } : {}),
           posicoes: abertas.map((p) => ({
             simbolo: p.simbolo,
             plataforma: p.plataforma,
@@ -342,6 +388,47 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
         texto: `Ganho registrado: ${quantidade} ${simbolo} na ${plataforma} em ${data}, valor de aquisicao R$ ${r2(valorFinal)}.`,
         mudou: true,
         ui: [{ tipo: 'lancamento', id: criado?.id, operacao: 'ganho', simbolo, plataforma, data, quantidade, valor: valorFinal, cotacao: cotacaoFinal }],
+      };
+    }
+
+    if (nome === 'registrar_movimentacao') {
+      const movimento = txt(input.movimento).toLowerCase();
+      if (movimento !== 'entrada' && movimento !== 'saida') {
+        return { texto: 'Preciso saber se e uma entrada ou uma saida de dinheiro.' };
+      }
+      const type: EntryType = movimento === 'entrada' ? 'income' : 'expense';
+      const descricao = txt(input.descricao).slice(0, 120);
+      const valor = num(input.valor);
+      const data = txt(input.data) || hoje;
+      if (!descricao) return { texto: 'Preciso de uma descricao para a movimentacao.' };
+      if (valor == null || !isFinite(valor) || valor <= 0) return { texto: 'Preciso de um valor maior que zero.' };
+      if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
+      const categoria = categoriaValida(type, txt(input.categoria));
+      const conta = txt(input.conta);
+      const valorFinal = Number(r2(valor));
+      const { data: criado, error } = await sb.from('financial_entries').insert({
+        type,
+        description: descricao,
+        amount: valorFinal,
+        category: categoria,
+        account: conta || null,
+        occurred_on: data,
+      }).select('id').single();
+      if (error) return { texto: 'Erro: ' + error.message };
+      const rotulo = movimento === 'entrada' ? 'Entrada' : 'Saida';
+      return {
+        texto: `${rotulo} registrada: ${descricao} em ${data}, R$ ${r2(valorFinal)} (categoria: ${categoryLabel(type, categoria)}${conta ? `, conta: ${conta}` : ''}).`,
+        mudou: true,
+        ui: [{
+          tipo: 'movimentacao',
+          id: criado?.id,
+          movimento,
+          descricao,
+          categoria,
+          conta: conta || null,
+          valor: valorFinal,
+          data,
+        }],
       };
     }
 

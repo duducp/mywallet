@@ -59,7 +59,7 @@ export function ParteBloco({ blocos }: { blocos: Bloco[] }) {
       onConfirmarTodos={confirmarTodos}
       onCancelar={cancelar}
       onCancelarTodos={cancelarTodos}
-      onDesfazer={(id) => void desfazer(id)}
+      onDesfazer={(id, tabela) => void desfazer(id, tabela)}
       ocupado={ocupado}
       confirmados={confirmados}
       cancelados={cancelados}

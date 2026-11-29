@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
 import { useValores } from '@/lib/privacidade';
+import { categoryLabel } from '@/lib/finance';
 import { fmtData } from '@/lib/util';
 import { Button } from '@/components/base/buttons/button';
 import { Money } from '@/components/ui/money';
@@ -15,7 +16,7 @@ type Props = {
   onConfirmarTodos: (b: BlocoConfirmacao[]) => void;
   onCancelar: (b: BlocoConfirmacao) => void;
   onCancelarTodos: (b: BlocoConfirmacao[]) => void;
-  onDesfazer: (id: string) => void;
+  onDesfazer: (id: string, tabela: 'lancamentos' | 'financial_entries') => void;
   ocupado: boolean;
   confirmados?: Set<string>;
   cancelados?: Set<string>;
@@ -42,7 +43,7 @@ function estadoDe(
 function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
   b: Extract<Bloco, { tipo: 'lancamento' }>;
   onNavegar: (destino: string) => void;
-  onDesfazer: (id: string) => void;
+  onDesfazer: Props['onDesfazer'];
   ocupado: boolean;
 }) {
   const [desfeito, setDesfeito] = useState(false);
@@ -70,7 +71,44 @@ function CardLancamento({ b, onNavegar, onDesfazer, ocupado }: {
             variant='secondary'
             size='small'
             disabled={ocupado || desfeito}
-            onClick={() => { setDesfeito(true); onDesfazer(b.id!); }}
+            onClick={() => { setDesfeito(true); onDesfazer(b.id!, 'lancamentos'); }}
+          >
+            {desfeito ? 'Desfeito' : 'Desfazer'}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function CardMovimentacao({ b, onNavegar, onDesfazer, ocupado }: {
+  b: Extract<Bloco, { tipo: 'movimentacao' }>;
+  onNavegar: (destino: string) => void;
+  onDesfazer: Props['onDesfazer'];
+  ocupado: boolean;
+}) {
+  const [desfeito, setDesfeito] = useState(false);
+  const entrada = b.movimento === 'entrada';
+  return (
+    <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
+      <div className='mb-2 flex items-center justify-between gap-2'>
+        <strong>{entrada ? 'Entrada registrada' : 'Saída registrada'}</strong>
+        <span>{fmtData(b.data)}</span>
+      </div>
+      <div className='grid gap-1 text-body-2-regular'>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Descrição</span><strong className='min-w-0 truncate text-text-primary'>{b.descricao}</strong></div>
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Categoria</span><strong className='text-text-primary'>{categoryLabel(b.movimento === 'entrada' ? 'income' : 'expense', b.categoria)}</strong></div>
+        {b.conta ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Conta</span><strong className='text-text-primary'>{b.conta}</strong></div> : null}
+        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'><Valor tipo='brl' valor={b.valor} /></strong></div>
+      </div>
+      <div className='mt-3 flex flex-wrap gap-2'>
+        <Button variant='secondary' size='small' disabled={ocupado} onClick={() => onNavegar('/carteira?aba=dinheiro')}>Ver dinheiro</Button>
+        {b.id ? (
+          <Button
+            variant='secondary'
+            size='small'
+            disabled={ocupado || desfeito}
+            onClick={() => { setDesfeito(true); onDesfazer(b.id!, 'financial_entries'); }}
           >
             {desfeito ? 'Desfeito' : 'Desfazer'}
           </Button>
@@ -189,6 +227,12 @@ export default function ChatBlocos({
                 <strong>Carteira</strong>
                 <span>Realizado: <Valor tipo='brl' valor={b.realizado} /></span>
               </div>
+              {b.dinheiro ? (
+                <div className='mb-2 flex items-center justify-between gap-2 rounded-xl border border-border-button-default bg-background-primary-default px-2.5 py-1.5 text-body-2-regular'>
+                  <span className='text-text-tertiary'>Dinheiro em conta</span>
+                  <strong className='text-text-primary'><Valor tipo='brl' valor={b.dinheiro.saldo} /></strong>
+                </div>
+              ) : null}
               {b.posicoes.length === 0 ? (
                 <div className='text-text-tertiary'>Nenhuma posição em carteira.</div>
               ) : (
@@ -233,6 +277,18 @@ export default function ChatBlocos({
               confirmados={confirmados}
               cancelados={cancelados}
               falhou={falhou}
+            />
+          );
+        }
+
+        if (b.tipo === 'movimentacao') {
+          return (
+            <CardMovimentacao
+              key={i}
+              b={b}
+              onNavegar={onNavegar}
+              onDesfazer={onDesfazer}
+              ocupado={ocupado}
             />
           );
         }

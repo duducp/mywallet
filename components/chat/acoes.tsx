@@ -19,7 +19,7 @@ type Acoes = {
   confirmarTodos: (blocos: BlocoConfirmacao[]) => void;
   cancelar: (b: BlocoConfirmacao) => void;
   cancelarTodos: (blocos: BlocoConfirmacao[]) => void;
-  desfazer: (id: string) => Promise<void>;
+  desfazer: (id: string, tabela: 'lancamentos' | 'financial_entries') => Promise<void>;
   navegar: (destino: string) => void;
   novaConversa: () => void;
   enviarSugestao: (texto: string) => void;
@@ -85,13 +85,13 @@ export function AcoesProvider({
         metadata: { custom: { confirmacoes: blocos } },
       });
     },
-    desfazer: async (id) => {
-      const { error } = await supabase.from('lancamentos').delete().eq('id', id);
+    desfazer: async (id, tabela) => {
+      const { error } = await supabase.from(tabela).delete().eq('id', id);
       if (error) {
         mostrar('Não consegui desfazer: ' + error.message, 'erro');
         return;
       }
-      mostrar('Lançamento desfeito.', 'sucesso');
+      mostrar(tabela === 'financial_entries' ? 'Movimentação desfeita.' : 'Lançamento desfeito.', 'sucesso');
       onMudou();
     },
     navegar: (destino) => {
