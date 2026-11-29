@@ -46,7 +46,7 @@ export function FinanceOverview({ entries, loading }: { entries: FinancialEntry[
           onClick={() => router.push('/carteira?aba=dinheiro')}
           className='shrink-0 rounded-full'
         >
-          Ver dinheiro
+          Ver carteira
         </Button>
       </div>
 
