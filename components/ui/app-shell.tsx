@@ -49,16 +49,40 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
   const { mostrar } = useToast();
   const [chatAberto, setChatAberto] = useState(false);
   const assistenteInicial = useRef(false);
+  const emFormulario = /\/(nova|editar|finance\/new|finance\/edit)(\/|$)/.test(pathname);
 
   // Preferência deste aparelho: ao abrir o app já mostra o assistente (drawer
   // no desktop, tela cheia no mobile). Vale em qualquer tela menos o próprio
-  // assistente, uma vez por carregamento; navegar depois não reabre.
+  // assistente e formulários, uma vez por carregamento; navegar depois não reabre.
   useEffect(() => {
     if (assistenteInicial.current) return;
     assistenteInicial.current = true;
-    if (!lerAssistenteInicio() || pathname === '/assistente') return;
+    if (!lerAssistenteInicio() || pathname === '/assistente' || emFormulario) return;
     setChatAberto(true);
-  }, [pathname]);
+  }, [pathname, emFormulario]);
+
+  // Voltou de um segundo plano longo: abre de novo, como se tivesse acabado de
+  // acessar. Cinco minutos evita abrir em trocas rápidas de app.
+  useEffect(() => {
+    const LIMITE_MS = 5 * 60_000;
+    let ocultoDesde: number | null = null;
+
+    const aoMudar = () => {
+      if (document.visibilityState === 'hidden') {
+        ocultoDesde = Date.now();
+        return;
+      }
+      if (document.visibilityState !== 'visible') return;
+      const desde = ocultoDesde;
+      ocultoDesde = null;
+      if (desde === null || Date.now() - desde < LIMITE_MS) return;
+      if (!lerAssistenteInicio() || pathname === '/assistente' || emFormulario) return;
+      setChatAberto(true);
+    };
+
+    document.addEventListener('visibilitychange', aoMudar);
+    return () => document.removeEventListener('visibilitychange', aoMudar);
+  }, [pathname, emFormulario]);
 
   const [contasAberto, setContasAberto] = useState(false);
   const [trocandoConta, setTrocandoConta] = useState<string | null>(null);
