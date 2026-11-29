@@ -127,8 +127,8 @@ export function GraficoPatrimonio({
 
   if (carregando) {
     return (
-      <div className='mt-5' aria-busy>
-        <Skeleton className={cx('w-full rounded-2xl', altura === 112 ? 'h-28' : altura === 144 ? 'h-36' : 'h-44')} />
+      <div className='mt-5' aria-busy style={{ height: altura }}>
+        <Skeleton className='h-full w-full rounded-2xl' />
       </div>
     );
   }

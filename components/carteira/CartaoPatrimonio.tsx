@@ -242,7 +242,7 @@ export function CartaoPatrimonio({
               cobertura={coberturaConsolidada}
               onRecarregar={recarregar}
               variacao={variacao}
-              altura={enxuto ? 112 : compacto ? 144 : 176}
+              altura={enxuto ? 96 : compacto ? 124 : 150}
             />
           ) : null}
 

@@ -3,16 +3,12 @@
 import { useMemo } from 'react';
 import type { FinancialEntry } from '@/lib/finance';
 import { hoje } from '@/lib/util';
-import { Money } from '@/components/ui/money';
+import { GraficoPatrimonio } from '@/components/carteira/GraficoPatrimonio';
 import { Valor } from '@/components/ui/valor';
 
-const LARGURA = 320;
-const ALTURA = 88;
-const MARGEM = 8;
-
 /**
- * Linha do saldo acumulado do mês, dia a dia. Começa no saldo que já existia
- * antes do mês e ignora transferências (que não mudam o saldo total).
+ * Saldo acumulado do mês no mesmo desenho do gráfico da Home (linha/área com
+ * eixo e toque). Começa no saldo anterior ao mês e ignora transferências.
  */
 export function BalanceLineChart({ entries, month }: { entries: FinancialEntry[]; month: string }) {
   const dados = useMemo(() => {
@@ -53,58 +49,26 @@ export function BalanceLineChart({ entries, month }: { entries: FinancialEntry[]
   const { pontos, entradas, saidas } = dados;
   if (pontos.length < 2) return null;
 
-  const valores = pontos.map((ponto) => ponto.saldo);
-  const minimo = Math.min(...valores);
-  const maximo = Math.max(...valores);
-  const faixa = maximo - minimo || Math.abs(maximo) || 1;
-  const x = (indice: number) => MARGEM + (indice / (pontos.length - 1)) * (LARGURA - MARGEM * 2);
-  const y = (valor: number) => ALTURA - MARGEM - ((valor - minimo) / faixa) * (ALTURA - MARGEM * 2);
-
-  const linha = pontos
-    .map((ponto, indice) => `${indice === 0 ? 'M' : 'L'}${x(indice).toFixed(1)},${y(ponto.saldo).toFixed(1)}`)
-    .join(' ');
-  const area = `${linha} L${x(pontos.length - 1).toFixed(1)},${ALTURA - MARGEM} L${x(0).toFixed(1)},${ALTURA - MARGEM} Z`;
-
-  const ultimo = pontos[pontos.length - 1];
-  const variacao = ultimo.saldo - pontos[0].saldo;
+  const primeiro = pontos[0].saldo;
+  const ultimo = pontos[pontos.length - 1].saldo;
+  const variacao = ultimo - primeiro;
+  const serie = pontos.map((ponto) => ({
+    t: Date.parse(`${month}-${String(ponto.dia).padStart(2, '0')}T12:00:00`),
+    valor: ponto.saldo,
+  }));
 
   return (
     <div>
-      <div className='flex items-baseline justify-between gap-2'>
-        <p className='text-caption-1-regular text-text-tertiary'>Saldo no mês</p>
-        <p className='text-body-2-semibold tabular-nums text-text-primary'><Money valor={ultimo.saldo} /></p>
-      </div>
-
-      <svg
-        viewBox={`0 0 ${LARGURA} ${ALTURA}`}
-        className='mt-1 w-full text-accent-500'
-        role='img'
-        aria-label='Saldo acumulado por dia no mês'
-      >
-        <defs>
-          <linearGradient id='saldo-mes' x1='0' y1='0' x2='0' y2='1'>
-            <stop offset='0%' stopColor='currentColor' stopOpacity='0.28' />
-            <stop offset='100%' stopColor='currentColor' stopOpacity='0' />
-          </linearGradient>
-        </defs>
-        <path d={area} fill='url(#saldo-mes)' />
-        <path
-          d={linha}
-          fill='none'
-          stroke='currentColor'
-          strokeWidth='2'
-          strokeLinejoin='round'
-          strokeLinecap='round'
-        />
-        <circle cx={x(pontos.length - 1)} cy={y(ultimo.saldo)} r='2.5' fill='currentColor' />
-      </svg>
-
-      <div className='flex items-center justify-between text-caption-1-regular text-text-tertiary'>
-        <span>dia 1</span>
-        <span>dia {ultimo.dia}</span>
-      </div>
-
-      <div className='mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption-1-regular text-text-tertiary'>
+      <GraficoPatrimonio
+        pontos={serie}
+        carregando={false}
+        falhou={false}
+        cobertura={1}
+        onRecarregar={() => {}}
+        variacao={{ absoluta: variacao, percentual: primeiro !== 0 ? (variacao / Math.abs(primeiro)) * 100 : null }}
+        altura={80}
+      />
+      <div className='mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption-1-regular text-text-tertiary'>
         <span>Entradas <Valor tipo='brl' valor={entradas} /></span>
         <span>Saídas <Valor tipo='brl' valor={saidas} /></span>
         <span>Variação <Valor tipo='brl' valor={variacao} /></span>
