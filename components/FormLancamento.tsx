@@ -196,11 +196,11 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
   const opcoesAtivos = useMemo<FilterOption[]>(() => {
     const porSimbolo = new Map<string, FilterOption>();
     for (const simbolo of existentes.ativos) {
-      porSimbolo.set(simbolo, { value: simbolo, label: simbolo, detail: MOEDAS[simbolo]?.nome });
+      porSimbolo.set(simbolo, { value: simbolo, label: simbolo, detail: MOEDAS[simbolo]?.nome, coin: simbolo });
     }
     for (const [simbolo, moeda] of Object.entries(MOEDAS)) {
       if (!porSimbolo.has(simbolo)) {
-        porSimbolo.set(simbolo, { value: simbolo, label: simbolo, detail: moeda.nome });
+        porSimbolo.set(simbolo, { value: simbolo, label: simbolo, detail: moeda.nome, coin: simbolo });
       }
     }
     return [...porSimbolo.values()];

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType } from 'react';
+import IconeCripto from '@/components/IconeCripto';
 import { Input } from '@/components/base/input/input';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
 import { brandKey } from '@/lib/brands';
@@ -15,6 +16,8 @@ export type FilterOption = {
   detail?: string;
   /** Marca cujo logo acompanha a opção. */
   brand?: string;
+  /** Símbolo do ativo cujo ícone acompanha a opção e o campo. */
+  coin?: string;
 };
 
 type Icone = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
@@ -53,6 +56,10 @@ export function FilterSelect({
   const [active, setActive] = useState(-1);
   // Ao só focar, mostra o começo da lista; o filtro vale enquanto a pessoa digita.
   const term = typing ? brandKey(value) : '';
+
+  const selectedCoin = options.find(
+    (option) => option.coin && brandKey(option.value) === brandKey(value),
+  )?.coin;
 
   const filtered = useMemo(
     () =>
@@ -138,6 +145,7 @@ export function FilterSelect({
         placeholder={placeholder}
         hint={hint}
         leadingIcon={Icon}
+        leadingAddon={selectedCoin ? <IconeCripto simbolo={selectedCoin} tamanho={18} /> : undefined}
         isInvalid={!!error}
         errorMessage={error}
         autoComplete='off'
@@ -164,7 +172,11 @@ export function FilterSelect({
                   : 'hover:bg-background-tertiary-hover',
               )}
             >
-              {option.brand ? <BrandAvatar name={option.brand} size={20} /> : null}
+              {option.coin ? (
+                <IconeCripto simbolo={option.coin} tamanho={20} />
+              ) : option.brand ? (
+                <BrandAvatar name={option.brand} size={20} />
+              ) : null}
               <span className='min-w-0 flex-1'>
                 <span className='block truncate text-body-2-medium text-text-primary'>{option.label}</span>
                 {option.detail ? (

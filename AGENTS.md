@@ -378,10 +378,11 @@ protegendo por `user_id`.
   `ConfirmarDescarte` (“Os dados preenchidos ainda não foram salvos…”); a data
   padrão e o tipo inicial não contam como preenchimento
 - No lançamento de cripto, **Cripto (símbolo)** lista o catálogo conhecido de
-  ativos (símbolo + nome) e o que a pessoa já usou; **Plataforma** usa a mesma
-  lista filtrável, com as exchanges primeiro e as marcas compartilhadas com
-  conta depois, limitada a 6 opções por vez. Os dois campos aceitam texto livre
-  para ativos e plataformas fora da lista
+  ativos (símbolo + nome, com o ícone do ativo no campo e nas opções) e o que a
+  pessoa já usou; **Plataforma** usa a mesma lista filtrável, com as exchanges
+  primeiro e as marcas compartilhadas com conta depois, limitada a 6 opções por
+  vez. Os dois campos aceitam texto livre para ativos e plataformas fora da
+  lista
 - As duas telas de cadastro seguem o mesmo esqueleto: cards de seção na coluna
   esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
   mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
