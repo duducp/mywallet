@@ -77,8 +77,9 @@ components/
   FormAcesso.tsx  formulário de acesso compartilhado por Login, Dialog e /conta
   AcessoPendente.tsx  tela de espera/rejeição de cadastro
   inicio/        use-alertas-precos (comparação de preços, modal/toast/silêncio)
-                 DialogoPrecos, DialogoAnalise (diálogos da Home) e
-                 FinanceOverview (resumo financeiro do mês)
+                 DialogoPrecos, DialogoAnalise (diálogos da Home),
+                 FinanceOverview (resumo do dinheiro) e CryptoOverview
+                 (resumo da cripto) no topo da Home
   finance/       EntryForm (entrada/saída), EntryDialog (detalhes, editar,
                  apagar) e icons (ícone de cada categoria)
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
@@ -339,11 +340,14 @@ protegendo por `user_id`.
   esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
   mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
   dinheiro em `components/finance/icons.tsx`
-- A Home mostra `FinanceOverview` entre o card de patrimônio e as dicas, com
-  saldo do mês e entradas/saídas (“Ver dinheiro” leva à aba); esses valores são
-  dados do usuário e obedecem ao olho (`Money`). O saldo acumulado também entra
-  no patrimônio total do card acima
-- O assistente ainda não registra movimentações financeiras (fase 2)
+- A Home mostra, entre o card de patrimônio e as dicas, o **CryptoOverview**
+  (valor de mercado, investido e resultado não realizado, com “Ver carteira”) e
+  o **FinanceOverview** (saldo do mês, entradas/saídas e “Ver dinheiro”); os dois
+  seguem o mesmo desenho: badge, título em caption, CTA em pill, divisória e
+  métricas. Esses valores são dados do usuário e obedecem ao olho (`Money`). O
+  saldo acumulado também entra no patrimônio total do card acima
+- O assistente registra movimentações financeiras (entrada/saída); transferência
+  entre contas ainda só pelo formulário
 
 ## Análise de mercado
 

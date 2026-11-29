@@ -22,6 +22,7 @@ import { useAlertasPrecos } from '@/components/inicio/use-alertas-precos';
 import { DialogoPrecos } from '@/components/inicio/DialogoPrecos';
 import { DialogoAnalise } from '@/components/inicio/DialogoAnalise';
 import { FinanceOverview } from '@/components/inicio/FinanceOverview';
+import { CryptoOverview } from '@/components/inicio/CryptoOverview';
 import { useDadosCarteira } from '@/lib/use-carteira';
 import { useFinancialEntries } from '@/lib/use-finance';
 import { summaryOf } from '@/lib/finance';
@@ -259,6 +260,16 @@ export default function Inicio() {
             semDados={semDados}
             carregando={carregando}
           />
+
+          {lancs.length > 0 ? (
+            <CryptoOverview
+              ativos={posicoes.filter((p) => p.saldo > EPS).length}
+              atual={resumo.atual}
+              investido={resumo.investido}
+              naoReal={resumo.naoReal}
+              pct={resumo.pct}
+            />
+          ) : null}
 
           <FinanceOverview entries={entriesFin} loading={finCarregando} />
 
