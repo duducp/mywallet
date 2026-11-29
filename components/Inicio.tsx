@@ -23,6 +23,8 @@ import { DialogoPrecos } from '@/components/inicio/DialogoPrecos';
 import { DialogoAnalise } from '@/components/inicio/DialogoAnalise';
 import { FinanceOverview } from '@/components/inicio/FinanceOverview';
 import { useDadosCarteira } from '@/lib/use-carteira';
+import { useFinancialEntries } from '@/lib/use-finance';
+import { summaryOf } from '@/lib/finance';
 import { variacao24h } from '@/lib/historico-carteira';
 import type { AnaliseMercado } from '@/lib/analise';
 
@@ -43,6 +45,7 @@ export default function Inicio() {
   const router = useRouter();
   const { abrirChat, nome } = useShell();
   const { lancs, cots, posicoes, atualizadoEm, idsAtivos, series7d, carregando, erroCarga, versao, carregar } = useDadosCarteira();
+  const { entries: entriesFin, loading: finCarregando } = useFinancialEntries();
   const [precosDestaque, setPrecosDestaque] = useState<Record<string, { preco: number; variacao: number | null }>>({});
   const [visivel, setVisivel] = useState(true);
   const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
@@ -181,6 +184,9 @@ export default function Inicio() {
   const realizado = posicoes.reduce((s, p) => s + p.realizado, 0);
   const semDados = erroCarga && lancs.length === 0;
   const temSaldo = posicoes.some((p) => Math.abs(p.saldo) > EPS);
+  // Saldo acumulado de dinheiro: entra no patrimônio total e no card do mês.
+  const dinheiro = useMemo(() => summaryOf(entriesFin).balance, [entriesFin]);
+  const semDadosFinance = !finCarregando && entriesFin.length === 0;
 
   return (
     <div className='pb-4'>
@@ -221,14 +227,14 @@ export default function Inicio() {
         </p>
       ) : null}
 
-      {erroCarga && lancs.length === 0 ? (
+      {erroCarga && lancs.length === 0 && semDadosFinance ? (
         <ErroCargaCarteira onTentar={() => carregar(true)} />
       ) : carregando ? (
         <div className='space-y-3' aria-busy>
           <Skeleton className='h-56 w-full rounded-3xl' />
           <SkeletonLinhas linhas={5} />
         </div>
-      ) : lancs.length === 0 ? (
+      ) : lancs.length === 0 && semDadosFinance ? (
         <EmptyState
           icone={AddCircleLinear}
           titulo='Sua carteira começa aqui'
@@ -244,6 +250,8 @@ export default function Inicio() {
             cots={cots}
             ids={idsAtivos}
             atual={resumo.atual}
+            dinheiro={dinheiro}
+            entries={entriesFin}
             investido={resumo.investido}
             realizado={realizado}
             naoReal={resumo.naoReal}
@@ -252,7 +260,7 @@ export default function Inicio() {
             carregando={carregando}
           />
 
-          <FinanceOverview />
+          <FinanceOverview entries={entriesFin} loading={finCarregando} />
 
           {temSaldo ? (
             <DicasAssistente

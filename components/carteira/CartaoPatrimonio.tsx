@@ -10,6 +10,8 @@ import {
   variacaoDaSerie,
   type Periodo,
 } from '@/lib/historico-carteira';
+import { coberturaTotal, montarSerieTotal } from '@/lib/patrimonio';
+import type { FinancialEntry } from '@/lib/finance';
 import { cx } from '@/utils/cx';
 import { Surface } from '@/components/ui/surface';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -97,6 +99,8 @@ export function CartaoPatrimonio({
   cots,
   ids,
   atual,
+  dinheiro,
+  entries,
   investido,
   realizado,
   naoReal,
@@ -108,6 +112,9 @@ export function CartaoPatrimonio({
   cots: Cotacao[];
   ids: Map<string, string>;
   atual: number;
+  /** Saldo acumulado de entradas e saídas de dinheiro. */
+  dinheiro: number;
+  entries: FinancialEntry[];
   investido: number;
   realizado: number;
   naoReal: number;
@@ -138,8 +145,16 @@ export function CartaoPatrimonio({
     [lancs, series, precosAtuais, janela.inicio],
   );
 
-  const variacao = useMemo(() => variacaoDaSerie(pontos), [pontos]);
-  const temPeriodo = !historicoCarregando && pontos.length >= 2 && cobertura >= 0.999 && !falhou;
+  // O gráfico soma o caixa ao valor das posições em cada dia.
+  const pontosTotal = useMemo(
+    () => montarSerieTotal({ pontos, entries }),
+    [pontos, entries],
+  );
+  const total = atual + dinheiro;
+  const coberturaConsolidada = coberturaTotal({ coberturaCripto: cobertura, crypto: atual, cash: dinheiro });
+
+  const variacao = useMemo(() => variacaoDaSerie(pontosTotal), [pontosTotal]);
+  const temPeriodo = !historicoCarregando && pontosTotal.length >= 2 && coberturaConsolidada >= 0.999 && !falhou;
 
   return (
     <Surface className='relative mb-4 overflow-hidden p-5 lg:p-6'>
@@ -167,15 +182,27 @@ export function CartaoPatrimonio({
                 <ChartSquareLinear size={16} />
               </span>
               <p className='text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>
-                Patrimônio em carteira
+                Patrimônio total
               </p>
             </div>
             <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
           </div>
 
           <p className='mt-4 text-[clamp(1.9rem,10.5vw,3.25rem)] font-semibold leading-none tracking-tight tabular-nums text-text-primary'>
-            {semDados ? '—' : <Valor tipo='brl' valor={atual} />}
+            {semDados ? '—' : <Valor tipo='brl' valor={total} />}
           </p>
+
+          {!semDados ? (
+            <p className='mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption-1-regular text-text-tertiary'>
+              <span className='flex items-center gap-1.5'>
+                Cripto <Money valor={atual} className='text-caption-1-semibold text-text-secondary' />
+              </span>
+              <span aria-hidden>·</span>
+              <span className='flex items-center gap-1.5'>
+                Dinheiro <Money valor={dinheiro} className='text-caption-1-semibold text-text-secondary' />
+              </span>
+            </p>
+          ) : null}
 
           {semDados ? (
             <p className='mt-3 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
@@ -190,22 +217,22 @@ export function CartaoPatrimonio({
                   <Money valor={variacao.absoluta} tom='auto' className='text-body-2-semibold' />
                   <span className='text-body-2-regular text-text-tertiary'>no período</span>
                 </>
-              ) : (
+              ) : atual > 0 ? (
                 <>
                   <DeltaPill valor={pctNaoReal} />
                   <Money valor={naoReal} tom='auto' className='text-body-2-semibold' />
                   <span className='text-body-2-regular text-text-tertiary'>não realizado</span>
                 </>
-              )}
+              ) : null}
             </div>
           )}
 
           {!semDados ? (
             <GraficoPatrimonio
-              pontos={pontos}
+              pontos={pontosTotal}
               carregando={historicoCarregando && !falhou}
               falhou={falhou}
-              cobertura={cobertura}
+              cobertura={coberturaConsolidada}
               onRecarregar={recarregar}
               variacao={variacao}
               altura={enxuto ? 112 : compacto ? 144 : 176}

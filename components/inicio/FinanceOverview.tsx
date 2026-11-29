@@ -3,16 +3,15 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { AddCircleLinear, AltArrowRightLinear, BillListLinear } from 'solar-icon-set';
-import { currentMonth, monthLabel, summaryOf } from '@/lib/finance';
-import { useFinancialEntries } from '@/lib/use-finance';
+import { currentMonth, monthLabel, summaryOf, type FinancialEntry } from '@/lib/finance';
+import { comRetorno } from '@/lib/retorno';
 import { Button } from '@/components/base/buttons/button';
 import { Surface } from '@/components/ui/surface';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export function FinanceOverview() {
+export function FinanceOverview({ entries, loading }: { entries: FinancialEntry[]; loading: boolean }) {
   const router = useRouter();
-  const { entries, loading } = useFinancialEntries();
   const mes = currentMonth();
   const resumo = useMemo(() => summaryOf(entries, mes), [entries, mes]);
   const temMovimentacoes = entries.some((e) => e.occurred_on.startsWith(mes));
@@ -22,16 +21,16 @@ export function FinanceOverview() {
       <div className='flex items-start justify-between gap-2'>
         <div>
           <p className='flex items-center gap-1.5 text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>
-            <BillListLinear size={14} aria-hidden /> Finanças
+            <BillListLinear size={14} aria-hidden /> Dinheiro
           </p>
           <p className='mt-1 text-caption-1-regular capitalize text-text-tertiary'>{monthLabel(mes)}</p>
         </div>
         <button
           type='button'
-          onClick={() => router.push('/finance')}
+          onClick={() => router.push('/carteira?aba=dinheiro')}
           className='flex items-center gap-1 text-caption-1-medium text-accent-600 hover:underline dark:text-accent-400'
         >
-          Ver finanças <AltArrowRightLinear size={14} aria-hidden />
+          Ver dinheiro <AltArrowRightLinear size={14} aria-hidden />
         </button>
       </div>
 
@@ -57,7 +56,7 @@ export function FinanceOverview() {
       ) : (
         <div className='mt-3 flex flex-col items-start gap-2'>
           <p className='text-body-2-regular text-text-secondary'>Sem movimentações neste mês.</p>
-          <Button variant='secondary' size='small' leadingIcon={AddCircleLinear} onClick={() => router.push('/finance/new')}>
+          <Button variant='secondary' size='small' leadingIcon={AddCircleLinear} onClick={() => router.push(comRetorno('/finance/new', '/'))}>
             Nova movimentação
           </Button>
         </div>
