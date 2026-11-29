@@ -10,7 +10,6 @@ import { LinhaConta } from '@/components/ui/lista-contas';
 import { Surface } from '@/components/ui/surface';
 import { TelaAcesso } from '@/components/ui/tela-acesso';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TemaControl } from '@/components/ui/tema-control';
 
 export default function Contas() {
   const router = useRouter();
@@ -120,10 +119,6 @@ export default function Contas() {
             </Button>
           </div>
       </Surface>
-
-      <div className='mt-6'>
-        <TemaControl expandir />
-      </div>
     </TelaAcesso>
   );
 }

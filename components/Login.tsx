@@ -1,13 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';import { useRouter } from 'next/navigation';
 import { useContas, type ContaSalva } from '@/lib/contas';
 import { FormAcesso } from '@/components/FormAcesso';
 import { Surface } from '@/components/ui/surface';
 import { TelaAcesso } from '@/components/ui/tela-acesso';
 import { Spinner } from '@/components/ui/spinner';
-import { TemaControl } from '@/components/ui/tema-control';
 import { cx } from '@/utils/cx';
 
 export default function Login() {
@@ -83,10 +81,6 @@ export default function Login() {
             <FormAcesso bloqueado={trocandoUid !== null} onOcupado={setFormOcupado} resetKey={resetKey} />
           </div>
       </Surface>
-
-      <div className='mt-6'>
-        <TemaControl expandir />
-      </div>
     </TelaAcesso>
   );
 }
