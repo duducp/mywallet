@@ -153,6 +153,7 @@ export default function Inicio() {
   useEffect(() => {
     router.prefetch('/nova');
     router.prefetch('/carteira');
+    router.prefetch('/carteira?aba=cripto');
     router.prefetch('/analise');
     router.prefetch('/conta');
   }, [router]);
@@ -261,6 +262,8 @@ export default function Inicio() {
             carregando={carregando}
           />
 
+          <FinanceOverview entries={entriesFin} loading={finCarregando} />
+
           {lancs.length > 0 ? (
             <CryptoOverview
               ativos={posicoes.filter((p) => p.saldo > EPS).length}
@@ -270,8 +273,6 @@ export default function Inicio() {
               pct={resumo.pct}
             />
           ) : null}
-
-          <FinanceOverview entries={entriesFin} loading={finCarregando} />
 
           {temSaldo ? (
             <DicasAssistente
