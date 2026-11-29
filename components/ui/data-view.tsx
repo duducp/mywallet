@@ -100,7 +100,7 @@ export function DataView<T>({ itens, colunas, chave, acoes, card, className, onI
         </div>
       </div>
 
-      <div className='grid grid-cols-1 gap-3 md:hidden'>
+      <div className='grid grid-cols-1 gap-5 md:hidden'>
         {itens.map((item) => {
           const acoesItem = acoes ? <div className='mt-4 flex gap-2'>{acoes(item)}</div> : null;
           const comum = {

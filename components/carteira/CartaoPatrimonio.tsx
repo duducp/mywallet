@@ -164,7 +164,7 @@ export function CartaoPatrimonio({
   const temPeriodo = !historicoCarregando && pontosTotal.length >= 2 && coberturaConsolidada >= 0.999 && !semSerie;
 
   return (
-    <Surface className='relative mb-4 overflow-hidden p-5 lg:p-6'>
+    <Surface className='relative mb-4 overflow-hidden p-5 max-md:mb-6 lg:p-6'>
       <div aria-hidden className='pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-500/50 to-transparent' />
 
       {carregando ? (

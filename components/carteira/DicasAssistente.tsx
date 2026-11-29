@@ -71,7 +71,7 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
 
   if (carregando) {
     return (
-      <Surface className='mb-4 p-4' aria-busy>
+      <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5' aria-busy>
         <div className='flex items-center justify-between gap-3'>
           <div className='flex items-center gap-2.5'>
             <Skeleton className='size-9 rounded-xl' />
@@ -92,7 +92,7 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
 
   if (!analise) {
     return (
-      <Surface className='mb-4 p-4'>
+      <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5'>
         <div className='flex items-start gap-3'>
           <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>
             <MagicStickLinear size={17} />
@@ -112,7 +112,7 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
   }
 
   return (
-    <Surface className='mb-4 p-4 lg:p-5'>
+    <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5 lg:p-5'>
       <div className='flex items-center justify-between gap-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
           <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>

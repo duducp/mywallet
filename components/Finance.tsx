@@ -144,7 +144,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         />
       )}
 
-      <Surface className='mb-4 p-4'>
+      <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5'>
         <div className='flex items-center justify-between gap-3'>
           <div className='flex min-w-0 items-center gap-2.5'>
             <span

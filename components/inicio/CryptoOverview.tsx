@@ -20,7 +20,7 @@ export function CryptoOverview({ ativos, atual, investido, naoReal, pct }: {
   const vazio = ativos === 0;
 
   return (
-    <Surface className='mb-4 p-4 lg:p-5'>
+    <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5 lg:p-5'>
       <div className='flex items-start justify-between gap-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
           <span

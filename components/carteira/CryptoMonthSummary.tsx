@@ -38,7 +38,7 @@ export function CryptoMonthSummary({ lancs, resultado }: {
   if (resumo.total === 0) return null;
 
   return (
-    <Surface className='mb-4 p-4 lg:p-5'>
+    <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5 lg:p-5'>
       <div className='flex items-center gap-2.5'>
         <span
           className='grid size-8 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
