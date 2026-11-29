@@ -46,6 +46,8 @@ async function historicoDinheiro(sb: SupabaseClient, mes?: string) {
   let totalSaidas = 0;
   let entradasMes = 0;
   let saidasMes = 0;
+  let caixinha = 0;
+  let disponivel = 0;
   const contas = new Map<string, number>();
   const transferencias: {
     id?: string; descricao?: string; de: string | null; para: string | null; valor: number; data?: string;
@@ -74,15 +76,19 @@ async function historicoDinheiro(sb: SupabaseClient, mes?: string) {
       };
       const valor = Number(e.amount ?? 0);
       const noMes = !mes || (e.occurred_on ?? '').startsWith(mes);
-      const caixinha = e.category === 'savings';
+      const ehCaixinha = e.category === 'savings';
       if (e.type === 'income') {
-        if (!caixinha) {
+        disponivel += valor;
+        if (ehCaixinha) caixinha -= valor;
+        if (!ehCaixinha) {
           totalEntradas += valor;
           if (noMes) entradasMes += valor;
         }
         somarConta(e.account, valor);
       } else if (e.type === 'expense') {
-        if (!caixinha) {
+        disponivel -= valor;
+        if (ehCaixinha) caixinha += valor;
+        if (!ehCaixinha) {
           totalSaidas += valor;
           if (noMes) saidasMes += valor;
         }
@@ -107,7 +113,8 @@ async function historicoDinheiro(sb: SupabaseClient, mes?: string) {
     global: {
       entradas: Number(r2(totalEntradas)),
       saidas: Number(r2(totalSaidas)),
-      saldo: Number(r2(totalEntradas - totalSaidas)),
+      saldo: Number(r2(disponivel)),
+      caixinha: Number(r2(caixinha)),
     },
     mes: mes
       ? { entradas: Number(r2(entradasMes)), saidas: Number(r2(saidasMes)), saldo: Number(r2(entradasMes - saidasMes)) }
@@ -191,16 +198,16 @@ const TOOLS = [
   },
   {
     name: 'registrar_movimentacao',
-    description: 'Registra dinheiro no controle financeiro do MyWallet: entrada (dinheiro recebido), saida (dinheiro gasto) ou transferencia entre contas (movimento=transferencia, conta=origem, conta_destino=destino). Nao use para compra ou venda de cripto.',
+    description: 'Registra dinheiro no controle financeiro do MyWallet: entrada (dinheiro recebido), saida (dinheiro gasto), transferencia entre contas (movimento=transferencia, conta=origem, conta_destino=destino) ou caixinha (movimento=guardar_caixinha ou resgatar_caixinha, conta e valor). Nao use para compra ou venda de cripto.',
     input_schema: {
       type: 'object',
       properties: {
-        movimento: { type: 'string', enum: ['entrada', 'saida', 'transferencia'], description: 'entrada para dinheiro recebido, saida para dinheiro gasto, transferencia para mover entre contas' },
-        descricao: { type: 'string', description: 'Descricao curta, ex.: Salario de novembro, Mercado do mes. Na transferencia e opcional.' },
+        movimento: { type: 'string', enum: ['entrada', 'saida', 'transferencia', 'guardar_caixinha', 'resgatar_caixinha'], description: 'entrada para dinheiro recebido, saida para dinheiro gasto, transferencia para mover entre contas, guardar_caixinha/resgatar_caixinha para a caixinha' },
+        descricao: { type: 'string', description: 'Descricao curta, ex.: Salario de novembro, Mercado do mes. Na transferencia e na caixinha e opcional.' },
         valor: { type: 'number', description: 'Valor em reais, sempre positivo' },
         categoria: {
           type: 'string',
-          description: 'Categoria. Entrada: salary, freelance, investment, gift, refund, other. Saida: housing, food, transport, health, education, leisure, shopping, bills, taxes, other. Omita para usar other.',
+          description: 'Categoria. Entrada: salary, freelance, investment, gift, refund, other. Saida: housing, food, transport, health, education, leisure, shopping, bills, taxes, transfer (dinheiro enviado a outra pessoa), other. Omita para usar other.',
         },
         conta: { type: 'string', description: 'Conta ou carteira de onde saiu/entrou o dinheiro (opcional), ex.: Nubank. Em transferencia, e a conta de origem.' },
         conta_destino: { type: 'string', description: 'Conta de destino, so em transferencia (obrigatoria quando movimento=transferencia).' },
@@ -228,7 +235,7 @@ const TOOLS = [
   },
   {
     name: 'consultar_carteira',
-    description: 'Mostra a carteira do usuario: saldo por ativo e plataforma, preco medio, lucro ou prejuizo, lucro realizado, os ultimos lancamentos (compras e vendas), o dinheiro em conta (entradas - saidas), o saldo por conta, as transferencias recentes e o patrimonio total (cripto + dinheiro). Com o parametro mes, inclui entradas, saidas e saldo daquele mes.',
+    description: 'Mostra a carteira do usuario: saldo por ativo e plataforma, preco medio, lucro ou prejuizo, lucro realizado, os ultimos lancamentos (compras e vendas), o dinheiro disponivel, o valor da caixinha, o saldo por conta, as transferencias recentes e o patrimonio total (cripto + dinheiro disponivel; a caixinha fica a parte). Com o parametro mes, inclui entradas, saidas e saldo daquele mes.',
     input_schema: {
       type: 'object',
       properties: {
@@ -263,6 +270,7 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
       const realizado = posicoes.reduce((s, p) => s + p.realizado, 0);
       const valorCripto = abertas.reduce((s, p) => s + (p.valor_atual ?? 0), 0);
       const saldoDinheiro = dinheiro?.global.saldo ?? 0;
+      const saldoCaixinha = dinheiro?.global.caixinha ?? 0;
       const ultimos = ordenar(ls).reverse().slice(0, 40).map((l) => ({
         numero: l.numero, tipo: l.tipo, simbolo: l.simbolo, plataforma: l.plataforma, data: l.data,
         quantidade: l.quantidade, valor: l.valor, taxa: l.taxa, cotacao: l.cotacao,
@@ -273,6 +281,8 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
           posicoes_em_carteira: abertas,
           lucro_realizado_total: realizado,
           patrimonio_total: Number(r2(valorCripto + saldoDinheiro)),
+          caixinha: Number(r2(saldoCaixinha)),
+          patrimonio_com_caixinha: Number(r2(valorCripto + saldoDinheiro + saldoCaixinha)),
           dinheiro_em_conta: dinheiro?.global ?? null,
           saldo_por_conta: dinheiro?.contas ?? [],
           transferencias_recentes: dinheiro?.transferencias ?? [],
@@ -490,8 +500,11 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
     if (nome === 'registrar_movimentacao') {
       const movimento = txt(input.movimento).toLowerCase();
       const transferencia = movimento === 'transferencia' || movimento === 'transferência';
-      if (!transferencia && movimento !== 'entrada' && movimento !== 'saida') {
-        return { texto: 'Preciso saber se e uma entrada, uma saida ou uma transferencia.' };
+      const guardarCaixinha = movimento === 'guardar_caixinha' || movimento === 'guardar';
+      const resgatarCaixinha = movimento === 'resgatar_caixinha' || movimento === 'resgatar';
+      const caixinha = guardarCaixinha || resgatarCaixinha;
+      if (!transferencia && !caixinha && movimento !== 'entrada' && movimento !== 'saida') {
+        return { texto: 'Preciso saber se e uma entrada, uma saida, uma transferencia ou uma caixinha.' };
       }
       const valor = num(input.valor);
       const data = txt(input.data) || hoje;
@@ -499,6 +512,41 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
       if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
       const valorFinal = Number(r2(valor));
       const conta = txt(input.conta) || txt(input.conta_origem);
+
+      if (caixinha) {
+        if (!conta) return { texto: 'Preciso da conta de onde o dinheiro saiu (guardar) ou vai entrar (resgatar).' };
+        const descricao = (txt(input.descricao) || (guardarCaixinha ? 'Caixinha' : 'Resgate da caixinha')).slice(0, 120);
+        const { data: criado, error } = await sb.from('financial_entries').insert({
+          type: guardarCaixinha ? 'expense' : 'income',
+          description: descricao,
+          amount: valorFinal,
+          category: 'savings',
+          account: conta,
+          account_to: null,
+          occurred_on: data,
+        }).select('id').single();
+        if (error) {
+          return {
+            texto: tabelaAusente(error)
+              ? 'O controle de dinheiro ainda nao foi configurado no banco (falta rodar o SQL de financial_entries).'
+              : 'Erro: ' + error.message,
+          };
+        }
+        return {
+          texto: `${guardarCaixinha ? 'Guardado' : 'Resgatado'} na caixinha: R$ ${r2(valorFinal)} (${conta}) em ${data}. A caixinha fica fora do patrimonio por padrao.`,
+          mudou: true,
+          ui: [{
+            tipo: 'movimentacao',
+            id: criado?.id,
+            movimento: guardarCaixinha ? 'guardar_caixinha' : 'resgatar_caixinha',
+            descricao,
+            categoria: 'savings',
+            conta,
+            valor: valorFinal,
+            data,
+          }],
+        };
+      }
 
       if (transferencia) {
         const destino = txt(input.conta_destino) || txt(input.conta_para);

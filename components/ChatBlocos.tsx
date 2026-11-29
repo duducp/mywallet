@@ -88,12 +88,14 @@ function CardMovimentacao({ b, onNavegar, onDesfazer, ocupado }: {
   ocupado: boolean;
 }) {
   const [desfeito, setDesfeito] = useState(false);
-  const entrada = b.movimento === 'entrada';
   const transferencia = b.movimento === 'transferencia';
+  const guardarCaixinha = b.movimento === 'guardar_caixinha';
+  const caixinha = guardarCaixinha || b.movimento === 'resgatar_caixinha';
+  const entrada = b.movimento === 'entrada' || b.movimento === 'resgatar_caixinha';
   return (
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
-        <strong>{transferencia ? 'Transferência registrada' : entrada ? 'Entrada registrada' : 'Saída registrada'}</strong>
+        <strong>{transferencia ? 'Transferência registrada' : caixinha ? (guardarCaixinha ? 'Caixinha guardada' : 'Caixinha resgatada') : entrada ? 'Entrada registrada' : 'Saída registrada'}</strong>
         <span>{fmtData(b.data)}</span>
       </div>
       <div className='grid gap-1 text-body-2-regular'>
@@ -237,10 +239,18 @@ export default function ChatBlocos({
                 <strong>Carteira</strong>
                 <span>Realizado: <Valor tipo='brl' valor={b.realizado} /></span>
               </div>
-              {b.dinheiro && (b.dinheiro.entradas !== 0 || b.dinheiro.saidas !== 0) ? (
-                <div className='mb-2 flex items-center justify-between gap-2 rounded-xl border border-border-button-default bg-background-primary-default px-2.5 py-1.5 text-body-2-regular'>
-                  <span className='text-text-tertiary'>Dinheiro em conta</span>
-                  <strong className='text-text-primary'><Valor tipo='brl' valor={b.dinheiro.saldo} /></strong>
+              {b.dinheiro && (b.dinheiro.entradas !== 0 || b.dinheiro.saidas !== 0 || (b.dinheiro.caixinha ?? 0) !== 0) ? (
+                <div className='mb-2 grid gap-1 rounded-xl border border-border-button-default bg-background-primary-default px-2.5 py-1.5 text-body-2-regular'>
+                  <div className='flex items-center justify-between gap-2'>
+                    <span className='text-text-tertiary'>Dinheiro disponível</span>
+                    <strong className='text-text-primary'><Valor tipo='brl' valor={b.dinheiro.saldo} /></strong>
+                  </div>
+                  {(b.dinheiro.caixinha ?? 0) !== 0 ? (
+                    <div className='flex items-center justify-between gap-2'>
+                      <span className='text-text-tertiary'>Caixinha (fora do patrimônio)</span>
+                      <strong className='text-text-primary'><Valor tipo='brl' valor={b.dinheiro.caixinha ?? 0} /></strong>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
               {b.posicoes.length === 0 ? (

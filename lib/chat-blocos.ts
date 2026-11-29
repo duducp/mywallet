@@ -25,7 +25,7 @@ export type BlocoConfirmacao = {
 export type BlocoMovimentacao = {
   tipo: 'movimentacao';
   id?: string;
-  movimento: 'entrada' | 'saida' | 'transferencia';
+  movimento: 'entrada' | 'saida' | 'transferencia' | 'guardar_caixinha' | 'resgatar_caixinha';
   descricao: string;
   categoria: string;
   conta?: string | null;
@@ -40,7 +40,7 @@ export type Bloco =
       tipo: 'carteira';
       posicoes: PosicaoBloco[];
       realizado: number;
-      dinheiro?: { entradas: number; saidas: number; saldo: number } | null;
+      dinheiro?: { entradas: number; saidas: number; saldo: number; caixinha?: number } | null;
     }
   | BlocoMovimentacao
   | { tipo: 'cotacoes'; itens: { simbolo: string; preco: number | null }[] }
