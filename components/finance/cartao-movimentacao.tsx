@@ -6,6 +6,7 @@ import { fmtData } from '@/lib/util';
 import { cx } from '@/utils/cx';
 import { CampoDado } from '@/components/ui/campo-dado';
 import { Money } from '@/components/ui/money';
+import { BrandAvatar } from '@/components/ui/brand-avatar';
 import { contaTexto, rotuloMovimentacao } from '@/components/finance/colunas-movimentacoes';
 
 /** Card de uma movimentação na lista do mobile, espelhando o lançamento do cripto. */
@@ -29,7 +30,23 @@ export function CartaoMovimentacao({ entry, numero }: { entry: FinancialEntry; n
           </span>
           <div className='min-w-0'>
             <p className='truncate text-body-medium text-text-primary'>{entry.description}</p>
-            <p className='truncate text-caption-1-regular text-text-tertiary'>#{numero ?? '-'} · {contaTexto(entry)}</p>
+            <p className='flex min-w-0 items-center gap-1 truncate text-caption-1-regular text-text-tertiary'>
+              <span>#{numero ?? '-'}</span>
+              {entry.account ? (
+                <>
+                  <span aria-hidden>·</span>
+                  <BrandAvatar name={entry.account} size={14} />
+                  <span className='truncate'>{entry.account}</span>
+                </>
+              ) : null}
+              {transferencia && entry.account_to ? (
+                <>
+                  <span aria-hidden>→</span>
+                  <BrandAvatar name={entry.account_to} size={14} />
+                  <span className='truncate'>{entry.account_to}</span>
+                </>
+              ) : null}
+            </p>
           </div>
         </div>
         <span className='flex shrink-0 items-center gap-2'>

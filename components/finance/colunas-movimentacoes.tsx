@@ -5,6 +5,7 @@ import { fmtData } from '@/lib/util';
 import { cx } from '@/utils/cx';
 import type { Coluna } from '@/components/ui/data-view';
 import { Money } from '@/components/ui/money';
+import { BrandAvatar } from '@/components/ui/brand-avatar';
 
 const ROTULO: Record<EntryKind, string> = {
   income: 'Entrada',
@@ -63,7 +64,20 @@ export function useColunasMovimentacoes(numeros: Map<string, number>): Coluna<Fi
       ),
     },
     { chave: 'categoria', titulo: 'Categoria', render: (e) => categoryLabel(e.type, e.category) },
-    { chave: 'conta', titulo: 'Conta', render: (e) => contaTexto(e) },
+    {
+      chave: 'conta',
+      titulo: 'Conta',
+      render: (e) => {
+        const conta = e.account ?? e.account_to;
+        if (!conta) return '-';
+        return (
+          <span className='inline-flex items-center gap-1.5'>
+            <BrandAvatar name={conta} size={16} />
+            {contaTexto(e)}
+          </span>
+        );
+      },
+    },
     {
       chave: 'valor',
       titulo: 'Valor',
