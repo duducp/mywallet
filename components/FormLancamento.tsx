@@ -9,6 +9,7 @@ import { atualizarPrecos } from '@/lib/precos';
 import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, canonPlataforma, resolverId } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
 import { useSessao } from '@/lib/useSessao';
+import { brandsFor } from '@/lib/brands';
 import { destinoRetorno } from '@/lib/retorno';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
@@ -360,7 +361,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
               {tipo !== 'venda' ? (
                 <div className='grid gap-4 sm:grid-cols-2'>
                   <CampoSugestoes label='Cripto (símbolo)' value={f.simbolo} onChange={(v) => setF((p) => ({ ...p, simbolo: v }))} sugestoes={existentes.ativos} placeholder='BTC' />
-                  <CampoSugestoes label='Plataforma' value={f.plataforma} onChange={(v) => setF((p) => ({ ...p, plataforma: v }))} sugestoes={existentes.plataformas} placeholder='Binance' />
+                  <CampoSugestoes label='Plataforma' value={f.plataforma} onChange={(v) => setF((p) => ({ ...p, plataforma: v }))} sugestoes={existentes.plataformas} brands={brandsFor('platform')} placeholder='Binance' />
                 </div>
               ) : !id ? (
                 dadosProntos ? (

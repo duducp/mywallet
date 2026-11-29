@@ -17,6 +17,7 @@ import { categoriesOf, categoryLabel, monthKey, type EntryKind, type EntryType }
 import { clearFinanceCache } from '@/lib/finance-cache';
 import { fetchFinancialAccounts, fetchFinancialEntry } from '@/lib/finance-data';
 import { hoje, lerNumero, paraCampo, soNumeros, fmtData } from '@/lib/util';
+import { brandsFor } from '@/lib/brands';
 import { destinoRetorno } from '@/lib/retorno';
 import { useSessao } from '@/lib/useSessao';
 import { cx } from '@/utils/cx';
@@ -319,6 +320,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                   <CampoSugestoes
                     label='De'
                     icone={CardLinear}
+                    brands={brandsFor('account')}
                     value={account}
                     onChange={(novo) => {
                       setAccount(novo);
@@ -332,6 +334,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                   <CampoSugestoes
                     label='Para'
                     icone={CardLinear}
+                    brands={brandsFor('account')}
                     value={accountTo}
                     onChange={(novo) => {
                       setAccountTo(novo);
@@ -371,6 +374,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                 <CampoSugestoes
                   label='Conta'
                   icone={CardLinear}
+                  brands={brandsFor('account')}
                   value={account}
                   onChange={setAccount}
                   sugestoes={contas}

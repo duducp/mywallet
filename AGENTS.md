@@ -100,6 +100,8 @@ components/
                  erro-carga-carteira
 lib/
   supabase.ts    cliente, tipos e helpers de dados (inclui `brl`)
+  brands.ts      bancos, fintechs e exchanges oferecidos em Conta/Plataforma
+                 (nome, apelidos e o slug da logo em `public/marcas`)
   contas.tsx     registro local das contas salvas, troca e destino após sair
   usuarios.ts    perfis, aprovação e admin
   carteira.ts    cálculo de posições, saldo, lucro e realizado
@@ -318,7 +320,9 @@ protegendo por `user_id`.
   (`scripts/transfers.sql`); `amount` é sempre positivo e o sinal vem do tipo.
   `category` usa códigos em inglês com rótulo pt-BR em `lib/finance.ts`
   (salário, freelance, moradia, alimentação…) e é escolhida em chips fixos, sem
-  texto livre; `account` é texto livre com sugestões das contas já usadas
+  texto livre; `account` é texto livre com sugestões das contas já usadas e
+  das marcas de `lib/brands.ts` (logos em `public/marcas`, com fallback de
+  iniciais)
 - **Transferência** usa uma linha só: `account` é a origem, `account_to` é o
   destino (coluna nova, `scripts/transfers.sql`) e `category` fica `transfer`.
   Ela não entra em entradas/saídas (`summaryOf`) nem no caixa do patrimônio
@@ -362,6 +366,8 @@ protegendo por `user_id`.
   Com dados preenchidos, voltar/cancelar/trocar de aba abre o
   `ConfirmarDescarte` (“Os dados preenchidos ainda não foram salvos…”); a data
   padrão e o tipo inicial não contam como preenchimento
+- O campo **Plataforma** do lançamento de cripto também sugere as exchanges e
+  carteiras de `lib/brands.ts`, com logo (a lista é compartilhada com Conta)
 - As duas telas de cadastro seguem o mesmo esqueleto: cards de seção na coluna
   esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
   mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
