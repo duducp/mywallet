@@ -67,14 +67,21 @@ type Props = {
   id?: string;
   /** Dentro de /nova a página já mostra o cabeçalho com as abas. */
   ocultarCabecalho?: boolean;
+  /** Avisa o pai que há dados preenchidos (guarda de saída em /nova). */
+  onSujoChange?: (sujo: boolean) => void;
+  /** Saída pedida pelo pai (com confirmação); sem ela, navega direto. */
+  onSair?: () => void;
 };
 
-export default function FormLancamento({ id, ocultarCabecalho = false }: Props) {
+export default function FormLancamento({ id, ocultarCabecalho = false, onSujoChange, onSair }: Props) {
   const router = useRouter();
   const pronto = useSessao();
   const { mostrar } = useToast();
   const v = useValores();
-  const fechar = () => router.push(destinoRetorno(consulta()?.get('de') ?? null));
+  const fechar = () => {
+    if (onSair) { onSair(); return; }
+    router.push(destinoRetorno(consulta()?.get('de') ?? null));
+  };
   const [tipo, setTipo] = useState<Tipo>(() => {
     const t = consulta()?.get('tipo');
     return t === 'venda' || t === 'ganho' ? t : 'compra';
@@ -99,6 +106,15 @@ export default function FormLancamento({ id, ocultarCabecalho = false }: Props) 
   const [carregado, setCarregado] = useState(!id);
   const [erroCarga, setErroCarga] = useState('');
   const preenchido = useRef(false);
+
+  // Dados preenchidos que seriam perdidos ao sair (a data padrão não conta).
+  const sujo = Boolean(
+    f.simbolo.trim() || f.plataforma.trim() || vals.valor || vals.quantidade || vals.cotacao ||
+    taxa.trim() || (f.data && f.data !== hoje()),
+  );
+  useEffect(() => {
+    onSujoChange?.(sujo);
+  }, [sujo, onSujoChange]);
 
   function aplicar(ls: Lancamento[], fresco: boolean) {
     setLancs(ls);

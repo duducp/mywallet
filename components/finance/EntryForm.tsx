@@ -91,7 +91,14 @@ function SummaryRow({ icon: Icone, label, children }: {
   );
 }
 
-export default function EntryForm({ id, ocultarCabecalho = false }: { id?: string; ocultarCabecalho?: boolean }) {
+export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, onSair }: {
+  id?: string;
+  ocultarCabecalho?: boolean;
+  /** Avisa o pai que há dados preenchidos (guarda de saída em /nova). */
+  onSujoChange?: (sujo: boolean) => void;
+  /** Saída pedida pelo pai (com confirmação); sem ela, navega direto. */
+  onSair?: () => void;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const pronto = useSessao();
@@ -115,6 +122,20 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
   const [saving, setSaving] = useState(false);
   const [carregando, setCarregando] = useState(!!id);
   const [errors, setErrors] = useState<{ description?: string; amount?: string; category?: string; account?: string; accountTo?: string }>({});
+
+  // Saída pedida pelo pai (a data padrão e o tipo inicial não contam).
+  const sujo = Boolean(
+    description.trim() || amount.trim() || category || account.trim() || accountTo.trim() ||
+    occurredOn !== hoje(),
+  );
+  useEffect(() => {
+    onSujoChange?.(sujo);
+  }, [sujo, onSujoChange]);
+
+  const sair = () => {
+    if (onSair) { onSair(); return; }
+    router.push(voltarPara);
+  };
 
   // Sugestões de conta: só as que já foram usadas, sem carregar a lista inteira.
   useEffect(() => {
@@ -225,7 +246,7 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
           titulo={id ? 'Editar movimentação' : 'Nova movimentação'}
           subtitulo={id ? 'Ajuste os dados e salve' : 'Entrada ou saída de dinheiro'}
           voltar
-          onVoltar={() => router.push(voltarPara)}
+          onVoltar={sair}
           privacidade={false}
         />
       )}
@@ -413,7 +434,7 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
             <Button onClick={salvar} disabled={saving} className='w-full'>
               {salvarTexto}
             </Button>
-            <Button variant='secondary' onClick={() => router.push(voltarPara)} disabled={saving} className='w-full'>Cancelar</Button>
+            <Button variant='secondary' onClick={sair} disabled={saving} className='w-full'>Cancelar</Button>
           </div>
 
           <div className='fixed inset-x-0 bottom-[var(--vv-keyboard,0px)] z-30 border-t border-separator-border bg-background-primary-default/95 px-4 pb-[calc(var(--spacing)*3_+_env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden'>

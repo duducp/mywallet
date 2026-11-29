@@ -357,7 +357,10 @@ protegendo por `user_id`.
 - `/nova` é a página única de cadastro, com as abas **Cripto** (compra, venda,
   ganho) e **Dinheiro** (entrada/saída/transferência); a aba fica em
   `?aba=dinheiro` e os dois formulários são renderizados sem o cabeçalho interno
-  (`ocultarCabecalho`). Trocar de aba usa `router.replace`, preservando `de`
+  (`ocultarCabecalho`). Trocar de aba usa `router.replace`, preservando `de`.
+  Com dados preenchidos, voltar/cancelar/trocar de aba abre o
+  `ConfirmarDescarte` (“Os dados preenchidos ainda não foram salvos…”); a data
+  padrão e o tipo inicial não contam como preenchimento
 - As duas telas de cadastro seguem o mesmo esqueleto: cards de seção na coluna
   esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
   mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
