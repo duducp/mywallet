@@ -53,7 +53,7 @@ app/
   page.tsx                 login + início (client)
   layout.tsx               metadata, <html lang="pt-BR"> e providers
   carteira/page.tsx        posições e lançamentos (client)
-  finance/page.tsx         entradas e saídas por mês (client)
+  finance/page.tsx         redireciona para a aba Dinheiro da Carteira
   finance/new/page.tsx     nova movimentação financeira
   finance/edit/[id]/page.tsx editar movimentação financeira
   analise/page.tsx         análise de mercado (client)
@@ -100,6 +100,7 @@ lib/
   carteira.ts    cálculo de posições, saldo, lucro e realizado
   historico-carteira.ts  série real de patrimônio (lançamentos + preços)
   finance.ts     tipos, categorias e cálculos das movimentações financeiras
+  patrimonio.ts   patrimônio total (cripto + dinheiro) e série consolidada
   finance-data.ts  busca paginada de `financial_entries`
   finance-cache.ts cache em memória do domínio financeiro
   use-finance.ts  hook de movimentações: cache, realtime e recarga
@@ -194,7 +195,7 @@ protegendo por `user_id`.
 - Todo identificador no código é em **inglês**: arquivos e pastas, componentes,
   hooks, funções, variáveis, tipos, tabelas, colunas, funções SQL, políticas
   RLS, rotas e parâmetros de query (ex.: `financial_entries`,
-  `fetchFinancialEntries`, `app/finance/page.tsx`, `?month=2026-11`)
+  `fetchFinancialEntries`, `app/finance/new/page.tsx`, `?month=2026-11`)
 - Texto para o usuário continua em pt-BR (rótulos, mensagens, toasts, erros) e
   os comentários seguem em pt-BR
 - Valores persistidos usam códigos em inglês (`income`/`expense`, `salary`),
@@ -248,19 +249,26 @@ protegendo por `user_id`.
 
 ## Carteira
 
-- A **Carteira** em `/carteira` é `components/Carteira.tsx`: posições e
-  lançamentos, com as abas `Ativos | Lançamentos` (a aba de lançamentos fica em
-  `/carteira?aba=lancamentos`), filtros, ordenação, detalhes e exclusão
+- A **Carteira** em `/carteira` é `components/Carteira.tsx` e concentra o
+  dinheiro do usuário, com as abas `Ativos | Lançamentos | Dinheiro`: posições,
+  lançamentos de cripto (`/carteira?aba=lancamentos`) e o fluxo financeiro
+  (`/carteira?aba=dinheiro`, `components/Finance.tsx` em modo `embedded`), com
+  filtros, ordenação, detalhes e exclusão
 - O **Início** em `/` é `components/Inicio.tsx`: saudação, ações rápidas
   (“Novo lançamento”, “Ver carteira”), faixa de cotações, “Atualizado em”, card
   de patrimônio, dicas do assistente e alertas de preço
-- O card de patrimônio tem seletor de período (24h, 7, 30, 90 dias e total) e
+- O card de patrimônio mostra o **patrimônio total** = valor de mercado das
+  posições cripto + saldo acumulado de `financial_entries`, com a quebra
+  “Cripto · Dinheiro”. Tem seletor de período (24h, 7, 30, 90 dias e total) e
   gráfico de linha/área construído com dados reais: quantidade em posse de cada
-  lançamento × histórico de preços da CoinGecko. Não existe série simulada;
-  sem histórico suficiente (ou sem cobertura de todos os ativos) o card mostra
-  um estado vazio honesto e mantém o patrimônio atual
-- `lib/historico-carteira.ts` monta a série; `useSeriesPrecos` (em
-  `components/carteira/use-historico.ts`) busca e cacheia por 10 min no cliente
+  lançamento × histórico de preços da CoinGecko, mais o saldo de dinheiro
+  acumulado por dia. Não existe série simulada; sem histórico suficiente (ou
+  sem cobertura de todos os ativos) o card mostra um estado vazio honesto e
+  mantém o patrimônio atual
+- `lib/historico-carteira.ts` monta a série de cripto, `lib/patrimonio.ts`
+  soma o caixa (`montarSerieTotal`) e calcula a cobertura consolidada;
+  `useSeriesPrecos` (em `components/carteira/use-historico.ts`) busca e cacheia
+  por 10 min no cliente
 - Os períodos não alteram os cálculos de posição: "Capital investido" e
   "Lucro realizado" continuam vindo de `calcularCarteira`, e o resultado não
   realizado segue visível no rodapé do card
@@ -290,7 +298,9 @@ protegendo por `user_id`.
 
 - O domínio financeiro é separado do patrimônio de cripto: tabela
   `public.financial_entries` (`scripts/finance.sql`), sem tocar em
-  `lancamentos`, `lib/carteira.ts` ou nas edge functions
+  `lancamentos`, `lib/carteira.ts` ou nas edge functions. As duas fontes só se
+  encontram no **patrimônio total** (`lib/patrimonio.ts`): caixa + valor de
+  mercado das posições, na Home e no gráfico
 - `type` é `income`/`expense`; `amount` é sempre positivo e o sinal vem do tipo.
   `category` usa códigos em inglês com rótulo pt-BR em `lib/finance.ts`
   (salário, freelance, moradia, alimentação…) e é escolhida em chips fixos, sem
@@ -300,17 +310,20 @@ protegendo por `user_id`.
 - `lib/use-finance.ts` busca em páginas de 1000, guarda o cache próprio em
   `lib/finance-cache.ts` (separado de `lib/cache.ts` para salvar um lançamento
   não apagar as movimentações) e limpa no `limparSessaoLocal()`
-- `/finance` mostra o mês em `?month=AAAA-MM` (padrão o atual), setas de mês,
+- A aba **Dinheiro** (`/carteira?aba=dinheiro`, `Finance` embutido) mostra o
+  mês em `?month=AAAA-MM` (padrão o atual), setas de mês,
   “Voltar para este mês”, resumo de entradas/saídas/saldo, filtro por tipo,
   lista agrupada por dia e “Saldo acumulado”; clicar numa linha abre
-  `EntryDialog` com editar e apagar
+  `EntryDialog` com editar e apagar. `/finance` apenas redireciona para essa
+  aba (preservando `?month=`)
 - `/finance/new` (aceita `?type=income|expense`) e `/finance/edit/[id]` usam
   `EntryForm`; a edição busca só a movimentação pedida (sem montar a lista nem
-  assinar realtime) e salvar volta para `/finance?month=...` ou para a origem em
-  `de`. Apagar pede confirmação no próprio `EntryDialog`
+  assinar realtime) e salvar volta para `/carteira?aba=dinheiro&month=...` ou
+  para a origem em `de`. Apagar pede confirmação no próprio `EntryDialog`
 - A Home mostra `FinanceOverview` entre o card de patrimônio e as dicas, com
-  saldo do mês e entradas/saídas; esses valores são dados do usuário e obedecem
-  ao olho (`Money`), sem consolidação no patrimônio de cripto
+  saldo do mês e entradas/saídas (“Ver dinheiro” leva à aba); esses valores são
+  dados do usuário e obedecem ao olho (`Money`). O saldo acumulado também entra
+  no patrimônio total do card acima
 - O assistente ainda não registra movimentações financeiras (fase 2)
 
 ## Análise de mercado
@@ -389,13 +402,14 @@ protegendo por `user_id`.
 
 - Rotas autenticadas renderizam dentro de `AppShell` (`components/ui/app-shell.tsx`):
   sidebar no desktop e barra inferior no mobile
-- No desktop a sidebar tem Início (`/`), Carteira (`/carteira`), Finanças
-  (`/finance`), Análises (`/analise`), Assistente, o item admin Usuários e o
-  bloco de conta no rodapé; Conta (`/conta`) não é item do menu lateral. No
-  mobile a barra inferior mantém Início, Carteira, “+”, Finanças e Conta (o
-  ícone do “+” fica maior e o rótulo menor); Análises sai da barra e continua na
-  sidebar, no card da Home e no atalho `g a`. O “+” abre um seletor com
-  “Lançamento de cripto” e “Entrada ou saída de dinheiro”
+- No desktop a sidebar tem Início (`/`), Carteira (`/carteira`), Análises
+  (`/analise`), Assistente, o item admin Usuários e o bloco de conta no rodapé;
+  Conta (`/conta`) não é item do menu lateral. No mobile a barra inferior tem
+  Início, Carteira, “+”, Análises e Conta (o ícone do “+” fica maior e o rótulo
+  menor). O “+” abre um seletor com “Lançamento de cripto” e “Entrada ou saída
+  de dinheiro”
+- Finanças não é item de menu: é a aba `Dinheiro` da Carteira, em
+  `/carteira?aba=dinheiro`; `/finance` redireciona para lá
 - Lançamentos não é item de menu: é a aba `Lançamentos` da Carteira, em
   `/carteira?aba=lancamentos`
 - No desktop, a sidebar abre em 272px e pode ser arrastada entre 216px e 360px
@@ -459,8 +473,9 @@ protegendo por `user_id`.
 - Fonte única em `lib/atalhos.ts`; o handler e o modal de ajuda saem do mesmo
   registro (`components/ui/atalhos-provider.tsx`, montado no `AppShell`)
 - `?` abre a lista; sequências `g` + `i`/`c`/`l`/`f`/`a`/`p` navegam (início,
-  carteira, lançamentos, finanças, análises, conta); `n` novo lançamento (com a origem
-  atual em `de`); `a` assistente; `t` tema; `v` mostrar/ocultar valores
+  carteira, lançamentos, dinheiro, análises, conta); `n` novo lançamento de
+  cripto (com a origem atual em `de`); `a` assistente; `t` tema; `v`
+  mostrar/ocultar valores
 - Ignorados em campos de texto, com diálogo aberto, com Ctrl/⌘/Alt e com o
   chat ou o diálogo de contas abertos
 - A sequência `g` expira em 1,5 s; não use letras soltas que conflitem com
