@@ -47,7 +47,19 @@ export function useColunasMovimentacoes(numeros: Map<string, number>): Coluna<Fi
       principal: true,
       render: (e) => (
         <div className='min-w-0'>
-          <p className='truncate text-body-medium text-text-primary'>{e.description}</p>
+          <p className='flex min-w-0 items-center gap-1.5'>
+            <span className='truncate text-body-medium text-text-primary'>{e.description}</span>
+            {e.account ? (
+              <span className='shrink-0' title={e.account}>
+                <BrandAvatar name={e.account} size={14} />
+              </span>
+            ) : null}
+            {e.type === 'transfer' && e.account_to ? (
+              <span className='shrink-0' title={e.account_to}>
+                <BrandAvatar name={e.account_to} size={14} />
+              </span>
+            ) : null}
+          </p>
           <p className='truncate text-caption-1-regular text-text-tertiary'>
             #{numeros.get(e.id) ?? '-'} · {categoryLabel(e.type, e.category)} · {contaTexto(e)}
           </p>
@@ -64,20 +76,6 @@ export function useColunasMovimentacoes(numeros: Map<string, number>): Coluna<Fi
       ),
     },
     { chave: 'categoria', titulo: 'Categoria', render: (e) => categoryLabel(e.type, e.category) },
-    {
-      chave: 'conta',
-      titulo: 'Conta',
-      render: (e) => {
-        const conta = e.account ?? e.account_to;
-        if (!conta) return '-';
-        return (
-          <span className='inline-flex items-center gap-1.5'>
-            <BrandAvatar name={conta} size={16} />
-            {contaTexto(e)}
-          </span>
-        );
-      },
-    },
     {
       chave: 'valor',
       titulo: 'Valor',

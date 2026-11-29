@@ -348,7 +348,8 @@ protegendo por `user_id`.
   no rodapé e detalhe em diálogo ao tocar) e a seção **Movimentações**, com contagem no cabeçalho,
   botões **Filtros** (conta e ordem no diálogo) e **Nova**, filtro de tipo,
   tabela `DataView` no padrão do cripto (`# · Data · Descrição · Tipo ·
-  Categoria · Conta · Valor`, card equivalente no mobile; o `#` é a posição no
+  Categoria · Valor`, com o logo da conta junto da descrição e card equivalente
+  no mobile; o `#` é a posição no
   histórico, calculada na hora) e “Saldo acumulado”; clicar numa linha abre
   `EntryDialog` no mesmo desenho do detalhe de lançamento (título com número,
   cabeçalho com ícone e badge, campos num bloco próprio e “Registrado em”), com
