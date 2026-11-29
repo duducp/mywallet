@@ -173,6 +173,8 @@ protegendo por `user_id`.
 - `financial_entries` entra na mesma publicação por `scripts/finance.sql`, com
   `replica identity full`; `useFinancialEntries` assina `postgres_changes` com
   filtro `user_id` e ainda recarrega no foco, a cada 60 s e no pull-to-refresh
+- `lib/use-auto-refresh.ts` concentra realtime + evento global + foco + 60 s;
+  `useDadosCarteira` e `useFinancialEntries` passam só as tabelas que assinam
 - `useDadosCarteira` (`lib/use-carteira.ts`) assina `postgres_changes` para
   `lancamentos` com filtro `user_id` e para `precos_mercado` sem filtro
   (global); como fallback, atualiza ao recuperar foco/visibilidade e a cada
@@ -291,8 +293,8 @@ protegendo por `user_id`.
   `lancamentos`, `lib/carteira.ts` ou nas edge functions
 - `type` é `income`/`expense`; `amount` é sempre positivo e o sinal vem do tipo.
   `category` usa códigos em inglês com rótulo pt-BR em `lib/finance.ts`
-  (salário, freelance, moradia, alimentação…); `account` é texto livre com
-  sugestões das contas já usadas
+  (salário, freelance, moradia, alimentação…) e é escolhida em chips fixos, sem
+  texto livre; `account` é texto livre com sugestões das contas já usadas
 - RLS: políticas permissivas por `user_id` + restritivas `requires_approval`
   (`usuario_aprovado()`) e `requires_mfa` (`mfa_ok()`), como no resto do app
 - `lib/use-finance.ts` busca em páginas de 1000, guarda o cache próprio em
@@ -303,7 +305,9 @@ protegendo por `user_id`.
   lista agrupada por dia e “Saldo acumulado”; clicar numa linha abre
   `EntryDialog` com editar e apagar
 - `/finance/new` (aceita `?type=income|expense`) e `/finance/edit/[id]` usam
-  `EntryForm`; salvar volta para `/finance?month=...` ou para a origem em `de`
+  `EntryForm`; a edição busca só a movimentação pedida (sem montar a lista nem
+  assinar realtime) e salvar volta para `/finance?month=...` ou para a origem em
+  `de`. Apagar pede confirmação no próprio `EntryDialog`
 - A Home mostra `FinanceOverview` entre o card de patrimônio e as dicas, com
   saldo do mês e entradas/saídas; esses valores são dados do usuário e obedecem
   ao olho (`Money`), sem consolidação no patrimônio de cripto
