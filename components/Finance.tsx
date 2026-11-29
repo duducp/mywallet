@@ -9,7 +9,7 @@ import {
 import { useFinancialEntries } from '@/lib/use-finance';
 import {
   accountBalances, currentMonth, monthKey, monthLabel, shiftMonth, summaryOf,
-  type EntryKind, type FinancialEntry,
+  categoryLabel, type EntryKind, type FinancialEntry,
 } from '@/lib/finance';
 import { fmtData } from '@/lib/util';
 import { comRetorno } from '@/lib/retorno';
@@ -55,6 +55,24 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const resumo = useMemo(() => summaryOf(entries, mes), [entries, mes]);
   const acumulado = useMemo(() => summaryOf(entries).balance, [entries]);
   const saldos = useMemo(() => accountBalances(entries), [entries]);
+
+  // Top categorias de saída do mês, para o gráfico do resumo (independe dos
+  // filtros da lista: o card fala do mês inteiro).
+  const categorias = useMemo(() => {
+    const totais = new Map<string, number>();
+    for (const entry of entries) {
+      if (entry.type !== 'expense' || monthKey(entry.occurred_on) !== mes) continue;
+      const rotulo = categoryLabel('expense', entry.category);
+      totais.set(rotulo, (totais.get(rotulo) ?? 0) + entry.amount);
+    }
+    const ordenadas = [...totais.entries()]
+      .map(([rotulo, valor]) => ({ rotulo, valor }))
+      .sort((a, b) => b.valor - a.valor);
+    const topo = ordenadas.slice(0, 4);
+    const resto = ordenadas.slice(4).reduce((soma, categoria) => soma + categoria.valor, 0);
+    if (resto > 0) topo.push({ rotulo: 'Outros', valor: resto });
+    return topo;
+  }, [entries, mes]);
 
   function irParaMes(novo: string) {
     const url = embedded ? `/carteira?aba=dinheiro&month=${novo}` : `/finance?month=${novo}`;
@@ -155,6 +173,35 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
           >
             Voltar para este mês
           </button>
+        ) : null}
+
+        {categorias.length ? (
+          <div className='mt-4 border-t border-separator-border pt-4'>
+            <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>
+              Saídas por categoria
+            </p>
+            <ul className='mt-2.5 space-y-2.5'>
+              {categorias.map(({ rotulo, valor }) => {
+                const pct = resumo.expense > 0 ? (valor / resumo.expense) * 100 : 0;
+                const pctTexto = pct > 0 && pct < 1 ? '<1%' : `${Math.round(pct)}%`;
+                return (
+                  <li key={rotulo}>
+                    <div className='flex items-baseline justify-between gap-3'>
+                      <span className='min-w-0 truncate text-body-2-regular text-text-secondary'>{rotulo}</span>
+                      <span className='shrink-0 text-caption-1-regular tabular-nums text-text-tertiary'>
+                        <Money valor={valor} tom='neutro' />
+                        <span aria-hidden> · </span>
+                        {pctTexto}
+                      </span>
+                    </div>
+                    <div className='mt-1 h-1.5 overflow-hidden rounded-full bg-background-tertiary-default' aria-hidden>
+                      <div className='h-full rounded-full bg-accent-500' style={{ width: `${Math.min(100, Math.max(1, pct))}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         ) : null}
       </Surface>
 
