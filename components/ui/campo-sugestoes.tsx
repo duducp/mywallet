@@ -1,15 +1,17 @@
 'use client';
 
+import type { ComponentType } from 'react';
 import { Input } from '@/components/base/input/input';
 
 // Alternativa mobile-friendly ao combobox: campo livre + chips de sugestões.
-export function CampoSugestoes({ label, value, onChange, sugestoes, placeholder, hint }: {
+export function CampoSugestoes({ label, value, onChange, sugestoes, placeholder, hint, icone }: {
   label: string;
   value: string;
   onChange: (valor: string) => void;
   sugestoes: string[];
   placeholder?: string;
   hint?: string;
+  icone?: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 }) {
   const termo = value.trim().toLowerCase();
   const filtradas = sugestoes
@@ -24,6 +26,7 @@ export function CampoSugestoes({ label, value, onChange, sugestoes, placeholder,
         onChange={onChange}
         placeholder={placeholder}
         hint={hint}
+        leadingIcon={icone}
         autoComplete='off'
       />
       {filtradas.length > 0 ? (

@@ -14,6 +14,22 @@ import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
+import {
+  BillListLinear,
+  BuildingsLinear,
+  CalendarLinear,
+  CartLargeLinear,
+  CashOutLinear,
+  CheckCircleLinear,
+  DollarMinimalisticLinear,
+  GiftLinear,
+  HashtagLinear,
+  InfoCircleLinear,
+  RefreshCircleLinear,
+  SaleLinear,
+  TagPriceLinear,
+  WalletLinear,
+} from 'solar-icon-set';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { Stat } from '@/components/ui/stat';
@@ -30,6 +46,19 @@ type Tipo = 'compra' | 'venda' | 'ganho';
 type Campo = 'valor' | 'quantidade' | 'cotacao';
 
 const CAMPOS: Campo[] = ['valor', 'quantidade', 'cotacao'];
+
+// Ícone por campo: ajuda a reconhecer o papel de cada número no formulário.
+const CAMPO_ICONES = {
+  valor: DollarMinimalisticLinear,
+  quantidade: HashtagLinear,
+  cotacao: TagPriceLinear,
+} as const;
+
+const TIPO_ICONES = {
+  compra: CartLargeLinear,
+  venda: CashOutLinear,
+  ganho: GiftLinear,
+} as const;
 const num = lerNumero;
 const arred = (n: number, d: number) => Number(n.toFixed(d));
 const consulta = () => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null);
@@ -266,6 +295,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false }: Props) 
   const campoNum = (k: Campo, rotulo: string, ph: string) => (
     <Input
       label={rotulo}
+      leadingIcon={CAMPO_ICONES[k]}
       hint={auto === k ? 'Calculado automaticamente' : undefined}
       type='text'
       autoComplete='off'
@@ -304,9 +334,9 @@ export default function FormLancamento({ id, ocultarCabecalho = false }: Props) 
                   onChange={mudarTipo}
                   className='mb-5'
                   opcoes={[
-                    { valor: 'compra', rotulo: 'Compra' },
-                    { valor: 'venda', rotulo: 'Venda' },
-                    { valor: 'ganho', rotulo: 'Ganho' },
+                    { valor: 'compra', rotulo: 'Compra', icone: TIPO_ICONES.compra },
+                    { valor: 'venda', rotulo: 'Venda', icone: TIPO_ICONES.venda },
+                    { valor: 'ganho', rotulo: 'Ganho', icone: TIPO_ICONES.ganho },
                   ]}
                 />
               )}
@@ -365,10 +395,16 @@ export default function FormLancamento({ id, ocultarCabecalho = false }: Props) 
             </Surface>
 
             <Surface className='p-5'>
-              <h2 className='text-title-3-semibold text-text-primary'>Valores</h2>
+              <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
+                <DollarMinimalisticLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
+                Valores
+              </h2>
               <div className='mt-4 grid gap-4 sm:grid-cols-2'>
                 <div className='sm:col-span-2'>
-                  <span className='mb-1 block text-body-2-medium text-text-secondary'>{tipo === 'ganho' ? 'Data do ganho' : `Data da ${tipo}`}</span>
+                  <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
+                    <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
+                    {tipo === 'ganho' ? 'Data do ganho' : `Data da ${tipo}`}
+                  </span>
                   <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
                 </div>
                 {campoNum('valor', tipo === 'compra' ? 'Valor da operação (R$) — sem taxa' : tipo === 'venda' ? 'Valor bruto da venda (R$) — sem taxa' : 'Valor de aquisição (R$)', '0,00')}
@@ -377,6 +413,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false }: Props) 
                 {tipo !== 'ganho' ? (
                   <Input
                     label='Taxa (R$)'
+                    leadingIcon={SaleLinear}
                     type='text'
                     autoComplete='off'
                     value={taxa}
@@ -390,17 +427,18 @@ export default function FormLancamento({ id, ocultarCabecalho = false }: Props) 
               </div>
 
               {tipo === 'ganho' && (
-                <Button variant='secondary' size='small' onClick={buscarCotacao} disabled={buscando || !simboloU} className='mt-3'>
+                <Button variant='secondary' size='small' leadingIcon={RefreshCircleLinear} onClick={buscarCotacao} disabled={buscando || !simboloU} className='mt-3'>
                   {buscando ? <><Spinner className='me-1.5' /> Buscando</> : 'Buscar cotação na data'}
                 </Button>
               )}
               {tipo === 'venda' && (
-                <Button variant='secondary' size='small' onClick={() => editarCampo('quantidade', paraCampo(saldoAtual))} className='mt-3'>
+                <Button variant='secondary' size='small' leadingIcon={CashOutLinear} onClick={() => editarCampo('quantidade', paraCampo(saldoAtual))} className='mt-3'>
                   Vender tudo ({v.qtd(saldoAtual)})
                 </Button>
               )}
 
-              <p className='mt-4 rounded-xl bg-background-tertiary-default px-3 py-2.5 text-body-2-regular text-text-secondary'>
+              <p className='mt-4 flex items-start gap-2 rounded-xl bg-background-tertiary-default px-3 py-2.5 text-body-2-regular text-text-secondary'>
+                <InfoCircleLinear className='mt-0.5 size-4 shrink-0 text-foreground-icon-tertiary' aria-hidden />
                 Preencha 2 dos 3 campos: o terceiro é calculado na hora.
               </p>
 
@@ -409,29 +447,47 @@ export default function FormLancamento({ id, ocultarCabecalho = false }: Props) 
           </div>
 
           <Surface className='p-5 lg:sticky lg:top-6'>
-            <h2 className='text-title-3-semibold text-text-primary'>Resumo</h2>
+            <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
+              <BillListLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
+              Resumo
+            </h2>
             <div className='mt-4 space-y-3'>
               <div className='flex items-center justify-between gap-3'>
-                <span className='text-body-2-regular text-text-tertiary'>Ativo</span>
+                <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
+                  <WalletLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
+                  Ativo
+                </span>
                 <span className='text-body-2-medium text-text-primary'>{simboloU || '-'}</span>
               </div>
               <div className='flex items-center justify-between gap-3'>
-                <span className='text-body-2-regular text-text-tertiary'>Plataforma</span>
+                <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
+                  <BuildingsLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
+                  Plataforma
+                </span>
                 <span className='truncate text-body-2-medium text-text-primary'>{plataformaC || '-'}</span>
               </div>
               <div className='flex items-center justify-between gap-3'>
-                <span className='text-body-2-regular text-text-tertiary'>Data</span>
+                <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
+                  <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
+                  Data
+                </span>
                 <span className='text-body-2-medium text-text-primary'>{fmtData(f.data)}</span>
               </div>
               {tipo === 'venda' && (
                 <div className='flex items-center justify-between gap-3'>
-                  <span className='text-body-2-regular text-text-tertiary'>Saldo atual</span>
+                  <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
+                    <WalletLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
+                    Saldo atual
+                  </span>
                   <span className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='qtd' valor={saldoAtual} /></span>
                 </div>
               )}
               {tipo !== 'ganho' && taxaFinal > 0 ? (
                 <div className='flex items-center justify-between gap-3'>
-                  <span className='text-body-2-regular text-text-tertiary'>Taxa</span>
+                  <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
+                    <SaleLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
+                    Taxa
+                  </span>
                   <span className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='brl' valor={taxaFinal} /></span>
                 </div>
               ) : null}
@@ -454,7 +510,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false }: Props) 
             </div>
 
             <div className='mt-5 hidden flex-col gap-2 lg:flex'>
-              <Button onClick={salvar} disabled={salvando} className='w-full'>
+              <Button onClick={salvar} disabled={salvando} leadingIcon={CheckCircleLinear} className='w-full'>
                 {salvando ? <><Spinner className='me-1.5' /> Salvando</> : id ? 'Salvar alterações' : tipo === 'compra' ? 'Salvar compra' : tipo === 'venda' ? 'Salvar venda' : 'Salvar ganho'}
               </Button>
               <Button variant='secondary' onClick={fechar} disabled={salvando} className='w-full'>Cancelar</Button>

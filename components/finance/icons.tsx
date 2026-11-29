@@ -1,0 +1,60 @@
+import type { ComponentType } from 'react';
+import {
+  ArrowRightDownLinear,
+  ArrowRightUpLinear,
+  BagLinear,
+  BillListLinear,
+  BookLinear,
+  BusLinear,
+  CaseLinear,
+  ChartLinear,
+  CupHotLinear,
+  DocumentTextLinear,
+  GamepadLinear,
+  GiftLinear,
+  HealthLinear,
+  HomeLinear,
+  RefreshCircleLinear,
+  TagLinear,
+  WalletMoneyLinear,
+} from 'solar-icon-set';
+import type { EntryType } from '@/lib/finance';
+
+export type FinanceIcon = ComponentType<{
+  className?: string;
+  'aria-hidden'?: boolean | 'true' | 'false';
+}>;
+
+// Mesmos códigos de `lib/finance.ts`, cada um com um ícone linear próprio para
+// os chips e o resumo. Código desconhecido cai no ícone genérico.
+const CATEGORY_ICONS: Record<EntryType, Record<string, FinanceIcon>> = {
+  income: {
+    salary: WalletMoneyLinear,
+    freelance: CaseLinear,
+    investment: ChartLinear,
+    gift: GiftLinear,
+    refund: RefreshCircleLinear,
+    other: TagLinear,
+  },
+  expense: {
+    housing: HomeLinear,
+    food: CupHotLinear,
+    transport: BusLinear,
+    health: HealthLinear,
+    education: BookLinear,
+    leisure: GamepadLinear,
+    shopping: BagLinear,
+    bills: BillListLinear,
+    taxes: DocumentTextLinear,
+    other: TagLinear,
+  },
+};
+
+export function categoryIcon(type: EntryType, value: string): FinanceIcon {
+  return CATEGORY_ICONS[type][value] ?? TagLinear;
+}
+
+/** Entrada sobe (verde), saída desce (vermelho) — mesma convenção de `Finance`. */
+export function entryTypeIcon(type: EntryType): FinanceIcon {
+  return type === 'income' ? ArrowRightUpLinear : ArrowRightDownLinear;
+}

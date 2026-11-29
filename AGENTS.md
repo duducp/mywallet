@@ -79,8 +79,8 @@ components/
   inicio/        use-alertas-precos (comparação de preços, modal/toast/silêncio)
                  DialogoPrecos, DialogoAnalise (diálogos da Home) e
                  FinanceOverview (resumo financeiro do mês)
-  finance/       EntryForm (entrada/saída) e EntryDialog (detalhes, editar,
-                 apagar)
+  finance/       EntryForm (entrada/saída), EntryDialog (detalhes, editar,
+                 apagar) e icons (ícone de cada categoria)
   carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico; peças da lista de
                  lançamentos (cartao-lancamento, colunas-lancamentos,
@@ -326,6 +326,10 @@ protegendo por `user_id`.
   ganho) e **Dinheiro** (entrada/saída); a aba fica em `?aba=dinheiro` e os
   dois formulários são renderizados sem o cabeçalho interno
   (`ocultarCabecalho`). Trocar de aba usa `router.replace`, preservando `de`
+- As duas telas de cadastro seguem o mesmo esqueleto: cards de seção na coluna
+  esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
+  mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
+  dinheiro em `components/finance/icons.tsx`
 - A Home mostra `FinanceOverview` entre o card de patrimônio e as dicas, com
   saldo do mês e entradas/saídas (“Ver dinheiro” leva à aba); esses valores são
   dados do usuário e obedecem ao olho (`Money`). O saldo acumulado também entra

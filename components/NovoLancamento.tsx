@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
+import { WadOfMoneyLinear, WalletLinear } from 'solar-icon-set';
 import { destinoRetorno } from '@/lib/retorno';
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -44,8 +45,8 @@ export default function NovoLancamento() {
           onChange={mudarAba}
           expandir
           opcoes={[
-            { valor: 'cripto', rotulo: 'Cripto' },
-            { valor: 'dinheiro', rotulo: 'Dinheiro' },
+            { valor: 'cripto', rotulo: 'Cripto', icone: WalletLinear },
+            { valor: 'dinheiro', rotulo: 'Dinheiro', icone: WadOfMoneyLinear },
           ]}
         />
       </div>
