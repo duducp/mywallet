@@ -35,6 +35,7 @@ export default function NovoLancamento() {
         titulo='Novo lançamento'
         subtitulo='Cripto ou dinheiro, no mesmo lugar'
         voltar
+        voltarNoDesktop
         onVoltar={() => router.push(destinoRetorno(de, aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/'))}
       />
 

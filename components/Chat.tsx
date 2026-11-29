@@ -106,6 +106,7 @@ function CabecalhoPagina({ onFechar }: { onFechar: () => void }) {
           : 'Lançamentos e carteira'
       }
       voltar
+      voltarNoDesktop
       onVoltar={onFechar}
       acoes={temMensagens ? (
         <IconeBotao
@@ -188,6 +189,7 @@ export default function Chat({
               titulo='Assistente'
               subtitulo='Lançamentos e carteira'
               voltar
+              voltarNoDesktop
               onVoltar={onFechar}
               privacidade={false}
             />
