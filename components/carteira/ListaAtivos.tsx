@@ -12,6 +12,32 @@ import { BrandAvatar } from '@/components/ui/brand-avatar';
 import { CompositionDonut } from '@/components/ui/composition-donut';
 import { Sparkline } from '@/components/carteira/Sparkline';
 
+function CartaoComposicao({
+  titulo,
+  itens,
+  rotulo,
+  className,
+}: {
+  titulo: string;
+  itens: { rotulo: string; valor: number }[];
+  rotulo: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cx(
+        'rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card',
+        className,
+      )}
+    >
+      <h3 className='mb-3 text-caption-1-semibold uppercase tracking-[0.08em] text-text-tertiary'>
+        {titulo}
+      </h3>
+      <CompositionDonut itens={itens} rotulo={rotulo} />
+    </div>
+  );
+}
+
 function Celula({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div className='min-w-0 text-right'>
@@ -135,6 +161,20 @@ export function ListaAtivos({
       .filter((item) => item.valor > 0);
   }, [posicoes]);
 
+  const composicaoPlataformas = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const posicao of posicoes) {
+      mapa.set(posicao.plataforma, (mapa.get(posicao.plataforma) ?? 0) + (posicao.valorAtual ?? 0));
+    }
+    return [...mapa.entries()]
+      .map(([rotulo, valor]) => ({ rotulo, valor }))
+      .filter((item) => item.valor > 0);
+  }, [posicoes]);
+
+  const temComposicao = composicao.length >= 2;
+  const temComposicaoPlataformas = composicaoPlataformas.length >= 2;
+  const duasComposicoes = temComposicao && temComposicaoPlataformas;
+
   return (
     <section aria-label='Seus ativos'>
       <div className='mb-3 flex items-center justify-between gap-3'>
@@ -147,12 +187,25 @@ export function ListaAtivos({
         {acoes ? <div className='flex shrink-0 items-center gap-2'>{acoes}</div> : null}
       </div>
 
-      {composicao.length >= 2 ? (
-        <CompositionDonut
-          itens={composicao}
-          rotulo='Distribuição da carteira por ativo'
-          className='mb-3 max-w-3xl rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'
-        />
+      {(temComposicao || temComposicaoPlataformas) ? (
+        <div className={cx('mb-3 grid gap-3', duasComposicoes && 'lg:grid-cols-2')}>
+          {temComposicao ? (
+            <CartaoComposicao
+              titulo='Por ativo'
+              itens={composicao}
+              rotulo='Distribuição da carteira por ativo'
+              className={duasComposicoes ? undefined : 'max-w-3xl'}
+            />
+          ) : null}
+          {temComposicaoPlataformas ? (
+            <CartaoComposicao
+              titulo='Por plataforma'
+              itens={composicaoPlataformas}
+              rotulo='Distribuição da carteira por plataforma'
+              className={duasComposicoes ? undefined : 'max-w-3xl'}
+            />
+          ) : null}
+        </div>
       ) : null}
 
       {plataformas.length > 1 ? (
