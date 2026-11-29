@@ -8,6 +8,7 @@ import {
   MagicStickLinear,
   MaximizeLinear,
   PenNewSquareLinear,
+  SettingsLinear,
 } from 'solar-icon-set';
 import { useAuiState } from '@assistant-ui/react';
 import { supabase } from '@/lib/supabase';
@@ -19,6 +20,7 @@ import { PrivacidadeBotao } from '@/components/ui/privacidade-botao';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChatRuntimeProvider } from '@/components/chat/runtime-provider';
 import { AcoesProvider, useAcoes, type Uso } from '@/components/chat/acoes';
+import { PreferenciasAssistente } from '@/components/chat/preferencias';
 import { Thread } from '@/components/chat/thread';
 
 type ChatProps = {
@@ -34,9 +36,11 @@ type ChatProps = {
 function Topo({
   onFechar,
   onExpandir,
+  onPreferencias,
 }: {
   onFechar: () => void;
   onExpandir?: () => void;
+  onPreferencias: () => void;
 }) {
   const { uso, novaConversa } = useAcoes();
   const rodando = useAuiState((s) => s.thread.isRunning);
@@ -66,6 +70,11 @@ function Topo({
         </div>
       </div>
       <div className='flex shrink-0 items-center gap-1'>
+        <IconeBotao
+          icone={SettingsLinear}
+          rotulo='Preferências do assistente'
+          onClick={onPreferencias}
+        />
         <PrivacidadeBotao />
         {temMensagens ? (
           <IconeBotao
@@ -92,7 +101,13 @@ function Topo({
 
 // Página do assistente: usa o mesmo `PageHeader` das demais telas (faixa
 // grudada no topo, com o fundo do app), em vez de um cabeçalho próprio.
-function CabecalhoPagina({ onFechar }: { onFechar: () => void }) {
+function CabecalhoPagina({
+  onFechar,
+  onPreferencias,
+}: {
+  onFechar: () => void;
+  onPreferencias: () => void;
+}) {
   const { uso, novaConversa } = useAcoes();
   const rodando = useAuiState((s) => s.thread.isRunning);
   const temMensagens = useAuiState((s) => s.thread.messages.length > 0);
@@ -109,14 +124,23 @@ function CabecalhoPagina({ onFechar }: { onFechar: () => void }) {
       voltar
       voltarNoDesktop
       onVoltar={onFechar}
-      acoes={temMensagens ? (
-        <IconeBotao
-          icone={PenNewSquareLinear}
-          rotulo={rodando ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
-          onClick={novaConversa}
-          disabled={rodando}
-        />
-      ) : undefined}
+      acoes={
+        <>
+          <IconeBotao
+            icone={SettingsLinear}
+            rotulo='Preferências do assistente'
+            onClick={onPreferencias}
+          />
+          {temMensagens ? (
+            <IconeBotao
+              icone={PenNewSquareLinear}
+              rotulo={rodando ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
+              onClick={novaConversa}
+              disabled={rodando}
+            />
+          ) : null}
+        </>
+      }
     />
   );
 }
@@ -135,6 +159,7 @@ export default function Chat({
 }: ChatProps) {
   const [uid, setUid] = useState<string | null | undefined>(undefined);
   const [uso, setUso] = useState<Uso | null>(null);
+  const [prefsAberto, setPrefsAberto] = useState(false);
 
   const router = useRouter();
   const caminho = usePathname();
@@ -235,21 +260,31 @@ export default function Chat({
   }
 
   return (
-    <ChatRuntimeProvider uid={uid} onMudou={onMudou} onUso={() => void carregarUso()}>
-      <AcoesProvider uid={uid} uso={uso} onMudou={onMudou} onNavegar={navegar}>
-        <div className={raiz} data-no-ptr>
-          <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
-            {pagina ? (
-              <CabecalhoPagina onFechar={onFechar} />
-            ) : (
-              <Topo onFechar={onFechar} onExpandir={expandir} />
-            )}
-            <div className={cx('flex min-h-0 flex-1 flex-col', coluna)}>
-              <Thread />
+    <>
+      <ChatRuntimeProvider uid={uid} onMudou={onMudou} onUso={() => void carregarUso()}>
+        <AcoesProvider uid={uid} uso={uso} onMudou={onMudou} onNavegar={navegar}>
+          <div className={raiz} data-no-ptr>
+            <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
+              {pagina ? (
+                <CabecalhoPagina
+                  onFechar={onFechar}
+                  onPreferencias={() => setPrefsAberto(true)}
+                />
+              ) : (
+                <Topo
+                  onFechar={onFechar}
+                  onExpandir={expandir}
+                  onPreferencias={() => setPrefsAberto(true)}
+                />
+              )}
+              <div className={cx('flex min-h-0 flex-1 flex-col', coluna)}>
+                <Thread />
+              </div>
             </div>
           </div>
-        </div>
-      </AcoesProvider>
-    </ChatRuntimeProvider>
+        </AcoesProvider>
+      </ChatRuntimeProvider>
+      <PreferenciasAssistente aberto={prefsAberto} onFechar={() => setPrefsAberto(false)} />
+    </>
   );
 }

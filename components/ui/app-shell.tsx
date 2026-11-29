@@ -9,6 +9,7 @@ import { atualizarDados } from '@/lib/atualizar';
 import { NAV, navAtiva, type ChaveNav } from '@/lib/navegacao';
 import { comRetorno, retornoAtual } from '@/lib/retorno';
 import { PrivacidadeProvider } from '@/lib/privacidade';
+import { lerAssistenteInicio } from '@/lib/assistente-inicio';
 import { useContas } from '@/lib/contas';
 import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
 import { cx } from '@/utils/cx';
@@ -47,6 +48,17 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
   const { contas, trocar } = useContas();
   const { mostrar } = useToast();
   const [chatAberto, setChatAberto] = useState(false);
+  const assistenteInicial = useRef(false);
+
+  // Preferência deste aparelho: ao abrir o app na Home, já mostra o assistente
+  // (drawer no desktop, tela cheia no mobile). Só uma vez por carregamento;
+  // navegar entre as telas depois não reabre.
+  useEffect(() => {
+    if (assistenteInicial.current) return;
+    assistenteInicial.current = true;
+    if (pathname !== '/' || !lerAssistenteInicio()) return;
+    setChatAberto(true);
+  }, [pathname]);
 
   const [contasAberto, setContasAberto] = useState(false);
   const [trocandoConta, setTrocandoConta] = useState<string | null>(null);
