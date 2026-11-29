@@ -19,6 +19,9 @@ export default function NovoLancamento() {
   const params = useSearchParams();
   const aba = abaDe(params.get('aba'));
   const de = params.get('de');
+  // Aberto a partir da Carteira, o formulário volta para lá; nesse caso a seta
+  // faz sentido também no desktop.
+  const veioDaCarteira = !!de && de.startsWith('/carteira');
 
   function mudarAba(nova: Aba) {
     if (nova === aba) return;
@@ -35,7 +38,7 @@ export default function NovoLancamento() {
         titulo='Novo lançamento'
         subtitulo='Cripto ou dinheiro, no mesmo lugar'
         voltar
-        voltarNoDesktop
+        voltarNoDesktop={!veioDaCarteira}
         onVoltar={() => router.push(destinoRetorno(de, aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/'))}
       />
 
