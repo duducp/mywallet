@@ -78,6 +78,46 @@ html[data-arrastando] [data-conteudo-lateral] {
   transition: none;
 }
 
+/* Sidebar flutuante (opcional): painel com respiro em volta, cantos arredondados,
+ * borda completa e sombra. Ative com `data-sidebar-floating` no <html>; sem o
+ * atributo a sidebar continua colada na borda. Os valores espelham o flace
+ * (`--flace-sidebar-*`); mudar um token aqui basta para redesenhar o cartão.
+ * O conteúdo e a alça somam o gutter porque `--sb-w` é a largura do painel. */
+:root {
+  --sb-gutter: 10px;
+  --sb-radius: 18px;
+  --sb-shadow: 0 18px 40px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.dark {
+  --sb-shadow: 0 22px 50px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+@media (min-width: 1024px) {
+  html[data-sidebar-floating] [data-menu-lateral] {
+    top: var(--sb-gutter);
+    bottom: var(--sb-gutter);
+    left: var(--sb-gutter);
+    border: 1px solid var(--color-separator-border);
+    border-radius: var(--sb-radius);
+    box-shadow: var(--sb-shadow);
+  }
+
+  html[data-sidebar-floating] [data-conteudo-lateral] {
+    padding-left: calc(var(--sb-w) + var(--sb-gutter) * 2);
+  }
+
+  html[data-sidebar-floating] [data-alternar-sidebar],
+  html[data-sidebar-floating] [data-sidebar-handle] {
+    left: calc(var(--sb-w) + var(--sb-gutter));
+  }
+
+  html[data-sidebar-floating] [data-sidebar-handle] {
+    top: var(--sb-gutter);
+    bottom: var(--sb-gutter);
+  }
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;

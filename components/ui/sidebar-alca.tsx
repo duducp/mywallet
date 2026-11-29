@@ -82,6 +82,7 @@ export function SidebarAlca() {
 
   return (
     <div
+      data-sidebar-handle
       role='separator'
       aria-orientation='vertical'
       aria-label='Redimensionar menu lateral'
