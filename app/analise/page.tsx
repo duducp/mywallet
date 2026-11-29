@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MagicStickLinear, RefreshLinear, WalletLinear, InfoCircleLinear, WidgetLinear } from 'solar-icon-set';
+import { MagicStickLinear, RefreshLinear, WalletLinear, WalletMoneyLinear, InfoCircleLinear, WidgetLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { supabase } from '@/lib/supabase';
 import { useSessao } from '@/lib/useSessao';
@@ -13,6 +13,8 @@ import { Valor } from '@/components/ui/valor';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Stat } from '@/components/ui/stat';
+import { Money } from '@/components/ui/money';
 import { Button } from '@/components/base/buttons/button';
 import IconeCripto from '@/components/IconeCripto';
 import { useToast } from '@/components/ui/toast';
@@ -20,13 +22,16 @@ import { classeNavSecao, classeNavSecoes } from '@/components/ui/nav-secoes';
 import { chamarFuncao } from '@/lib/funcoes';
 import {
   ESTILO_RISCO,
+  ESTILO_SAUDE,
   ESTILO_SUGESTAO,
   ESTILO_TENDENCIA,
   ROTULO_RISCO,
+  ROTULO_SAUDE,
   ROTULO_SUGESTAO,
   rotuloTendencia,
   type AnaliseMercado,
   type AtivoAnalise,
+  type DinheiroAnalise,
 } from '@/lib/analise';
 
 const ETAPAS = ['Lendo suas posições…', 'Buscando o histórico de 30 dias…', 'Analisando com IA…'];
@@ -34,6 +39,7 @@ const ETAPAS = ['Lendo suas posições…', 'Buscando o histórico de 30 dias…
 const SECOES_ANALISE = [
   { id: 'panorama', rotulo: 'Panorama', icone: WidgetLinear },
   { id: 'ativos', rotulo: 'Ativos', icone: WalletLinear },
+  { id: 'dinheiro', rotulo: 'Dinheiro', icone: WalletMoneyLinear },
   { id: 'avisos', rotulo: 'Avisos', icone: InfoCircleLinear },
 ] as const;
 
@@ -132,6 +138,77 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
   );
 }
 
+function DinheiroCard({ d }: { d: DinheiroAnalise }) {
+  return (
+    <Surface id='dinheiro' className='scroll-mt-24 p-5'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <h2 className='text-title-3-semibold text-text-primary'>Dinheiro</h2>
+        <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_SAUDE[d.saude]}`}>
+          {ROTULO_SAUDE[d.saude]}
+        </span>
+      </div>
+      <p className='mt-2 text-body-2-regular text-text-secondary'>{d.resumo}</p>
+
+      <div className='mt-4 grid grid-cols-2 gap-4 border-t border-separator-border pt-4 sm:grid-cols-3'>
+        <Stat rotulo='Entradas' valor={<Valor tipo='brl' valor={d.mes.entradas} />} />
+        <Stat rotulo='Saídas' valor={<Valor tipo='brl' valor={d.mes.saidas} />} />
+        <Stat
+          rotulo='Saldo do mês'
+          valor={<Money valor={d.mes.saldo} />}
+          className='col-span-2 sm:col-span-1'
+        />
+      </div>
+      <p className='mt-2 text-caption-1-regular text-text-tertiary'>
+        {d.mes.rotulo}
+        {d.mes.economiaPct != null ? ` · economia de ${d.mes.economiaPct.toFixed(0).replace('.', ',')}% das entradas` : ''}
+        {d.anterior ? ` · mês anterior: ${d.anterior.saldo >= 0 ? '+' : ''}${d.anterior.saldo.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
+      </p>
+
+      {d.categorias.length ? (
+        <div className='mt-4'>
+          <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>Maiores saídas</p>
+          <ul className='mt-2 space-y-2'>
+            {d.categorias.map((c) => (
+              <li key={c.rotulo}>
+                <div className='flex items-baseline justify-between gap-3'>
+                  <span className='min-w-0 truncate text-body-2-regular text-text-secondary'>{c.rotulo}</span>
+                  <span className='shrink-0 text-caption-1-regular tabular-nums text-text-tertiary'>
+                    <Valor tipo='brl' valor={c.valor} /> · {c.pct.toFixed(0).replace('.', ',')}%
+                  </span>
+                </div>
+                <div className='mt-1 h-1.5 overflow-hidden rounded-full bg-background-tertiary-default' aria-hidden>
+                  <div className='h-full rounded-full bg-accent-500' style={{ width: `${Math.min(100, Math.max(1, c.pct))}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {d.alertas.length ? (
+        <div className='mt-4 flex flex-wrap gap-1.5'>
+          {d.alertas.map((alerta) => (
+            <span key={alerta} className='rounded-full bg-background-tertiary-default px-2.5 py-1 text-caption-1-regular text-text-secondary'>
+              {alerta}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      {d.sugestoes.length ? (
+        <ul className='mt-4 space-y-1.5 border-t border-separator-border pt-3'>
+          {d.sugestoes.map((sugestao) => (
+            <li key={sugestao} className='flex items-start gap-2 text-caption-1-regular text-text-secondary'>
+              <InfoCircleLinear size={14} className='mt-0.5 shrink-0 text-foreground-icon-tertiary' aria-hidden />
+              {sugestao}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Surface>
+  );
+}
+
 export default function AnalisePage() {
   const pronto = useSessao();
   const { mostrar } = useToast();
@@ -142,6 +219,12 @@ export default function AnalisePage() {
   const [etapa, setEtapa] = useState(ETAPAS[0]);
   const [secaoAtiva, setSecaoAtiva] = useState<SecaoAnalise>('panorama');
   const timer = useRef<number | null>(null);
+
+  // Seções só aparecem quando há dados para elas.
+  const secoes = SECOES_ANALISE.filter((secao) =>
+    (secao.id !== 'dinheiro' || !!analise?.dinheiro) &&
+    (secao.id !== 'ativos' || !!analise?.ativos.length),
+  );
 
   // Destaca na sidebar a seção visível enquanto a página rola.
   useEffect(() => {
@@ -223,7 +306,7 @@ export default function AnalisePage() {
     <div className='w-full pb-4'>
       <PageHeader
         titulo='Análises'
-        subtitulo='Cenários a partir das suas posições e dos preços'
+        subtitulo='Cenários a partir das suas posições, preços e dinheiro'
         acoes={
           carregando ? (
             <span role='status' aria-label='Gerando análise' className='grid size-10 place-items-center text-text-secondary'>
@@ -247,7 +330,7 @@ export default function AnalisePage() {
             aria-label='Seções da análise'
             className={classeNavSecoes}
           >
-            {SECOES_ANALISE.map(({ id, rotulo, icone: Icone }) => {
+            {secoes.map(({ id, rotulo, icone: Icone }) => {
               const ativa = secaoAtiva === id;
               return (
                 <a
@@ -269,7 +352,7 @@ export default function AnalisePage() {
       <Surface className='mb-4 flex items-start gap-2.5 p-4'>
         <MagicStickLinear size={18} className='mt-0.5 shrink-0 text-accent-600 dark:text-accent-400' />
         <p className='text-caption-1-regular text-text-secondary'>
-          A IA combina suas posições com preço atual, variação de 7/30 dias, RSI e faixa de 30 dias. São cenários, não garantias.
+          A IA combina suas posições com preço atual, variação de 7/30 dias, RSI e faixa de 30 dias, e lê o seu dinheiro do mês (entradas, saídas, categorias e contas). São cenários, não garantias.
           Conteúdo educativo — não é recomendação de investimento.
         </p>
       </Surface>
@@ -327,6 +410,8 @@ export default function AnalisePage() {
             {analise.ativos.map((a) => <AtivoCard key={a.simbolo + a.plataforma} a={a} />)}
           </div>
 
+          {analise.dinheiro ? <DinheiroCard d={analise.dinheiro} /> : null}
+
           <Surface id='avisos' className='scroll-mt-24 p-4'>
             <p className='text-caption-1-regular text-text-tertiary'>{analise.aviso}</p>
           </Surface>
@@ -334,8 +419,8 @@ export default function AnalisePage() {
       ) : (
         <EmptyState
           icone={MagicStickLinear}
-          titulo='Entenda o momento dos seus ativos'
-          descricao='A análise usa suas posições, o preço atual e o histórico de 30 dias para montar cenários e sugestões. Nada é enviado sem você pedir.'
+          titulo='Entenda o momento dos seus ativos e do seu dinheiro'
+          descricao='A análise usa suas posições, o preço atual e o histórico de 30 dias, além do fluxo de dinheiro do mês, para montar cenários e sugestões. Nada é enviado sem você pedir.'
         >
           <Button onClick={gerar} leadingIcon={MagicStickLinear}>Gerar análise agora</Button>
         </EmptyState>

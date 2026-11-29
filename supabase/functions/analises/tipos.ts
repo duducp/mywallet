@@ -38,6 +38,24 @@ export type Posicao = {
 export type Tendencia = 'alta' | 'baixa' | 'lateral';
 export type Sugestao = 'manter' | 'comprar_aos_poucos' | 'vender_parcial' | 'aguardar';
 export type Risco = 'baixo' | 'medio' | 'alto';
+export type SaudeDinheiro = 'boa' | 'atencao' | 'critica';
+
+export type DinheiroAnalise = {
+  resumo: string;
+  saude: SaudeDinheiro;
+  alertas: string[];
+  sugestoes: string[];
+  mes: {
+    rotulo: string;
+    entradas: number;
+    saidas: number;
+    saldo: number;
+    economiaPct: number | null;
+  };
+  anterior: { entradas: number; saidas: number; saldo: number } | null;
+  categorias: { rotulo: string; valor: number; pct: number }[];
+  contas: { nome: string; saldo: number }[];
+};
 
 export type AtivoAnalise = {
   simbolo: string;
@@ -72,5 +90,7 @@ export type AnaliseMercado = {
   diversificacao: string;
   alertas: string[];
   ativos: AtivoAnalise[];
+  /** Ausente quando o usuário ainda não registrou dinheiro. */
+  dinheiro?: DinheiroAnalise;
   aviso: string;
 };

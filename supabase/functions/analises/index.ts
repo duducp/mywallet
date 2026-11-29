@@ -2,7 +2,7 @@ import { calcularCarteira, EPS } from './carteira.ts';
 import { MOEDAS, mercado, resolverId } from '../_shared/coingecko.ts';
 import { admin, getAppSecret } from '../_shared/supabase.ts';
 import { cors, json } from '../_shared/http.ts';
-import type { AnaliseMercado, AtivoAnalise, Cotacao, Lancamento, Risco, Sugestao, Tendencia } from './tipos.ts';
+import type { AnaliseMercado, AtivoAnalise, Cotacao, DinheiroAnalise, Lancamento, Risco, SaudeDinheiro, Sugestao, Tendencia } from './tipos.ts';
 
 const BASE_URL = Deno.env.get('DEEPSEEK_BASE_URL') || 'https://api.deepseek.com';
 const MODELO = Deno.env.get('DEEPSEEK_MODEL') || 'deepseek-flash';
@@ -88,6 +88,143 @@ function normalizarRisco(v: unknown): Risco {
   return v === 'baixo' || v === 'alto' || v === 'medio' ? v : 'medio';
 }
 
+function normalizarSaude(v: unknown): SaudeDinheiro {
+  return v === 'boa' || v === 'critica' || v === 'atencao' ? v : 'atencao';
+}
+
+const MESES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+const CATEGORIAS_PT: Record<string, string> = {
+  salary: 'Salário',
+  freelance: 'Freelance',
+  investment: 'Investimentos',
+  gift: 'Presente',
+  refund: 'Reembolso',
+  housing: 'Moradia',
+  food: 'Alimentação',
+  transport: 'Transporte',
+  health: 'Saúde',
+  education: 'Educação',
+  leisure: 'Lazer',
+  shopping: 'Compras',
+  bills: 'Contas',
+  taxes: 'Impostos',
+  other: 'Outros',
+};
+
+type EntradaDinheiro = {
+  type: string;
+  amount: number;
+  category: string;
+  account: string | null;
+  account_to: string | null;
+  occurred_on: string;
+};
+
+const mesDe = (iso: string) => (iso ?? '').slice(0, 7);
+
+function mesAnteriorDe(mes: string): string {
+  const [ano, numero] = mes.split('-').map(Number);
+  const data = new Date(ano, (numero ?? 1) - 2, 1);
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function rotuloMes(mes: string): string {
+  const [ano, numero] = mes.split('-').map(Number);
+  return `${MESES_PT[(numero ?? 1) - 1] ?? ''} de ${ano}`;
+}
+
+/**
+ * Retrato do dinheiro do usuário: mês atual, mês anterior, categorias de saída
+ * e saldo por conta. Transferências só movem saldo entre contas.
+ */
+async function dinheiroDoUsuario(userId: string) {
+  const linhas: EntradaDinheiro[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await admin
+      .from('financial_entries')
+      .select('type, amount, category, account, account_to, occurred_on')
+      .eq('user_id', userId)
+      .order('occurred_on', { ascending: true })
+      .order('id', { ascending: true })
+      .range(de, de + 999);
+    if (error) {
+      console.error('analise dinheiro:', error.message);
+      return null;
+    }
+    linhas.push(...((data ?? []) as EntradaDinheiro[]));
+    if (!data || data.length < 1000) break;
+  }
+  if (!linhas.length) return null;
+
+  const agora = new Date();
+  const mesAtual = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
+  const mesAnterior = mesAnteriorDe(mesAtual);
+
+  const somas = new Map<string, { entradas: number; saidas: number }>();
+  const categorias = new Map<string, number>();
+  const contas = new Map<string, number>();
+
+  const somar = (mapa: Map<string, number>, chave: string | null | undefined, valor: number) => {
+    const nome = chave?.trim();
+    if (!nome) return;
+    mapa.set(nome, (mapa.get(nome) ?? 0) + valor);
+  };
+
+  for (const linha of linhas) {
+    const mes = mesDe(linha.occurred_on);
+    const chave = linha.type === 'income' ? 'income' : linha.type === 'expense' ? 'expense' : 'transfer';
+    const valor = Number(linha.amount) || 0;
+
+    if (chave === 'transfer') {
+      somar(contas, linha.account, -valor);
+      somar(contas, linha.account_to, valor);
+      continue;
+    }
+
+    const registro = somas.get(mes) ?? { entradas: 0, saidas: 0 };
+    if (chave === 'income') registro.entradas += valor;
+    else registro.saidas += valor;
+    somas.set(mes, registro);
+
+    somar(contas, linha.account, chave === 'income' ? valor : -valor);
+
+    if (mes === mesAtual && chave === 'expense') {
+      const rotulo = CATEGORIAS_PT[linha.category] ?? linha.category;
+      categorias.set(rotulo, (categorias.get(rotulo) ?? 0) + valor);
+    }
+  }
+
+  const atual = somas.get(mesAtual) ?? { entradas: 0, saidas: 0 };
+  const anterior = somas.get(mesAnterior);
+  const totalSaidas = atual.saidas;
+  const r2 = (valor: number) => Number(valor.toFixed(2));
+
+  return {
+    mes: {
+      rotulo: rotuloMes(mesAtual),
+      entradas: r2(atual.entradas),
+      saidas: r2(atual.saidas),
+      saldo: r2(atual.entradas - atual.saidas),
+      economiaPct: atual.entradas > 0 ? r2(((atual.entradas - atual.saidas) / atual.entradas) * 100) : null,
+    },
+    anterior: anterior
+      ? { entradas: r2(anterior.entradas), saidas: r2(anterior.saidas), saldo: r2(anterior.entradas - anterior.saidas) }
+      : null,
+    categorias: [...categorias.entries()]
+      .map(([rotulo, valor]) => ({
+        rotulo,
+        valor: r2(valor),
+        pct: totalSaidas > 0 ? r2((valor / totalSaidas) * 100) : 0,
+      }))
+      .sort((a, b) => b.valor - a.valor)
+      .slice(0, 5),
+    contas: [...contas.entries()]
+      .map(([nome, saldo]) => ({ nome, saldo: r2(saldo) }))
+      .sort((a, b) => b.saldo - a.saldo),
+  };
+}
+
 function normalizarLancamento(l: Record<string, unknown>): Lancamento {
   return {
     ...(l as unknown as Lancamento),
@@ -162,14 +299,20 @@ async function gerarPara(userId: string, manual = true): Promise<AnaliseMercado>
     }
   }
 
-  const [lancs, cots] = await Promise.all([lancamentosDoUsuario(userId), cotacoesGlobais()]);
+  const [lancs, cots, dinheiro] = await Promise.all([
+    lancamentosDoUsuario(userId),
+    cotacoesGlobais(),
+    dinheiroDoUsuario(userId),
+  ]);
   const { posicoes } = calcularCarteira(lancs, cots);
   const abertas = posicoes
     .filter((p) => Math.abs(p.saldo) > EPS)
     .sort((a, b) => (b.valorAtual ?? 0) - (a.valorAtual ?? 0))
     .slice(0, 10);
 
-  if (!abertas.length) throw new Error('Você ainda não tem posições para analisar. Registre uma compra primeiro.');
+  if (!abertas.length && !dinheiro) {
+    throw new Error('Você ainda não tem dados para analisar. Registre uma compra ou uma movimentação de dinheiro.');
+  }
 
   const total = abertas.reduce((s, p) => s + Math.abs(p.valorAtual ?? p.custo), 0) || 1;
 
@@ -226,13 +369,23 @@ async function gerarPara(userId: string, manual = true): Promise<AnaliseMercado>
     maximo_30d: m.maximo30 != null ? Number(m.maximo30.toFixed(2)) : null,
   }));
 
-  const sistema = `Você é um analista de criptomoedas do MyWallet, em português do Brasil.
-Analise SOMENTE os dados fornecidos (posições do usuário e métricas de preço dos últimos 30 dias).
-Regras importantes:
-- Não prometa retornos e não trate cenários como certeza. Use linguagem probabilística.
+  const sistema = `Você é um analista financeiro do MyWallet, em português do Brasil.
+Analise SOMENTE os dados fornecidos: posições de cripto (com métricas de preço dos últimos 30 dias) e o fluxo de dinheiro em reais.
+
+DINHEIRO
+- Use o bloco "Dinheiro" (mês atual, mês anterior, categorias de saída e saldo por conta).
+- Transferências entre contas NÃO são receita nem despesa: ignore no fluxo.
+- Avalie taxa de economia (saldo ÷ entradas), maiores categorias de saída, diferença para o mês anterior e contas negativas.
+- Se não vier o bloco Dinheiro, NÃO inclua o campo "dinheiro" na resposta.
+
+CRIPTO
 - Considere concentração, preço médio, lucro/prejuízo, RSI, tendência de 7/30 dias, distância de suporte/resistência.
+- Se não houver ativos, devolva "ativos": [].
+
+Regras gerais:
+- Não prometa retornos e não trate cenários como certeza. Use linguagem probabilística.
 - "Prever" significa descrever cenários prováveis e gatilhos, não garantir o futuro.
-- Sugestões permitidas: manter, comprar_aos_poucos, vender_parcial, aguardar.
+- Sugestões de cripto permitidas: manter, comprar_aos_poucos, vender_parcial, aguardar.
 - Se os dados forem insuficientes para um ativo, seja conservador (aguardar/manter) e explique.
 - Responda APENAS com JSON válido, sem markdown, no formato:
 {
@@ -252,11 +405,17 @@ Regras importantes:
       "cenario_negativo": "o que pode acontecer se Y",
       "motivo": "justificativa curta ligada aos dados"
     }
-  ]
+  ],
+  "dinheiro": {
+    "resumo": "2 a 3 frases sobre o fluxo do mês",
+    "saude": "boa|atencao|critica",
+    "alertas": ["até 3 alertas curtos"],
+    "sugestoes": ["até 3 ações práticas e educativas"]
+  }
 }
 Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
 
-  const usuario = `Dados da carteira (JSON):\n${JSON.stringify(resumoDados)}\n\nGere a análise.`;
+  const usuario = `Dados da carteira (JSON):\n${JSON.stringify(resumoDados)}\n\nDados de dinheiro (JSON):\n${JSON.stringify(dinheiro)}\n\nGere a análise.`;
 
   const r = await fetch(`${BASE_URL}/chat/completions`, {
     method: 'POST',
@@ -268,7 +427,7 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
         { role: 'user', content: usuario },
       ],
       temperature: 0.4,
-      max_tokens: 1800,
+      max_tokens: 2200,
       thinking: { type: 'disabled' },
     }),
   });
@@ -305,6 +464,22 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
     };
   });
 
+  const dinheiroIA = (bruto.dinheiro ?? {}) as Record<string, unknown>;
+  const dinheiroAnalise: DinheiroAnalise | undefined = dinheiro
+    ? {
+        resumo: texto(dinheiroIA.resumo, 800) || 'Sem resumo do dinheiro.',
+        saude: normalizarSaude(dinheiroIA.saude),
+        alertas: (Array.isArray(dinheiroIA.alertas) ? dinheiroIA.alertas : [])
+          .map((a) => texto(a, 200)).filter(Boolean).slice(0, 3),
+        sugestoes: (Array.isArray(dinheiroIA.sugestoes) ? dinheiroIA.sugestoes : [])
+          .map((a) => texto(a, 240)).filter(Boolean).slice(0, 3),
+        mes: dinheiro.mes,
+        anterior: dinheiro.anterior,
+        categorias: dinheiro.categorias,
+        contas: dinheiro.contas,
+      }
+    : undefined;
+
   const analise: AnaliseMercado = {
     geradoEm: new Date().toISOString(),
     resumo: texto(bruto.resumo, 1200) || 'Não foi possível resumir a carteira.',
@@ -312,6 +487,7 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
     diversificacao: texto(bruto.diversificacao, 600) || 'Concentração não detalhada.',
     alertas: (Array.isArray(bruto.alertas) ? bruto.alertas : []).map((a) => texto(a, 200)).filter(Boolean).slice(0, 4),
     ativos,
+    ...(dinheiroAnalise ? { dinheiro: dinheiroAnalise } : {}),
     aviso: AVISO,
   };
 
@@ -336,16 +512,15 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
 
 async function gerarLote() {
   const inicio = Date.now();
-  const { data: linhas, error } = await admin
-    .from('lancamentos')
-    .select('user_id')
-    .limit(5000);
-  if (error) {
-    console.error('analise lote:', error.message);
-    return json({ ok: false, erro: 'Não consegui listar os usuários agora.' }, 500);
-  }
+  // Quem tem posições de cripto ou movimentações de dinheiro entra no lote.
+  const [{ data: deCripto }, { data: deDinheiro }] = await Promise.all([
+    admin.from('lancamentos').select('user_id').limit(5000),
+    admin.from('financial_entries').select('user_id').limit(5000),
+  ]);
 
-  const usuarios = [...new Set((linhas ?? []).map((l) => String(l.user_id)))];
+  const usuarios = [...new Set(
+    [...(deCripto ?? []), ...(deDinheiro ?? [])].map((linha) => String(linha.user_id)),
+  )];
   const { data: ultimas } = await admin
     .from('analises_mercado')
     .select('user_id, atualizado_em')
@@ -371,7 +546,7 @@ async function gerarLote() {
       gerados++;
     } catch (e) {
       const mensagem = (e as Error).message;
-      if (/posições para analisar/i.test(mensagem)) {
+      if (/dados para analisar/i.test(mensagem)) {
         pulados++;
       } else {
         console.error('analise lote', id, mensagem);

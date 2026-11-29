@@ -1,6 +1,36 @@
 export type Tendencia = 'alta' | 'baixa' | 'lateral';
 export type Sugestao = 'manter' | 'comprar_aos_poucos' | 'vender_parcial' | 'aguardar';
 export type Risco = 'baixo' | 'medio' | 'alto';
+export type SaudeDinheiro = 'boa' | 'atencao' | 'critica';
+
+export type DinheiroAnalise = {
+  resumo: string;
+  saude: SaudeDinheiro;
+  alertas: string[];
+  sugestoes: string[];
+  mes: {
+    rotulo: string;
+    entradas: number;
+    saidas: number;
+    saldo: number;
+    economiaPct: number | null;
+  };
+  anterior: { entradas: number; saidas: number; saldo: number } | null;
+  categorias: { rotulo: string; valor: number; pct: number }[];
+  contas: { nome: string; saldo: number }[];
+};
+
+export const ROTULO_SAUDE: Record<SaudeDinheiro, string> = {
+  boa: 'Saudável',
+  atencao: 'Atenção',
+  critica: 'Crítica',
+};
+
+export const ESTILO_SAUDE: Record<SaudeDinheiro, string> = {
+  boa: 'bg-state-success-base text-state-success-text',
+  atencao: 'bg-state-warning-base text-state-warning-text',
+  critica: 'bg-background-tertiary-error text-text-error-primary',
+};
 
 // Rótulos e estilos compartilhados pelas telas que mostram a análise.
 export const ROTULO_SUGESTAO: Record<Sugestao, string> = {
@@ -89,6 +119,8 @@ export type AnaliseMercado = {
   diversificacao: string;
   alertas: string[];
   ativos: AtivoAnalise[];
+  /** Ausente quando o usuário ainda não registrou dinheiro. */
+  dinheiro?: DinheiroAnalise;
   aviso: string;
 };
 

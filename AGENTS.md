@@ -392,6 +392,15 @@ protegendo por `user_id`.
   e pede ao DeepSeek cenários e sugestões em JSON. No modo usuário há cooldown
   de 5 min (HTTP 429) e limite de 24 análises por dia (`analises_uso`; só a
   service role acessa); o cron não consome esse limite
+- A mesma análise também cobre o **dinheiro**: a função lê `financial_entries`
+  e calcula mês atual/anterior, economia, top categorias e saldo por conta
+  (transferências não entram no fluxo); a IA devolve `dinheiro` com resumo,
+  `saude` (boa/atencao/critica), alertas e sugestões. O JSON fica dentro da
+  mesma coluna `analise` (sem migração). Usuário só com dinheiro também gera
+  análise (`ativos: []`), e o cron une `lancamentos` + `financial_entries`
+- A seção **Dinheiro** aparece em `/analise` quando existe o bloco `dinheiro`
+  (números, maiores saídas, alertas e sugestões) e a Home mostra uma linha
+  compacta no card “Dicas do assistente” (saúde + resumo)
 - A mesma função atende dois modos: o usuário autenticado (JWT) pede a própria
   análise ao abrir/atualizar a tela; o `pg_cron` de hora em hora chama a função
   com o header `x-cron-secret` para atualizar todos os usuários com posições

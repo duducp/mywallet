@@ -274,7 +274,7 @@ export default function Inicio() {
             />
           ) : null}
 
-          {temSaldo ? (
+          {temSaldo || analise?.dinheiro ? (
             <DicasAssistente
               analise={analise}
               carregando={analiseCarregando}

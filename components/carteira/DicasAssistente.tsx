@@ -1,12 +1,14 @@
 'use client';
 
-import { AltArrowDownLinear, AltArrowRightLinear, AltArrowUpLinear, ArrowRightLinear, MagicStickLinear } from 'solar-icon-set';
+import { AltArrowDownLinear, AltArrowRightLinear, AltArrowUpLinear, ArrowRightLinear, MagicStickLinear, WalletMoneyLinear } from 'solar-icon-set';
 import {
   ESTILO_SUGESTAO,
   ESTILO_TENDENCIA,
   ROTULO_RISCO,
+  ROTULO_SAUDE,
   ROTULO_SUGESTAO_CURTO,
   TOM_RISCO,
+  ESTILO_SAUDE,
   rotuloTendencia,
   type AnaliseMercado,
   type Sugestao,
@@ -137,41 +139,58 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
         </Button>
       </div>
 
-      <div className='mt-3 border-t border-separator-border pt-1'>
-        {dicas.length ? (
-          <ul className='divide-y divide-separator-border'>
-            {dicas.map((a) => {
-              const IconeTendencia = ICONE_TENDENCIA[a.tendencia];
-              return (
-                <li key={a.simbolo} className='flex items-center gap-2.5 py-2.5'>
-                  <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold', ESTILO_SUGESTAO[a.sugestao])}>
-                    {ROTULO_SUGESTAO_CURTO[a.sugestao]}
-                  </span>
-                  <IconeCripto simbolo={a.simbolo} tamanho={18} />
-                  <span className='min-w-0 truncate text-body-2-semibold text-text-primary'>{a.simbolo}</span>
-                  <span className='ms-auto flex shrink-0 items-center gap-1.5'>
-                    <span
-                      role='img'
-                      aria-label={rotuloTendencia(a.tendencia)}
-                      title={rotuloTendencia(a.tendencia)}
-                      className={cx('grid place-items-center', ESTILO_TENDENCIA[a.tendencia])}
-                    >
-                      <IconeTendencia size={15} aria-hidden />
+      {dicas.length || !analise.dinheiro ? (
+        <div className='mt-3 border-t border-separator-border pt-1'>
+          {dicas.length ? (
+            <ul className='divide-y divide-separator-border'>
+              {dicas.map((a) => {
+                const IconeTendencia = ICONE_TENDENCIA[a.tendencia];
+                return (
+                  <li key={a.simbolo} className='flex items-center gap-2.5 py-2.5'>
+                    <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold', ESTILO_SUGESTAO[a.sugestao])}>
+                      {ROTULO_SUGESTAO_CURTO[a.sugestao]}
                     </span>
-                    <span className='whitespace-nowrap text-caption-1-medium tabular-nums text-text-tertiary'>
-                      {Math.round(a.confianca)}% conf.
+                    <IconeCripto simbolo={a.simbolo} tamanho={18} />
+                    <span className='min-w-0 truncate text-body-2-semibold text-text-primary'>{a.simbolo}</span>
+                    <span className='ms-auto flex shrink-0 items-center gap-1.5'>
+                      <span
+                        role='img'
+                        aria-label={rotuloTendencia(a.tendencia)}
+                        title={rotuloTendencia(a.tendencia)}
+                        className={cx('grid place-items-center', ESTILO_TENDENCIA[a.tendencia])}
+                      >
+                        <IconeTendencia size={15} aria-hidden />
+                      </span>
+                      <span className='whitespace-nowrap text-caption-1-medium tabular-nums text-text-tertiary'>
+                        {Math.round(a.confianca)}% conf.
+                      </span>
                     </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className='py-2 text-caption-1-regular text-text-tertiary'>
-            A análise não tem sugestões para as suas posições atuais.
-          </p>
-        )}
-      </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className='py-2 text-caption-1-regular text-text-tertiary'>
+              A análise não tem sugestões para as suas posições atuais.
+            </p>
+          )}
+        </div>
+      ) : null}
+
+      {analise.dinheiro ? (
+        <div className='mt-3 flex items-start gap-2 rounded-xl bg-background-tertiary-default px-3 py-2'>
+          <WalletMoneyLinear size={15} className='mt-0.5 shrink-0 text-foreground-icon-tertiary' aria-hidden />
+          <div className='min-w-0'>
+            <p className='flex items-center gap-2 text-caption-1-semibold text-text-secondary'>
+              Dinheiro
+              <span className={cx('rounded-full px-2 py-0.5 text-caption-1-semibold', ESTILO_SAUDE[analise.dinheiro.saude])}>
+                {ROTULO_SAUDE[analise.dinheiro.saude]}
+              </span>
+            </p>
+            <p className='mt-0.5 line-clamp-2 text-caption-1-regular text-text-tertiary'>{analise.dinheiro.resumo}</p>
+          </div>
+        </div>
+      ) : null}
 
       <p className='mt-1 text-caption-1-regular text-text-tertiary'>
         Sugestões geradas por IA. Não é recomendação de investimento.
