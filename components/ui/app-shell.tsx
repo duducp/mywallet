@@ -50,13 +50,13 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
   const [chatAberto, setChatAberto] = useState(false);
   const assistenteInicial = useRef(false);
 
-  // Preferência deste aparelho: ao abrir o app na Home, já mostra o assistente
-  // (drawer no desktop, tela cheia no mobile). Só uma vez por carregamento;
-  // navegar entre as telas depois não reabre.
+  // Preferência deste aparelho: ao abrir o app já mostra o assistente (drawer
+  // no desktop, tela cheia no mobile). Vale em qualquer tela menos o próprio
+  // assistente, uma vez por carregamento; navegar depois não reabre.
   useEffect(() => {
     if (assistenteInicial.current) return;
     assistenteInicial.current = true;
-    if (pathname !== '/' || !lerAssistenteInicio()) return;
+    if (!lerAssistenteInicio() || pathname === '/assistente') return;
     setChatAberto(true);
   }, [pathname]);
 
