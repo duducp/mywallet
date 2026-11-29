@@ -28,12 +28,12 @@ export function PreferenciasAssistente({
 
   return (
     <Dialog aberto={aberto} onFechar={onFechar} titulo='Assistente'>
-      <div className='mt-4 flex items-center justify-between gap-3 border-t border-separator-border pt-4'>
-        <div className='min-w-0'>
-          <p className='text-body-2-medium text-text-primary'>Abrir ao iniciar</p>
-          <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Só neste aparelho.</p>
-        </div>
+      <div className='mt-4 border-t border-separator-border pt-4'>
+        <p className='text-body-2-medium text-text-primary'>Abrir ao iniciar</p>
+        <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Só neste aparelho.</p>
         <SegmentedControl
+          className='mt-3'
+          expandir
           rotulo='Abrir o assistente ao iniciar'
           valor={inicio}
           onChange={mudar}
