@@ -424,8 +424,9 @@ protegendo por `user_id`.
   restaura 272px, setas ←/→ ajustam 16px (Shift: 48px) e Home/End vão aos
   limites. O botão na borda entre conteúdo e menu recolhe para um trilho de
   80px com tooltips, mantendo navegação, novo lançamento e troca de conta
-- O modo **flutuante** é opcional e ligado por `data-sidebar-floating` no
-  `<html>` (sem UI e sem persistência). Com ele a sidebar vira um cartão com
+- O modo **flutuante** é o padrão do desktop, ligado por
+  `data-sidebar-floating` no `<html>` (remova o atributo para voltar ao modo
+  colado; sem UI e sem persistência). Com ele a sidebar vira um cartão com
   10px de respiro, raio de 18px, borda completa e sombra por tema; o
   `app/globals.css` também recua o conteúdo, a alça de arraste e o botão de
   recolher, sempre somando o gutter a `--sb-w`. Tokens: `--sb-gutter`,

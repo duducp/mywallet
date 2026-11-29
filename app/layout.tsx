@@ -60,7 +60,7 @@ const bootstrap = `try{var t=localStorage.getItem('mywallet:tema');var d=t==='da
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
-    <html lang='pt-BR' suppressHydrationWarning className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang='pt-BR' suppressHydrationWarning data-sidebar-floating='' className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <head>
         <script
           nonce={nonce}
