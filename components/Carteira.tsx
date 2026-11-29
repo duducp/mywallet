@@ -20,6 +20,7 @@ import { ErroCargaCarteira } from '@/components/ui/erro-carga-carteira';
 import { useShell } from '@/components/ui/shell-context';
 import Finance from '@/components/Finance';
 import { ListaAtivos } from '@/components/carteira/ListaAtivos';
+import { CryptoMonthSummary } from '@/components/carteira/CryptoMonthSummary';
 import { CartaoLancamento } from '@/components/carteira/cartao-lancamento';
 import { useColunasLancamentos } from '@/components/carteira/colunas-lancamentos';
 import { DialogoFiltros, type FiltroCarteira } from '@/components/carteira/dialogo-filtros';
@@ -292,6 +293,8 @@ export default function Carteira() {
         </EmptyState>
       ) : (
         <div className='space-y-6'>
+          <CryptoMonthSummary lancs={lancs} resultado={resultado} />
+
           {abertas.length === 0 ? (
             <EmptyState
               icone={FilterLinear}

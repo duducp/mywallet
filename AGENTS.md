@@ -84,7 +84,8 @@ components/
                  editar, apagar), icons (ícone de cada categoria), colunas-
                  movimentacoes e cartao-movimentacao (tabela e card da lista) e
                  ContasCard (saldo por conta)
-  carteira/      CartaoPatrimonio, GraficoPatrimonio, DicasAssistente,
+  carteira/      CartaoPatrimonio, CryptoMonthSummary (resumo do mês de cripto),
+                 GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico; peças da lista de
                  lançamentos (cartao-lancamento, colunas-lancamentos,
                  dialogo-filtros, dialogo-apagar, dialogos-detalhe)
@@ -263,6 +264,9 @@ protegendo por `user_id`.
   Cripto tem seu próprio botão **Filtros** — o diálogo edita filtros, campo e
   direção da ordenação da seção que o abriu — e a seção **Lançamentos** traz
   também o botão **Nova**
+- No topo de **Cripto**, o **Resumo do mês** (`CryptoMonthSummary`) mostra
+  compras, vendas e resultado realizado do mês atual; sem lançamentos no mês,
+  o card não aparece
 - O **Início** em `/` é `components/Inicio.tsx`: saudação, ações rápidas
   (“Novo lançamento”, “Ver carteira”), faixa de cotações, “Atualizado em”, card
   de patrimônio, dicas do assistente e alertas de preço
