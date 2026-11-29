@@ -315,6 +315,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
       leadingIcon={CAMPO_ICONES[k]}
       hint={auto === k ? 'Calculado automaticamente' : undefined}
       type='text'
+      inputMode='decimal'
       autoComplete='off'
       placeholder={ph}
       value={vals[k]}
@@ -433,6 +434,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
                     label='Taxa (R$)'
                     leadingIcon={SaleLinear}
                     type='text'
+                    inputMode='decimal'
                     autoComplete='off'
                     value={taxa}
                     onChange={(v) => setTaxa(soNumeros(v))}
