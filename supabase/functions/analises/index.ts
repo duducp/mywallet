@@ -2,7 +2,7 @@ import { calcularCarteira, EPS } from './carteira.ts';
 import { MOEDAS, mercado, resolverId } from '../_shared/coingecko.ts';
 import { admin, getAppSecret } from '../_shared/supabase.ts';
 import { cors, json } from '../_shared/http.ts';
-import type { AnaliseMercado, AtivoAnalise, Cotacao, DinheiroAnalise, Lancamento, Risco, SaudeDinheiro, Sugestao, Tendencia } from './tipos.ts';
+import type { AnaliseMercado, AtivoAnalise, Cotacao, DestaqueCripto, DestaqueDinheiro, DinheiroAnalise, Lancamento, Risco, SaudeDinheiro, Sugestao, Tendencia } from './tipos.ts';
 
 const BASE_URL = Deno.env.get('DEEPSEEK_BASE_URL') || 'https://api.deepseek.com';
 const MODELO = Deno.env.get('DEEPSEEK_MODEL') || 'deepseek-flash';
@@ -119,6 +119,7 @@ type EntradaDinheiro = {
   account: string | null;
   account_to: string | null;
   occurred_on: string;
+  description: string;
 };
 
 const mesDe = (iso: string) => (iso ?? '').slice(0, 7);
@@ -143,7 +144,7 @@ async function dinheiroDoUsuario(userId: string) {
   for (let de = 0; ; de += 1000) {
     const { data, error } = await admin
       .from('financial_entries')
-      .select('type, amount, category, account, account_to, occurred_on')
+      .select('type, amount, category, account, account_to, occurred_on, description')
       .eq('user_id', userId)
       .order('occurred_on', { ascending: true })
       .order('id', { ascending: true })
@@ -163,7 +164,9 @@ async function dinheiroDoUsuario(userId: string) {
 
   const somas = new Map<string, { entradas: number; saidas: number }>();
   const categorias = new Map<string, number>();
+  const categoriasAnterior = new Map<string, number>();
   const contas = new Map<string, number>();
+  let maiorSaida: { descricao: string; valor: number; data: string } | null = null;
 
   const somar = (mapa: Map<string, number>, chave: string | null | undefined, valor: number) => {
     const nome = chave?.trim();
@@ -189,9 +192,16 @@ async function dinheiroDoUsuario(userId: string) {
 
     somar(contas, linha.account, chave === 'income' ? valor : -valor);
 
-    if (mes === mesAtual && chave === 'expense') {
+    if (chave === 'expense' && (mes === mesAtual || mes === mesAnterior)) {
       const rotulo = CATEGORIAS_PT[linha.category] ?? linha.category;
-      categorias.set(rotulo, (categorias.get(rotulo) ?? 0) + valor);
+      if (mes === mesAtual) {
+        categorias.set(rotulo, (categorias.get(rotulo) ?? 0) + valor);
+        if (!maiorSaida || valor > maiorSaida.valor) {
+          maiorSaida = { descricao: linha.description || 'Movimentação', valor, data: linha.occurred_on };
+        }
+      } else {
+        categoriasAnterior.set(rotulo, (categoriasAnterior.get(rotulo) ?? 0) + valor);
+      }
     }
   }
 
@@ -199,29 +209,102 @@ async function dinheiroDoUsuario(userId: string) {
   const anterior = somas.get(mesAnterior);
   const totalSaidas = atual.saidas;
   const r2 = (valor: number) => Number(valor.toFixed(2));
+  const saldo = r2(atual.entradas - atual.saidas);
+  const economiaPct = atual.entradas > 0 ? r2((saldo / atual.entradas) * 100) : null;
+
+  const categoriasOrdenadas = [...categorias.entries()]
+    .map(([rotulo, valor]) => ({
+      rotulo,
+      valor: r2(valor),
+      pct: totalSaidas > 0 ? r2((valor / totalSaidas) * 100) : 0,
+    }))
+    .sort((a, b) => b.valor - a.valor)
+    .slice(0, 5);
+
+  // Destaques calculados aqui: os números da frase nunca vêm da IA.
+  const variacao = (agora: number, antes: number) =>
+    antes > 0 ? r2(((agora - antes) / antes) * 100) : null;
+  const destaques: DestaqueDinheiro[] = [];
+  const maior = categoriasOrdenadas[0];
+  if (maior) {
+    destaques.push({ tipo: 'maior_categoria', rotulo: maior.rotulo, valor: maior.valor, pct: maior.pct });
+  }
+
+  // Categoria que mais cresceu em relação ao mês passado.
+  let subiu: { rotulo: string; variacaoPct: number } | null = null;
+  for (const categoria of categoriasOrdenadas) {
+    const antes = categoriasAnterior.get(categoria.rotulo) ?? 0;
+    if (antes <= 0) continue;
+    const variacaoPct = r2(((categoria.valor - antes) / antes) * 100);
+    if (variacaoPct > 0 && (!subiu || variacaoPct > subiu.variacaoPct)) {
+      subiu = { rotulo: categoria.rotulo, variacaoPct };
+    }
+  }
+  if (subiu) {
+    destaques.push({
+      tipo: 'categoria_variacao',
+      rotulo: subiu.rotulo,
+      variacaoPct: subiu.variacaoPct,
+      mesAnterior: rotuloMes(mesAnterior),
+    });
+  }
+
+  if (anterior) {
+    destaques.push({
+      tipo: 'saidas',
+      variacaoPct: variacao(atual.saidas, anterior.saidas),
+      mesAnterior: rotuloMes(mesAnterior),
+    });
+    destaques.push({
+      tipo: 'entradas',
+      variacaoPct: variacao(atual.entradas, anterior.entradas),
+      mesAnterior: rotuloMes(mesAnterior),
+    });
+  }
+
+  destaques.push({ tipo: 'economia', saldo, pct: economiaPct });
+
+  const dias = Math.max(1, agora.getDate());
+  if (atual.saidas > 0) {
+    destaques.push({ tipo: 'media_diaria', valor: r2(atual.saidas / dias), dias });
+  }
+
+  if (maiorSaida) {
+    destaques.push({
+      tipo: 'maior_saida',
+      descricao: maiorSaida.descricao,
+      valor: r2(maiorSaida.valor),
+      data: maiorSaida.data,
+    });
+  }
+
+  const contasOrdenadas = [...contas.entries()]
+    .map(([nome, saldo]) => ({ nome, saldo: r2(saldo) }))
+    .sort((a, b) => b.saldo - a.saldo);
+  const negativa = [...contasOrdenadas].filter((conta) => conta.saldo < 0).sort((a, b) => a.saldo - b.saldo)[0];
+  if (negativa) {
+    destaques.push({ tipo: 'conta_negativa', nome: negativa.nome, valor: negativa.saldo });
+  }
 
   return {
     mes: {
       rotulo: rotuloMes(mesAtual),
       entradas: r2(atual.entradas),
       saidas: r2(atual.saidas),
-      saldo: r2(atual.entradas - atual.saidas),
-      economiaPct: atual.entradas > 0 ? r2(((atual.entradas - atual.saidas) / atual.entradas) * 100) : null,
+      saldo,
+      economiaPct,
     },
     anterior: anterior
-      ? { entradas: r2(anterior.entradas), saidas: r2(anterior.saidas), saldo: r2(anterior.entradas - anterior.saidas) }
+      ? {
+          rotulo: rotuloMes(mesAnterior),
+          entradas: r2(anterior.entradas),
+          saidas: r2(anterior.saidas),
+          saldo: r2(anterior.entradas - anterior.saidas),
+        }
       : null,
-    categorias: [...categorias.entries()]
-      .map(([rotulo, valor]) => ({
-        rotulo,
-        valor: r2(valor),
-        pct: totalSaidas > 0 ? r2((valor / totalSaidas) * 100) : 0,
-      }))
-      .sort((a, b) => b.valor - a.valor)
-      .slice(0, 5),
-    contas: [...contas.entries()]
-      .map(([nome, saldo]) => ({ nome, saldo: r2(saldo) }))
-      .sort((a, b) => b.saldo - a.saldo),
+    categorias: categoriasOrdenadas,
+    destaques,
+    contas: contasOrdenadas,
   };
 }
 
@@ -351,6 +434,57 @@ async function gerarPara(userId: string, manual = true): Promise<AnaliseMercado>
     });
   }
 
+  // Destaques de cripto calculados aqui (nada vem da IA).
+  const destaquesCripto: DestaqueCripto[] = [];
+  const com30 = metricas.filter((m) => m.variacao30d != null);
+  const melhor = [...com30].sort((a, b) => (b.variacao30d ?? 0) - (a.variacao30d ?? 0))[0];
+  const pior = [...com30].sort((a, b) => (a.variacao30d ?? 0) - (b.variacao30d ?? 0))[0];
+  if (melhor) {
+    destaquesCripto.push({
+      tipo: 'ativo_variacao',
+      simbolo: melhor.simbolo,
+      nome: melhor.nome,
+      variacaoPct: Number((melhor.variacao30d ?? 0).toFixed(2)),
+      janela: '30d',
+      positivo: true,
+    });
+  }
+  if (pior && pior.simbolo !== melhor?.simbolo) {
+    destaquesCripto.push({
+      tipo: 'ativo_variacao',
+      simbolo: pior.simbolo,
+      nome: pior.nome,
+      variacaoPct: Number((pior.variacao30d ?? 0).toFixed(2)),
+      janela: '30d',
+      positivo: false,
+    });
+  }
+  const maiorPos = [...metricas].sort((a, b) => b.peso - a.peso)[0];
+  if (maiorPos) {
+    destaquesCripto.push({
+      tipo: 'maior_posicao',
+      simbolo: maiorPos.simbolo,
+      nome: maiorPos.nome,
+      pesoPct: Number(maiorPos.peso.toFixed(2)),
+    });
+  }
+  if (metricas.length) {
+    const lucroTotal = metricas.reduce((soma, m) => soma + (m.lucro ?? 0), 0);
+    const custoTotal = metricas.reduce((soma, m) => soma + m.precoMedio * m.saldo, 0);
+    destaquesCripto.push({
+      tipo: 'resultado',
+      valor: Number(lucroTotal.toFixed(2)),
+      pct: custoTotal > 0 ? Number(((lucroTotal / custoTotal) * 100).toFixed(2)) : null,
+    });
+  }
+  if (maiorPos && metricas.length > 1 && maiorPos.peso >= 50) {
+    destaquesCripto.push({
+      tipo: 'concentracao',
+      simbolo: maiorPos.simbolo,
+      pesoPct: Number(maiorPos.peso.toFixed(2)),
+    });
+  }
+
   const resumoDados = metricas.map((m) => ({
     simbolo: m.simbolo,
     nome: m.nome,
@@ -476,6 +610,7 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
         mes: dinheiro.mes,
         anterior: dinheiro.anterior,
         categorias: dinheiro.categorias,
+        destaques: dinheiro.destaques,
         contas: dinheiro.contas,
       }
     : undefined;
@@ -487,6 +622,7 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
     diversificacao: texto(bruto.diversificacao, 600) || 'Concentração não detalhada.',
     alertas: (Array.isArray(bruto.alertas) ? bruto.alertas : []).map((a) => texto(a, 200)).filter(Boolean).slice(0, 4),
     ativos,
+    ...(destaquesCripto.length ? { destaques: destaquesCripto } : {}),
     ...(dinheiroAnalise ? { dinheiro: dinheiroAnalise } : {}),
     aviso: AVISO,
   };

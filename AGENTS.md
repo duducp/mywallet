@@ -399,8 +399,13 @@ protegendo por `user_id`.
   mesma coluna `analise` (sem migração). Usuário só com dinheiro também gera
   análise (`ativos: []`), e o cron une `lancamentos` + `financial_entries`
 - A seção **Dinheiro** aparece em `/analise` quando existe o bloco `dinheiro`
-  (números, maiores saídas, alertas e sugestões) e a Home mostra uma linha
-  compacta no card “Dicas do assistente” (saúde + resumo)
+  (números, destaques, maiores saídas, alertas e sugestões) e a Home mostra uma
+  linha compacta no card “Dicas do assistente” (saúde + resumo)
+- Os **destaques** são calculados na função (nunca pela IA): no dinheiro, maior
+  categoria, categoria que mais cresceu, variação de entradas/saídas vs mês
+  anterior, economia, média diária, maior saída e conta negativa; na cripto,
+  melhor/pior variação em 30 dias, maior posição, resultado não realizado e
+  concentração. A tela renderiza com `Valor`/`Money` para respeitar o olho
 - A mesma função atende dois modos: o usuário autenticado (JWT) pede a própria
   análise ao abrir/atualizar a tela; o `pg_cron` de hora em hora chama a função
   com o header `x-cron-secret` para atualizar todos os usuários com posições

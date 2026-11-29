@@ -40,11 +40,28 @@ export type Sugestao = 'manter' | 'comprar_aos_poucos' | 'vender_parcial' | 'agu
 export type Risco = 'baixo' | 'medio' | 'alto';
 export type SaudeDinheiro = 'boa' | 'atencao' | 'critica';
 
+export type DestaqueDinheiro =
+  | { tipo: 'maior_categoria'; rotulo: string; valor: number; pct: number }
+  | { tipo: 'categoria_variacao'; rotulo: string; variacaoPct: number; mesAnterior: string }
+  | { tipo: 'saidas'; variacaoPct: number | null; mesAnterior: string }
+  | { tipo: 'entradas'; variacaoPct: number | null; mesAnterior: string }
+  | { tipo: 'economia'; saldo: number; pct: number | null }
+  | { tipo: 'media_diaria'; valor: number; dias: number }
+  | { tipo: 'maior_saida'; descricao: string; valor: number; data: string }
+  | { tipo: 'conta_negativa'; nome: string; valor: number };
+
+export type DestaqueCripto =
+  | { tipo: 'ativo_variacao'; simbolo: string; nome: string; variacaoPct: number; janela: '7d' | '30d'; positivo: boolean }
+  | { tipo: 'maior_posicao'; simbolo: string; nome: string; pesoPct: number }
+  | { tipo: 'resultado'; valor: number; pct: number | null }
+  | { tipo: 'concentracao'; simbolo: string; pesoPct: number };
+
 export type DinheiroAnalise = {
   resumo: string;
   saude: SaudeDinheiro;
   alertas: string[];
   sugestoes: string[];
+  destaques: DestaqueDinheiro[];
   mes: {
     rotulo: string;
     entradas: number;
@@ -52,7 +69,7 @@ export type DinheiroAnalise = {
     saldo: number;
     economiaPct: number | null;
   };
-  anterior: { entradas: number; saidas: number; saldo: number } | null;
+  anterior: { rotulo: string; entradas: number; saidas: number; saldo: number } | null;
   categorias: { rotulo: string; valor: number; pct: number }[];
   contas: { nome: string; saldo: number }[];
 };
@@ -90,6 +107,7 @@ export type AnaliseMercado = {
   diversificacao: string;
   alertas: string[];
   ativos: AtivoAnalise[];
+  destaques?: DestaqueCripto[];
   /** Ausente quando o usuário ainda não registrou dinheiro. */
   dinheiro?: DinheiroAnalise;
   aviso: string;

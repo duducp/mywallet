@@ -14,7 +14,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Stat } from '@/components/ui/stat';
-import { Money } from '@/components/ui/money';
+import { Delta, Money } from '@/components/ui/money';
 import { Button } from '@/components/base/buttons/button';
 import IconeCripto from '@/components/IconeCripto';
 import { useToast } from '@/components/ui/toast';
@@ -31,6 +31,8 @@ import {
   rotuloTendencia,
   type AnaliseMercado,
   type AtivoAnalise,
+  type DestaqueCripto,
+  type DestaqueDinheiro,
   type DinheiroAnalise,
 } from '@/lib/analise';
 
@@ -138,6 +140,91 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
   );
 }
 
+function TextoDestaque({ d }: { d: DestaqueDinheiro }) {
+  if (d.tipo === 'maior_categoria') {
+    return (
+      <>
+        Seu maior gasto foi em <strong className='font-medium text-text-primary'>{d.rotulo}</strong>:{' '}
+        <Valor tipo='brl' valor={d.valor} /> ({d.pct.toFixed(0).replace('.', ',')}% das saídas).
+      </>
+    );
+  }
+  if (d.tipo === 'categoria_variacao') {
+    return (
+      <>
+        <strong className='font-medium text-text-primary'>{d.rotulo}</strong> subiu <Valor tipo='pct' valor={d.variacaoPct} /> em
+        relação a {d.mesAnterior}.
+      </>
+    );
+  }
+  if (d.tipo === 'saidas' || d.tipo === 'entradas') {
+    const rotulo = d.tipo === 'saidas' ? 'saídas' : 'entradas';
+    if (d.variacaoPct == null) return <>Sem {rotulo} em {d.mesAnterior} para comparar.</>;
+    return (
+      <>
+        Suas {rotulo} estão <Valor tipo='pct' valor={Math.abs(d.variacaoPct)} />{' '}
+        {d.variacaoPct >= 0 ? 'maiores' : 'menores'} que em {d.mesAnterior}.
+      </>
+    );
+  }
+  if (d.tipo === 'media_diaria') {
+    return <>Média de <Valor tipo='brl' valor={d.valor} /> por dia nos {d.dias} dias do mês.</>;
+  }
+  if (d.tipo === 'maior_saida') {
+    const [ano, mes, dia] = d.data.split('-');
+    return (
+      <>
+        Maior saída: <strong className='font-medium text-text-primary'>{d.descricao}</strong> —{' '}
+        <Valor tipo='brl' valor={d.valor} /> em {dia}/{mes}/{ano}.
+      </>
+    );
+  }
+  if (d.tipo === 'conta_negativa') {
+    return <>A conta <strong className='font-medium text-text-primary'>{d.nome}</strong> está negativa em <Valor tipo='brl' valor={Math.abs(d.valor)} />.</>;
+  }
+  return d.saldo >= 0 ? (
+    <>
+      Você guardou <Valor tipo='brl' valor={d.saldo} /> este mês
+      {d.pct != null ? <> (<Valor tipo='pct' valor={d.pct} /> das entradas)</> : null}.
+    </>
+  ) : (
+    <>As saídas passaram as entradas em <Valor tipo='brl' valor={Math.abs(d.saldo)} /> este mês.</>
+  );
+}
+
+function TextoDestaqueCripto({ d }: { d: DestaqueCripto }) {
+  if (d.tipo === 'ativo_variacao') {
+    return (
+      <>
+        <strong className='font-medium text-text-primary'>{d.nome}</strong> {d.positivo ? 'subiu' : 'caiu'}{' '}
+        <Valor tipo='pct' valor={Math.abs(d.variacaoPct)} /> em 30 dias.
+      </>
+    );
+  }
+  if (d.tipo === 'maior_posicao') {
+    return (
+      <>
+        Sua maior posição é <strong className='font-medium text-text-primary'>{d.simbolo}</strong>, com{' '}
+        <Valor tipo='pct' valor={d.pesoPct} /> da carteira.
+      </>
+    );
+  }
+  if (d.tipo === 'resultado') {
+    return (
+      <>
+        Resultado não realizado: <Money valor={d.valor} />
+        {d.pct != null ? <> (<Delta valor={d.pct} />)</> : null}.
+      </>
+    );
+  }
+  return (
+    <>
+      A carteira está concentrada em <strong className='font-medium text-text-primary'>{d.simbolo}</strong> (
+      <Valor tipo='pct' valor={d.pesoPct} />).
+    </>
+  );
+}
+
 function DinheiroCard({ d }: { d: DinheiroAnalise }) {
   return (
     <Surface id='dinheiro' className='scroll-mt-24 p-5'>
@@ -158,11 +245,18 @@ function DinheiroCard({ d }: { d: DinheiroAnalise }) {
           className='col-span-2 sm:col-span-1'
         />
       </div>
-      <p className='mt-2 text-caption-1-regular text-text-tertiary'>
-        {d.mes.rotulo}
-        {d.mes.economiaPct != null ? ` · economia de ${d.mes.economiaPct.toFixed(0).replace('.', ',')}% das entradas` : ''}
-        {d.anterior ? ` · mês anterior: ${d.anterior.saldo >= 0 ? '+' : ''}${d.anterior.saldo.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
-      </p>
+      <p className='mt-2 text-caption-1-regular text-text-tertiary'>{d.mes.rotulo}</p>
+
+      {(d.destaques ?? []).length ? (
+        <ul className='mt-3 space-y-1.5'>
+          {(d.destaques ?? []).map((item, indice) => (
+            <li key={indice} className='flex items-start gap-2 text-body-2-regular text-text-secondary'>
+              <InfoCircleLinear size={14} className='mt-0.5 shrink-0 text-foreground-icon-tertiary' aria-hidden />
+              <span className='min-w-0'><TextoDestaque d={item} /></span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {d.categorias.length ? (
         <div className='mt-4'>
@@ -394,6 +488,16 @@ export default function AnalisePage() {
             </div>
             <p className='mt-2 text-body-2-regular text-text-secondary'>{analise.resumo}</p>
             <p className='mt-2 text-caption-1-regular text-text-tertiary'>{analise.diversificacao}</p>
+            {(analise.destaques ?? []).length ? (
+              <ul className='mt-3 space-y-1.5'>
+                {(analise.destaques ?? []).map((item, indice) => (
+                  <li key={indice} className='flex items-start gap-2 text-body-2-regular text-text-secondary'>
+                    <InfoCircleLinear size={14} className='mt-0.5 shrink-0 text-foreground-icon-tertiary' aria-hidden />
+                    <span className='min-w-0'><TextoDestaqueCripto d={item} /></span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {analise.alertas.length ? (
               <div className='mt-3 flex flex-wrap gap-1.5'>
                 {analise.alertas.map((alerta) => (
