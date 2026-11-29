@@ -9,6 +9,7 @@ import { useValores } from '@/lib/privacidade';
 import { CampoDado } from '@/components/ui/campo-dado';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
+import { BrandAvatar } from '@/components/ui/brand-avatar';
 import IconeCripto from '@/components/IconeCripto';
 
 /** Card de um lançamento na lista do mobile. */
@@ -26,7 +27,12 @@ export function CartaoLancamento({ lancamento, resultado }: {
           <IconeCripto simbolo={lancamento.simbolo} />
           <div className='min-w-0'>
             <p className='truncate text-body-medium text-text-primary'>{lancamento.nome}</p>
-            <p className='truncate text-caption-1-regular text-text-tertiary'>#{lancamento.numero ?? '-'} · {lancamento.simbolo} · {lancamento.plataforma}</p>
+            <p className='flex min-w-0 items-center gap-1 truncate text-caption-1-regular text-text-tertiary'>
+              <span className='truncate'>#{lancamento.numero ?? '-'} · {lancamento.simbolo}</span>
+              <span aria-hidden>·</span>
+              <BrandAvatar name={lancamento.plataforma} size={14} />
+              <span className='truncate'>{lancamento.plataforma}</span>
+            </p>
           </div>
         </div>
         <span className='flex shrink-0 items-center gap-2'>

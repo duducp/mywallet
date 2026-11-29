@@ -7,6 +7,7 @@ import { cx } from '@/utils/cx';
 import { Valor } from '@/components/ui/valor';
 import { Money, Delta } from '@/components/ui/money';
 import IconeCripto from '@/components/IconeCripto';
+import { BrandAvatar } from '@/components/ui/brand-avatar';
 import { Sparkline } from '@/components/carteira/Sparkline';
 
 function Celula({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
@@ -48,7 +49,14 @@ function LinhaAtivo({
         <div className='min-w-0'>
           <p className='truncate text-body-2-semibold text-text-primary'>{p.nome}</p>
           <p className='flex items-center gap-1 truncate text-caption-1-regular text-text-tertiary'>
-            <span className='truncate'>{p.simbolo} <span className='hidden sm:inline'>· {p.plataforma}</span></span>
+            <span className='truncate'>
+              {p.simbolo}
+              <span className='hidden items-center gap-1 sm:inline-flex'>
+                <span aria-hidden>·</span>
+                <BrandAvatar name={p.plataforma} size={13} />
+                {p.plataforma}
+              </span>
+            </span>
             {seteDias != null ? (
               <span
                 aria-hidden
@@ -136,6 +144,7 @@ export function ListaAtivos({
           <Filtro ativo={!plataformaAtiva} onClick={() => onFiltrarPlataforma('')}>Todos</Filtro>
           {plataformas.map((nome) => (
             <Filtro key={nome} ativo={plataformaAtiva === nome} onClick={() => onFiltrarPlataforma(nome)}>
+              <BrandAvatar name={nome} size={16} />
               {nome}
             </Filtro>
           ))}
@@ -163,7 +172,7 @@ function Filtro({ ativo, onClick, children }: { ativo: boolean; onClick: () => v
       aria-pressed={ativo}
       onClick={onClick}
       className={cx(
-        'h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-caption-1-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-caption-1-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
         ativo
           ? 'bg-accent-600 text-text-white'
           : 'bg-background-tertiary-default text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',

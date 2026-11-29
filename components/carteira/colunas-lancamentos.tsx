@@ -8,6 +8,7 @@ import { useValores } from '@/lib/privacidade';
 import type { Coluna } from '@/components/ui/data-view';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
+import { BrandAvatar } from '@/components/ui/brand-avatar';
 import IconeCripto from '@/components/IconeCripto';
 
 /** Colunas da visão desktop da lista de lançamentos. */
@@ -39,7 +40,16 @@ export function useColunasLancamentos(resultado: Map<string, number>): Coluna<La
         </span>
       ),
     },
-    { chave: 'plataforma', titulo: 'Plataforma', render: (l) => l.plataforma },
+    {
+      chave: 'plataforma',
+      titulo: 'Plataforma',
+      render: (l) => (
+        <span className='inline-flex items-center gap-1.5'>
+          <BrandAvatar name={l.plataforma} size={16} />
+          {l.plataforma}
+        </span>
+      ),
+    },
     { chave: 'quantidade', titulo: 'Quantidade', alinhamento: 'direita', render: (l) => <Valor tipo='qtd' valor={l.quantidade} /> },
     { chave: 'cotacao', titulo: 'Cotação', alinhamento: 'direita', render: (l) => v.brlMercado(l.cotacao) },
     {
