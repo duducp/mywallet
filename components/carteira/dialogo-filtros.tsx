@@ -8,7 +8,7 @@ import CampoData from '@/components/CampoData';
 export type FiltroCarteira = { ativo: string; plataforma: string; de: string; ate: string };
 
 /** Filtros e ordenação da Carteira (no mobile vira bottom sheet pelo Dialog). */
-export function DialogoFiltros({ aberto, onFechar, filtro, setFiltro, ativos, plataformas, opcoesOrdem, ordemAtual, onMudarCampoOrdem }: {
+export function DialogoFiltros({ aberto, onFechar, filtro, setFiltro, ativos, plataformas, opcoesOrdem, ordemAtual, onMudarCampoOrdem, onMudarDirecao }: {
   aberto: boolean;
   onFechar: () => void;
   filtro: FiltroCarteira;
@@ -16,8 +16,9 @@ export function DialogoFiltros({ aberto, onFechar, filtro, setFiltro, ativos, pl
   ativos: string[];
   plataformas: string[];
   opcoesOrdem: { v: string; t: string }[];
-  ordemAtual: { campo: string };
+  ordemAtual: { campo: string; dir: 'asc' | 'desc' };
   onMudarCampoOrdem: (campo: string) => void;
+  onMudarDirecao: (dir: 'asc' | 'desc') => void;
 }) {
   return (
     <Dialog aberto={aberto} onFechar={onFechar} titulo='Filtros e ordenação' className='max-w-lg'>
@@ -44,10 +45,17 @@ export function DialogoFiltros({ aberto, onFechar, filtro, setFiltro, ativos, pl
           <span className='mb-1 block text-body-2-medium text-text-primary'>Até</span>
           <CampoData value={filtro.ate} onChange={(iso) => setFiltro((p) => ({ ...p, ate: iso }))} />
         </div>
-        <label className='text-body-2-medium text-text-primary sm:col-span-2'>
+        <label className='text-body-2-medium text-text-primary'>
           Ordenar por
           <select className='mt-1 h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-regular text-text-primary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring' value={ordemAtual.campo} onChange={(e) => onMudarCampoOrdem(e.target.value)}>
             {opcoesOrdem.map((o) => <option key={o.v} value={o.v}>{o.t}</option>)}
+          </select>
+        </label>
+        <label className='text-body-2-medium text-text-primary sm:col-span-2'>
+          Direção
+          <select className='mt-1 h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-regular text-text-primary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring' value={ordemAtual.dir} onChange={(e) => onMudarDirecao(e.target.value === 'asc' ? 'asc' : 'desc')}>
+            <option value='desc'>Decrescente</option>
+            <option value='asc'>Crescente</option>
           </select>
         </label>
       </div>

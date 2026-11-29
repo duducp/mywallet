@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowDownLinear, AltArrowUpLinear, FilterLinear } from 'solar-icon-set';
+import { AddCircleLinear, FilterLinear } from 'solar-icon-set';
 import type { Lancamento } from '@/lib/supabase';
 import { EPS, totalLancamento, type Posicao } from '@/lib/carteira';
 import { fmtData } from '@/lib/util';
@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton, SkeletonLinhas } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
+import { IconeBotao } from '@/components/ui/icone-botao';
 import { DataView } from '@/components/ui/data-view';
 import { ErroCargaCarteira } from '@/components/ui/erro-carga-carteira';
 import { useShell } from '@/components/ui/shell-context';
@@ -163,10 +164,9 @@ export default function Carteira() {
     if (secaoOrdem === 'lancamentos') setOrdemL((o) => ({ ...o, campo: campo as CampoL }));
     else setOrdemP((o) => ({ ...o, campo: campo as CampoP }));
   }
-  function inverterOrdem(secao: SecaoOrdem) {
-    const inv = (d: Dir): Dir => (d === 'asc' ? 'desc' : 'asc');
-    if (secao === 'lancamentos') setOrdemL((o) => ({ ...o, dir: inv(o.dir) }));
-    else setOrdemP((o) => ({ ...o, dir: inv(o.dir) }));
+  function mudarDirecao(dir: Dir) {
+    if (secaoOrdem === 'lancamentos') setOrdemL((o) => ({ ...o, dir }));
+    else setOrdemP((o) => ({ ...o, dir }));
   }
 
   const irVender = (simbolo: string, plataforma: string) => {
@@ -203,12 +203,32 @@ export default function Carteira() {
   const colunasLanc = useColunasLancamentos(resultado);
 
   const acoesDe = (secao: SecaoOrdem) => (
+    <Button
+      variant='secondary'
+      size='small'
+      leadingIcon={FilterLinear}
+      onClick={() => { setSecaoOrdem(secao); setFiltrosAbertos(true); }}
+      className='rounded-full'
+    >
+      Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
+    </Button>
+  );
+
+  const acoesNova = (
     <>
-      <Button variant='secondary' size='small' leadingIcon={FilterLinear} onClick={() => { setSecaoOrdem(secao); setFiltrosAbertos(true); }} className='rounded-full'>
-        Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
-      </Button>
-      <Button variant='secondary' size='small' leadingIcon={(secao === 'lancamentos' ? ordemL : ordemP).dir === 'desc' ? AltArrowDownLinear : AltArrowUpLinear} onClick={() => { setSecaoOrdem(secao); inverterOrdem(secao); }} aria-label='Inverter ordenação' className='rounded-full'>
-        Ordem
+      <IconeBotao
+        icone={AddCircleLinear}
+        rotulo='Novo lançamento'
+        onClick={() => router.push(comRetorno('/nova', deAtual))}
+        className='sm:hidden'
+      />
+      <Button
+        size='small'
+        leadingIcon={AddCircleLinear}
+        className='rounded-full max-sm:hidden'
+        onClick={() => router.push(comRetorno('/nova', deAtual))}
+      >
+        Nova
       </Button>
     </>
   );
@@ -299,7 +319,10 @@ export default function Carteira() {
                   {lista.length} {lista.length === 1 ? 'lançamento' : 'lançamentos'}
                 </p>
               </div>
-              <div className='flex shrink-0 items-center gap-2'>{acoesDe('lancamentos')}</div>
+              <div className='flex shrink-0 items-center gap-2'>
+                {acoesDe('lancamentos')}
+                {acoesNova}
+              </div>
             </div>
 
             {lista.length === 0 ? (
@@ -349,6 +372,7 @@ export default function Carteira() {
         opcoesOrdem={opcoesOrdem}
         ordemAtual={ordemAtual}
         onMudarCampoOrdem={mudarCampoOrdem}
+        onMudarDirecao={mudarDirecao}
       />
 
       <DialogoApagarLancamento

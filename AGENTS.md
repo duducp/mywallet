@@ -258,8 +258,9 @@ protegendo por `user_id`.
   antigas `?aba=posicoes|lancamentos` caem nela) e **Dinheiro** é o fluxo
   financeiro (`/carteira?aba=dinheiro`, `components/Finance.tsx` em modo
   `embedded`), com filtros, ordenação, detalhes e exclusão. Cada seção de
-  Cripto tem seu próprio botão Filtros/Ordem — o diálogo edita a ordenação da
-  seção que o abriu
+  Cripto tem seu próprio botão **Filtros** — o diálogo edita filtros, campo e
+  direção da ordenação da seção que o abriu — e a seção **Lançamentos** traz
+  também o botão **Nova**
 - O **Início** em `/` é `components/Inicio.tsx`: saudação, ações rápidas
   (“Novo lançamento”, “Ver carteira”), faixa de cotações, “Atualizado em”, card
   de patrimônio, dicas do assistente e alertas de preço
