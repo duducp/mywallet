@@ -41,8 +41,8 @@ export function SegmentedControl<T extends string>({ valor, opcoes, onChange, ro
             onClick={() => onChange(o.valor)}
             onKeyDown={aoTeclar}
             className={cx(
-              'inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-body-2-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-              expandir ? 'flex-1' : 'sm:flex-none',
+              'inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg text-body-2-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+              expandir ? 'flex-1 px-2' : 'px-3 sm:flex-none',
               ativo ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary',
             )}
           >

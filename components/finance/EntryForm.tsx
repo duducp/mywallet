@@ -260,6 +260,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
               valor={type}
               onChange={trocarTipo}
               className='mb-5'
+              expandir
               opcoes={[
                 { valor: 'income', rotulo: 'Entrada', icone: entryTypeIcon('income') },
                 { valor: 'expense', rotulo: 'Saída', icone: entryTypeIcon('expense') },

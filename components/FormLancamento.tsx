@@ -350,6 +350,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
                   valor={tipo}
                   onChange={mudarTipo}
                   className='mb-5'
+                  expandir
                   opcoes={[
                     { valor: 'compra', rotulo: 'Compra', icone: TIPO_ICONES.compra },
                     { valor: 'venda', rotulo: 'Venda', icone: TIPO_ICONES.venda },
