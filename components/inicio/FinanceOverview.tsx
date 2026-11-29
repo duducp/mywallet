@@ -18,7 +18,7 @@ export function FinanceOverview() {
   const temMovimentacoes = entries.some((e) => e.occurred_on.startsWith(mes));
 
   return (
-    <Surface className='mt-4 p-4'>
+    <Surface className='mb-4 p-4'>
       <div className='flex items-start justify-between gap-2'>
         <div>
           <p className='flex items-center gap-1.5 text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>
