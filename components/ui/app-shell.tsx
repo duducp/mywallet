@@ -134,7 +134,11 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
   }, [secundaria]);
 
   // Ao trocar de conta, o chat de outra conta não pode continuar aberto.
+  // Ignora a montagem inicial para não fechar a abertura automática.
+  const uidAnterior = useRef(uid);
   useEffect(() => {
+    if (uidAnterior.current === uid) return;
+    uidAnterior.current = uid;
     setChatAberto(false);
   }, [uid]);
 
