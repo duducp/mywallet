@@ -61,7 +61,7 @@ app/
   detalhes/page.tsx        detalhes de ativo/lançamento (client)
   assistente/page.tsx      chat em tela cheia
   conta/page.tsx           troca de senha
-  nova/page.tsx            novo lançamento com abas Cripto | Dinheiro
+  nova/page.tsx            novo lançamento com abas Dinheiro | Cripto
   editar/[id]/page.tsx     editar lançamento
   redefinir-senha/page.tsx fora do shell autenticado
   adicionar-conta/page.tsx  redireciona para o login
@@ -72,7 +72,7 @@ app/
   api/coingecko/           proxies server-side de preços, busca e histórico
 components/
   Login.tsx  Inicio.tsx  Carteira.tsx  Finance.tsx  Chat.tsx  ChatBlocos.tsx
-  NovoLancamento.tsx  /nova com as abas Cripto | Dinheiro
+  NovoLancamento.tsx  /nova com as abas Dinheiro | Cripto
   FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
   TickerPrecos.tsx
   FormAcesso.tsx  formulário de acesso compartilhado por Login, Dialog e /conta
@@ -370,15 +370,18 @@ protegendo por `user_id`.
   a movimentação pedida (sem montar a lista nem assinar realtime) e salvar
   volta para `/carteira?aba=dinheiro&month=...` ou para a origem em `de`.
   Apagar pede confirmação no próprio `EntryDialog`
-- `/nova` é a página única de cadastro, com as abas **Cripto** (compra, venda,
-  ganho) e **Dinheiro** (entrada/saída/transferência); a aba fica em
-  `?aba=dinheiro` e os dois formulários são renderizados sem o cabeçalho interno
+- `/nova` é a página única de cadastro, com as abas **Dinheiro** (entrada/saída/
+  transferência, a padrão) e **Cripto** (compra, venda, ganho, em
+  `?aba=cripto`); os dois formulários são renderizados sem o cabeçalho interno
   (`ocultarCabecalho`). Trocar de aba usa `router.replace`, preservando `de`.
   Com dados preenchidos, voltar/cancelar/trocar de aba abre o
   `ConfirmarDescarte` (“Os dados preenchidos ainda não foram salvos…”); a data
   padrão e o tipo inicial não contam como preenchimento
-- O campo **Plataforma** do lançamento de cripto também sugere as exchanges e
-  carteiras de `lib/brands.ts`, com logo (a lista é compartilhada com Conta)
+- No lançamento de cripto, **Cripto (símbolo)** lista o catálogo conhecido de
+  ativos (símbolo + nome) e o que a pessoa já usou; **Plataforma** usa a mesma
+  lista filtrável, com as exchanges primeiro e as marcas compartilhadas com
+  conta depois, limitada a 6 opções por vez. Os dois campos aceitam texto livre
+  para ativos e plataformas fora da lista
 - As duas telas de cadastro seguem o mesmo esqueleto: cards de seção na coluna
   esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
   mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do

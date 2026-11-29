@@ -9,7 +9,7 @@ import { atualizarPrecos } from '@/lib/precos';
 import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, canonPlataforma, resolverId } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
 import { useSessao } from '@/lib/useSessao';
-import { brandsFor } from '@/lib/brands';
+import { brandKey, brandsFor } from '@/lib/brands';
 import { destinoRetorno } from '@/lib/retorno';
 import IconeCripto from '@/components/IconeCripto';
 import CampoData from '@/components/CampoData';
@@ -37,7 +37,7 @@ import { Stat } from '@/components/ui/stat';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { CampoSugestoes } from '@/components/ui/campo-sugestoes';
+import { FilterSelect, type FilterOption } from '@/components/ui/filter-select';
 import { Spinner } from '@/components/ui/spinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
@@ -191,6 +191,36 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
     ativos: [...new Set(lancs.map((l) => l.simbolo))].sort(),
     plataformas: [...new Set(lancs.map((l) => l.plataforma))].sort(),
   }), [lancs]);
+  // Listas dos campos: o catálogo conhecido primeiro e, no fim, o que a pessoa
+  // já usou (pode incluir um ativo/plataforma fora do catálogo).
+  const opcoesAtivos = useMemo<FilterOption[]>(() => {
+    const porSimbolo = new Map<string, FilterOption>();
+    for (const simbolo of existentes.ativos) {
+      porSimbolo.set(simbolo, { value: simbolo, label: simbolo, detail: MOEDAS[simbolo]?.nome });
+    }
+    for (const [simbolo, moeda] of Object.entries(MOEDAS)) {
+      if (!porSimbolo.has(simbolo)) {
+        porSimbolo.set(simbolo, { value: simbolo, label: simbolo, detail: moeda.nome });
+      }
+    }
+    return [...porSimbolo.values()];
+  }, [existentes.ativos]);
+
+  const opcoesPlataformas = useMemo<FilterOption[]>(() => {
+    const porNome = new Map<string, FilterOption>();
+    for (const plataforma of existentes.plataformas) {
+      porNome.set(brandKey(plataforma), { value: plataforma, label: plataforma, brand: plataforma });
+    }
+    // Exchanges primeiro; Nubank, Inter e afins (que também são contas) depois.
+    const catalogo = brandsFor('platform');
+    const exchanges = catalogo.filter((brand) => brand.contexts.length === 1);
+    const compartilhadas = catalogo.filter((brand) => brand.contexts.length > 1);
+    for (const brand of [...exchanges, ...compartilhadas]) {
+      porNome.set(brandKey(brand.name), { value: brand.name, label: brand.name, brand: brand.name });
+    }
+    return [...porNome.values()];
+  }, [existentes.plataformas]);
+
   const original = id ? lancs.find((l) => l.id === id) : undefined;
   // lançamentos sem o que está sendo editado
   const base = useMemo(() => (id ? lancs.filter((l) => l.id !== id) : lancs), [lancs, id]);
@@ -362,8 +392,20 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
 
               {tipo !== 'venda' ? (
                 <div className='grid gap-4 sm:grid-cols-2'>
-                  <CampoSugestoes label='Cripto (símbolo)' value={f.simbolo} onChange={(v) => setF((p) => ({ ...p, simbolo: v }))} sugestoes={existentes.ativos} placeholder='BTC' />
-                  <CampoSugestoes label='Plataforma' value={f.plataforma} onChange={(v) => setF((p) => ({ ...p, plataforma: v }))} sugestoes={existentes.plataformas} brands={brandsFor('platform')} placeholder='Binance' />
+                  <FilterSelect
+                    label='Cripto (símbolo)'
+                    value={f.simbolo}
+                    onChange={(v) => setF((p) => ({ ...p, simbolo: v }))}
+                    options={opcoesAtivos}
+                    placeholder='BTC'
+                  />
+                  <FilterSelect
+                    label='Plataforma'
+                    value={f.plataforma}
+                    onChange={(v) => setF((p) => ({ ...p, plataforma: v }))}
+                    options={opcoesPlataformas}
+                    placeholder='Binance'
+                  />
                 </div>
               ) : !id ? (
                 dadosProntos ? (
