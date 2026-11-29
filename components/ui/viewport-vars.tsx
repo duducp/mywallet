@@ -10,6 +10,9 @@ export function ViewportVars() {
     const vv = window.visualViewport;
     if (!vv) return;
 
+    let focoTimer = 0;
+    let resizeTimer = 0;
+
     const aplicar = () => {
       if (vv.height <= 0) return;
       const raiz = document.documentElement;
@@ -25,14 +28,59 @@ export function ViewportVars() {
       else delete raiz.dataset.keyboard;
     };
 
+    // O overlay do formulário é a área que rola. Com o teclado aberto, o campo
+    // focado no fim da tela ficaria atrás dele se o navegador não rolasse.
+    const rolarCampo = () => {
+      if (!window.matchMedia('(max-width: 1023px)').matches) return;
+      const campo = document.activeElement;
+      if (!(campo instanceof HTMLElement) || !campo.matches('input, textarea, select')) return;
+      const area = campo.closest('.tela-app');
+      if (!(area instanceof HTMLElement)) return;
+
+      const campoBox = campo.getBoundingClientRect();
+      const areaBox = area.getBoundingClientRect();
+      const margem = 24;
+      const visivel = campoBox.top >= areaBox.top + margem && campoBox.bottom <= areaBox.bottom - margem;
+      if (visivel) return;
+
+      const alvo = area.scrollTop + (campoBox.top - areaBox.top) - (area.clientHeight - campoBox.height) / 2;
+      const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      area.scrollTo({ top: Math.max(0, alvo), behavior: reduzir ? 'auto' : 'smooth' });
+    };
+
+    const agendarRolagem = (atraso: number) => {
+      window.clearTimeout(focoTimer);
+      focoTimer = window.setTimeout(rolarCampo, atraso);
+    };
+
+    const aoFocar = (event: FocusEvent) => {
+      const alvo = event.target;
+      if (!(alvo instanceof HTMLElement) || !alvo.matches('input, textarea, select')) return;
+      if (!alvo.closest('.tela-app')) return;
+      // Espera o teclado terminar de encolher o viewport antes de rolar.
+      agendarRolagem(350);
+    };
+
+    const aoRedimensionar = () => {
+      aplicar();
+      if (document.documentElement.dataset.keyboard) {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(rolarCampo, 180);
+      }
+    };
+
     aplicar();
-    vv.addEventListener('resize', aplicar);
+    vv.addEventListener('resize', aoRedimensionar);
     vv.addEventListener('scroll', aplicar);
     window.addEventListener('orientationchange', aplicar);
+    document.addEventListener('focusin', aoFocar);
     return () => {
-      vv.removeEventListener('resize', aplicar);
+      window.clearTimeout(focoTimer);
+      window.clearTimeout(resizeTimer);
+      vv.removeEventListener('resize', aoRedimensionar);
       vv.removeEventListener('scroll', aplicar);
       window.removeEventListener('orientationchange', aplicar);
+      document.removeEventListener('focusin', aoFocar);
     };
   }, []);
 

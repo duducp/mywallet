@@ -557,7 +557,9 @@ protegendo por `user_id`.
   `/finance/new`, `/finance/edit/[id]`) abre em **overlay de tela cheia sobre
   o menu**, com botão de voltar; o cabeçalho rola junto com o conteúdo (não fica
   preso) e a barra fixa de salvar some enquanto o teclado está aberto, para o
-  formulário usar o viewport visível. O menu reaparece ao voltar. As demais telas
+  formulário usar o viewport visível. O campo focado é centralizado na área que
+  rola quando o teclado encolhe a tela, então campos no fim do formulário não
+  ficam atrás do teclado. O menu reaparece ao voltar. As demais telas
   (Análises, Detalhes) mantêm a barra inferior visível
 - Em `/detalhes`, voltar retorna à origem em `de` (padrão `/carteira`),
   preservando a aba; o item Carteira continua ativo em `/detalhes` e nas rotas
