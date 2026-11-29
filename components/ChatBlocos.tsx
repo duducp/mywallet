@@ -89,16 +89,26 @@ function CardMovimentacao({ b, onNavegar, onDesfazer, ocupado }: {
 }) {
   const [desfeito, setDesfeito] = useState(false);
   const entrada = b.movimento === 'entrada';
+  const transferencia = b.movimento === 'transferencia';
   return (
     <div className='self-stretch rounded-2xl border border-border-button-default bg-background-tertiary-default p-3 text-body-2-regular'>
       <div className='mb-2 flex items-center justify-between gap-2'>
-        <strong>{entrada ? 'Entrada registrada' : 'Saída registrada'}</strong>
+        <strong>{transferencia ? 'Transferência registrada' : entrada ? 'Entrada registrada' : 'Saída registrada'}</strong>
         <span>{fmtData(b.data)}</span>
       </div>
       <div className='grid gap-1 text-body-2-regular'>
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Descrição</span><strong className='min-w-0 truncate text-text-primary'>{b.descricao}</strong></div>
-        <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Categoria</span><strong className='text-text-primary'>{categoryLabel(b.movimento === 'entrada' ? 'income' : 'expense', b.categoria)}</strong></div>
-        {b.conta ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Conta</span><strong className='text-text-primary'>{b.conta}</strong></div> : null}
+        {transferencia ? (
+          <>
+            <div className='flex justify-between gap-2'><span className='text-text-tertiary'>De</span><strong className='min-w-0 truncate text-text-primary'>{b.conta || '-'}</strong></div>
+            <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Para</span><strong className='min-w-0 truncate text-text-primary'>{b.contaDestino || '-'}</strong></div>
+          </>
+        ) : (
+          <>
+            <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Categoria</span><strong className='text-text-primary'>{categoryLabel(entrada ? 'income' : 'expense', b.categoria)}</strong></div>
+            {b.conta ? <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Conta</span><strong className='text-text-primary'>{b.conta}</strong></div> : null}
+          </>
+        )}
         <div className='flex justify-between gap-2'><span className='text-text-tertiary'>Valor</span><strong className='text-text-primary'><Valor tipo='brl' valor={b.valor} /></strong></div>
       </div>
       <div className='mt-3 flex flex-wrap gap-2'>

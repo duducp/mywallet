@@ -25,10 +25,12 @@ export type BlocoConfirmacao = {
 export type BlocoMovimentacao = {
   tipo: 'movimentacao';
   id?: string;
-  movimento: 'entrada' | 'saida';
+  movimento: 'entrada' | 'saida' | 'transferencia';
   descricao: string;
   categoria: string;
   conta?: string | null;
+  /** Conta de destino, só em transferência. */
+  contaDestino?: string | null;
   valor: number;
   data: string;
 };

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, ordenar, EPS } from '@/lib/carteira';
-import { categoriesOf, categoryLabel, shiftMonth, type EntryType } from '@/lib/finance';
+import { categoriesOf, categoryLabel, type EntryType } from '@/lib/finance';
 import { atualizarPrecos } from '@/lib/precos';
 import { MOEDAS } from '@/lib/util';
 import { historico, precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
@@ -36,30 +36,82 @@ const mesOk = (m: string) => /^\d{4}-\d{2}$/.test(m);
 const tabelaAusente = (e: { code?: string; message?: string } | null) =>
   e?.code === '42P01' || e?.code === 'PGRST205' || /relation .* does not exist/i.test(e?.message ?? '');
 
-/** Entradas − saídas de dinheiro, de um mês (AAAA-MM) ou de todo o histórico. */
-async function resumoDinheiro(sb: SupabaseClient, mes?: string) {
-  let entradas = 0;
-  let saidas = 0;
+/**
+ * Histórico de dinheiro em uma passada: totais (global e do mês), saldo por
+ * conta e as transferências mais recentes. Transferência não é receita nem
+ * despesa: só move o saldo entre contas.
+ */
+async function historicoDinheiro(sb: SupabaseClient, mes?: string) {
+  let totalEntradas = 0;
+  let totalSaidas = 0;
+  let entradasMes = 0;
+  let saidasMes = 0;
+  const contas = new Map<string, number>();
+  const transferencias: {
+    id?: string; descricao?: string; de: string | null; para: string | null; valor: number; data?: string;
+  }[] = [];
+
+  const somarConta = (nome: string | null | undefined, valor: number) => {
+    const conta = nome?.trim();
+    if (!conta) return;
+    contas.set(conta, (contas.get(conta) ?? 0) + valor);
+  };
+
   for (let de = 0; ; de += 1000) {
     // Ordem fixa: páginas sem ORDER BY podem repetir ou pular linhas.
-    let consulta = sb.from('financial_entries').select('type, amount').order('id');
-    if (mes) {
-      consulta = consulta
-        .gte('occurred_on', `${mes}-01`)
-        .lt('occurred_on', `${shiftMonth(mes, 1)}-01`);
-    }
-    const { data, error } = await consulta.range(de, de + 999);
+    const { data, error } = await sb
+      .from('financial_entries')
+      .select('id, type, amount, account, account_to, description, occurred_on')
+      .order('occurred_on', { ascending: false })
+      .order('created_at', { ascending: false })
+      .range(de, de + 999);
     if (error) return null;
+
     for (const linha of data ?? []) {
-      const valor = Number((linha as { amount?: number }).amount ?? 0);
-      const tipo = (linha as { type?: string }).type;
-      if (tipo === 'income') entradas += valor;
-      // Transferência não é receita nem despesa: fica fora do saldo de dinheiro.
-      else if (tipo === 'expense') saidas += valor;
+      const e = linha as {
+        id?: string; type?: string; amount?: number; account?: string | null;
+        account_to?: string | null; description?: string; occurred_on?: string;
+      };
+      const valor = Number(e.amount ?? 0);
+      const noMes = !mes || (e.occurred_on ?? '').startsWith(mes);
+      if (e.type === 'income') {
+        totalEntradas += valor;
+        if (noMes) entradasMes += valor;
+        somarConta(e.account, valor);
+      } else if (e.type === 'expense') {
+        totalSaidas += valor;
+        if (noMes) saidasMes += valor;
+        somarConta(e.account, -valor);
+      } else if (e.type === 'transfer') {
+        somarConta(e.account, -valor);
+        somarConta(e.account_to, valor);
+        transferencias.push({
+          id: e.id,
+          descricao: e.description,
+          de: e.account ?? null,
+          para: e.account_to ?? null,
+          valor: Number(r2(valor)),
+          data: e.occurred_on,
+        });
+      }
     }
     if (!data || data.length < 1000) break;
   }
-  return { entradas: Number(r2(entradas)), saidas: Number(r2(saidas)), saldo: Number(r2(entradas - saidas)) };
+
+  return {
+    global: {
+      entradas: Number(r2(totalEntradas)),
+      saidas: Number(r2(totalSaidas)),
+      saldo: Number(r2(totalEntradas - totalSaidas)),
+    },
+    mes: mes
+      ? { entradas: Number(r2(entradasMes)), saidas: Number(r2(saidasMes)), saldo: Number(r2(entradasMes - saidasMes)) }
+      : null,
+    contas: [...contas]
+      .map(([conta, saldo]) => ({ conta, saldo: Number(r2(saldo)) }))
+      .sort((a, b) => b.saldo - a.saldo || a.conta.localeCompare(b.conta, 'pt-BR')),
+    transferencias: transferencias.slice(0, 5),
+  };
 }
 
 const TOOLS = [
@@ -134,21 +186,22 @@ const TOOLS = [
   },
   {
     name: 'registrar_movimentacao',
-    description: 'Registra uma entrada (dinheiro recebido) ou uma saida (dinheiro gasto) no controle financeiro do MyWallet. Nao use para compra ou venda de cripto. Precisa de movimento, descricao e valor.',
+    description: 'Registra dinheiro no controle financeiro do MyWallet: entrada (dinheiro recebido), saida (dinheiro gasto) ou transferencia entre contas (movimento=transferencia, conta=origem, conta_destino=destino). Nao use para compra ou venda de cripto.',
     input_schema: {
       type: 'object',
       properties: {
-        movimento: { type: 'string', enum: ['entrada', 'saida'], description: 'entrada para dinheiro recebido, saida para dinheiro gasto' },
-        descricao: { type: 'string', description: 'Descricao curta, ex.: Salario de novembro, Mercado do mes' },
+        movimento: { type: 'string', enum: ['entrada', 'saida', 'transferencia'], description: 'entrada para dinheiro recebido, saida para dinheiro gasto, transferencia para mover entre contas' },
+        descricao: { type: 'string', description: 'Descricao curta, ex.: Salario de novembro, Mercado do mes. Na transferencia e opcional.' },
         valor: { type: 'number', description: 'Valor em reais, sempre positivo' },
         categoria: {
           type: 'string',
           description: 'Categoria. Entrada: salary, freelance, investment, gift, refund, other. Saida: housing, food, transport, health, education, leisure, shopping, bills, taxes, other. Omita para usar other.',
         },
-        conta: { type: 'string', description: 'Conta ou carteira de onde saiu/entrou o dinheiro (opcional), ex.: Nubank' },
+        conta: { type: 'string', description: 'Conta ou carteira de onde saiu/entrou o dinheiro (opcional), ex.: Nubank. Em transferencia, e a conta de origem.' },
+        conta_destino: { type: 'string', description: 'Conta de destino, so em transferencia (obrigatoria quando movimento=transferencia).' },
         data: { type: 'string', description: 'Data no formato AAAA-MM-DD. Padrao: hoje.' },
       },
-      required: ['movimento', 'descricao', 'valor'],
+      required: ['movimento', 'valor'],
     },
   },
   {
@@ -170,7 +223,7 @@ const TOOLS = [
   },
   {
     name: 'consultar_carteira',
-    description: 'Mostra a carteira do usuario: saldo por ativo e plataforma, preco medio, lucro ou prejuizo, lucro realizado, os ultimos lancamentos (compras e vendas) e o dinheiro em conta (entradas - saidas). Com o parametro mes, inclui entradas, saidas e saldo daquele mes.',
+    description: 'Mostra a carteira do usuario: saldo por ativo e plataforma, preco medio, lucro ou prejuizo, lucro realizado, os ultimos lancamentos (compras e vendas), o dinheiro em conta (entradas - saidas), o saldo por conta, as transferencias recentes e o patrimonio total (cripto + dinheiro). Com o parametro mes, inclui entradas, saidas e saldo daquele mes.',
     input_schema: {
       type: 'object',
       properties: {
@@ -196,14 +249,15 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
     if (nome === 'consultar_carteira') {
       const [ls, cs] = await Promise.all([buscarLancamentos(sb), buscarCotacoes(sb)]);
       const mes = txt(input.mes);
-      const dinheiro = await resumoDinheiro(sb);
-      const dinheiroNoMes = mesOk(mes) ? await resumoDinheiro(sb, mes) : null;
+      const dinheiro = await historicoDinheiro(sb, mesOk(mes) ? mes : undefined);
       const { posicoes, resultado } = calcularCarteira(ls, cs);
       const abertas = posicoes.filter((p) => Math.abs(p.saldo) > EPS).map((p) => ({
         simbolo: p.simbolo, plataforma: p.plataforma, saldo: q8(p.saldo), preco_medio: p.medio, custo: p.custo,
         cotacao_atual: p.cotacao, valor_atual: p.valorAtual, lucro: p.lucro, lucro_pct: p.pct,
       }));
       const realizado = posicoes.reduce((s, p) => s + p.realizado, 0);
+      const valorCripto = abertas.reduce((s, p) => s + (p.valor_atual ?? 0), 0);
+      const saldoDinheiro = dinheiro?.global.saldo ?? 0;
       const ultimos = ordenar(ls).reverse().slice(0, 40).map((l) => ({
         numero: l.numero, tipo: l.tipo, simbolo: l.simbolo, plataforma: l.plataforma, data: l.data,
         quantidade: l.quantidade, valor: l.valor, taxa: l.taxa, cotacao: l.cotacao,
@@ -213,14 +267,17 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
         texto: JSON.stringify({
           posicoes_em_carteira: abertas,
           lucro_realizado_total: realizado,
-          dinheiro_em_conta: dinheiro,
-          ...(dinheiroNoMes ? { dinheiro_no_mes: { mes, ...dinheiroNoMes } } : {}),
+          patrimonio_total: Number(r2(valorCripto + saldoDinheiro)),
+          dinheiro_em_conta: dinheiro?.global ?? null,
+          saldo_por_conta: dinheiro?.contas ?? [],
+          transferencias_recentes: dinheiro?.transferencias ?? [],
+          ...(dinheiro?.mes ? { dinheiro_no_mes: { mes, ...dinheiro.mes } } : {}),
           ultimos_lancamentos: ultimos,
         }),
         ui: [{
           tipo: 'carteira',
           realizado,
-          ...(dinheiro ? { dinheiro } : {}),
+          ...(dinheiro ? { dinheiro: dinheiro.global } : {}),
           posicoes: abertas.map((p) => ({
             simbolo: p.simbolo,
             plataforma: p.plataforma,
@@ -427,19 +484,62 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
 
     if (nome === 'registrar_movimentacao') {
       const movimento = txt(input.movimento).toLowerCase();
-      if (movimento !== 'entrada' && movimento !== 'saida') {
-        return { texto: 'Preciso saber se e uma entrada ou uma saida de dinheiro.' };
+      const transferencia = movimento === 'transferencia' || movimento === 'transferência';
+      if (!transferencia && movimento !== 'entrada' && movimento !== 'saida') {
+        return { texto: 'Preciso saber se e uma entrada, uma saida ou uma transferencia.' };
       }
-      const type: EntryType = movimento === 'entrada' ? 'income' : 'expense';
-      const descricao = txt(input.descricao).slice(0, 120);
       const valor = num(input.valor);
       const data = txt(input.data) || hoje;
-      if (!descricao) return { texto: 'Preciso de uma descricao para a movimentacao.' };
       if (valor == null || !isFinite(valor) || valor <= 0) return { texto: 'Preciso de um valor maior que zero.' };
       if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
-      const categoria = categoriaValida(type, txt(input.categoria));
-      const conta = txt(input.conta);
       const valorFinal = Number(r2(valor));
+      const conta = txt(input.conta) || txt(input.conta_origem);
+
+      if (transferencia) {
+        const destino = txt(input.conta_destino) || txt(input.conta_para);
+        if (!conta) return { texto: 'Preciso da conta de origem da transferencia.' };
+        if (!destino) return { texto: 'Preciso da conta de destino da transferencia.' };
+        if (conta.toLowerCase() === destino.toLowerCase()) {
+          return { texto: 'A conta de origem e a de destino precisam ser diferentes.' };
+        }
+        const descricao = (txt(input.descricao) || `Transferencia de ${conta} para ${destino}`).slice(0, 120);
+        const { data: criado, error } = await sb.from('financial_entries').insert({
+          type: 'transfer',
+          description: descricao,
+          amount: valorFinal,
+          category: 'transfer',
+          account: conta,
+          account_to: destino,
+          occurred_on: data,
+        }).select('id').single();
+        if (error) {
+          return {
+            texto: tabelaAusente(error)
+              ? 'O controle de dinheiro ainda nao foi configurado no banco (falta rodar o SQL de financial_entries).'
+              : 'Erro: ' + error.message,
+          };
+        }
+        return {
+          texto: `Transferencia registrada: ${descricao} em ${data}, R$ ${r2(valorFinal)} (de ${conta} para ${destino}).`,
+          mudou: true,
+          ui: [{
+            tipo: 'movimentacao',
+            id: criado?.id,
+            movimento: 'transferencia',
+            descricao,
+            categoria: 'transfer',
+            conta,
+            contaDestino: destino,
+            valor: valorFinal,
+            data,
+          }],
+        };
+      }
+
+      const type: EntryType = movimento === 'entrada' ? 'income' : 'expense';
+      const descricao = txt(input.descricao).slice(0, 120);
+      if (!descricao) return { texto: 'Preciso de uma descricao para a movimentacao.' };
+      const categoria = categoriaValida(type, txt(input.categoria));
       const { data: criado, error } = await sb.from('financial_entries').insert({
         type,
         description: descricao,
