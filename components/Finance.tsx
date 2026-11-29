@@ -312,6 +312,10 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         entry={aberta}
         numero={aberta ? numeros.get(aberta.id) : undefined}
         onFechar={() => setAberta(null)}
+        onAtualizada={(descricao) => {
+          setAberta((atual) => (atual ? { ...atual, description: descricao } : atual));
+          void reload();
+        }}
       />
 
       <DialogoFiltrosDinheiro

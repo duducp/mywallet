@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRightDownLinear,
@@ -9,25 +9,67 @@ import {
   TransferHorizontalLinear,
   TrashBinTrashLinear,
 } from 'solar-icon-set';
+import { supabase } from '@/lib/supabase';
+import { clearFinanceCache } from '@/lib/finance-cache';
 import { categoryLabel, type FinancialEntry } from '@/lib/finance';
 import { comRetorno } from '@/lib/retorno';
 import { fmtData } from '@/lib/util';
 import { cx } from '@/utils/cx';
 import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
 import { Dialog } from '@/components/ui/dialog';
 import { CampoDado } from '@/components/ui/campo-dado';
 import { Money } from '@/components/ui/money';
+import { IconeBotao } from '@/components/ui/icone-botao';
+import { Spinner } from '@/components/ui/spinner';
+import { useToast } from '@/components/ui/toast';
 import { badgeMovimentacao, contaTexto, rotuloMovimentacao } from '@/components/finance/colunas-movimentacoes';
 import { DialogoApagarMovimentacao } from '@/components/finance/dialogo-apagar-movimentacao';
 
+const MAX_DESCRICAO = 120;
+
 /** Detalhe rápido de uma movimentação, no mesmo desenho do lançamento. */
-export function EntryDialog({ entry, numero, onFechar }: {
+export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
   entry: FinancialEntry | null;
   numero?: number;
   onFechar: () => void;
+  /** Avisa a lista que a descrição mudou (para recarregar do banco). */
+  onAtualizada?: (descricao: string) => void;
 }) {
   const router = useRouter();
+  const { mostrar } = useToast();
   const [apagarAlvo, setApagarAlvo] = useState<FinancialEntry | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [texto, setTexto] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState('');
+
+  // Cada movimentação aberta começa com o texto atual e sem edição.
+  useEffect(() => {
+    setEditando(false);
+    setTexto(entry?.description ?? '');
+    setErro('');
+  }, [entry]);
+
+  async function salvarDescricao() {
+    if (!entry || salvando) return;
+    const descricao = texto.trim().slice(0, MAX_DESCRICAO);
+    if (!descricao) { setErro('Informe uma descrição.'); return; }
+    if (descricao === entry.description) { setEditando(false); return; }
+
+    setSalvando(true);
+    const { error } = await supabase
+      .from('financial_entries')
+      .update({ description: descricao })
+      .eq('id', entry.id);
+    setSalvando(false);
+    if (error) { setErro(error.message); return; }
+
+    clearFinanceCache();
+    onAtualizada?.(descricao);
+    setEditando(false);
+    mostrar('Descrição atualizada.', 'sucesso');
+  }
 
   const entrada = entry?.type === 'income';
   const transferencia = entry?.type === 'transfer';
@@ -53,11 +95,45 @@ export function EntryDialog({ entry, numero, onFechar }: {
                 <Icone size={18} />
               </span>
               <div className='min-w-0 flex-1'>
-                <p className='truncate text-body-medium text-text-primary'>{entry.description}</p>
-                <p className='truncate text-caption-1-regular text-text-tertiary'>
+                {editando ? (
+                  <div className='flex flex-col gap-2'>
+                    <Input
+                      aria-label='Descrição'
+                      value={texto}
+                      onChange={(v) => {
+                        setTexto(v);
+                        if (erro) setErro('');
+                      }}
+                      maxLength={MAX_DESCRICAO}
+                      autoComplete='off'
+                      autoFocus
+                      isInvalid={!!erro}
+                      errorMessage={erro || undefined}
+                    />
+                    <div className='flex gap-2'>
+                      <Button size='small' onClick={salvarDescricao} disabled={salvando}>
+                        {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar'}
+                      </Button>
+                      <Button
+                        size='small'
+                        variant='secondary'
+                        onClick={() => { setEditando(false); setTexto(entry.description); setErro(''); }}
+                        disabled={salvando}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className='truncate text-body-medium text-text-primary'>{entry.description}</p>
+                )}
+                <p className='mt-0.5 truncate text-caption-1-regular text-text-tertiary'>
                   #{numero ?? '-'} · {categoryLabel(entry.type, entry.category)} · {contaTexto(entry)}
                 </p>
               </div>
+              {!editando ? (
+                <IconeBotao icone={PenLinear} rotulo='Editar descrição' onClick={() => setEditando(true)} />
+              ) : null}
               <span className={cx('shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold', badgeMovimentacao(entry.type))}>
                 {rotuloMovimentacao(entry.type)}
               </span>

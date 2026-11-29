@@ -346,7 +346,8 @@ protegendo por `user_id`.
   histórico, calculada na hora) e “Saldo acumulado”; clicar numa linha abre
   `EntryDialog` no mesmo desenho do detalhe de lançamento (título com número,
   cabeçalho com ícone e badge, campos num bloco próprio e “Registrado em”), com
-  Editar e Apagar; apagar pede confirmação num diálogo separado. O cabeçalho e
+  Editar e Apagar, além de editar a descrição no próprio diálogo; apagar pede
+  confirmação num diálogo separado. O cabeçalho e
   as ações seguem o padrão da aba Cripto; `/finance` apenas redireciona para
   essa aba (preservando `?month=`)
 - `/finance/new` (aceita `?type=income|expense`) apenas redireciona para
