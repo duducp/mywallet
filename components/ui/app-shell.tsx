@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, BillListLinear, MagicStickLinear, UserCircleLinear } from 'solar-icon-set';
+import { AddCircleLinear, MagicStickLinear, UserCircleLinear } from 'solar-icon-set';
 import { atualizarDados } from '@/lib/atualizar';
 import { NAV, navAtiva, type ChaveNav } from '@/lib/navegacao';
 import { comRetorno, retornoAtual } from '@/lib/retorno';
@@ -47,7 +47,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
   const { contas, trocar } = useContas();
   const { mostrar } = useToast();
   const [chatAberto, setChatAberto] = useState(false);
-  const [novoAberto, setNovoAberto] = useState(false);
+
   const [contasAberto, setContasAberto] = useState(false);
   const [trocandoConta, setTrocandoConta] = useState<string | null>(null);
   const [adicionando, setAdicionando] = useState(false);
@@ -285,10 +285,8 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
             <ComTooltip rotulo='Novo'>
               <button
                 type='button'
-                onClick={() => setNovoAberto(true)}
-                aria-label='Novo'
-                aria-haspopup='dialog'
-                aria-expanded={novoAberto}
+                onClick={() => router.push(comRetorno('/nova', deAtual))}
+                aria-label='Novo lançamento'
                 className='flex flex-col items-center pb-1'
               >
                 <span className='-mt-5 grid size-14 place-items-center rounded-full bg-button-primary text-text-white shadow-lg ring-4 ring-background-primary-default transition-transform active:scale-95'>
@@ -413,24 +411,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
             </>
           )}
         </Dialog>
-        <Dialog aberto={novoAberto} onFechar={() => setNovoAberto(false)} titulo='O que você quer registrar?'>
-          <div className='mt-4 flex flex-col gap-2'>
-            <Button
-              leadingIcon={AddCircleLinear}
-              onClick={() => { setNovoAberto(false); router.push(comRetorno('/nova', deAtual)); }}
-            >
-              Lançamento de cripto
-            </Button>
-            <Button
-              variant='secondary'
-              leadingIcon={BillListLinear}
-              onClick={() => { setNovoAberto(false); router.push(comRetorno('/finance/new', deAtual)); }}
-            >
-              Entrada ou saída de dinheiro
-            </Button>
-          </div>
-        </Dialog>
-        <AtalhosProvider onAssistente={abrirChat} bloqueado={chatAberto || contasAberto || novoAberto} />
+        <AtalhosProvider onAssistente={abrirChat} bloqueado={chatAberto || contasAberto} />
       </ShellProvider>
     </PrivacidadeProvider>
   );

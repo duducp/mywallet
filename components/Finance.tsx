@@ -58,13 +58,13 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   }, [visiveis]);
 
   useEffect(() => {
-    router.prefetch('/finance/new');
+    router.prefetch('/nova?aba=dinheiro');
     router.prefetch('/');
   }, [router]);
 
   // Volta para o mês aberto na aba Dinheiro, não só para a aba.
   const novaMovimentacao = comRetorno(
-    '/finance/new',
+    '/nova?aba=dinheiro',
     embedded ? `/carteira?aba=dinheiro&month=${mes}` : '/carteira?aba=dinheiro',
   );
 

@@ -56,7 +56,7 @@ export function FinanceOverview({ entries, loading }: { entries: FinancialEntry[
       ) : (
         <div className='mt-3 flex flex-col items-start gap-2'>
           <p className='text-body-2-regular text-text-secondary'>Sem movimentações neste mês.</p>
-          <Button variant='secondary' size='small' leadingIcon={AddCircleLinear} onClick={() => router.push(comRetorno('/finance/new', '/'))}>
+          <Button variant='secondary' size='small' leadingIcon={AddCircleLinear} onClick={() => router.push(comRetorno('/nova?aba=dinheiro', '/'))}>
             Nova movimentação
           </Button>
         </div>

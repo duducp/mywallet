@@ -54,13 +54,13 @@ app/
   layout.tsx               metadata, <html lang="pt-BR"> e providers
   carteira/page.tsx        posições e lançamentos (client)
   finance/page.tsx         redireciona para a aba Dinheiro da Carteira
-  finance/new/page.tsx     nova movimentação financeira
+  finance/new/page.tsx     redireciona para /nova?aba=dinheiro
   finance/edit/[id]/page.tsx editar movimentação financeira
   analise/page.tsx         análise de mercado (client)
   detalhes/page.tsx        detalhes de ativo/lançamento (client)
   assistente/page.tsx      chat em tela cheia
   conta/page.tsx           troca de senha
-  nova/page.tsx            novo lançamento (página, sem modal)
+  nova/page.tsx            novo lançamento com abas Cripto | Dinheiro
   editar/[id]/page.tsx     editar lançamento
   redefinir-senha/page.tsx fora do shell autenticado
   adicionar-conta/page.tsx  redireciona para o login
@@ -71,6 +71,7 @@ app/
   api/coingecko/           proxies server-side de preços, busca e histórico
 components/
   Login.tsx  Inicio.tsx  Carteira.tsx  Finance.tsx  Chat.tsx  ChatBlocos.tsx
+  NovoLancamento.tsx  /nova com as abas Cripto | Dinheiro
   FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
   TickerPrecos.tsx
   FormAcesso.tsx  formulário de acesso compartilhado por Login, Dialog e /conta
@@ -316,10 +317,15 @@ protegendo por `user_id`.
   lista agrupada por dia e “Saldo acumulado”; clicar numa linha abre
   `EntryDialog` com editar e apagar. `/finance` apenas redireciona para essa
   aba (preservando `?month=`)
-- `/finance/new` (aceita `?type=income|expense`) e `/finance/edit/[id]` usam
-  `EntryForm`; a edição busca só a movimentação pedida (sem montar a lista nem
-  assinar realtime) e salvar volta para `/carteira?aba=dinheiro&month=...` ou
-  para a origem em `de`. Apagar pede confirmação no próprio `EntryDialog`
+- `/finance/new` (aceita `?type=income|expense`) apenas redireciona para
+  `/nova?aba=dinheiro`; `/finance/edit/[id]` usa `EntryForm`. A edição busca só
+  a movimentação pedida (sem montar a lista nem assinar realtime) e salvar
+  volta para `/carteira?aba=dinheiro&month=...` ou para a origem em `de`.
+  Apagar pede confirmação no próprio `EntryDialog`
+- `/nova` é a página única de cadastro, com as abas **Cripto** (compra, venda,
+  ganho) e **Dinheiro** (entrada/saída); a aba fica em `?aba=dinheiro` e os
+  dois formulários são renderizados sem o cabeçalho interno
+  (`ocultarCabecalho`). Trocar de aba usa `router.replace`, preservando `de`
 - A Home mostra `FinanceOverview` entre o card de patrimônio e as dicas, com
   saldo do mês e entradas/saídas (“Ver dinheiro” leva à aba); esses valores são
   dados do usuário e obedecem ao olho (`Money`). O saldo acumulado também entra
@@ -413,8 +419,8 @@ protegendo por `user_id`.
   (`/analise`), Assistente, o item admin Usuários e o bloco de conta no rodapé;
   Conta (`/conta`) não é item do menu lateral. No mobile a barra inferior tem
   Início, Carteira, “+”, Análises e Conta (o ícone do “+” fica maior e o rótulo
-  menor). O “+” abre um seletor com “Lançamento de cripto” e “Entrada ou saída
-  de dinheiro”
+  menor). O “+” vai direto para `/nova` (com `de`), onde as abas escolhem entre
+  cripto e dinheiro
 - Finanças não é item de menu: é a aba `Dinheiro` da Carteira, em
   `/carteira?aba=dinheiro`; `/finance` redireciona para lá
 - Lançamentos não é item de menu: é a aba `Lançamentos` da Carteira, em
@@ -476,7 +482,7 @@ protegendo por `user_id`.
   (mobile) levam a `/usuarios`
 - Até 5 contas salvas por navegador; a troca é instantânea e remonta o conteúdo
   autenticado por `uid` (`AppShell`)
-- `/nova` e `/finance/new` são páginas próprias; não abrem modal
+- `/nova` é página própria (sem modal); `/finance/new` redireciona para ela
 - Pull-to-refresh no conteúdo autenticado: `PullToRefresh` dispara as rotinas
   registradas em `lib/atualizar.ts`; `useDadosCarteira` e `useFinancialEntries`
   registram a própria recarga e a Home também registra a atualização dos preços

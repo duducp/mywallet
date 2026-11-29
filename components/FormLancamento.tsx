@@ -36,9 +36,11 @@ const consulta = () => (typeof window !== 'undefined' ? new URLSearchParams(wind
 
 type Props = {
   id?: string;
+  /** Dentro de /nova a página já mostra o cabeçalho com as abas. */
+  ocultarCabecalho?: boolean;
 };
 
-export default function FormLancamento({ id }: Props) {
+export default function FormLancamento({ id, ocultarCabecalho = false }: Props) {
   const router = useRouter();
   const pronto = useSessao();
   const { mostrar } = useToast();
@@ -275,12 +277,14 @@ export default function FormLancamento({ id }: Props) {
 
   return (
     <div className='pb-44 lg:pb-4'>
-      <PageHeader
-        titulo={titulo}
-        subtitulo={id ? 'Edite os valores e salve' : 'Compra, venda ou ganho em um só lugar'}
-        voltar={!!id}
-        onVoltar={fechar}
-      />
+      {ocultarCabecalho ? null : (
+        <PageHeader
+          titulo={titulo}
+          subtitulo={id ? 'Edite os valores e salve' : 'Compra, venda ou ganho em um só lugar'}
+          voltar={!!id}
+          onVoltar={fechar}
+        />
+      )}
 
       {erroCarga ? (
         <div role='alert' className='rounded-2xl bg-background-tertiary-error px-4 py-3 text-body-2-regular text-text-error-primary'>{erroCarga}</div>

@@ -58,7 +58,7 @@ function CategoryPicker({ type, value, onChange, error }: {
   );
 }
 
-export default function EntryForm({ id }: { id?: string }) {
+export default function EntryForm({ id, ocultarCabecalho = false }: { id?: string; ocultarCabecalho?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const pronto = useSessao();
@@ -158,12 +158,14 @@ export default function EntryForm({ id }: { id?: string }) {
 
   return (
     <div className='pb-4'>
-      <PageHeader
-        titulo={id ? 'Editar movimentação' : 'Nova movimentação'}
-        voltar
-        onVoltar={() => router.push(voltarPara)}
-        privacidade={false}
-      />
+      {ocultarCabecalho ? null : (
+        <PageHeader
+          titulo={id ? 'Editar movimentação' : 'Nova movimentação'}
+          voltar
+          onVoltar={() => router.push(voltarPara)}
+          privacidade={false}
+        />
+      )}
       <Surface className='flex flex-col gap-4 p-4'>
         <SegmentedControl
           rotulo='Tipo'

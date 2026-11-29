@@ -1,7 +1,7 @@
 'use client';
 
-import FormLancamento from '@/components/FormLancamento';
+import NovoLancamento from '@/components/NovoLancamento';
 
-export default function NovoLancamento() {
-  return <FormLancamento />;
+export default function NovoLancamentoPage() {
+  return <NovoLancamento />;
 }
