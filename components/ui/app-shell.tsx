@@ -266,7 +266,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
 
   return (
     <PrivacidadeProvider>
-      <ShellProvider value={{ abrirChat, abrirContas, admin, nome }}>
+      <ShellProvider value={{ abrirChat, assistenteAberto: chatAberto, abrirContas, admin, nome }}>
         <Sidebar
           email={email}
           nome={nome}

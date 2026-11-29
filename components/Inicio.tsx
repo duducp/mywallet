@@ -44,7 +44,7 @@ function atualizacaoCurta(iso: string): string {
 
 export default function Inicio() {
   const router = useRouter();
-  const { abrirChat, nome } = useShell();
+  const { abrirChat, nome, assistenteAberto } = useShell();
   const { lancs, cots, posicoes, atualizadoEm, idsAtivos, series7d, carregando, erroCarga, versao, carregar } = useDadosCarteira();
   const { entries: entriesFin, loading: finCarregando } = useFinancialEntries({ silencioso: true });
   const [precosDestaque, setPrecosDestaque] = useState<Record<string, { preco: number; variacao: number | null }>>({});
@@ -55,7 +55,13 @@ export default function Inicio() {
   const [modalAnaliseAberto, setModalAnaliseAberto] = useState(false);
   const geradoAnaliseRef = useRef<string | null>(null);
 
-  const alertas = useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado: modalAnaliseAberto });
+  const alertas = useAlertasPrecos({
+    lancs,
+    cots,
+    versao,
+    visivel,
+    bloqueado: modalAnaliseAberto || assistenteAberto,
+  });
 
   const primeiroNome = nome.trim().split(/\s+/)[0] ?? '';
 
@@ -91,10 +97,10 @@ export default function Inicio() {
   }, [carregarAnalise]);
 
   useEffect(() => {
-    if (!analiseNova || modalAnaliseAberto) return;
+    if (!analiseNova || modalAnaliseAberto || assistenteAberto) return;
     if (!visivel || alertas.modalAberto) return;
     setModalAnaliseAberto(true);
-  }, [analiseNova, modalAnaliseAberto, visivel, alertas.modalAberto]);
+  }, [analiseNova, modalAnaliseAberto, visivel, alertas.modalAberto, assistenteAberto]);
 
   function fecharAnaliseNova() {
     setModalAnaliseAberto(false);

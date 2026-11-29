@@ -127,15 +127,21 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
     setIndiceAtualizacao(lista.length - 1);
 
     const silenciado = precosSilenciados();
-    if (silenciado || lerModoAlerta() === 'toast') {
+    if (silenciado) {
       ultimoResumoVistoRef.current = resumo.quando;
-      if (!silenciado) {
-        const primeiro = resumo.mudancas[0];
-        const texto = resumo.mudancas.length === 1 && primeiro
-          ? `Preços atualizados: ${primeiro.simbolo} agora ${brlRef.current(primeiro.novo)}`
-          : `Preços atualizados: ${resumo.mudancas.length} ativos`;
-        mostrar(texto, 'info', { duracao: 60_000, acao: { rotulo: 'Ver', onClick: abrirResumo } });
-      }
+      return;
+    }
+    // Assistente (ou outro modal) aberto: guarda a atualização e deixa o efeito
+    // de liberação avisar quando a tela voltar a ficar livre.
+    if (bloqueado) return;
+
+    if (lerModoAlerta() === 'toast') {
+      ultimoResumoVistoRef.current = resumo.quando;
+      const primeiro = resumo.mudancas[0];
+      const texto = resumo.mudancas.length === 1 && primeiro
+        ? `Preços atualizados: ${primeiro.simbolo} agora ${brlRef.current(primeiro.novo)}`
+        : `Preços atualizados: ${resumo.mudancas.length} ativos`;
+      mostrar(texto, 'info', { duracao: 60_000, acao: { rotulo: 'Ver', onClick: abrirResumo } });
     } else {
       const podeAbrir = document.visibilityState === 'visible'
         && (!document.querySelector('[role="dialog"]') || modalAbertoRef.current);
@@ -145,25 +151,35 @@ export function useAlertasPrecos({ lancs, cots, versao, visivel, bloqueado }: Op
         setModalAberto(true);
       }
     }
-  }, [versao, lancs, cots, mostrar, abrirResumo]);
+  }, [versao, lancs, cots, mostrar, abrirResumo, bloqueado]);
 
   // Libera o resumo quando a aba volta a ficar visível e não há outro diálogo.
   // Lê os refs para o snapshot atômico; os estados ficam nas deps apenas como
   // gatilho de reexecução.
   useEffect(() => {
-    if (modalAbertoRef.current || !visivel) return;
-    if (bloqueado) return;
-    if (lerModoAlerta() !== 'modal') return;
-    if (precosSilenciados()) return;
+    if (!visivel || bloqueado) return;
     const lista = atualizacoesRef.current;
     if (!lista.length) return;
     const ultima = lista[lista.length - 1];
     if (!ultima || ultima.quando === ultimoResumoVistoRef.current) return;
+    if (precosSilenciados()) return;
+
+    if (lerModoAlerta() === 'toast') {
+      ultimoResumoVistoRef.current = ultima.quando;
+      const primeiro = ultima.mudancas[0];
+      const texto = ultima.mudancas.length === 1 && primeiro
+        ? `Preços atualizados: ${primeiro.simbolo} agora ${brlRef.current(primeiro.novo)}`
+        : `Preços atualizados: ${ultima.mudancas.length} ativos`;
+      mostrar(texto, 'info', { duracao: 60_000, acao: { rotulo: 'Ver', onClick: abrirResumo } });
+      return;
+    }
+
+    if (modalAbertoRef.current) return;
     ultimoResumoVistoRef.current = ultima.quando;
     modalAbertoRef.current = true;
     setIndiceAtualizacao(lista.length - 1);
     setModalAberto(true);
-  }, [atualizacoes, visivel, bloqueado, modalAberto]);
+  }, [atualizacoes, visivel, bloqueado, modalAberto, mostrar, abrirResumo]);
 
   useEffect(() => { setMostrarTodosAtivos(false); }, [indiceAtualizacao]);
 
