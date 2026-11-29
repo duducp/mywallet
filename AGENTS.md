@@ -57,6 +57,7 @@ app/
   finance/new/page.tsx     redireciona para /nova?aba=dinheiro
   finance/edit/[id]/page.tsx editar movimentação financeira
   analise/page.tsx         análise de mercado (client)
+  relatorio/page.tsx       relatório anual de cripto + dinheiro (impressão/PDF)
   detalhes/page.tsx        detalhes de ativo/lançamento (client)
   assistente/page.tsx      chat em tela cheia
   conta/page.tsx           troca de senha
@@ -388,6 +389,17 @@ protegendo por `user_id`.
 - O assistente registra entradas, saídas e transferências de dinheiro; consultar
   a carteira devolve também saldo por conta, transferências recentes e o
   patrimônio total (cripto + dinheiro)
+
+## Relatório anual
+
+- `/relatorio` monta o ano escolhido só no cliente, a partir de `lancamentos` +
+  `financial_entries` (sem migração): resumo (entradas, saídas, saldo, resultado
+  cripto), dinheiro por mês e por categoria, cripto por mês e por ativo (vendas,
+  custo e resultado realizado) e posições atuais como referência
+- O botão **PDF** chama `window.print()`; `app/globals.css` esconde tudo menos
+  `#relatorio` na impressão. Aviso fixo: relatório informativo, não substitui a
+  apuração oficial nem contador
+- Entrada em **Conta → Relatório anual**; a página não tem ação de escrita
 
 ## Análise de mercado
 

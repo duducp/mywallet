@@ -23,6 +23,7 @@ import { SecaoSenha } from '@/components/conta/secao-senha';
 import { SecaoAparencia } from '@/components/conta/secao-aparencia';
 import { SecaoAlertas } from '@/components/conta/secao-alertas';
 import { SecaoSessao } from '@/components/conta/secao-sessao';
+import { DocumentTextLinear } from 'solar-icon-set';
 
 const SECOES = [
   { id: 'contas', rotulo: 'Contas', icone: UsersGroupTwoRoundedLinear },
@@ -81,6 +82,21 @@ export default function Conta() {
   return (
     <div className='w-full pb-4'>
       <PageHeader titulo='Minha conta' subtitulo={email || undefined} />
+
+      <Surface className='mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='flex min-w-0 items-center gap-2.5'>
+          <span className='grid size-8 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>
+            <DocumentTextLinear size={16} />
+          </span>
+          <div className='min-w-0'>
+            <p className='text-body-medium text-text-primary'>Relatório anual</p>
+            <p className='text-caption-1-regular text-text-tertiary'>Resumo de cripto e dinheiro para conferência e imposto de renda.</p>
+          </div>
+        </div>
+        <Button variant='secondary' size='small' onClick={() => router.push('/relatorio')} className='w-full sm:w-auto'>
+          Abrir relatório
+        </Button>
+      </Surface>
 
       <div className='lg:grid lg:grid-cols-[220px_minmax(0,720px)] lg:items-start lg:gap-8'>
         <nav

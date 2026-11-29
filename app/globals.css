@@ -270,3 +270,19 @@ a {
   --color-foreground-icon-quaternary: var(--color-neutral-600);
   --color-border-focus-ring: var(--color-accent-400);
 }
+
+/* Impressão do relatório: só o conteúdo do relatório aparece no PDF. */
+@media print {
+  body * { visibility: hidden; }
+  #relatorio,
+  #relatorio * { visibility: visible; }
+  #relatorio {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    background: #ffffff;
+    color: #111111;
+  }
+  #relatorio .rounded-3xl { box-shadow: none; }
+}
