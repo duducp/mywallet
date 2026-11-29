@@ -1,9 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { WalletLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
-import { Surface } from '@/components/ui/surface';
 import { Money } from '@/components/ui/money';
 
 export type SaldoConta = { account: string; balance: number };
@@ -11,8 +9,8 @@ export type SaldoConta = { account: string; balance: number };
 const LIMITE = 5;
 
 /**
- * Saldo por conta derivado do histórico. Cada linha filtra as movimentações da
- * aba Dinheiro pela conta; o total fica no rodapé.
+ * Saldo por conta derivado do histórico, na mesma estrutura de “Seus ativos”:
+ * título de seção com contagem, card-lista e rodapé com o total.
  */
 export function ContasCard({ saldos, ativa, onSelecionar }: {
   saldos: SaldoConta[];
@@ -22,26 +20,19 @@ export function ContasCard({ saldos, ativa, onSelecionar }: {
   const [expandido, setExpandido] = useState(false);
   const total = useMemo(() => saldos.reduce((soma, conta) => soma + conta.balance, 0), [saldos]);
   const visiveis = expandido ? saldos : saldos.slice(0, LIMITE);
-  const restantes = saldos.length - visiveis.length;
 
   return (
-    <Surface className='mb-4 p-4'>
-      <div className='flex items-center gap-2.5'>
-        <span
-          className='grid size-8 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-          aria-hidden
-        >
-          <WalletLinear size={16} />
-        </span>
+    <section aria-label='Saldo por conta' className='mb-4'>
+      <div className='mb-3 flex items-center justify-between gap-3'>
         <div className='min-w-0'>
-          <p className='truncate text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Saldo por conta</p>
-          <p className='truncate text-caption-1-regular text-text-tertiary'>
+          <h2 className='text-title-3-semibold text-text-primary'>Saldo por conta</h2>
+          <p className='text-caption-1-regular text-text-tertiary'>
             {saldos.length} {saldos.length === 1 ? 'conta' : 'contas'}
           </p>
         </div>
       </div>
 
-      <ul className='mt-4 divide-y divide-separator-border border-t border-separator-border'>
+      <ul className='divide-y divide-separator-border rounded-3xl border border-border-button-default bg-background-secondary-default p-1.5 shadow-card'>
         {visiveis.map(({ account, balance }) => {
           const selecionada = ativa === account;
           return (
@@ -50,11 +41,14 @@ export function ContasCard({ saldos, ativa, onSelecionar }: {
                 type='button'
                 aria-pressed={selecionada}
                 onClick={() => onSelecionar(selecionada ? '' : account)}
-                className='flex w-full items-center gap-3 rounded-lg py-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+                className={cx(
+                  'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                  selecionada ? 'bg-accent-50 dark:bg-accent-900/40' : 'hover:bg-background-secondary-hover',
+                )}
               >
                 <span
                   className={cx(
-                    'grid size-8 shrink-0 place-items-center rounded-full text-caption-1-semibold',
+                    'grid size-9 shrink-0 place-items-center rounded-full text-caption-1-semibold',
                     selecionada
                       ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
                       : 'bg-background-tertiary-default text-text-secondary',
@@ -83,28 +77,26 @@ export function ContasCard({ saldos, ativa, onSelecionar }: {
             </li>
           );
         })}
+
+        <li className='flex items-center justify-between gap-3 px-3 py-3'>
+          <span className='text-body-2-medium text-text-secondary'>Total nas contas</span>
+          <Money valor={total} tom={total < 0 ? 'erro' : 'neutro'} className='text-body-2-semibold tabular-nums' />
+        </li>
       </ul>
 
       {saldos.length > LIMITE ? (
         <button
           type='button'
           onClick={() => setExpandido((v) => !v)}
-          className='mt-2 text-caption-1-medium text-text-tertiary underline-offset-2 hover:underline'
+          className='mt-2 px-1 text-caption-1-medium text-text-tertiary underline-offset-2 hover:underline'
         >
           {expandido ? 'Mostrar menos' : `Ver todas (${saldos.length})`}
         </button>
       ) : null}
-      {!expandido && restantes > 0 ? <span className='sr-only'>mais {restantes} contas</span> : null}
 
-      <div className='mt-3 flex items-center justify-between gap-3 border-t border-separator-border pt-3'>
-        <span className='text-caption-1-regular text-text-tertiary'>Total nas contas</span>
-        <Money
-          valor={total}
-          tom={total < 0 ? 'erro' : 'neutro'}
-          className='text-body-2-semibold tabular-nums'
-        />
-      </div>
-      <p className='mt-1 text-caption-1-regular text-text-tertiary'>Lançamentos sem conta ficam de fora.</p>
-    </Surface>
+      <p className='mt-2 px-1 text-caption-1-regular text-text-tertiary'>
+        Lançamentos sem conta ficam de fora.
+      </p>
+    </section>
   );
 }
