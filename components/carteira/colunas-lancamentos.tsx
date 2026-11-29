@@ -25,7 +25,12 @@ export function useColunasLancamentos(resultado: Map<string, number>): Coluna<La
         <div className='flex items-center gap-2.5'>
           <IconeCripto simbolo={l.simbolo} />
           <div className='min-w-0'>
-            <p className='truncate text-body-medium text-text-primary'>{l.nome}</p>
+            <p className='flex min-w-0 items-center gap-1.5'>
+              <span className='truncate text-body-medium text-text-primary'>{l.nome}</span>
+              <span className='shrink-0' title={l.plataforma}>
+                <BrandAvatar name={l.plataforma} size={14} />
+              </span>
+            </p>
             <p className='truncate text-caption-1-regular text-text-tertiary'>#{l.numero ?? '-'} · {l.simbolo} · {l.plataforma}</p>
           </div>
         </div>
@@ -37,16 +42,6 @@ export function useColunasLancamentos(resultado: Map<string, number>): Coluna<La
       render: (l) => (
         <span className={`inline-flex rounded-full px-2.5 py-0.5 text-caption-1-semibold ${badgeTipo(l.tipo)}`}>
           {rotuloTipo(l.tipo)}
-        </span>
-      ),
-    },
-    {
-      chave: 'plataforma',
-      titulo: 'Plataforma',
-      render: (l) => (
-        <span className='inline-flex items-center gap-1.5'>
-          <BrandAvatar name={l.plataforma} size={16} />
-          {l.plataforma}
         </span>
       ),
     },
