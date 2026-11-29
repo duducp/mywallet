@@ -26,7 +26,8 @@ export function comRetorno(href: string, de: string): string {
 /** Rota atual como destino de retorno (com a aba da Carteira). */
 export function retornoAtual(pathname: string, aba?: string | null, de?: string | null): string {
   if (pathname.startsWith('/carteira')) {
-    return aba === 'lancamentos' ? '/carteira?aba=lancamentos' : aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira';
+    // `lancamentos` segue aceito: a seção agora vive dentro de Cripto.
+    return aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira';
   }
   if (pathname.startsWith('/detalhes')) return destinoRetorno(de ?? null, '/carteira');
   if (pathname.startsWith('/finance')) return '/carteira?aba=dinheiro';

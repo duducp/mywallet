@@ -25,9 +25,10 @@ import { DialogoFiltros, type FiltroCarteira } from '@/components/carteira/dialo
 import { DialogoApagarLancamento } from '@/components/carteira/dialogo-apagar';
 import { DialogoDetalheLancamento, DialogoDetalhePosicao } from '@/components/carteira/dialogos-detalhe';
 
-type Aba = 'lancamentos' | 'posicoes' | 'dinheiro';
-const abaDe = (url: string | null): Aba =>
-  url === 'lancamentos' ? 'lancamentos' : url === 'dinheiro' ? 'dinheiro' : 'posicoes';
+type Aba = 'cripto' | 'dinheiro';
+// `posicoes` e `lancamentos` são URLs antigas: as duas seções agora vivem em Cripto.
+const abaDe = (url: string | null): Aba => (url === 'dinheiro' ? 'dinheiro' : 'cripto');
+type SecaoOrdem = 'posicoes' | 'lancamentos';
 type Dir = 'asc' | 'desc';
 type CampoL = 'data' | 'numero' | 'valor' | 'resultado' | 'cotacao' | 'quantidade';
 type CampoP = 'custo' | 'lucro' | 'cotacao' | 'saldo' | 'ativo';
@@ -73,6 +74,8 @@ export default function Carteira() {
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [ordemL, setOrdemL] = useState<{ campo: CampoL; dir: Dir }>({ campo: 'data', dir: 'desc' });
   const [ordemP, setOrdemP] = useState<{ campo: CampoP; dir: Dir }>({ campo: 'custo', dir: 'desc' });
+  // Qual seção o diálogo de filtros e o botão Ordem estão editando.
+  const [secaoOrdem, setSecaoOrdem] = useState<SecaoOrdem>('posicoes');
   const [apagarAlvo, setApagarAlvo] = useState<Lancamento | null>(null);
   const [detalheLanc, setDetalheLanc] = useState<Lancamento | null>(null);
   const [detalhePos, setDetalhePos] = useState<Posicao | null>(null);
@@ -95,12 +98,12 @@ export default function Carteira() {
     router.prefetch('/');
   }, [router]);
 
-  const deAtual = aba === 'lancamentos' ? '/carteira?aba=lancamentos' : aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira';
+  const deAtual = aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira';
 
   function mudarAba(nova: Aba) {
     if (nova === aba) return;
     setAba(nova);
-    router.push(nova === 'posicoes' ? '/carteira' : `/carteira?aba=${nova}`, { scroll: false });
+    router.push(nova === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira', { scroll: false });
   }
 
   const ativos = useMemo(() => [...new Set(lancs.map((l) => l.simbolo))].sort(), [lancs]);
@@ -154,15 +157,15 @@ export default function Carteira() {
   const temSaldo = posicoes.some((p) => Math.abs(p.saldo) > EPS);
   const semDados = erroCarga && lancs.length === 0;
 
-  const opcoesOrdem = aba === 'lancamentos' ? OPCOES_L : OPCOES_P;
-  const ordemAtual = aba === 'lancamentos' ? ordemL : ordemP;
+  const opcoesOrdem = secaoOrdem === 'lancamentos' ? OPCOES_L : OPCOES_P;
+  const ordemAtual = secaoOrdem === 'lancamentos' ? ordemL : ordemP;
   function mudarCampoOrdem(campo: string) {
-    if (aba === 'lancamentos') setOrdemL((o) => ({ ...o, campo: campo as CampoL }));
+    if (secaoOrdem === 'lancamentos') setOrdemL((o) => ({ ...o, campo: campo as CampoL }));
     else setOrdemP((o) => ({ ...o, campo: campo as CampoP }));
   }
-  function inverterOrdem() {
+  function inverterOrdem(secao: SecaoOrdem) {
     const inv = (d: Dir): Dir => (d === 'asc' ? 'desc' : 'asc');
-    if (aba === 'lancamentos') setOrdemL((o) => ({ ...o, dir: inv(o.dir) }));
+    if (secao === 'lancamentos') setOrdemL((o) => ({ ...o, dir: inv(o.dir) }));
     else setOrdemP((o) => ({ ...o, dir: inv(o.dir) }));
   }
 
@@ -199,12 +202,12 @@ export default function Carteira() {
 
   const colunasLanc = useColunasLancamentos(resultado);
 
-  const acoesFiltro = (
+  const acoesDe = (secao: SecaoOrdem) => (
     <>
-      <Button variant='secondary' size='small' leadingIcon={FilterLinear} onClick={() => setFiltrosAbertos(true)} className='rounded-full'>
+      <Button variant='secondary' size='small' leadingIcon={FilterLinear} onClick={() => { setSecaoOrdem(secao); setFiltrosAbertos(true); }} className='rounded-full'>
         Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
       </Button>
-      <Button variant='secondary' size='small' leadingIcon={ordemAtual.dir === 'desc' ? AltArrowDownLinear : AltArrowUpLinear} onClick={inverterOrdem} aria-label='Inverter ordenação' className='rounded-full'>
+      <Button variant='secondary' size='small' leadingIcon={(secao === 'lancamentos' ? ordemL : ordemP).dir === 'desc' ? AltArrowDownLinear : AltArrowUpLinear} onClick={() => { setSecaoOrdem(secao); inverterOrdem(secao); }} aria-label='Inverter ordenação' className='rounded-full'>
         Ordem
       </Button>
     </>
@@ -230,24 +233,11 @@ export default function Carteira() {
           onChange={mudarAba}
           className='w-full sm:w-auto'
           opcoes={[
-            { valor: 'posicoes', rotulo: 'Ativos' },
-            { valor: 'lancamentos', rotulo: 'Lançamentos' },
+            { valor: 'cripto', rotulo: 'Cripto' },
             { valor: 'dinheiro', rotulo: 'Dinheiro' },
           ]}
         />
       </div>
-
-      {aba === 'lancamentos' && !carregando && !(erroCarga && lancs.length === 0) ? (
-        <div className='mb-3 flex items-center justify-between gap-3'>
-          <div className='min-w-0'>
-            <h2 className='text-title-3-semibold text-text-primary'>Lançamentos</h2>
-            <p className='text-caption-1-regular text-text-tertiary'>
-              {lista.length} {lista.length === 1 ? 'lançamento' : 'lançamentos'}
-            </p>
-          </div>
-          <div className='flex shrink-0 items-center gap-2'>{acoesFiltro}</div>
-        </div>
-      ) : null}
 
       {nFiltros > 0 && aba !== 'dinheiro' && (
         <div className='mb-3 flex flex-wrap gap-1.5'>
@@ -270,65 +260,83 @@ export default function Carteira() {
           <Skeleton className='h-16 w-full rounded-3xl' />
           <SkeletonLinhas linhas={5} />
         </div>
-      ) : aba === 'lancamentos' ? (
-        lista.length === 0 ? (
-          <EmptyState
-            icone={lancs.length === 0 ? AddCircleLinear : FilterLinear}
-            titulo={lancs.length === 0 ? 'Nenhum lançamento ainda' : 'Nada com esses filtros'}
-            descricao={lancs.length === 0 ? 'Registre sua primeira compra ou peça ajuda ao assistente.' : 'Ajuste ou limpe os filtros para ver seus lançamentos.'}
-          >
-            {lancs.length === 0 ? (
-              <>
-                <Button onClick={() => router.push(comRetorno('/nova', deAtual))} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
-                <Button variant='secondary' onClick={abrirChat}>Falar com o assistente</Button>
-              </>
-            ) : (
-              <Button variant='secondary' onClick={() => setFiltro(FILTRO_VAZIO)}>Limpar filtros</Button>
-            )}
-          </EmptyState>
-        ) : (
-          <>
-            <DataView
-              itens={listaVisivel}
-              colunas={colunasLanc}
-              chave={(l) => l.id}
-              onItemClick={(l) => setDetalheLanc(l)}
-              rotuloItem={(l) => `Ver detalhes do lançamento #${l.numero ?? '-'} de ${l.simbolo}`}
-              card={(l) => <CartaoLancamento lancamento={l} resultado={resultado.get(l.id) ?? null} />}
-            />
-            {lista.length > visiveisL ? (
-              <div className='mt-3 flex flex-col items-center gap-1.5'>
-                <Button
-                  variant='secondary'
-                  onClick={() => setVisiveisL((n) => n + PAGINA_LANCAMENTOS)}
-                >
-                  Carregar mais
-                </Button>
-                <span className='text-caption-1-regular text-text-tertiary'>
-                  Mostrando {listaVisivel.length} de {lista.length}
-                </span>
-              </div>
-            ) : null}
-          </>
-        )
-      ) : abertas.length === 0 ? (
+      ) : lancs.length === 0 ? (
         <EmptyState
-          icone={FilterLinear}
-          titulo={temSaldo ? 'Nada com esses filtros' : 'Você não tem saldo em nenhum ativo'}
-          descricao={temSaldo ? 'Ajuste os filtros para ver suas posições.' : 'Registre uma compra para começar a acompanhar suas posições.'}
+          icone={AddCircleLinear}
+          titulo='Nenhum lançamento ainda'
+          descricao='Registre sua primeira compra ou peça ajuda ao assistente.'
         >
           <Button onClick={() => router.push(comRetorno('/nova', deAtual))} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
+          <Button variant='secondary' onClick={abrirChat}>Falar com o assistente</Button>
         </EmptyState>
       ) : (
-        <ListaAtivos
-          posicoes={abertas}
-          series7d={series7d}
-          plataformas={plataformas}
-          plataformaAtiva={filtro.plataforma}
-          onFiltrarPlataforma={(nome) => setFiltro((p) => ({ ...p, plataforma: p.plataforma === nome ? '' : nome }))}
-          onAbrir={setDetalhePos}
-          acoes={acoesFiltro}
-        />
+        <div className='space-y-6'>
+          {abertas.length === 0 ? (
+            <EmptyState
+              icone={FilterLinear}
+              titulo={temSaldo ? 'Nada com esses filtros' : 'Você não tem saldo em nenhum ativo'}
+              descricao={temSaldo ? 'Ajuste os filtros para ver suas posições.' : 'Registre uma compra para começar a acompanhar suas posições.'}
+            >
+              <Button onClick={() => router.push(comRetorno('/nova', deAtual))} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
+            </EmptyState>
+          ) : (
+            <ListaAtivos
+              posicoes={abertas}
+              series7d={series7d}
+              plataformas={plataformas}
+              plataformaAtiva={filtro.plataforma}
+              onFiltrarPlataforma={(nome) => setFiltro((p) => ({ ...p, plataforma: p.plataforma === nome ? '' : nome }))}
+              onAbrir={setDetalhePos}
+              acoes={acoesDe('posicoes')}
+            />
+          )}
+
+          <section aria-label='Lançamentos'>
+            <div className='mb-3 flex items-center justify-between gap-3'>
+              <div className='min-w-0'>
+                <h2 className='text-title-3-semibold text-text-primary'>Lançamentos</h2>
+                <p className='text-caption-1-regular text-text-tertiary'>
+                  {lista.length} {lista.length === 1 ? 'lançamento' : 'lançamentos'}
+                </p>
+              </div>
+              <div className='flex shrink-0 items-center gap-2'>{acoesDe('lancamentos')}</div>
+            </div>
+
+            {lista.length === 0 ? (
+              <EmptyState
+                icone={FilterLinear}
+                titulo='Nada com esses filtros'
+                descricao='Ajuste ou limpe os filtros para ver seus lançamentos.'
+              >
+                <Button variant='secondary' onClick={() => setFiltro(FILTRO_VAZIO)}>Limpar filtros</Button>
+              </EmptyState>
+            ) : (
+              <>
+                <DataView
+                  itens={listaVisivel}
+                  colunas={colunasLanc}
+                  chave={(l) => l.id}
+                  onItemClick={(l) => setDetalheLanc(l)}
+                  rotuloItem={(l) => `Ver detalhes do lançamento #${l.numero ?? '-'} de ${l.simbolo}`}
+                  card={(l) => <CartaoLancamento lancamento={l} resultado={resultado.get(l.id) ?? null} />}
+                />
+                {lista.length > visiveisL ? (
+                  <div className='mt-3 flex flex-col items-center gap-1.5'>
+                    <Button
+                      variant='secondary'
+                      onClick={() => setVisiveisL((n) => n + PAGINA_LANCAMENTOS)}
+                    >
+                      Carregar mais
+                    </Button>
+                    <span className='text-caption-1-regular text-text-tertiary'>
+                      Mostrando {listaVisivel.length} de {lista.length}
+                    </span>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </section>
+        </div>
       )}
 
       <DialogoFiltros

@@ -60,7 +60,6 @@ export function AtalhosProvider({ onAssistente, bloqueado = false }: {
         limparSequencia();
         if (tecla === 'i') router.push('/');
         else if (tecla === 'c') router.push('/carteira');
-        else if (tecla === 'l') router.push('/carteira?aba=lancamentos');
         else if (tecla === 'f') router.push('/carteira?aba=dinheiro');
         else if (tecla === 'a') router.push('/analise');
         else if (tecla === 'p') router.push('/conta');

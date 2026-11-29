@@ -10,7 +10,7 @@ export const NAV: { href: string; rotulo: string; Icone: typeof WalletLinear; ch
 ];
 
 // `aba` fica na assinatura para os consumidores que ainda passam o parâmetro;
-// a aba de lançamentos agora vive em `/carteira?aba=lancamentos`.
+// as seções de cripto e dinheiro vivem em `/carteira` e `/carteira?aba=dinheiro`.
 export function navAtiva(chave: ChaveNav, pathname: string, _aba: string | null): boolean {
   if (chave === 'inicio') return pathname === '/';
   if (chave === 'carteira') {

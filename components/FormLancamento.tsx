@@ -285,7 +285,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false }: Props) 
     }
 
     mostrar('Lançamento salvo.', 'sucesso');
-    router.push('/carteira?aba=lancamentos');
+    router.push('/carteira');
   }
 
   const titulo = id

@@ -51,7 +51,10 @@ export function DialogoFiltros({ aberto, onFechar, filtro, setFiltro, ativos, pl
           </select>
         </label>
       </div>
-      <p className='mt-3 text-body-2-regular text-text-tertiary'>Ativo e plataforma valem para tudo. O período vale só para a lista de lançamentos.</p>
+      <p className='mt-3 text-body-2-regular text-text-tertiary'>
+        Ativo e plataforma valem para tudo. O período vale só para os lançamentos e
+        a ordenação vale para a seção que abriu este diálogo.
+      </p>
       <div className='mt-5 flex gap-2'>
         <Button variant='secondary' className='flex-1' onClick={() => setFiltro({ ativo: '', plataforma: '', de: '', ate: '' })}>Limpar</Button>
         <Button className='flex-1' onClick={onFechar}>Aplicar</Button>
