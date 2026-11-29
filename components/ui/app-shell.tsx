@@ -341,7 +341,6 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
               aberto
               painel
               onFechar={() => setChatAberto(false)}
-              onMudou={() => window.dispatchEvent(new Event('mywallet:atualizar-dados'))}
             />
           </>
         ) : null}

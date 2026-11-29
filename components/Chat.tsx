@@ -11,6 +11,7 @@ import {
 } from 'solar-icon-set';
 import { useAuiState } from '@assistant-ui/react';
 import { supabase } from '@/lib/supabase';
+import { clearFinanceCache } from '@/lib/finance-cache';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
 import { PageHeader } from '@/components/ui/page-header';
@@ -123,7 +124,12 @@ function CabecalhoPagina({ onFechar }: { onFechar: () => void }) {
 export default function Chat({
   aberto = true,
   onFechar = () => {},
-  onMudou = () => {},
+  onMudou = () => {
+    // O assistente grava com telas desmontadas: o cache financeiro antigo não
+    // pode vencer a próxima montagem da Home.
+    clearFinanceCache();
+    window.dispatchEvent(new Event('mywallet:atualizar-dados'));
+  },
   pagina = false,
   painel = false,
 }: ChatProps) {

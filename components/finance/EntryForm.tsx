@@ -14,6 +14,7 @@ import {
 } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { categoriesOf, categoryLabel, monthKey, type EntryKind, type EntryType } from '@/lib/finance';
+import { clearFinanceCache } from '@/lib/finance-cache';
 import { fetchFinancialAccounts, fetchFinancialEntry } from '@/lib/finance-data';
 import { hoje, lerNumero, paraCampo, soNumeros, fmtData } from '@/lib/util';
 import { destinoRetorno } from '@/lib/retorno';
@@ -196,6 +197,9 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
       mostrar('Erro ao salvar: ' + error.message, 'erro');
       return;
     }
+    // A próxima tela (Home, Carteira) precisa buscar de novo, não usar o cache
+    // de antes da gravação — o realtime não alcança telas desmontadas.
+    clearFinanceCache();
     mostrar(id ? 'Movimentação atualizada.' : 'Movimentação salva.', 'sucesso');
     router.push(de ? voltarPara : `${destinoPadrao}&month=${monthKey(dados.occurred_on)}`);
   }

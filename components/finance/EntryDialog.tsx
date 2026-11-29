@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { categoryLabel, type FinancialEntry } from '@/lib/finance';
+import { clearFinanceCache } from '@/lib/finance-cache';
 import { comRetorno } from '@/lib/retorno';
 import { fmtData } from '@/lib/util';
 import { Button } from '@/components/base/buttons/button';
@@ -36,6 +37,7 @@ export function EntryDialog({ entry, onFechar }: { entry: FinancialEntry | null;
       mostrar('Erro ao apagar: ' + error.message, 'erro');
       return;
     }
+    clearFinanceCache();
     mostrar('Movimentação apagada.', 'sucesso');
     onFechar();
   }
