@@ -267,6 +267,8 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         rotulo='Filtrar por tipo'
         valor={filtro}
         onChange={setFiltro}
+        expandir
+        className='w-full sm:w-auto'
         opcoes={[
           { valor: 'all', rotulo: 'Todas' },
           { valor: 'income', rotulo: 'Entradas' },
