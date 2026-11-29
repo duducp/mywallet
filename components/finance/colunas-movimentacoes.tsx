@@ -20,6 +20,8 @@ const ESTILO: Record<EntryKind, string> = {
 
 export const rotuloMovimentacao = (type: EntryKind) => ROTULO[type];
 
+export const badgeMovimentacao = (type: EntryKind) => ESTILO[type];
+
 /** Origem e destino em transferências; a conta única nas entradas/saídas. */
 export function contaTexto(entry: FinancialEntry): string {
   if (entry.type === 'transfer') {

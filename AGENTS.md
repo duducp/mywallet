@@ -339,9 +339,11 @@ protegendo por `user_id`.
   tabela `DataView` no padrão do cripto (`# · Data · Descrição · Tipo ·
   Categoria · Conta · Valor`, card equivalente no mobile; o `#` é a posição no
   histórico, calculada na hora) e “Saldo acumulado”; clicar numa linha abre
-  `EntryDialog` com editar e apagar. O cabeçalho e as ações seguem o padrão da
-  aba Cripto; `/finance` apenas redireciona para essa aba (preservando
-  `?month=`)
+  `EntryDialog` no mesmo desenho do detalhe de lançamento (título com número,
+  cabeçalho com ícone e badge, campos num bloco próprio e “Registrado em”), com
+  Editar e Apagar; apagar pede confirmação num diálogo separado. O cabeçalho e
+  as ações seguem o padrão da aba Cripto; `/finance` apenas redireciona para
+  essa aba (preservando `?month=`)
 - `/finance/new` (aceita `?type=income|expense`) apenas redireciona para
   `/nova?aba=dinheiro`; `/finance/edit/[id]` usa `EntryForm`. A edição busca só
   a movimentação pedida (sem montar a lista nem assinar realtime) e salvar

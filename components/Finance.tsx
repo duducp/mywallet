@@ -306,7 +306,11 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         )}
       </div>
 
-      <EntryDialog entry={aberta} onFechar={() => setAberta(null)} />
+      <EntryDialog
+        entry={aberta}
+        numero={aberta ? numeros.get(aberta.id) : undefined}
+        onFechar={() => setAberta(null)}
+      />
 
       <DialogoFiltrosDinheiro
         aberto={filtrosAbertos}
