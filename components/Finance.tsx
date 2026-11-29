@@ -28,7 +28,7 @@ import { CartaoMovimentacao } from '@/components/finance/cartao-movimentacao';
 import { ContasCard } from '@/components/finance/ContasCard';
 import { DialogoDetalheConta } from '@/components/finance/DialogoDetalheConta';
 import { DialogoAjustarSaldo } from '@/components/finance/DialogoAjustarSaldo';
-import { DailyFlowChart } from '@/components/finance/DailyFlowChart';
+import { BalanceLineChart } from '@/components/finance/BalanceLineChart';
 import { useColunasMovimentacoes } from '@/components/finance/colunas-movimentacoes';
 import { ChipFiltro } from '@/components/ui/chip-filtro';
 import { DialogoFiltrosDinheiro, type OrdemDinheiro } from '@/components/finance/dialogo-filtros-dinheiro';
@@ -216,10 +216,10 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         {temFluxo ? (
           <div className='mt-4 border-t border-separator-border pt-4'>
             <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>
-              Entradas e saídas por dia
+              Saldo acumulado no mês
             </p>
             <div className='mt-3'>
-              <DailyFlowChart entries={entries} month={mes} />
+              <BalanceLineChart entries={entries} month={mes} />
             </div>
           </div>
         ) : null}
