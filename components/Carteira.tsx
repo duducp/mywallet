@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, FilterLinear } from 'solar-icon-set';
+import { AddCircleLinear, DocumentTextLinear, FilterLinear } from 'solar-icon-set';
 import type { Lancamento } from '@/lib/supabase';
 import { EPS, totalLancamento, type Posicao } from '@/lib/carteira';
 import { fmtData } from '@/lib/util';
@@ -240,6 +240,13 @@ export default function Carteira() {
       <PageHeader
         titulo='Carteira'
         subtitulo='Suas posições de cripto e o seu dinheiro em um só lugar'
+        acoes={
+          <IconeBotao
+            icone={DocumentTextLinear}
+            rotulo='Relatório anual'
+            onClick={() => router.push('/relatorio')}
+          />
+        }
       />
 
       {!carregando && !semDados && semCot > 0 && aba !== 'dinheiro' && (

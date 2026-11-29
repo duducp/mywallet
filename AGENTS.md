@@ -397,9 +397,12 @@ protegendo por `user_id`.
   cripto), dinheiro por mês e por categoria, cripto por mês e por ativo (vendas,
   custo e resultado realizado) e posições atuais como referência
 - O botão **PDF** chama `window.print()`; `app/globals.css` esconde tudo menos
-  `#relatorio` na impressão. Aviso fixo: relatório informativo, não substitui a
-  apuração oficial nem contador
-- Entrada em **Conta → Relatório anual**; a página não tem ação de escrita
+  `#relatorio` na impressão, reduz a base para 14px (tipografia e espaçamentos
+  em rem encolhem juntos), força fundo branco/texto escuro e margem de 12mm.
+  Aviso fixo: relatório informativo, não substitui a apuração oficial nem
+  contador
+- Entrada em **Conta → Relatório anual** e atalho no cabeçalho da Carteira; a
+  página não tem ação de escrita
 
 ## Análise de mercado
 

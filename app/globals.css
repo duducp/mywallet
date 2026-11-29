@@ -271,8 +271,17 @@ a {
   --color-border-focus-ring: var(--color-accent-400);
 }
 
-/* Impressão do relatório: só o conteúdo do relatório aparece no PDF. */
+/* Impressão do relatório: só o conteúdo do relatório aparece no PDF, com fonte
+ * menor (a base rem encolhe tipografia e espaçamentos) e cores legíveis. */
 @media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html {
+    font-size: 14px;
+  }
+
   body * { visibility: hidden; }
   #relatorio,
   #relatorio * { visibility: visible; }
@@ -282,7 +291,17 @@ a {
     width: 100%;
     padding: 0;
     background: #ffffff;
-    color: #111111;
   }
-  #relatorio .rounded-3xl { box-shadow: none; }
+  #relatorio,
+  #relatorio * {
+    color: #111111 !important;
+  }
+  #relatorio .rounded-3xl {
+    background: #ffffff !important;
+    border-color: #d4d4d4 !important;
+    box-shadow: none !important;
+  }
+  #relatorio table {
+    min-width: 0 !important;
+  }
 }
