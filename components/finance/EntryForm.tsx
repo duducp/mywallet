@@ -65,7 +65,8 @@ export default function EntryForm({ id }: { id?: string }) {
   const { mostrar } = useToast();
 
   const de = params.get('de');
-  const voltarPara = destinoRetorno(de, '/finance');
+  const voltarPara = destinoRetorno(de, '/carteira?aba=dinheiro');
+  const destinoPadrao = '/carteira?aba=dinheiro';
 
   const [type, setType] = useState<EntryType>(() => (params.get('type') === 'income' ? 'income' : 'expense'));
   const [description, setDescription] = useState('');
@@ -150,7 +151,7 @@ export default function EntryForm({ id }: { id?: string }) {
       return;
     }
     mostrar(id ? 'Movimentação atualizada.' : 'Movimentação salva.', 'sucesso');
-    router.push(de ? voltarPara : `/finance?month=${monthKey(dados.occurred_on)}`);
+    router.push(de ? voltarPara : `${destinoPadrao}&month=${monthKey(dados.occurred_on)}`);
   }
 
   if (!pronto || (id && carregando)) return <Skeleton className='h-64 rounded-3xl' />;

@@ -25,7 +25,7 @@ import { EntryDialog } from '@/components/finance/EntryDialog';
 
 type Filtro = 'all' | EntryType;
 
-export default function Finance() {
+export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const { entries, loading, loadError, reload } = useFinancialEntries();
@@ -38,7 +38,8 @@ export default function Finance() {
   const acumulado = useMemo(() => summaryOf(entries).balance, [entries]);
 
   function irParaMes(novo: string) {
-    router.replace(`/finance?month=${novo}`, { scroll: false });
+    const url = embedded ? `/carteira?aba=dinheiro&month=${novo}` : `/finance?month=${novo}`;
+    router.replace(url, { scroll: false });
   }
 
   const visiveis = useMemo(
@@ -59,25 +60,37 @@ export default function Finance() {
     router.prefetch('/');
   }, [router]);
 
-  return (
-    <div className='pb-4'>
-      <PageHeader
-        titulo='Finanças'
-        subtitulo='Entradas e saídas do seu dinheiro'
-        acoes={(
-          <>
-            <IconeBotao
-              icone={AddCircleLinear}
-              rotulo='Nova movimentação'
-              onClick={() => router.push('/finance/new')}
-              className='sm:hidden'
-            />
-            <Button leadingIcon={AddCircleLinear} className='max-sm:hidden' onClick={() => router.push('/finance/new')}>
-              Nova movimentação
-            </Button>
-          </>
-        )}
+  const acoesNova = (
+    <>
+      <IconeBotao
+        icone={AddCircleLinear}
+        rotulo='Nova movimentação'
+        onClick={() => router.push('/finance/new')}
+        className='sm:hidden'
       />
+      <Button leadingIcon={AddCircleLinear} className='max-sm:hidden' onClick={() => router.push('/finance/new')}>
+        Nova movimentação
+      </Button>
+    </>
+  );
+
+  return (
+    <div className={embedded ? '' : 'pb-4'}>
+      {embedded ? (
+        <div className='mb-4 flex items-start justify-between gap-2'>
+          <div>
+            <p className='text-title-3-semibold text-text-primary'>Dinheiro</p>
+            <p className='text-body-2-regular text-text-tertiary'>Entradas e saídas do seu caixa</p>
+          </div>
+          <div className='flex shrink-0 items-center gap-2'>{acoesNova}</div>
+        </div>
+      ) : (
+        <PageHeader
+          titulo='Dinheiro'
+          subtitulo='Entradas e saídas do seu dinheiro'
+          acoes={acoesNova}
+        />
+      )}
 
       <div className='mb-4 flex items-center justify-between gap-2'>
         <IconeBotao icone={AltArrowLeftLinear} rotulo='Mês anterior' onClick={() => irParaMes(shiftMonth(mes, -1))} />

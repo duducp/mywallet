@@ -1,10 +1,12 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import Finance from '@/components/Finance';
-import { useSessao } from '@/lib/useSessao';
-
-export default function FinancePage() {
-  const pronto = useSessao();
-  if (!pronto) return null;
-  return <Finance />;
+// Finanças agora vive na aba Dinheiro da Carteira. Mantém o redirect para
+// links antigos e para o retorno dos formulários de movimentação.
+export default async function FinancePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string }>;
+}) {
+  const { month } = await searchParams;
+  redirect(month ? `/carteira?aba=dinheiro&month=${month}` : '/carteira?aba=dinheiro');
 }

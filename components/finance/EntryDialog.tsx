@@ -64,7 +64,7 @@ export function EntryDialog({ entry, onFechar }: { entry: FinancialEntry | null;
             <Button
               variant='secondary'
               leadingIcon={PenLinear}
-              onClick={() => router.push(comRetorno(`/finance/edit/${entry.id}`, '/finance'))}
+              onClick={() => router.push(comRetorno(`/finance/edit/${entry.id}`, '/carteira?aba=dinheiro'))}
             >
               Editar
             </Button>

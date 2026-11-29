@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { DataView } from '@/components/ui/data-view';
 import { ErroCargaCarteira } from '@/components/ui/erro-carga-carteira';
 import { useShell } from '@/components/ui/shell-context';
+import Finance from '@/components/Finance';
 import { ListaAtivos } from '@/components/carteira/ListaAtivos';
 import { CartaoLancamento } from '@/components/carteira/cartao-lancamento';
 import { useColunasLancamentos } from '@/components/carteira/colunas-lancamentos';
@@ -24,7 +25,7 @@ import { DialogoFiltros, type FiltroCarteira } from '@/components/carteira/dialo
 import { DialogoApagarLancamento } from '@/components/carteira/dialogo-apagar';
 import { DialogoDetalheLancamento, DialogoDetalhePosicao } from '@/components/carteira/dialogos-detalhe';
 
-type Aba = 'lancamentos' | 'posicoes';
+type Aba = 'lancamentos' | 'posicoes' | 'dinheiro';
 type Dir = 'asc' | 'desc';
 type CampoL = 'data' | 'numero' | 'valor' | 'resultado' | 'cotacao' | 'quantidade';
 type CampoP = 'custo' | 'lucro' | 'cotacao' | 'saldo' | 'ativo';
@@ -64,7 +65,7 @@ export default function Carteira() {
   const abaUrl = searchParams.get('aba');
   const { abrirChat } = useShell();
   const { lancs, posicoes, resultado, series7d, carregando, erroCarga, carregar } = useDadosCarteira();
-  const [aba, setAba] = useState<Aba>(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
+  const [aba, setAba] = useState<Aba>(abaUrl === 'lancamentos' ? 'lancamentos' : abaUrl === 'dinheiro' ? 'dinheiro' : 'posicoes');
   const [filtro, setFiltro] = useState<FiltroCarteira>(FILTRO_VAZIO);
   const [visiveisL, setVisiveisL] = useState(PAGINA_LANCAMENTOS);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
@@ -74,9 +75,9 @@ export default function Carteira() {
   const [detalheLanc, setDetalheLanc] = useState<Lancamento | null>(null);
   const [detalhePos, setDetalhePos] = useState<Posicao | null>(null);
 
-  // Mantém a aba sincronizada com a navegação inferior (Carteira / Lançamentos).
+  // Mantém a aba sincronizada com a URL (Ativos / Lançamentos / Dinheiro).
   useEffect(() => {
-    setAba(abaUrl === 'lancamentos' ? 'lancamentos' : 'posicoes');
+    setAba(abaUrl === 'lancamentos' ? 'lancamentos' : abaUrl === 'dinheiro' ? 'dinheiro' : 'posicoes');
   }, [abaUrl]);
 
   // Filtro ou ordenação novos voltam para o primeiro bloco da lista.
@@ -92,12 +93,12 @@ export default function Carteira() {
     router.prefetch('/');
   }, [router]);
 
-  const deAtual = aba === 'lancamentos' ? '/carteira?aba=lancamentos' : '/carteira';
+  const deAtual = aba === 'lancamentos' ? '/carteira?aba=lancamentos' : aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira';
 
   function mudarAba(nova: Aba) {
     if (nova === aba) return;
     setAba(nova);
-    router.push(nova === 'lancamentos' ? '/carteira?aba=lancamentos' : '/carteira', { scroll: false });
+    router.push(nova === 'posicoes' ? '/carteira' : `/carteira?aba=${nova}`, { scroll: false });
   }
 
   const ativos = useMemo(() => [...new Set(lancs.map((l) => l.simbolo))].sort(), [lancs]);
@@ -211,10 +212,10 @@ export default function Carteira() {
     <div className='pb-4'>
       <PageHeader
         titulo='Carteira'
-        subtitulo='Posições e lançamentos'
+        subtitulo='Cripto, lançamentos e dinheiro'
       />
 
-      {!carregando && !semDados && semCot > 0 && (
+      {!carregando && !semDados && semCot > 0 && aba !== 'dinheiro' && (
         <p className='mb-3 text-body-2-regular text-text-tertiary'>
           {semCot} ativo(s) sem cotação. O preço aparece quando a CoinGecko reconhece o identificador do ativo.
         </p>
@@ -225,10 +226,11 @@ export default function Carteira() {
           rotulo='Seção da carteira'
           valor={aba}
           onChange={mudarAba}
-          className='w-auto'
+          className='w-full sm:w-auto'
           opcoes={[
             { valor: 'posicoes', rotulo: 'Ativos' },
             { valor: 'lancamentos', rotulo: 'Lançamentos' },
+            { valor: 'dinheiro', rotulo: 'Dinheiro' },
           ]}
         />
       </div>
@@ -239,7 +241,7 @@ export default function Carteira() {
         </div>
       ) : null}
 
-      {nFiltros > 0 && (
+      {nFiltros > 0 && aba !== 'dinheiro' && (
         <div className='mb-3 flex flex-wrap gap-1.5'>
           {filtro.ativo && <Chip onLimpar={() => setFiltro((p) => ({ ...p, ativo: '' }))}>{filtro.ativo}</Chip>}
           {filtro.plataforma && <Chip onLimpar={() => setFiltro((p) => ({ ...p, plataforma: '' }))}>{filtro.plataforma}</Chip>}
@@ -251,7 +253,9 @@ export default function Carteira() {
         </div>
       )}
 
-      {erroCarga && lancs.length === 0 ? (
+      {aba === 'dinheiro' ? (
+        <Finance embedded />
+      ) : erroCarga && lancs.length === 0 ? (
         <ErroCargaCarteira onTentar={() => carregar(true)} />
       ) : carregando ? (
         <div className='space-y-3' aria-busy>
