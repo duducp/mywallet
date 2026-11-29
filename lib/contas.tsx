@@ -60,9 +60,19 @@ const CODIGOS_TOKEN_INVALIDO = [
   'invalid_grant',
 ];
 
+/** Status HTTP de um erro do GoTrue, mesmo quando ele não é uma `AuthApiError`. */
+function statusDoErro(error: unknown): number | null {
+  if (!error || typeof error !== 'object') return null;
+  const status = (error as { status?: unknown }).status;
+  return typeof status === 'number' ? status : null;
+}
+
 // Só trata como "sessão expirada" o que o GoTrue rejeita de forma definitiva.
 // 429/403/408 e respostas inesperadas (proxy/WAF) são passageiras.
 function tokenInvalido(error: unknown) {
+  // 401 do GoTrue é sessão inválida mesmo quando o erro não chega como
+  // `AuthApiError` (ex.: token de refresh recusado no `setSession`).
+  if (statusDoErro(error) === 401) return true;
   if (!isAuthApiError(error)) return false;
   if (error.status !== 400 && error.status !== 401) return false;
   if (!error.code) return true;
@@ -301,7 +311,13 @@ export function ContasProvider({ children }: { children: ReactNode }) {
         const depois = registroRef.current;
         atualizar({ ativa: null, contas: depois.contas.filter((c) => c.uid !== uid) });
       }
-      mostrar(`A sessão de ${alvo.email} expirou. Entre com a senha.`, 'erro');
+      mostrar(`A sessão de ${alvo.email} expirou. Entre novamente com a senha.`, 'erro', {
+        duracao: 12_000,
+        acao: {
+          rotulo: 'Entrar',
+          onClick: () => window.location.assign('/contas'),
+        },
+      });
       return false;
     } catch {
       mostrar('Não foi possível trocar de conta. Tente de novo.', 'erro');
