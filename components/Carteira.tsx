@@ -27,8 +27,9 @@ import { DialogoApagarLancamento } from '@/components/carteira/dialogo-apagar';
 import { DialogoDetalheLancamento, DialogoDetalhePosicao } from '@/components/carteira/dialogos-detalhe';
 
 type Aba = 'cripto' | 'dinheiro';
-// `posicoes` e `lancamentos` são URLs antigas: as duas seções agora vivem em Cripto.
-const abaDe = (url: string | null): Aba => (url === 'dinheiro' ? 'dinheiro' : 'cripto');
+// Dinheiro é a aba inicial; `posicoes` e `lancamentos` são URLs antigas de Cripto.
+const abaDe = (url: string | null): Aba =>
+  url === 'cripto' || url === 'lancamentos' || url === 'posicoes' ? 'cripto' : 'dinheiro';
 type SecaoOrdem = 'posicoes' | 'lancamentos';
 type Dir = 'asc' | 'desc';
 type CampoL = 'data' | 'numero' | 'valor' | 'resultado' | 'cotacao' | 'quantidade';
@@ -99,12 +100,12 @@ export default function Carteira() {
     router.prefetch('/');
   }, [router]);
 
-  const deAtual = aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira';
+  const deAtual = aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira?aba=cripto';
 
   function mudarAba(nova: Aba) {
     if (nova === aba) return;
     setAba(nova);
-    router.push(nova === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira', { scroll: false });
+    router.push(nova === 'cripto' ? '/carteira?aba=cripto' : '/carteira', { scroll: false });
   }
 
   const ativos = useMemo(() => [...new Set(lancs.map((l) => l.simbolo))].sort(), [lancs]);
@@ -253,8 +254,8 @@ export default function Carteira() {
           onChange={mudarAba}
           className='w-full sm:w-auto'
           opcoes={[
-            { valor: 'cripto', rotulo: 'Cripto' },
             { valor: 'dinheiro', rotulo: 'Dinheiro' },
+            { valor: 'cripto', rotulo: 'Cripto' },
           ]}
         />
       </div>

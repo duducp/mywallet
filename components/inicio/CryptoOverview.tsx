@@ -40,7 +40,7 @@ export function CryptoOverview({ ativos, atual, investido, naoReal, pct }: {
           variant='primary'
           size='small'
           trailingIcon={ArrowRightLinear}
-          onClick={() => router.push('/carteira')}
+          onClick={() => router.push('/carteira?aba=cripto')}
           className='shrink-0 rounded-full'
         >
           Ver carteira

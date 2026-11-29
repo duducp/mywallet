@@ -23,7 +23,7 @@ function Conteudo() {
   const router = useRouter();
   const params = useSearchParams();
   const pronto = useSessao();
-  const retorno = destinoRetorno(params.get('de'), '/carteira');
+  const retorno = destinoRetorno(params.get('de'), '/carteira?aba=cripto');
   const tipo = params.get('tipo');
   const id = params.get('id') ?? '';
   const simbolo = (params.get('simbolo') ?? '').toUpperCase();

@@ -254,11 +254,12 @@ protegendo por `user_id`.
 ## Carteira
 
 - A **Carteira** em `/carteira` é `components/Carteira.tsx` e concentra o
-  dinheiro do usuário, com as abas `Cripto | Dinheiro`: **Cripto** empilha
-  “Seus ativos” e “Lançamentos” (posições e histórico de `/carteira`; URLs
-  antigas `?aba=posicoes|lancamentos` caem nela) e **Dinheiro** é o fluxo
-  financeiro (`/carteira?aba=dinheiro`, `components/Finance.tsx` em modo
-  `embedded`), com filtros, ordenação, detalhes e exclusão. Cada seção de
+  dinheiro do usuário, com as abas `Dinheiro | Cripto` (**Dinheiro** abre por
+  padrão; `/carteira?aba=dinheiro` é o mesmo destino): o fluxo financeiro
+  (`components/Finance.tsx` em modo `embedded`) e, em **Cripto**
+  (`/carteira?aba=cripto`), “Seus ativos” e “Lançamentos” empilhados (posições e
+  histórico; URLs antigas `?aba=posicoes|lancamentos` caem nela), com filtros,
+  ordenação, detalhes e exclusão. Cada seção de
   Cripto tem seu próprio botão **Filtros** — o diálogo edita filtros, campo e
   direção da ordenação da seção que o abriu — e a seção **Lançamentos** traz
   também o botão **Nova**
@@ -354,12 +355,12 @@ protegendo por `user_id`.
   esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
   mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
   dinheiro em `components/finance/icons.tsx`
-- A Home mostra, entre o card de patrimônio e as dicas, o **CryptoOverview**
-  (valor de mercado, investido e resultado não realizado, com “Ver carteira”) e
-  o **FinanceOverview** (saldo do mês, entradas/saídas e “Ver carteira”); os dois
-  seguem o mesmo desenho: badge, título em caption, CTA em pill, divisória e
-  métricas. Esses valores são dados do usuário e obedecem ao olho (`Money`). O
-  saldo acumulado também entra no patrimônio total do card acima
+- A Home mostra, entre o card de patrimônio e as dicas, o **FinanceOverview**
+  (saldo do mês, entradas/saídas e “Ver carteira”) e o **CryptoOverview**
+  (valor de mercado, investido e resultado não realizado, com “Ver carteira”);
+  os dois seguem o mesmo desenho: badge, título em caption, CTA em pill,
+  divisória e métricas. Esses valores são dados do usuário e obedecem ao olho
+  (`Money`). O saldo acumulado também entra no patrimônio total do card acima
 - O assistente registra entradas, saídas e transferências de dinheiro; consultar
   a carteira devolve também saldo por conta, transferências recentes e o
   patrimônio total (cripto + dinheiro)
@@ -458,7 +459,7 @@ protegendo por `user_id`.
 - Finanças não é item de menu: é a aba `Dinheiro` da Carteira, em
   `/carteira?aba=dinheiro`; `/finance` redireciona para lá
 - Ativos e Lançamentos não são itens de menu nem abas separadas: as duas seções
-  ficam empilhadas na aba `Cripto` da Carteira (`/carteira`)
+  ficam empilhadas na aba `Cripto` da Carteira (`/carteira?aba=cripto`)
 - No desktop, a sidebar abre em 272px e pode ser arrastada entre 216px e 360px
   (teto de 40% da viewport) pela alça da borda direita; duplo clique na alça
   restaura 272px, setas ←/→ ajustam 16px (Shift: 48px) e Home/End vão aos

@@ -1,6 +1,7 @@
 const DESTINOS = new Set([
   '/',
   '/carteira',
+  '/carteira?aba=cripto',
   '/carteira?aba=lancamentos',
   '/carteira?aba=dinheiro',
   '/analise',
@@ -26,10 +27,12 @@ export function comRetorno(href: string, de: string): string {
 /** Rota atual como destino de retorno (com a aba da Carteira). */
 export function retornoAtual(pathname: string, aba?: string | null, de?: string | null): string {
   if (pathname.startsWith('/carteira')) {
-    // `lancamentos` segue aceito: a seção agora vive dentro de Cripto.
-    return aba === 'dinheiro' ? '/carteira?aba=dinheiro' : '/carteira';
+    // `posicoes`/`lancamentos` seguem aceitos: as duas seções vivem em Cripto.
+    return aba === 'cripto' || aba === 'lancamentos' || aba === 'posicoes'
+      ? '/carteira?aba=cripto'
+      : '/carteira';
   }
-  if (pathname.startsWith('/detalhes')) return destinoRetorno(de ?? null, '/carteira');
+  if (pathname.startsWith('/detalhes')) return destinoRetorno(de ?? null, '/carteira?aba=cripto');
   if (pathname.startsWith('/finance')) return '/carteira?aba=dinheiro';
   if (pathname.startsWith('/analise')) return '/analise';
   if (pathname.startsWith('/conta')) return '/conta';
