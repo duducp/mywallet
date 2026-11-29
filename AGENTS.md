@@ -420,6 +420,11 @@ protegendo por `user_id`.
 - A seção **Dinheiro** aparece em `/analise` quando existe o bloco `dinheiro`
   (números, destaques, maiores saídas, alertas e sugestões) e a Home mostra uma
   linha compacta no card “Dicas do assistente” (saúde + resumo)
+- Layout da página: faixa de números no topo (cripto hoje, não realizado, risco
+  e dinheiro do mês), **Panorama** com resumo + destaques + alertas em lista,
+  **Ativos** com filtro por sugestão e ordenação (peso/resultado/30 dias) e
+  cenários recolhíveis em `<details>`, **Dinheiro** em duas colunas no desktop.
+  O aviso legal é nota de rodapé, fora da navegação lateral
 - Os **destaques** são calculados na função (nunca pela IA): no dinheiro, maior
   categoria, categoria que mais cresceu, variação de entradas/saídas vs mês
   anterior, economia, média diária, maior saída e conta negativa; na cripto,

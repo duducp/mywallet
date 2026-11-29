@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { MagicStickLinear, RefreshLinear, WalletLinear, WalletMoneyLinear, InfoCircleLinear, WidgetLinear } from 'solar-icon-set';
+import { useMemo, useEffect, useRef, useState } from 'react';
+import { AltArrowDownLinear, MagicStickLinear, RefreshLinear, WalletLinear, WalletMoneyLinear, InfoCircleLinear, WidgetLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { supabase } from '@/lib/supabase';
 import { useSessao } from '@/lib/useSessao';
@@ -28,12 +28,14 @@ import {
   ROTULO_RISCO,
   ROTULO_SAUDE,
   ROTULO_SUGESTAO,
+  ROTULO_SUGESTAO_CURTO,
   rotuloTendencia,
   type AnaliseMercado,
   type AtivoAnalise,
   type DestaqueCripto,
   type DestaqueDinheiro,
   type DinheiroAnalise,
+  type Sugestao,
 } from '@/lib/analise';
 
 const ETAPAS = ['Lendo suas posições…', 'Buscando o histórico de 30 dias…', 'Analisando com IA…'];
@@ -42,7 +44,6 @@ const SECOES_ANALISE = [
   { id: 'panorama', rotulo: 'Panorama', icone: WidgetLinear },
   { id: 'ativos', rotulo: 'Ativos', icone: WalletLinear },
   { id: 'dinheiro', rotulo: 'Dinheiro', icone: WalletMoneyLinear },
-  { id: 'avisos', rotulo: 'Avisos', icone: InfoCircleLinear },
 ] as const;
 
 type SecaoAnalise = (typeof SECOES_ANALISE)[number]['id'];
@@ -64,7 +65,7 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
   const v = useValores();
   return (
     <Surface className='p-4'>
-      <div className='flex items-center justify-between gap-3'>
+      <div className='flex items-start justify-between gap-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
           <IconeCripto simbolo={a.simbolo} />
           <div className='min-w-0'>
@@ -72,70 +73,82 @@ function AtivoCard({ a }: { a: AtivoAnalise }) {
             <p className='truncate text-caption-1-regular text-text-tertiary'>{a.simbolo} · {a.plataforma}</p>
           </div>
         </div>
-        <span className={`shrink-0 text-caption-1-semibold ${ESTILO_TENDENCIA[a.tendencia]}`}>
-          {rotuloTendencia(a.tendencia)}
-        </span>
+        <div className='flex shrink-0 flex-col items-end gap-1'>
+          <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_SUGESTAO[a.sugestao]}`}>
+            {ROTULO_SUGESTAO[a.sugestao]}
+          </span>
+          <span className={`text-caption-1-semibold ${ESTILO_TENDENCIA[a.tendencia]}`}>
+            {rotuloTendencia(a.tendencia)}
+          </span>
+        </div>
       </div>
 
-      <div className='mt-3 flex flex-wrap items-center gap-2'>
-        <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_SUGESTAO[a.sugestao]}`}>
-          {ROTULO_SUGESTAO[a.sugestao]}
-        </span>
-        <span className='text-caption-1-regular text-text-tertiary'>
-          {a.confianca}% de confiança
-        </span>
+      <div className='mt-3 grid grid-cols-3 gap-x-3 gap-y-2 border-y border-separator-border py-3 text-caption-1-regular'>
+        <div>
+          <p className='text-text-tertiary'>Sua posição</p>
+          <p className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='qtd' valor={a.saldo} /> {a.simbolo}</p>
+        </div>
+        <div>
+          <p className='text-text-tertiary'>Valor atual</p>
+          <p className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='brl' valor={a.valorAtual} /></p>
+        </div>
+        <div className='text-right'>
+          <p className='text-text-tertiary'>Resultado</p>
+          <p className='text-body-2-medium tabular-nums'><Pct valor={a.lucroPct} usuario /></p>
+        </div>
       </div>
 
-      <div className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-caption-1-regular'>
+      <div className='mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-caption-1-regular'>
         <div><p className='text-text-tertiary'>Preço atual</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.brlMercado(a.precoAtual)}</p></div>
-        <div><p className='text-text-tertiary'>Seu preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='brl' valor={a.precoMedio} /></p></div>
+        <div><p className='text-text-tertiary'>Preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='brl' valor={a.precoMedio} /></p></div>
+        <div><p className='text-text-tertiary'>Peso</p><p className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='pct' valor={a.peso} sinal={false} casas={1} /></p></div>
         <div><p className='text-text-tertiary'>7 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao7d} /></p></div>
         <div><p className='text-text-tertiary'>30 dias</p><p className='text-body-2-medium'><Pct valor={a.variacao30d} /></p></div>
         <div><p className='text-text-tertiary'>RSI (14)</p><p className='text-body-2-medium tabular-nums text-text-primary'>{a.rsi14 != null ? a.rsi14.toFixed(0) : '—'}</p></div>
-        <div><p className='text-text-tertiary'>Peso na carteira</p><p className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='pct' valor={a.peso} sinal={false} casas={1} /></p></div>
       </div>
 
-      <div className='mt-3 flex items-end justify-between gap-3 border-t border-separator-border pt-3'>
-        <div>
-          <p className='text-caption-1-regular text-text-tertiary'>Sua posição</p>
-          <p className='text-body-2-medium text-text-primary'><Valor tipo='qtd' valor={a.saldo} /> {a.simbolo} · <Valor tipo='brl' valor={a.valorAtual} /></p>
-        </div>
-        <div className='text-right'>
-          <p className='text-caption-1-regular text-text-tertiary'>Resultado</p>
-          <p className='text-body-2-medium'><Pct valor={a.lucroPct} usuario /></p>
-        </div>
-      </div>
+      <details className='group mt-3 border-t border-separator-border pt-3'>
+        <summary className='flex cursor-pointer list-none items-center justify-between gap-2 text-caption-1-semibold text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'>
+          <span>Cenários e leitura</span>
+          <span className='flex items-center gap-2 text-text-tertiary'>
+            <span className='text-caption-1-regular'>{a.confianca}% de confiança</span>
+            <AltArrowDownLinear size={14} className='transition-transform group-open:rotate-180' aria-hidden />
+          </span>
+        </summary>
 
-      <div className='mt-3 grid grid-cols-2 gap-2'>
-        <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
-          <p className='text-caption-1-regular text-text-tertiary'>Suporte</p>
-          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.suporte != null ? v.brlMercado(a.suporte) : '—'}</p>
-        </div>
-        <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
-          <p className='text-caption-1-regular text-text-tertiary'>Resistência</p>
-          <p className='text-body-2-medium tabular-nums text-text-primary'>{a.resistencia != null ? v.brlMercado(a.resistencia) : '—'}</p>
-        </div>
-      </div>
+        <div className='mt-3 flex flex-col gap-2'>
+          <div className='grid grid-cols-2 gap-2'>
+            <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
+              <p className='text-caption-1-regular text-text-tertiary'>Suporte</p>
+              <p className='text-body-2-medium tabular-nums text-text-primary'>{a.suporte != null ? v.brlMercado(a.suporte) : '—'}</p>
+            </div>
+            <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
+              <p className='text-caption-1-regular text-text-tertiary'>Resistência</p>
+              <p className='text-body-2-medium tabular-nums text-text-primary'>{a.resistencia != null ? v.brlMercado(a.resistencia) : '—'}</p>
+            </div>
+          </div>
 
-      <div className='mt-3 grid gap-2 sm:grid-cols-2'>
-        <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
-          <p className='text-caption-1-semibold text-state-success-text'>Cenário positivo</p>
-          <p className='mt-1 text-caption-1-regular text-text-secondary'>{a.cenario_positivo}</p>
-        </div>
-        <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
-          <p className='text-caption-1-semibold text-text-error-primary'>Cenário de risco</p>
-          <p className='mt-1 text-caption-1-regular text-text-secondary'>{a.cenario_negativo}</p>
-        </div>
-      </div>
+          <div className='grid gap-2 sm:grid-cols-2'>
+            <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
+              <p className='text-caption-1-semibold text-state-success-text'>Cenário positivo</p>
+              <p className='mt-1 text-caption-1-regular text-text-secondary'>{a.cenario_positivo}</p>
+            </div>
+            <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
+              <p className='text-caption-1-semibold text-text-error-primary'>Cenário de risco</p>
+              <p className='mt-1 text-caption-1-regular text-text-secondary'>{a.cenario_negativo}</p>
+            </div>
+          </div>
 
-      <div className='mt-3'>
-        <p className='text-caption-1-regular text-text-tertiary'>Leitura</p>
-        <p className='mt-0.5 text-caption-1-regular text-text-secondary'>{a.motivo}</p>
-      </div>
+          <div>
+            <p className='text-caption-1-regular text-text-tertiary'>Leitura</p>
+            <p className='mt-0.5 text-caption-1-regular text-text-secondary'>{a.motivo}</p>
+          </div>
 
-      <div className='mt-3 h-1.5 overflow-hidden rounded-full bg-background-tertiary-default'>
-        <div className='h-full rounded-full bg-accent-600' style={{ width: `${Math.max(4, Math.min(100, a.confianca))}%` }} />
-      </div>
+          <div className='h-1.5 overflow-hidden rounded-full bg-background-tertiary-default'>
+            <div className='h-full rounded-full bg-accent-600' style={{ width: `${Math.max(4, Math.min(100, a.confianca))}%` }} />
+          </div>
+        </div>
+      </details>
     </Surface>
   );
 }
@@ -236,58 +249,63 @@ function DinheiroCard({ d }: { d: DinheiroAnalise }) {
       </div>
       <p className='mt-2 text-body-2-regular text-text-secondary'>{d.resumo}</p>
 
-      <div className='mt-4 grid grid-cols-2 gap-4 border-t border-separator-border pt-4 sm:grid-cols-3'>
-        <Stat rotulo='Entradas' valor={<Valor tipo='brl' valor={d.mes.entradas} />} />
-        <Stat rotulo='Saídas' valor={<Valor tipo='brl' valor={d.mes.saidas} />} />
-        <Stat
-          rotulo='Saldo do mês'
-          valor={<Money valor={d.mes.saldo} />}
-          className='col-span-2 sm:col-span-1'
-        />
-      </div>
-      <p className='mt-2 text-caption-1-regular text-text-tertiary'>{d.mes.rotulo}</p>
+      <div className='mt-4 grid gap-5 border-t border-separator-border pt-4 md:grid-cols-2'>
+        <div>
+          <div className='grid grid-cols-2 gap-4'>
+            <Stat rotulo='Entradas' valor={<Valor tipo='brl' valor={d.mes.entradas} />} />
+            <Stat rotulo='Saídas' valor={<Valor tipo='brl' valor={d.mes.saidas} />} />
+            <Stat
+              rotulo='Saldo do mês'
+              valor={<Money valor={d.mes.saldo} />}
+              className='col-span-2'
+            />
+          </div>
+          <p className='mt-2 text-caption-1-regular text-text-tertiary'>{d.mes.rotulo}</p>
 
-      {(d.destaques ?? []).length ? (
-        <ul className='mt-3 space-y-1.5'>
-          {(d.destaques ?? []).map((item, indice) => (
-            <li key={indice} className='flex items-start gap-2 text-body-2-regular text-text-secondary'>
-              <InfoCircleLinear size={14} className='mt-0.5 shrink-0 text-foreground-icon-tertiary' aria-hidden />
-              <span className='min-w-0'><TextoDestaque d={item} /></span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {d.categorias.length ? (
-        <div className='mt-4'>
-          <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>Maiores saídas</p>
-          <ul className='mt-2 space-y-2'>
-            {d.categorias.map((c) => (
-              <li key={c.rotulo}>
-                <div className='flex items-baseline justify-between gap-3'>
-                  <span className='min-w-0 truncate text-body-2-regular text-text-secondary'>{c.rotulo}</span>
-                  <span className='shrink-0 text-caption-1-regular tabular-nums text-text-tertiary'>
-                    <Valor tipo='brl' valor={c.valor} /> · {c.pct.toFixed(0).replace('.', ',')}%
-                  </span>
-                </div>
-                <div className='mt-1 h-1.5 overflow-hidden rounded-full bg-background-tertiary-default' aria-hidden>
-                  <div className='h-full rounded-full bg-accent-500' style={{ width: `${Math.min(100, Math.max(1, c.pct))}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
+          {(d.destaques ?? []).length ? (
+            <ul className='mt-3 space-y-1.5'>
+              {(d.destaques ?? []).map((item, indice) => (
+                <li key={indice} className='flex items-start gap-2 text-body-2-regular text-text-secondary'>
+                  <InfoCircleLinear size={14} className='mt-0.5 shrink-0 text-foreground-icon-tertiary' aria-hidden />
+                  <span className='min-w-0'><TextoDestaque d={item} /></span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
-      ) : null}
 
-      {d.alertas.length ? (
-        <div className='mt-4 flex flex-wrap gap-1.5'>
-          {d.alertas.map((alerta) => (
-            <span key={alerta} className='rounded-full bg-background-tertiary-default px-2.5 py-1 text-caption-1-regular text-text-secondary'>
-              {alerta}
-            </span>
-          ))}
-        </div>
-      ) : null}
+        <div>
+          {d.categorias.length ? (
+            <div>
+              <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>Maiores saídas</p>
+              <ul className='mt-2 space-y-2'>
+                {d.categorias.map((c) => (
+                  <li key={c.rotulo}>
+                    <div className='flex items-baseline justify-between gap-3'>
+                      <span className='min-w-0 truncate text-body-2-regular text-text-secondary'>{c.rotulo}</span>
+                      <span className='shrink-0 text-caption-1-regular tabular-nums text-text-tertiary'>
+                        <Valor tipo='brl' valor={c.valor} /> · {c.pct.toFixed(0).replace('.', ',')}%
+                      </span>
+                    </div>
+                    <div className='mt-1 h-1.5 overflow-hidden rounded-full bg-background-tertiary-default' aria-hidden>
+                      <div className='h-full rounded-full bg-accent-500' style={{ width: `${Math.min(100, Math.max(1, c.pct))}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {d.alertas.length ? (
+            <ul className='mt-3 space-y-1.5 border-t border-separator-border pt-3'>
+              {d.alertas.map((alerta) => (
+                <li key={alerta} className='flex items-start gap-2 text-caption-1-regular text-text-secondary'>
+                  <InfoCircleLinear size={14} className='mt-0.5 shrink-0 text-state-warning-text' aria-hidden />
+                  {alerta}
+                </li>
+              ))}
+            </ul>
+          ) : null}
 
       {d.sugestoes.length ? (
         <ul className='mt-4 space-y-1.5 border-t border-separator-border pt-3'>
@@ -299,6 +317,8 @@ function DinheiroCard({ d }: { d: DinheiroAnalise }) {
           ))}
         </ul>
       ) : null}
+        </div>
+      </div>
     </Surface>
   );
 }
@@ -312,6 +332,8 @@ export default function AnalisePage() {
   const [erro, setErro] = useState('');
   const [etapa, setEtapa] = useState(ETAPAS[0]);
   const [secaoAtiva, setSecaoAtiva] = useState<SecaoAnalise>('panorama');
+  const [filtroSugestao, setFiltroSugestao] = useState<'todas' | Sugestao>('todas');
+  const [ordemAtivos, setOrdemAtivos] = useState<'peso' | 'resultado' | 'variacao'>('peso');
   const timer = useRef<number | null>(null);
 
   // Seções só aparecem quando há dados para elas.
@@ -393,6 +415,25 @@ export default function AnalisePage() {
   }
 
   if (!pronto) return null;
+
+  const resumoCripto = (analise?.ativos ?? []).reduce(
+    (soma, ativo) => {
+      soma.valor += ativo.valorAtual ?? 0;
+      soma.lucro += ativo.lucro ?? 0;
+      soma.custo += ativo.precoMedio * ativo.saldo;
+      return soma;
+    },
+    { valor: 0, lucro: 0, custo: 0 },
+  );
+  const lucroPct = resumoCripto.custo > 0 ? (resumoCripto.lucro / resumoCripto.custo) * 100 : null;
+
+  const ativosVisiveis = (analise?.ativos ?? [])
+    .filter((ativo) => filtroSugestao === 'todas' || ativo.sugestao === filtroSugestao)
+    .sort((a, b) => {
+      if (ordemAtivos === 'resultado') return (b.lucro ?? 0) - (a.lucro ?? 0);
+      if (ordemAtivos === 'variacao') return (b.variacao30d ?? -Infinity) - (a.variacao30d ?? -Infinity);
+      return b.peso - a.peso;
+    });
 
   const comSidebar = Boolean(analise) && !carregandoInicial && !carregando;
 
@@ -479,17 +520,50 @@ export default function AnalisePage() {
         </div>
       ) : analise ? (
         <div className='space-y-4'>
-          <Surface id='panorama' className='scroll-mt-24 p-5'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <h2 className='text-title-3-semibold text-text-primary'>Panorama da carteira</h2>
-              <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_RISCO[analise.risco]}`}>
-                {ROTULO_RISCO[analise.risco]}
-              </span>
+          <Surface className='grid grid-cols-2 gap-4 p-4 lg:grid-cols-4'>
+            <div>
+              <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>Cripto hoje</p>
+              <p className='mt-1 text-title-3-semibold tabular-nums text-text-primary'>
+                <Valor tipo='brl' valor={resumoCripto.valor} />
+              </p>
             </div>
+            <div>
+              <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>Não realizado</p>
+              <p className='mt-1 flex flex-wrap items-baseline gap-x-2 text-title-3-semibold tabular-nums text-text-primary'>
+                <Money valor={resumoCripto.lucro} />
+                <Delta valor={lucroPct} className='text-caption-1-semibold' />
+              </p>
+            </div>
+            <div>
+              <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>Risco</p>
+              <p className='mt-1'>
+                <span className={`inline-flex rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_RISCO[analise.risco]}`}>
+                  {ROTULO_RISCO[analise.risco]}
+                </span>
+              </p>
+            </div>
+            <div>
+              <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>Dinheiro no mês</p>
+              {analise.dinheiro ? (
+                <p className='mt-1 flex flex-wrap items-baseline gap-x-2 text-title-3-semibold tabular-nums text-text-primary'>
+                  <Money valor={analise.dinheiro.mes.saldo} />
+                  <span className={`rounded-full px-2 py-0.5 text-caption-1-semibold ${ESTILO_SAUDE[analise.dinheiro.saude]}`}>
+                    {ROTULO_SAUDE[analise.dinheiro.saude]}
+                  </span>
+                </p>
+              ) : (
+                <p className='mt-1 text-body-2-regular text-text-tertiary'>Sem dados</p>
+              )}
+            </div>
+          </Surface>
+
+          <Surface id='panorama' className='scroll-mt-24 p-5'>
+            <h2 className='text-title-3-semibold text-text-primary'>Panorama</h2>
             <p className='mt-2 text-body-2-regular text-text-secondary'>{analise.resumo}</p>
-            <p className='mt-2 text-caption-1-regular text-text-tertiary'>{analise.diversificacao}</p>
+            <p className='mt-1 text-caption-1-regular text-text-tertiary'>{analise.diversificacao}</p>
+
             {(analise.destaques ?? []).length ? (
-              <ul className='mt-3 space-y-1.5'>
+              <ul className='mt-3 space-y-1.5 border-t border-separator-border pt-3'>
                 {(analise.destaques ?? []).map((item, indice) => (
                   <li key={indice} className='flex items-start gap-2 text-body-2-regular text-text-secondary'>
                     <InfoCircleLinear size={14} className='mt-0.5 shrink-0 text-foreground-icon-tertiary' aria-hidden />
@@ -498,27 +572,70 @@ export default function AnalisePage() {
                 ))}
               </ul>
             ) : null}
+
             {analise.alertas.length ? (
-              <div className='mt-3 flex flex-wrap gap-1.5'>
+              <ul className='mt-3 space-y-1.5 border-t border-separator-border pt-3'>
                 {analise.alertas.map((alerta) => (
-                  <span key={alerta} className='rounded-full bg-background-tertiary-default px-2.5 py-1 text-caption-1-regular text-text-secondary'>{alerta}</span>
+                  <li key={alerta} className='flex items-start gap-2 text-caption-1-regular text-text-secondary'>
+                    <InfoCircleLinear size={14} className='mt-0.5 shrink-0 text-state-warning-text' aria-hidden />
+                    {alerta}
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : null}
+
             <p className='mt-3 text-caption-1-regular text-text-tertiary'>
               Gerado em {new Date(analise.geradoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
             </p>
           </Surface>
 
-          <div id='ativos' className='grid scroll-mt-24 gap-3 sm:grid-cols-2'>
-            {analise.ativos.map((a) => <AtivoCard key={a.simbolo + a.plataforma} a={a} />)}
-          </div>
+          {analise.ativos.length ? (
+            <div id='ativos' className='scroll-mt-24'>
+              <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
+                <div className='flex flex-wrap gap-1.5' role='group' aria-label='Filtrar ativos por sugestão'>
+                  {(['todas', 'manter', 'comprar_aos_poucos', 'vender_parcial', 'aguardar'] as const).map((opcao) => {
+                    const ativo = filtroSugestao === opcao;
+                    return (
+                      <button
+                        key={opcao}
+                        type='button'
+                        aria-pressed={ativo}
+                        onClick={() => setFiltroSugestao(opcao)}
+                        className={`h-9 shrink-0 rounded-full px-3 text-caption-1-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring ${
+                          ativo
+                            ? 'bg-accent-600 text-text-white'
+                            : 'bg-background-tertiary-default text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary'
+                        }`}
+                      >
+                        {opcao === 'todas' ? 'Todos' : ROTULO_SUGESTAO_CURTO[opcao]}
+                      </button>
+                    );
+                  })}
+                </div>
+                <select
+                  aria-label='Ordenar ativos'
+                  className='h-9 rounded-full border border-border-button-default bg-background-primary-default px-3 text-caption-1-semibold text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+                  value={ordemAtivos}
+                  onChange={(e) => setOrdemAtivos(e.target.value === 'resultado' ? 'resultado' : e.target.value === 'variacao' ? 'variacao' : 'peso')}
+                >
+                  <option value='peso'>Peso</option>
+                  <option value='resultado'>Resultado</option>
+                  <option value='variacao'>30 dias</option>
+                </select>
+              </div>
+
+              <div className='grid gap-3'>
+                {ativosVisiveis.map((a) => <AtivoCard key={a.simbolo + a.plataforma} a={a} />)}
+              </div>
+              {ativosVisiveis.length === 0 ? (
+                <p className='py-4 text-center text-body-2-regular text-text-tertiary'>Nenhum ativo com essa sugestão.</p>
+              ) : null}
+            </div>
+          ) : null}
 
           {analise.dinheiro ? <DinheiroCard d={analise.dinheiro} /> : null}
 
-          <Surface id='avisos' className='scroll-mt-24 p-4'>
-            <p className='text-caption-1-regular text-text-tertiary'>{analise.aviso}</p>
-          </Surface>
+          <p className='px-1 text-caption-1-regular text-text-tertiary'>{analise.aviso}</p>
         </div>
       ) : (
         <EmptyState
