@@ -96,7 +96,7 @@ components/
   ui/            app-shell, shell-gate, shell-context, sidebar, sidebar-alca,
                  page-header, surface, stat, money, segmented-control, data-view,
                  dialog, densidade-control, lista-contas, campo-sugestoes,
-                 empty-state, skeleton, spinner, toast, campo-dado,
+                 empty-state, skeleton, spinner, toast, campo-dado, composition-donut,
                  nav-secoes, tela-acesso, form-adicionar-conta,
                  erro-carga-carteira
 lib/
@@ -292,7 +292,9 @@ protegendo por `user_id`.
   o último ponto (inclui aportes e vendas do período)
 - "Seus ativos" (`ListaAtivos`, na Carteira) usa a mesma lista de posições,
   com chips de plataforma (dados reais), sparkline de 7 dias quando há série e
-  acesso ao Dialog de detalhes; o desktop mantém saldo, preço médio e resultado
+  acesso ao Dialog de detalhes; o desktop mantém saldo, preço médio e resultado.
+  Acima da lista, a rosca `CompositionDonut` mostra a distribuição por ativo
+  (respeita o filtro de plataforma e agrupa o resto em “Outros”)
 - O filtro de ativo/plataforma e a ordenação valem para as posições e os
   lançamentos dentro da Carteira (`/carteira`), com os filtros também expostos
   no Dialog “Filtros e ordenação”. A seção Lançamentos renderiza 50 por vez
@@ -329,9 +331,9 @@ protegendo por `user_id`.
   Ela não entra em entradas/saídas (`summaryOf`) nem no caixa do patrimônio
   (`lib/patrimonio.ts`). O saldo por conta é derivado com `accountBalances`
   (entradas − saídas + transferências recebidas − enviadas), sem tabela própria,
-  e aparece no card “Saldo por conta” da aba Dinheiro (tocar na conta abre o
+  e aparece no card “Saldo por conta” da aba Dinheiro (toque na conta abre o
   detalhe com saldo, entradas, saídas e transferências; “Ver movimentações”
-  aplica o filtro)
+  aplica o filtro; acima da lista, uma rosca mostra a distribuição por conta)
 - **Conciliação de saldo**: no detalhe da conta, “Ajustar saldo” informa o saldo
   real e grava uma entrada/saída de `category = 'adjustment'` (rótulo “Ajuste”,
   descrição “Ajuste de saldo”) com a diferença e a data escolhida. É um

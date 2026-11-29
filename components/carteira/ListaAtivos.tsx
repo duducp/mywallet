@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { AltArrowDownLinear, AltArrowRightLinear, AltArrowUpLinear } from 'solar-icon-set';
 import type { Posicao } from '@/lib/carteira';
 import type { PontoPreco } from '@/lib/historico-carteira';
@@ -8,6 +9,7 @@ import { Valor } from '@/components/ui/valor';
 import { Money, Delta } from '@/components/ui/money';
 import IconeCripto from '@/components/IconeCripto';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
+import { CompositionDonut } from '@/components/ui/composition-donut';
 import { Sparkline } from '@/components/carteira/Sparkline';
 
 function Celula({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
@@ -123,6 +125,16 @@ export function ListaAtivos({
   onAbrir: (p: Posicao) => void;
   acoes?: React.ReactNode;
 }) {
+  const composicao = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const posicao of posicoes) {
+      mapa.set(posicao.simbolo, (mapa.get(posicao.simbolo) ?? 0) + (posicao.valorAtual ?? 0));
+    }
+    return [...mapa.entries()]
+      .map(([rotulo, valor]) => ({ rotulo, valor }))
+      .filter((item) => item.valor > 0);
+  }, [posicoes]);
+
   return (
     <section aria-label='Seus ativos'>
       <div className='mb-3 flex items-center justify-between gap-3'>
@@ -134,6 +146,14 @@ export function ListaAtivos({
         </div>
         {acoes ? <div className='flex shrink-0 items-center gap-2'>{acoes}</div> : null}
       </div>
+
+      {composicao.length >= 2 ? (
+        <CompositionDonut
+          itens={composicao}
+          rotulo='Distribuição da carteira por ativo'
+          className='mb-3 rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'
+        />
+      ) : null}
 
       {plataformas.length > 1 ? (
         <div

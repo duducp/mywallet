@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { cx } from '@/utils/cx';
 import { Money } from '@/components/ui/money';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
+import { CompositionDonut } from '@/components/ui/composition-donut';
 
 export type SaldoConta = { account: string; balance: number };
 
@@ -20,6 +21,12 @@ export function ContasCard({ saldos, ativa, onAbrir }: {
 }) {
   const [expandido, setExpandido] = useState(false);
   const total = useMemo(() => saldos.reduce((soma, conta) => soma + conta.balance, 0), [saldos]);
+  const composicao = useMemo(
+    () => saldos
+      .filter((conta) => conta.balance > 0)
+      .map((conta) => ({ rotulo: conta.account, valor: conta.balance })),
+    [saldos],
+  );
   const visiveis = expandido ? saldos : saldos.slice(0, LIMITE);
 
   return (
@@ -32,6 +39,14 @@ export function ContasCard({ saldos, ativa, onAbrir }: {
           </p>
         </div>
       </div>
+
+      {composicao.length >= 2 ? (
+        <CompositionDonut
+          itens={composicao}
+          rotulo='Distribuição do dinheiro por conta'
+          className='mb-3 rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'
+        />
+      ) : null}
 
       <ul className='divide-y divide-separator-border rounded-3xl border border-border-button-default bg-background-secondary-default p-1.5 shadow-card'>
         {visiveis.map(({ account, balance }) => {
