@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import {
+  Safe2Linear,
   ArrowRightDownLinear,
   ArrowRightUpLinear,
   BagLinear,
@@ -35,6 +36,7 @@ const CATEGORY_ICONS: Record<EntryType, Record<string, FinanceIcon>> = {
     investment: ChartLinear,
     gift: GiftLinear,
     refund: RefreshCircleLinear,
+    savings: Safe2Linear,
     other: TagLinear,
   },
   expense: {
@@ -48,6 +50,7 @@ const CATEGORY_ICONS: Record<EntryType, Record<string, FinanceIcon>> = {
     bills: BillListLinear,
     taxes: DocumentTextLinear,
     transfer: TransferHorizontalLinear,
+    savings: Safe2Linear,
     other: TagLinear,
   },
 };

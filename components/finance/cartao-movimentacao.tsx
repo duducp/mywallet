@@ -1,7 +1,7 @@
 'use client';
 
-import { AltArrowRightLinear, ArrowRightDownLinear, ArrowRightUpLinear, TransferHorizontalLinear } from 'solar-icon-set';
-import { categoryLabel, type FinancialEntry } from '@/lib/finance';
+import { AltArrowRightLinear, ArrowRightDownLinear, ArrowRightUpLinear, Safe2Linear, TransferHorizontalLinear } from 'solar-icon-set';
+import { categoryLabel, isCaixinha, type FinancialEntry } from '@/lib/finance';
 import { fmtData } from '@/lib/util';
 import { cx } from '@/utils/cx';
 import { CampoDado } from '@/components/ui/campo-dado';
@@ -13,7 +13,14 @@ import { contaTexto, rotuloMovimentacao } from '@/components/finance/colunas-mov
 export function CartaoMovimentacao({ entry, numero }: { entry: FinancialEntry; numero?: number }) {
   const entrada = entry.type === 'income';
   const transferencia = entry.type === 'transfer';
-  const Icone = transferencia ? TransferHorizontalLinear : entrada ? ArrowRightUpLinear : ArrowRightDownLinear;
+  const caixinha = isCaixinha(entry);
+  const Icone = caixinha
+    ? Safe2Linear
+    : transferencia
+      ? TransferHorizontalLinear
+      : entrada
+        ? ArrowRightUpLinear
+        : ArrowRightDownLinear;
 
   return (
     <article className='rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'>
@@ -22,7 +29,7 @@ export function CartaoMovimentacao({ entry, numero }: { entry: FinancialEntry; n
           <span
             className={cx(
               'grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default',
-              transferencia ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary',
+              transferencia || caixinha ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary',
             )}
             aria-hidden
           >
@@ -53,14 +60,14 @@ export function CartaoMovimentacao({ entry, numero }: { entry: FinancialEntry; n
           <span
             className={cx(
               'inline-flex rounded-full px-2.5 py-0.5 text-caption-1-semibold',
-              transferencia
+              transferencia || caixinha
                 ? 'bg-background-tertiary-default text-text-secondary'
                 : entrada
                   ? 'bg-state-success-base text-state-success-text'
                   : 'bg-background-tertiary-error text-text-error-primary',
             )}
           >
-            {rotuloMovimentacao(entry.type)}
+            {rotuloMovimentacao(entry.type, entry.category)}
           </span>
           <AltArrowRightLinear size={16} className='text-text-tertiary' aria-hidden />
         </span>
@@ -71,8 +78,8 @@ export function CartaoMovimentacao({ entry, numero }: { entry: FinancialEntry; n
           <p className='text-caption-1-medium text-text-tertiary'>Valor</p>
           <p className='text-title-2-semibold tabular-nums text-text-primary'>
             <Money
-              valor={entry.type === 'expense' ? -entry.amount : entry.amount}
-              tom={transferencia ? 'neutro' : 'auto'}
+              valor={entry.type === 'expense' && !caixinha ? -entry.amount : entry.amount}
+              tom={transferencia || caixinha ? 'neutro' : 'auto'}
             />
           </p>
         </div>

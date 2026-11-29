@@ -26,6 +26,7 @@ import { DataView } from '@/components/ui/data-view';
 import { EntryDialog } from '@/components/finance/EntryDialog';
 import { CartaoMovimentacao } from '@/components/finance/cartao-movimentacao';
 import { ContasCard } from '@/components/finance/ContasCard';
+import { CaixinhaCard } from '@/components/finance/CaixinhaCard';
 import { DialogoDetalheConta } from '@/components/finance/DialogoDetalheConta';
 import { DialogoAjustarSaldo } from '@/components/finance/DialogoAjustarSaldo';
 import { BalanceLineChart } from '@/components/finance/BalanceLineChart';
@@ -61,7 +62,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const acumulado = useMemo(() => summaryOf(entries).balance, [entries]);
   const saldos = useMemo(() => accountBalances(entries), [entries]);
   const temFluxo = useMemo(
-    () => entries.some((e) => e.type !== 'transfer' && monthKey(e.occurred_on) === mes),
+    () => entries.some((e) => e.type !== 'transfer' && e.category !== 'savings' && monthKey(e.occurred_on) === mes),
     [entries, mes],
   );
 
@@ -70,7 +71,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const categorias = useMemo(() => {
     const totais = new Map<string, number>();
     for (const entry of entries) {
-      if (entry.type !== 'expense' || monthKey(entry.occurred_on) !== mes) continue;
+      if (entry.type !== 'expense' || entry.category === 'savings' || monthKey(entry.occurred_on) !== mes) continue;
       const rotulo = categoryLabel('expense', entry.category);
       totais.set(rotulo, (totais.get(rotulo) ?? 0) + entry.amount);
     }
@@ -224,6 +225,8 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
           </div>
         ) : null}
       </Surface>
+
+      <CaixinhaCard entries={entries} />
 
       {saldos.length ? <ContasCard saldos={saldos} ativa={conta} onAbrir={setDetalheConta} /> : null}
 

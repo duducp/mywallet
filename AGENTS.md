@@ -325,9 +325,13 @@ protegendo por `user_id`.
   (salário, freelance, moradia, alimentação…) e é escolhida em chips fixos, sem
   texto livre; na saída, a categoria `transfer` (“Transferência”) registra
   dinheiro enviado a outra pessoa e entra nas despesas — não confundir com o
-  `type = transfer` entre contas. `account` é texto livre com uma lista
-  filtrável e atalhos: as contas já usadas vêm primeiro e o catálogo de
-  `lib/brands.ts` completa (logos em `public/marcas`, com fallback de iniciais)
+  `type = transfer` entre contas. A categoria `savings` (“Caixinha” na saída e
+  “Resgate da caixinha” na entrada) é um movimento neutro: sai do saldo
+  disponível, não entra no resumo do mês nem no patrimônio, e o total guardado
+  aparece no card **Caixinha** (`caixinhaBalance`) da aba Dinheiro. `account` é
+  texto livre com uma lista filtrável e atalhos: as contas já usadas vêm
+  primeiro e o catálogo de `lib/brands.ts` completa (logos em `public/marcas`,
+  com fallback de iniciais)
 - **Transferência** usa uma linha só: `account` é a origem, `account_to` é o
   destino (coluna nova, `scripts/transfers.sql`) e `category` fica `transfer`.
   Ela não entra em entradas/saídas (`summaryOf`) nem no caixa do patrimônio

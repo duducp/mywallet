@@ -22,7 +22,7 @@ export function BalanceLineChart({ entries, month }: { entries: FinancialEntry[]
     const inicio = `${month}-01`;
     let saldo = 0;
     for (const entry of entries) {
-      if (entry.type === 'transfer' || entry.occurred_on >= inicio) continue;
+      if (entry.type === 'transfer' || entry.category === 'savings' || entry.occurred_on >= inicio) continue;
       saldo += entry.type === 'income' ? entry.amount : -entry.amount;
     }
 
@@ -32,7 +32,7 @@ export function BalanceLineChart({ entries, month }: { entries: FinancialEntry[]
     for (let dia = 1; dia <= limite; dia++) {
       const chave = `${month}-${String(dia).padStart(2, '0')}`;
       for (const entry of entries) {
-        if (entry.type === 'transfer' || entry.occurred_on !== chave) continue;
+        if (entry.type === 'transfer' || entry.category === 'savings' || entry.occurred_on !== chave) continue;
         if (entry.type === 'income') {
           saldo += entry.amount;
           entradas += entry.amount;

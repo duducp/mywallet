@@ -88,6 +88,7 @@ export default function RelatorioPage() {
       if (!entry.occurred_on.startsWith(anoRef)) continue;
       const linha = porMes.get(entry.occurred_on.slice(0, 7));
       if (!linha) continue;
+      if (entry.category === 'savings') continue;
       if (entry.type === 'income') linha.entradas += entry.amount;
       else if (entry.type === 'expense') linha.saidas += entry.amount;
     }

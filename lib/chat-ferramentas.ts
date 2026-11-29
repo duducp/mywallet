@@ -61,7 +61,7 @@ async function historicoDinheiro(sb: SupabaseClient, mes?: string) {
     // Ordem fixa: páginas sem ORDER BY podem repetir ou pular linhas.
     const { data, error } = await sb
       .from('financial_entries')
-      .select('id, type, amount, account, account_to, description, occurred_on')
+      .select('id, type, amount, category, account, account_to, description, occurred_on')
       .order('occurred_on', { ascending: false })
       .order('created_at', { ascending: false })
       .range(de, de + 999);
@@ -69,18 +69,23 @@ async function historicoDinheiro(sb: SupabaseClient, mes?: string) {
 
     for (const linha of data ?? []) {
       const e = linha as {
-        id?: string; type?: string; amount?: number; account?: string | null;
+        id?: string; type?: string; amount?: number; category?: string; account?: string | null;
         account_to?: string | null; description?: string; occurred_on?: string;
       };
       const valor = Number(e.amount ?? 0);
       const noMes = !mes || (e.occurred_on ?? '').startsWith(mes);
+      const caixinha = e.category === 'savings';
       if (e.type === 'income') {
-        totalEntradas += valor;
-        if (noMes) entradasMes += valor;
+        if (!caixinha) {
+          totalEntradas += valor;
+          if (noMes) entradasMes += valor;
+        }
         somarConta(e.account, valor);
       } else if (e.type === 'expense') {
-        totalSaidas += valor;
-        if (noMes) saidasMes += valor;
+        if (!caixinha) {
+          totalSaidas += valor;
+          if (noMes) saidasMes += valor;
+        }
         somarConta(e.account, -valor);
       } else if (e.type === 'transfer') {
         somarConta(e.account, -valor);

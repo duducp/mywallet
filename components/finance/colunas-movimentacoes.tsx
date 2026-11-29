@@ -1,6 +1,6 @@
 'use client';
 
-import { categoryLabel, type EntryKind, type FinancialEntry } from '@/lib/finance';
+import { categoryLabel, isCaixinha, type EntryKind, type FinancialEntry } from '@/lib/finance';
 import { fmtData } from '@/lib/util';
 import { cx } from '@/utils/cx';
 import type { Coluna } from '@/components/ui/data-view';
@@ -19,9 +19,11 @@ const ESTILO: Record<EntryKind, string> = {
   transfer: 'bg-background-tertiary-default text-text-secondary',
 };
 
-export const rotuloMovimentacao = (type: EntryKind) => ROTULO[type];
+export const rotuloMovimentacao = (type: EntryKind, category?: string) =>
+  category === 'savings' ? 'Caixinha' : ROTULO[type];
 
-export const badgeMovimentacao = (type: EntryKind) => ESTILO[type];
+export const badgeMovimentacao = (type: EntryKind, category?: string) =>
+  category === 'savings' ? ESTILO.transfer : ESTILO[type];
 
 /** Origem e destino em transferências; a conta única nas entradas/saídas. */
 export function contaTexto(entry: FinancialEntry): string {
@@ -70,8 +72,13 @@ export function useColunasMovimentacoes(numeros: Map<string, number>): Coluna<Fi
       chave: 'tipo',
       titulo: 'Tipo',
       render: (e) => (
-        <span className={cx('inline-flex rounded-full px-2.5 py-0.5 text-caption-1-semibold', ESTILO[e.type])}>
-          {ROTULO[e.type]}
+        <span
+          className={cx(
+            'inline-flex rounded-full px-2.5 py-0.5 text-caption-1-semibold',
+            isCaixinha(e) ? ESTILO.transfer : ESTILO[e.type],
+          )}
+        >
+          {rotuloMovimentacao(e.type, e.category)}
         </span>
       ),
     },
@@ -82,8 +89,8 @@ export function useColunasMovimentacoes(numeros: Map<string, number>): Coluna<Fi
       alinhamento: 'direita',
       render: (e) => (
         <Money
-          valor={e.type === 'expense' ? -e.amount : e.amount}
-          tom={e.type === 'transfer' ? 'neutro' : 'auto'}
+          valor={e.type === 'expense' && !isCaixinha(e) ? -e.amount : e.amount}
+          tom={e.type === 'transfer' || isCaixinha(e) ? 'neutro' : 'auto'}
           className='tabular-nums'
         />
       ),

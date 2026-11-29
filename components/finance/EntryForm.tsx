@@ -9,6 +9,7 @@ import {
   CardLinear,
   DollarMinimalisticLinear,
   NotesLinear,
+  Safe2Linear,
   TagLinear,
   TransferHorizontalLinear,
 } from 'solar-icon-set';
@@ -242,15 +243,34 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
 
   const entrada = type === 'income';
   const transferencia = type === 'transfer';
-  const TypeIcon = entryTypeIcon(type);
+  const caixinha = category === 'savings';
+  const TypeIcon = caixinha ? Safe2Linear : entryTypeIcon(type);
   const CategoryIcon = categoryIcon(entrada ? 'income' : 'expense', category);
   const valor = lerNumero(amount);
-  const total = valor != null && valor > 0 ? (entrada || transferencia ? valor : -valor) : null;
-  const tomTotal = transferencia ? 'neutro' : entrada ? 'sucesso' : 'erro';
-  const rotuloTotal = transferencia ? 'Valor transferido' : entrada ? 'Total a receber' : 'Total a pagar';
+  const total = valor != null && valor > 0 ? (entrada || transferencia || caixinha ? valor : -valor) : null;
+  const tomTotal = transferencia || caixinha ? 'neutro' : entrada ? 'sucesso' : 'erro';
+  const rotuloTotal = transferencia
+    ? 'Valor transferido'
+    : caixinha
+      ? entrada
+        ? 'Valor resgatado'
+        : 'Valor guardado'
+      : entrada
+        ? 'Total a receber'
+        : 'Total a pagar';
   const salvarTexto = saving
     ? <><Spinner className='me-1.5' /> Salvando</>
-    : id ? 'Salvar alterações' : transferencia ? 'Salvar transferência' : entrada ? 'Salvar entrada' : 'Salvar saída';
+    : id
+      ? 'Salvar alterações'
+      : transferencia
+        ? 'Salvar transferência'
+        : caixinha
+          ? entrada
+            ? 'Salvar resgate'
+            : 'Salvar na caixinha'
+          : entrada
+            ? 'Salvar entrada'
+            : 'Salvar saída';
 
   return (
     <div className='pb-44 lg:pb-4'>
@@ -294,16 +314,24 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                   placeholder={
                     transferencia
                       ? 'Transferência para a poupança'
-                      : entrada
-                        ? 'Salário de novembro'
-                        : !entrada && category === 'transfer'
-                          ? 'Pix para Maria'
-                          : 'Mercado da semana'
+                      : category === 'savings'
+                        ? entrada
+                          ? 'Resgate da caixinha Viagem'
+                          : 'Caixinha Viagem'
+                        : entrada
+                          ? 'Salário de novembro'
+                          : category === 'transfer'
+                            ? 'Pix para Maria'
+                            : 'Mercado da semana'
                   }
                   hint={
-                    !transferencia && !entrada && category === 'transfer'
-                      ? 'Inclua o nome de quem recebeu.'
-                      : undefined
+                    category === 'savings'
+                      ? entrada
+                        ? 'Volta ao saldo disponível; não conta como entrada.'
+                        : 'Sai do saldo disponível e fica fora do patrimônio.'
+                      : !transferencia && !entrada && category === 'transfer'
+                        ? 'Inclua o nome de quem recebeu.'
+                        : undefined
                   }
                   isInvalid={!!errors.description}
                   errorMessage={errors.description}
@@ -421,8 +449,16 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
           </h2>
           <div className='mt-4 space-y-3'>
             <SummaryRow icon={TypeIcon} label='Tipo'>
-              <span className={transferencia ? 'text-text-primary' : entrada ? 'text-state-success-text' : 'text-text-error-primary'}>
-                {transferencia ? 'Transferência' : entrada ? 'Entrada' : 'Saída'}
+              <span className={transferencia || caixinha ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary'}>
+                {transferencia
+                  ? 'Transferência'
+                  : caixinha
+                    ? entrada
+                      ? 'Resgate da caixinha'
+                      : 'Caixinha'
+                    : entrada
+                      ? 'Entrada'
+                      : 'Saída'}
               </span>
             </SummaryRow>
             {transferencia ? (

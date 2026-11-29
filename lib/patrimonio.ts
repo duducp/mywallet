@@ -1,4 +1,4 @@
-import type { FinancialEntry } from '@/lib/finance';
+import { isCaixinha, type FinancialEntry } from '@/lib/finance';
 import type { PontoPatrimonio } from '@/lib/historico-carteira';
 
 // Patrimônio total = valor de mercado das criptos + saldo de dinheiro.
@@ -29,6 +29,11 @@ function serieComCaixa(amostras: number[], entries: FinancialEntry[]): PontoPatr
     while (cursor < ordenadas.length && ordenadas[cursor].occurred_on <= dia) {
       const e = ordenadas[cursor];
       // Transferência sai de uma conta e entra em outra: o caixa total não muda.
+      // Caixinha fica fora do patrimônio por escolha: o valor é mostrado à parte.
+      if (isCaixinha(e)) {
+        cursor++;
+        continue;
+      }
       if (e.type === 'income') saldo += e.amount;
       else if (e.type === 'expense') saldo -= e.amount;
       cursor++;

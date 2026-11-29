@@ -27,6 +27,7 @@ export const INCOME_CATEGORIES: Categoria[] = [
   { value: 'investment', label: 'Investimentos' },
   { value: 'gift', label: 'Presente' },
   { value: 'refund', label: 'Reembolso' },
+  { value: 'savings', label: 'Resgate da caixinha' },
   { value: 'adjustment', label: 'Ajuste' },
   { value: 'other', label: 'Outros' },
 ];
@@ -42,11 +43,31 @@ export const EXPENSE_CATEGORIES: Categoria[] = [
   { value: 'bills', label: 'Contas' },
   { value: 'taxes', label: 'Impostos' },
   { value: 'transfer', label: 'Transferência' },
+  { value: 'savings', label: 'Caixinha' },
   { value: 'adjustment', label: 'Ajuste' },
   { value: 'other', label: 'Outros' },
 ];
 
 export const categoriesOf = (type: EntryType) => (type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES);
+
+/** Código da categoria usada para guardar/resgatar dinheiro da caixinha. */
+export const CAIXINHA_CATEGORY = 'savings';
+
+/** Movimento de caixinha: sai do saldo disponível, mas fica fora dos totais. */
+export function isCaixinha(entry: Pick<FinancialEntry, 'category'>): boolean {
+  return entry.category === CAIXINHA_CATEGORY;
+}
+
+/** Quanto está guardado na caixinha (guardado − resgatado). */
+export function caixinhaBalance(entries: FinancialEntry[]): number {
+  let saldo = 0;
+  for (const entry of entries) {
+    if (!isCaixinha(entry)) continue;
+    if (entry.type === 'expense') saldo += entry.amount;
+    else if (entry.type === 'income') saldo -= entry.amount;
+  }
+  return saldo;
+}
 
 export function categoryLabel(type: EntryKind, value: string): string {
   if (type === 'transfer') return 'Transferência';
@@ -84,6 +105,8 @@ export function summaryOf(entries: FinancialEntry[], month?: string): FinanceSum
   for (const entry of entries) {
     if (!noMes(entry, month)) continue;
     // Transferência não é receita nem despesa: o dinheiro só muda de conta.
+    // Caixinha também fica fora do resumo: o dinheiro só está guardado.
+    if (isCaixinha(entry)) continue;
     if (entry.type === 'income') income += entry.amount;
     else if (entry.type === 'expense') expense += entry.amount;
   }

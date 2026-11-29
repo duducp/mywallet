@@ -6,12 +6,13 @@ import {
   ArrowRightDownLinear,
   ArrowRightUpLinear,
   PenLinear,
+  Safe2Linear,
   TransferHorizontalLinear,
   TrashBinTrashLinear,
 } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { clearFinanceCache } from '@/lib/finance-cache';
-import { categoryLabel, type FinancialEntry } from '@/lib/finance';
+import { categoryLabel, isCaixinha, type FinancialEntry } from '@/lib/finance';
 import { comRetorno } from '@/lib/retorno';
 import { fmtData } from '@/lib/util';
 import { cx } from '@/utils/cx';
@@ -73,7 +74,14 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
 
   const entrada = entry?.type === 'income';
   const transferencia = entry?.type === 'transfer';
-  const Icone = transferencia ? TransferHorizontalLinear : entrada ? ArrowRightUpLinear : ArrowRightDownLinear;
+  const caixinha = entry ? isCaixinha(entry) : false;
+  const Icone = caixinha
+    ? Safe2Linear
+    : transferencia
+      ? TransferHorizontalLinear
+      : entrada
+        ? ArrowRightUpLinear
+        : ArrowRightDownLinear;
 
   return (
     <>
@@ -88,7 +96,7 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
               <span
                 className={cx(
                   'grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default',
-                  transferencia ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary',
+                  transferencia || caixinha ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary',
                 )}
                 aria-hidden
               >
@@ -134,8 +142,8 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
               {!editando ? (
                 <IconeBotao icone={PenLinear} rotulo='Editar descrição' onClick={() => setEditando(true)} />
               ) : null}
-              <span className={cx('shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold', badgeMovimentacao(entry.type))}>
-                {rotuloMovimentacao(entry.type)}
+              <span className={cx('shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold', badgeMovimentacao(entry.type, entry.category))}>
+                {rotuloMovimentacao(entry.type, entry.category)}
               </span>
             </div>
 
@@ -143,8 +151,8 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
               <CampoDado rotulo='Data'>{fmtData(entry.occurred_on)}</CampoDado>
               <CampoDado rotulo='Valor'>
                 <Money
-                  valor={entry.type === 'expense' ? -entry.amount : entry.amount}
-                  tom={transferencia ? 'neutro' : 'auto'}
+                  valor={entry.type === 'expense' && !caixinha ? -entry.amount : entry.amount}
+                  tom={transferencia || caixinha ? 'neutro' : 'auto'}
                 />
               </CampoDado>
               {transferencia ? (

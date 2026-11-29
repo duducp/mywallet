@@ -39,7 +39,7 @@ export function DialogoApagarMovimentacao({ entry, numero, onFechar, onApagado }
     <Dialog aberto={!!entry} onFechar={onFechar} titulo={`Apagar movimentação #${numero ?? '-'}?`}>
       <p className='mt-2 text-body-2-regular text-text-tertiary'>
         {entry
-          ? `${rotuloMovimentacao(entry.type)} em ${fmtData(entry.occurred_on)}. Não dá para desfazer.`
+          ? `${rotuloMovimentacao(entry.type, entry.category)} em ${fmtData(entry.occurred_on)}. Não dá para desfazer.`
           : ''}
       </p>
       <div className='mt-5 flex gap-2'>
