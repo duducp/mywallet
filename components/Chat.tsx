@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  ArrowLeftLinear,
   CloseCircleLinear,
   MagicStickLinear,
   MaximizeLinear,
@@ -14,6 +13,7 @@ import { useAuiState } from '@assistant-ui/react';
 import { supabase } from '@/lib/supabase';
 import { cx } from '@/utils/cx';
 import { IconeBotao } from '@/components/ui/icone-botao';
+import { PageHeader } from '@/components/ui/page-header';
 import { PrivacidadeBotao } from '@/components/ui/privacidade-botao';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChatRuntimeProvider } from '@/components/chat/runtime-provider';
@@ -28,12 +28,12 @@ type ChatProps = {
   painel?: boolean;
 };
 
+// Cabeçalho do painel flutuante: compacto, com o ícone da marca e o botão de
+// fechar. Na página, o topo usa o `PageHeader` padrão do app.
 function Topo({
-  pagina,
   onFechar,
   onExpandir,
 }: {
-  pagina: boolean;
   onFechar: () => void;
   onExpandir?: () => void;
 }) {
@@ -43,15 +43,15 @@ function Topo({
   const restanteHora = uso ? uso.hora.limite - uso.hora.usadas : null;
 
   return (
-    <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]', pagina && 'border-0 px-0 lg:pb-4 lg:pt-0')}>
+    <div className='flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]'>
       <div className='flex min-w-0 items-center gap-2.5'>
         <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
           <MagicStickLinear size={16} />
         </div>
         <div className='min-w-0'>
-          <strong className={cx('block truncate text-text-primary', pagina ? 'text-title-2-semibold' : 'text-body-medium')}>Assistente</strong>
+          <strong className='block truncate text-body-medium text-text-primary'>Assistente</strong>
           <div
-            className={cx('truncate text-text-tertiary', pagina ? 'text-body-2-regular leading-snug' : 'text-caption-1-regular')}
+            className='truncate text-caption-1-regular text-text-tertiary'
             title={
               restanteHora != null && restanteHora <= 8
                 ? `Restam ${restanteHora} mensagens nesta hora`
@@ -83,11 +83,39 @@ function Topo({
             className='hidden sm:grid'
           />
         ) : null}
-        {!pagina ? (
-          <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} />
-        ) : null}
+        <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} />
       </div>
     </div>
+  );
+}
+
+// Página do assistente: usa o mesmo `PageHeader` das demais telas (faixa
+// grudada no topo, com o fundo do app), em vez de um cabeçalho próprio.
+function CabecalhoPagina({ onFechar }: { onFechar: () => void }) {
+  const { uso, novaConversa } = useAcoes();
+  const rodando = useAuiState((s) => s.thread.isRunning);
+  const temMensagens = useAuiState((s) => s.thread.messages.length > 0);
+  const restanteHora = uso ? uso.hora.limite - uso.hora.usadas : null;
+
+  return (
+    <PageHeader
+      titulo='Assistente'
+      subtitulo={
+        restanteHora != null && restanteHora <= 8
+          ? `Restam ${restanteHora} nesta hora`
+          : 'Lançamentos e carteira'
+      }
+      voltar
+      onVoltar={onFechar}
+      acoes={temMensagens ? (
+        <IconeBotao
+          icone={PenNewSquareLinear}
+          rotulo={rodando ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
+          onClick={novaConversa}
+          disabled={rodando}
+        />
+      ) : undefined}
+    />
   );
 }
 
@@ -155,21 +183,25 @@ export default function Chat({
     return (
       <div className={raiz} data-no-ptr>
         <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
-          <div className={cx('flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]', pagina && 'border-0 px-0 lg:pb-4 lg:pt-0')}>
-            <div className='flex min-w-0 items-center gap-2.5'>
-              {pagina ? (
-                <IconeBotao icone={ArrowLeftLinear} rotulo='Voltar' onClick={onFechar} />
-              ) : (
+          {pagina ? (
+            <PageHeader
+              titulo='Assistente'
+              subtitulo='Lançamentos e carteira'
+              voltar
+              onVoltar={onFechar}
+              privacidade={false}
+            />
+          ) : (
+            <div className='flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]'>
+              <div className='flex min-w-0 items-center gap-2.5'>
                 <div className='grid size-8 shrink-0 place-items-center rounded-lg bg-accent-600 text-text-white'>
                   <MagicStickLinear size={16} />
                 </div>
-              )}
-              <strong className={cx('block truncate text-text-primary', pagina ? 'text-title-2-semibold' : 'text-body-medium')}>Assistente</strong>
-            </div>
-            {!pagina ? (
+                <strong className='block truncate text-body-medium text-text-primary'>Assistente</strong>
+              </div>
               <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} />
-            ) : null}
-          </div>
+            </div>
+          )}
           <div className={cx('flex min-h-0 flex-1 flex-col', coluna)}>
           {uid === undefined ? (
             <div role='status' className='flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6'>
@@ -199,11 +231,11 @@ export default function Chat({
       <AcoesProvider uid={uid} uso={uso} onMudou={onMudou} onNavegar={navegar}>
         <div className={raiz} data-no-ptr>
           <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
-            <Topo
-              pagina={pagina}
-              onFechar={onFechar}
-              onExpandir={pagina ? undefined : expandir}
-            />
+            {pagina ? (
+              <CabecalhoPagina onFechar={onFechar} />
+            ) : (
+              <Topo onFechar={onFechar} onExpandir={expandir} />
+            )}
             <div className={cx('flex min-h-0 flex-1 flex-col', coluna)}>
               <Thread />
             </div>
