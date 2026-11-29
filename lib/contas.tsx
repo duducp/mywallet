@@ -73,7 +73,20 @@ function tokenInvalido(error: unknown) {
   // 401 do GoTrue é sessão inválida mesmo quando o erro não chega como
   // `AuthApiError` (ex.: token de refresh recusado no `setSession`).
   if (statusDoErro(error) === 401) return true;
-  if (!isAuthApiError(error)) return false;
+
+  // Alguns erros do SDK chegam como AuthError simples, mas ainda trazem o código.
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === 'string' && CODIGOS_TOKEN_INVALIDO.includes(code)) return true;
+
+  if (!isAuthApiError(error)) {
+    const message = (error as { message?: unknown } | null)?.message;
+    return (
+      typeof message === 'string' &&
+      /refresh token (not found|already used)|invalid[_ ]grant|session (expired|not found)|jwt (expired|invalid)/i.test(
+        message,
+      )
+    );
+  }
   if (error.status !== 400 && error.status !== 401) return false;
   if (!error.code) return true;
   return CODIGOS_TOKEN_INVALIDO.includes(error.code);
@@ -293,16 +306,20 @@ export function ContasProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
-      // Erro que não prova que o token morreu: preserva a conta para tentar de novo.
-      if (!tokenInvalido(error)) {
-        const { data: atual } = await supabase.auth.getSession();
-        if (atual.session) sincronizar(atual.session);
+      // Depois de uma falha, se não sobrou sessão válida a conta não pode ser
+      // usada — independentemente do formato do erro. A pessoa precisa entrar
+      // de novo; mostrar "tente em instantes" só adia o problema.
+      const { data: atual } = await supabase.auth.getSession();
+
+      // Erro que não prova que o token morreu e a sessão atual continua válida:
+      // preserva a conta para tentar de novo.
+      if (!tokenInvalido(error) && atual.session) {
+        sincronizar(atual.session);
         mostrar('Não foi possível trocar agora. Tente de novo em instantes.', 'erro');
         return false;
       }
 
       // Sessão alvo inválida: só ela sai da lista; as demais continuam salvas.
-      const { data: atual } = await supabase.auth.getSession();
       if (atual.session) {
         sincronizar(atual.session);
         const depois = registroRef.current;

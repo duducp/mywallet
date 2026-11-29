@@ -607,7 +607,7 @@ protegendo por `user_id`.
 - Preferência em `localStorage` (`mywallet:tema`): `light`, `dark` ou `system`
 - `lib/tema.ts` resolve/aplica no `<html>`; o script inicial em `app/layout.tsx`
   evita flash e `components/ui/tema-provider.tsx` acompanha o sistema e outras abas
-- Controle `TemaControl` aparece no Login e em **Conta → Aparência**
+- Controle `TemaControl` aparece em **Conta → Aparência**; as telas de acesso (login e seletor de contas) não mostram o seletor de tema.
 
 ## Autenticação
 
