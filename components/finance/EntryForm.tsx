@@ -292,7 +292,18 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                   maxLength={MAX_DESCRICAO}
                   autoComplete='off'
                   placeholder={
-                    transferencia ? 'Transferência para a poupança' : entrada ? 'Salário de novembro' : 'Mercado da semana'
+                    transferencia
+                      ? 'Transferência para a poupança'
+                      : entrada
+                        ? 'Salário de novembro'
+                        : !entrada && category === 'transfer'
+                          ? 'Pix para Maria'
+                          : 'Mercado da semana'
+                  }
+                  hint={
+                    !transferencia && !entrada && category === 'transfer'
+                      ? 'Inclua o nome de quem recebeu.'
+                      : undefined
                   }
                   isInvalid={!!errors.description}
                   errorMessage={errors.description}

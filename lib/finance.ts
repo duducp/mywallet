@@ -41,6 +41,7 @@ export const EXPENSE_CATEGORIES: Categoria[] = [
   { value: 'shopping', label: 'Compras' },
   { value: 'bills', label: 'Contas' },
   { value: 'taxes', label: 'Impostos' },
+  { value: 'transfer', label: 'Transferência' },
   { value: 'adjustment', label: 'Ajuste' },
   { value: 'other', label: 'Outros' },
 ];

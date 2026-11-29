@@ -47,6 +47,7 @@ const CATEGORY_ICONS: Record<EntryType, Record<string, FinanceIcon>> = {
     shopping: BagLinear,
     bills: BillListLinear,
     taxes: DocumentTextLinear,
+    transfer: TransferHorizontalLinear,
     other: TagLinear,
   },
 };
