@@ -27,6 +27,7 @@ import { EntryDialog } from '@/components/finance/EntryDialog';
 import { CartaoMovimentacao } from '@/components/finance/cartao-movimentacao';
 import { ContasCard } from '@/components/finance/ContasCard';
 import { DialogoDetalheConta } from '@/components/finance/DialogoDetalheConta';
+import { DialogoAjustarSaldo } from '@/components/finance/DialogoAjustarSaldo';
 import { DailyFlowChart } from '@/components/finance/DailyFlowChart';
 import { useColunasMovimentacoes } from '@/components/finance/colunas-movimentacoes';
 import { ChipFiltro } from '@/components/ui/chip-filtro';
@@ -43,6 +44,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const [ordem, setOrdem] = useState<OrdemDinheiro>('recentes');
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [detalheConta, setDetalheConta] = useState<string | null>(null);
+  const [ajusteConta, setAjusteConta] = useState<string | null>(null);
   const [aberta, setAberta] = useState<FinancialEntry | null>(null);
 
   // Contas conhecidas vêm do próprio histórico (origem e destino).
@@ -349,6 +351,14 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         entries={entries}
         onFechar={() => setDetalheConta(null)}
         onVerMovimentacoes={(nome) => { setConta(nome); setDetalheConta(null); }}
+        onAjustar={(nome) => { setAjusteConta(nome); setDetalheConta(null); }}
+      />
+
+      <DialogoAjustarSaldo
+        conta={ajusteConta}
+        saldoAtual={saldos.find((saldo) => saldo.account === ajusteConta)?.balance ?? 0}
+        onFechar={() => setAjusteConta(null)}
+        onAjustado={() => { setAjusteConta(null); void reload(); }}
       />
     </div>
   );

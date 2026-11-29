@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { BillListLinear } from 'solar-icon-set';
+import { BillListLinear, ScaleLinear } from 'solar-icon-set';
 import { accountSummary } from '@/lib/finance';
 import type { FinancialEntry } from '@/lib/finance';
 import { Button } from '@/components/base/buttons/button';
@@ -11,11 +11,12 @@ import { Money } from '@/components/ui/money';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
 
 /** Detalhe rápido de uma conta, no mesmo desenho do detalhe de posição. */
-export function DialogoDetalheConta({ conta, entries, onFechar, onVerMovimentacoes }: {
+export function DialogoDetalheConta({ conta, entries, onFechar, onVerMovimentacoes, onAjustar }: {
   conta: string | null;
   entries: FinancialEntry[];
   onFechar: () => void;
   onVerMovimentacoes: (conta: string) => void;
+  onAjustar: (conta: string) => void;
 }) {
   const resumo = useMemo(
     () => (conta ? accountSummary(entries, conta) : null),
@@ -53,13 +54,23 @@ export function DialogoDetalheConta({ conta, entries, onFechar, onVerMovimentaco
             </CampoDado>
           </dl>
 
-          <Button
-            className='mt-5 w-full'
-            leadingIcon={BillListLinear}
-            onClick={() => onVerMovimentacoes(conta)}
-          >
-            Ver movimentações
-          </Button>
+          <div className='mt-5 flex flex-col gap-2'>
+            <Button
+              className='w-full'
+              leadingIcon={BillListLinear}
+              onClick={() => onVerMovimentacoes(conta)}
+            >
+              Ver movimentações
+            </Button>
+            <Button
+              variant='secondary'
+              className='w-full'
+              leadingIcon={ScaleLinear}
+              onClick={() => onAjustar(conta)}
+            >
+              Ajustar saldo
+            </Button>
+          </div>
         </>
       ) : null}
     </Dialog>

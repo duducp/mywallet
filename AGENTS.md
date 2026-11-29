@@ -83,7 +83,7 @@ components/
   finance/       EntryForm (entrada/saída/transferência), EntryDialog (detalhes,
                  editar, apagar), icons (ícone de cada categoria), colunas-
                  movimentacoes e cartao-movimentacao (tabela e card da lista),
-                 ContasCard (saldo por conta) e DialogoDetalheConta
+                 ContasCard (saldo por conta), DialogoDetalheConta e DialogoAjustarSaldo
   carteira/      CartaoPatrimonio, CryptoMonthSummary (resumo do mês de cripto),
                  GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico; peças da lista de
@@ -331,6 +331,10 @@ protegendo por `user_id`.
   e aparece no card “Saldo por conta” da aba Dinheiro (tocar na conta abre o
   detalhe com saldo, entradas, saídas e transferências; “Ver movimentações”
   aplica o filtro)
+- **Conciliação de saldo**: no detalhe da conta, “Ajustar saldo” informa o saldo
+  real e grava uma entrada/saída de `category = 'adjustment'` (rótulo “Ajuste”,
+  descrição “Ajuste de saldo”) com a diferença e a data escolhida. É um
+  lançamento normal, então entra nos totais do mês — o dinheiro existe
 - Rode `scripts/transfers.sql` no Supabase **antes** do deploy: sem ele, salvar
   transferência falha no banco (tipo e coluna novas)
 - RLS: políticas permissivas por `user_id` + restritivas `requires_approval`

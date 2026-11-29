@@ -27,6 +27,7 @@ export const INCOME_CATEGORIES: Categoria[] = [
   { value: 'investment', label: 'Investimentos' },
   { value: 'gift', label: 'Presente' },
   { value: 'refund', label: 'Reembolso' },
+  { value: 'adjustment', label: 'Ajuste' },
   { value: 'other', label: 'Outros' },
 ];
 
@@ -40,6 +41,7 @@ export const EXPENSE_CATEGORIES: Categoria[] = [
   { value: 'shopping', label: 'Compras' },
   { value: 'bills', label: 'Contas' },
   { value: 'taxes', label: 'Impostos' },
+  { value: 'adjustment', label: 'Ajuste' },
   { value: 'other', label: 'Outros' },
 ];
 
