@@ -4,12 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear,
-  ArrowRightDownLinear, ArrowRightUpLinear, BillListLinear,
+  ArrowRightDownLinear, ArrowRightUpLinear, BillListLinear, TransferHorizontalLinear, WalletLinear,
 } from 'solar-icon-set';
 import { useFinancialEntries } from '@/lib/use-finance';
 import {
-  currentMonth, monthKey, monthLabel, shiftMonth, summaryOf,
-  categoryLabel, type EntryType, type FinancialEntry,
+  accountBalances, currentMonth, monthKey, monthLabel, shiftMonth, summaryOf,
+  categoryLabel, type EntryKind, type FinancialEntry,
 } from '@/lib/finance';
 import { fmtData } from '@/lib/util';
 import { comRetorno } from '@/lib/retorno';
@@ -25,7 +25,7 @@ import { Skeleton, SkeletonLinhas } from '@/components/ui/skeleton';
 import { IconeBotao } from '@/components/ui/icone-botao';
 import { EntryDialog } from '@/components/finance/EntryDialog';
 
-type Filtro = 'all' | EntryType;
+type Filtro = 'all' | EntryKind;
 
 export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
@@ -38,6 +38,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const mes = mesBruto && /^\d{4}-(0[1-9]|1[0-2])$/.test(mesBruto) ? mesBruto : currentMonth();
   const resumo = useMemo(() => summaryOf(entries, mes), [entries, mes]);
   const acumulado = useMemo(() => summaryOf(entries).balance, [entries]);
+  const saldos = useMemo(() => accountBalances(entries), [entries]);
 
   function irParaMes(novo: string) {
     const url = embedded ? `/carteira?aba=dinheiro&month=${novo}` : `/finance?month=${novo}`;
@@ -89,7 +90,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
       ) : (
         <PageHeader
           titulo='Dinheiro'
-          subtitulo='Entradas e saídas do seu dinheiro'
+          subtitulo='Entradas, saídas e transferências do seu dinheiro'
           acoes={acoesNova}
         />
       )}
@@ -119,6 +120,28 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         />
       </Surface>
 
+      {saldos.length ? (
+        <Surface className='mb-4 p-4'>
+          <div className='flex items-center gap-2.5'>
+            <span className='grid size-8 shrink-0 place-items-center rounded-xl bg-background-tertiary-default text-text-secondary' aria-hidden>
+              <WalletLinear size={16} />
+            </span>
+            <div className='min-w-0'>
+              <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>Contas</p>
+              <p className='text-caption-1-regular text-text-tertiary'>Saldo a partir do histórico</p>
+            </div>
+          </div>
+          <ul className='mt-2 divide-y divide-separator-border'>
+            {saldos.map((saldo) => (
+              <li key={saldo.account} className='flex items-center justify-between gap-3 py-2'>
+                <span className='truncate text-body-2-regular text-text-secondary'>{saldo.account}</span>
+                <Money valor={saldo.balance} className='shrink-0 text-body-2-medium tabular-nums' />
+              </li>
+            ))}
+          </ul>
+        </Surface>
+      ) : null}
+
       <SegmentedControl
         rotulo='Filtrar por tipo'
         valor={filtro}
@@ -127,6 +150,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
           { valor: 'all', rotulo: 'Todas' },
           { valor: 'income', rotulo: 'Entradas' },
           { valor: 'expense', rotulo: 'Saídas' },
+          { valor: 'transfer', rotulo: 'Transf.', rotuloAcessivel: 'Transferências' },
         ]}
       />
 
@@ -148,7 +172,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
           <EmptyState
             icone={BillListLinear}
             titulo='Nenhuma movimentação neste mês'
-            descricao='Registre uma entrada ou saída para acompanhar o saldo.'
+            descricao='Registre uma entrada, saída ou transferência para acompanhar o saldo.'
           >
             <Button leadingIcon={AddCircleLinear} onClick={() => router.push(novaMovimentacao)}>Nova movimentação</Button>
           </EmptyState>
@@ -162,6 +186,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
                 <Surface className='divide-y divide-separator-border'>
                   {itens.map((e) => {
                     const entrada = e.type === 'income';
+                    const transferencia = e.type === 'transfer';
                     return (
                       <button
                         key={e.id}
@@ -172,21 +197,27 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
                         <span
                           className={cx(
                             'grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default',
-                            entrada ? 'text-state-success-text' : 'text-text-error-primary',
+                            transferencia ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary',
                           )}
                         >
-                          {entrada
-                            ? <ArrowRightUpLinear size={18} aria-hidden />
-                            : <ArrowRightDownLinear size={18} aria-hidden />}
+                          {transferencia
+                            ? <TransferHorizontalLinear size={18} aria-hidden />
+                            : entrada
+                              ? <ArrowRightUpLinear size={18} aria-hidden />
+                              : <ArrowRightDownLinear size={18} aria-hidden />}
                         </span>
                         <span className='min-w-0 flex-1'>
                           <span className='block truncate text-body-2-medium text-text-primary'>{e.description}</span>
                           <span className='block truncate text-caption-1-regular text-text-tertiary'>
-                            {categoryLabel(e.type, e.category)}{e.account ? ` · ${e.account}` : ''}
+                            {categoryLabel(e.type, e.category)}
+                            {transferencia
+                              ? e.account && e.account_to ? ` · ${e.account} → ${e.account_to}` : ''
+                              : e.account ? ` · ${e.account}` : ''}
                           </span>
                         </span>
                         <Money
-                          valor={entrada ? e.amount : -e.amount}
+                          valor={transferencia ? e.amount : entrada ? e.amount : -e.amount}
+                          tom={transferencia ? 'neutro' : 'auto'}
                           className='shrink-0 text-body-2-medium tabular-nums'
                         />
                       </button>

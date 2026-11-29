@@ -52,8 +52,10 @@ async function resumoDinheiro(sb: SupabaseClient, mes?: string) {
     if (error) return null;
     for (const linha of data ?? []) {
       const valor = Number((linha as { amount?: number }).amount ?? 0);
-      if ((linha as { type?: string }).type === 'income') entradas += valor;
-      else saidas += valor;
+      const tipo = (linha as { type?: string }).type;
+      if (tipo === 'income') entradas += valor;
+      // Transferência não é receita nem despesa: fica fora do saldo de dinheiro.
+      else if (tipo === 'expense') saidas += valor;
     }
     if (!data || data.length < 1000) break;
   }

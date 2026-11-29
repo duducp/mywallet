@@ -1,11 +1,16 @@
 export type EntryType = 'income' | 'expense';
 
+/** Uma movimentação pode ser entrada, saída ou transferência entre contas. */
+export type EntryKind = EntryType | 'transfer';
+
 export type FinancialEntry = {
   id: string;
-  type: EntryType;
+  type: EntryKind;
   description: string;
   category: string;
   account: string | null;
+  /** Conta de destino, só em transferências. */
+  account_to: string | null;
   amount: number;
   /** AAAA-MM-DD */
   occurred_on: string;
@@ -40,7 +45,8 @@ export const EXPENSE_CATEGORIES: Categoria[] = [
 
 export const categoriesOf = (type: EntryType) => (type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES);
 
-export function categoryLabel(type: EntryType, value: string): string {
+export function categoryLabel(type: EntryKind, value: string): string {
+  if (type === 'transfer') return 'Transferência';
   const achada = categoriesOf(type).find((c) => c.value === value);
   return achada?.label ?? value;
 }
@@ -74,8 +80,38 @@ export function summaryOf(entries: FinancialEntry[], month?: string): FinanceSum
   let expense = 0;
   for (const entry of entries) {
     if (!noMes(entry, month)) continue;
+    // Transferência não é receita nem despesa: o dinheiro só muda de conta.
     if (entry.type === 'income') income += entry.amount;
-    else expense += entry.amount;
+    else if (entry.type === 'expense') expense += entry.amount;
   }
   return { income, expense, balance: income - expense };
+}
+
+export type AccountBalance = { account: string; balance: number };
+
+/**
+ * Saldo derivado por conta, sem tabela própria: entradas − saídas mais as
+ * transferências recebidas e menos as enviadas.
+ */
+export function accountBalances(entries: FinancialEntry[]): AccountBalance[] {
+  const saldos = new Map<string, number>();
+  const somar = (nome: string, valor: number) => {
+    saldos.set(nome, (saldos.get(nome) ?? 0) + valor);
+  };
+
+  for (const entry of entries) {
+    const conta = entry.account?.trim();
+    if (entry.type === 'transfer') {
+      if (conta) somar(conta, -entry.amount);
+      const destino = entry.account_to?.trim();
+      if (destino) somar(destino, entry.amount);
+      continue;
+    }
+    if (!conta) continue;
+    somar(conta, entry.type === 'income' ? entry.amount : -entry.amount);
+  }
+
+  return [...saldos.entries()]
+    .map(([account, balance]) => ({ account, balance }))
+    .sort((a, b) => b.balance - a.balance || a.account.localeCompare(b.account, 'pt-BR'));
 }

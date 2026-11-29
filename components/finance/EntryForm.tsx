@@ -10,9 +10,10 @@ import {
   DollarMinimalisticLinear,
   NotesLinear,
   TagLinear,
+  TransferHorizontalLinear,
 } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
-import { categoriesOf, categoryLabel, monthKey, type EntryType } from '@/lib/finance';
+import { categoriesOf, categoryLabel, monthKey, type EntryKind, type EntryType } from '@/lib/finance';
 import { fetchFinancialAccounts, fetchFinancialEntry } from '@/lib/finance-data';
 import { hoje, lerNumero, paraCampo, soNumeros, fmtData } from '@/lib/util';
 import { destinoRetorno } from '@/lib/retorno';
@@ -99,16 +100,20 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
   const voltarPara = destinoRetorno(de, '/carteira?aba=dinheiro');
   const destinoPadrao = '/carteira?aba=dinheiro';
 
-  const [type, setType] = useState<EntryType>(() => (params.get('type') === 'income' ? 'income' : 'expense'));
+  const [type, setType] = useState<EntryKind>(() => {
+    const t = params.get('type');
+    return t === 'income' || t === 'transfer' ? t : 'expense';
+  });
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [account, setAccount] = useState('');
+  const [accountTo, setAccountTo] = useState('');
   const [occurredOn, setOccurredOn] = useState(hoje());
   const [contas, setContas] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [carregando, setCarregando] = useState(!!id);
-  const [errors, setErrors] = useState<{ description?: string; amount?: string; category?: string }>({});
+  const [errors, setErrors] = useState<{ description?: string; amount?: string; category?: string; account?: string; accountTo?: string }>({});
 
   // Sugestões de conta: só as que já foram usadas, sem carregar a lista inteira.
   useEffect(() => {
@@ -137,6 +142,7 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
         setAmount(paraCampo(original.amount));
         setCategory(original.category);
         setAccount(original.account ?? '');
+        setAccountTo(original.account_to ?? '');
         setOccurredOn(original.occurred_on);
         setCarregando(false);
       })
@@ -148,19 +154,26 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
     return () => { vivo = false; };
   }, [id, mostrar, router, voltarPara]);
 
-  function trocarTipo(novo: EntryType) {
+  function trocarTipo(novo: EntryKind) {
     setType(novo);
     setCategory('');
-    setErrors((atual) => ({ ...atual, category: undefined }));
+    setErrors({});
   }
 
   async function salvar() {
     if (saving) return;
     const valor = lerNumero(amount);
+    const transferencia = type === 'transfer';
     const proximos: typeof errors = {};
     if (!description.trim()) proximos.description = 'Informe uma descrição.';
     if (!valor || valor <= 0) proximos.amount = 'Informe um valor maior que zero.';
-    if (!category.trim()) proximos.category = 'Escolha uma categoria.';
+    if (transferencia) {
+      if (!account.trim()) proximos.account = 'Informe a conta de origem.';
+      if (!accountTo.trim()) proximos.accountTo = 'Informe a conta de destino.';
+      else if (account.trim() && account.trim() === accountTo.trim()) proximos.accountTo = 'Escolha uma conta diferente da origem.';
+    } else if (!category.trim()) {
+      proximos.category = 'Escolha uma categoria.';
+    }
     setErrors(proximos);
     if (Object.keys(proximos).length) return;
 
@@ -169,8 +182,10 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
       type,
       description: description.trim(),
       amount: Number((valor ?? 0).toFixed(2)),
-      category,
+      // Transferência usa um código fixo; a categoria não se aplica.
+      category: type === 'transfer' ? 'transfer' : category,
       account: account.trim() || null,
+      account_to: type === 'transfer' ? accountTo.trim() : null,
       occurred_on: occurredOn || hoje(),
     };
     const { error } = id
@@ -188,13 +203,16 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
   if (!pronto || (id && carregando)) return <Skeleton className='h-64 rounded-3xl' />;
 
   const entrada = type === 'income';
+  const transferencia = type === 'transfer';
   const TypeIcon = entryTypeIcon(type);
-  const CategoryIcon = categoryIcon(type, category);
+  const CategoryIcon = categoryIcon(entrada ? 'income' : 'expense', category);
   const valor = lerNumero(amount);
-  const total = valor != null && valor > 0 ? (entrada ? valor : -valor) : null;
+  const total = valor != null && valor > 0 ? (entrada || transferencia ? valor : -valor) : null;
+  const tomTotal = transferencia ? 'neutro' : entrada ? 'sucesso' : 'erro';
+  const rotuloTotal = transferencia ? 'Valor transferido' : entrada ? 'Total a receber' : 'Total a pagar';
   const salvarTexto = saving
     ? <><Spinner className='me-1.5' /> Salvando</>
-    : id ? 'Salvar alterações' : entrada ? 'Salvar entrada' : 'Salvar saída';
+    : id ? 'Salvar alterações' : transferencia ? 'Salvar transferência' : entrada ? 'Salvar entrada' : 'Salvar saída';
 
   return (
     <div className='pb-44 lg:pb-4'>
@@ -219,6 +237,7 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
               opcoes={[
                 { valor: 'income', rotulo: 'Entrada', icone: entryTypeIcon('income') },
                 { valor: 'expense', rotulo: 'Saída', icone: entryTypeIcon('expense') },
+                { valor: 'transfer', rotulo: 'Transf.', rotuloAcessivel: 'Transferir', icone: entryTypeIcon('transfer') },
               ]}
             />
             <div className='grid gap-4 sm:grid-cols-2'>
@@ -233,13 +252,15 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
                   }}
                   maxLength={MAX_DESCRICAO}
                   autoComplete='off'
-                  placeholder={entrada ? 'Salário de novembro' : 'Mercado da semana'}
+                  placeholder={
+                    transferencia ? 'Transferência para a poupança' : entrada ? 'Salário de novembro' : 'Mercado da semana'
+                  }
                   isInvalid={!!errors.description}
                   errorMessage={errors.description}
                 />
               </div>
               <Input
-                label='Valor (R$)'
+                label={transferencia ? 'Valor transferido (R$)' : 'Valor (R$)'}
                 leadingIcon={DollarMinimalisticLinear}
                 value={amount}
                 onChange={(v) => {
@@ -251,44 +272,96 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
                 placeholder='0,00'
                 isInvalid={!!errors.amount}
                 errorMessage={errors.amount}
-                hint={entrada ? 'Dinheiro que entrou na conta.' : 'Dinheiro que saiu da conta.'}
+                hint={
+                  transferencia
+                    ? 'Muda de conta sem entrar em entradas ou saídas.'
+                    : entrada
+                      ? 'Dinheiro que entrou na conta.'
+                      : 'Dinheiro que saiu da conta.'
+                }
               />
             </div>
           </Surface>
 
-          <Surface className='p-5'>
-            <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
-              <TagLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
-              Classificação e data
-            </h2>
-            <div className='mt-4 grid gap-4'>
-              <CategoryPicker
-                type={type}
-                value={category}
-                error={errors.category}
-                onChange={(novo) => {
-                  setCategory(novo);
-                  if (errors.category) setErrors((atual) => ({ ...atual, category: undefined }));
-                }}
-              />
-              <CampoSugestoes
-                label='Conta'
-                icone={CardLinear}
-                value={account}
-                onChange={setAccount}
-                sugestoes={contas}
-                placeholder='Opcional'
-                hint='De onde o dinheiro saiu ou entrou.'
-              />
-              <div>
-                <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
-                  <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                  Data
-                </span>
-                <CampoData value={occurredOn} onChange={setOccurredOn} />
+          {transferencia ? (
+            <Surface className='p-5'>
+              <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
+                <TransferHorizontalLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
+                Contas e data
+              </h2>
+              <div className='mt-4 grid gap-4'>
+                <div className='grid gap-4 sm:grid-cols-2'>
+                  <CampoSugestoes
+                    label='De'
+                    icone={CardLinear}
+                    value={account}
+                    onChange={(novo) => {
+                      setAccount(novo);
+                      if (errors.account) setErrors((atual) => ({ ...atual, account: undefined }));
+                    }}
+                    sugestoes={contas}
+                    placeholder='Nubank'
+                    hint='Conta de origem.'
+                    erro={errors.account}
+                  />
+                  <CampoSugestoes
+                    label='Para'
+                    icone={CardLinear}
+                    value={accountTo}
+                    onChange={(novo) => {
+                      setAccountTo(novo);
+                      if (errors.accountTo) setErrors((atual) => ({ ...atual, accountTo: undefined }));
+                    }}
+                    sugestoes={contas}
+                    placeholder='Poupança'
+                    hint='Conta de destino.'
+                    erro={errors.accountTo}
+                  />
+                </div>
+                <div>
+                  <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
+                    <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
+                    Data
+                  </span>
+                  <CampoData value={occurredOn} onChange={setOccurredOn} />
+                </div>
               </div>
-            </div>
-          </Surface>
+            </Surface>
+          ) : (
+            <Surface className='p-5'>
+              <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
+                <TagLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
+                Classificação e data
+              </h2>
+              <div className='mt-4 grid gap-4'>
+                <CategoryPicker
+                  type={entrada ? 'income' : 'expense'}
+                  value={category}
+                  error={errors.category}
+                  onChange={(novo) => {
+                    setCategory(novo);
+                    if (errors.category) setErrors((atual) => ({ ...atual, category: undefined }));
+                  }}
+                />
+                <CampoSugestoes
+                  label='Conta'
+                  icone={CardLinear}
+                  value={account}
+                  onChange={setAccount}
+                  sugestoes={contas}
+                  placeholder='Opcional'
+                  hint='De onde o dinheiro saiu ou entrou.'
+                />
+                <div>
+                  <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
+                    <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
+                    Data
+                  </span>
+                  <CampoData value={occurredOn} onChange={setOccurredOn} />
+                </div>
+              </div>
+            </Surface>
+          )}
         </div>
 
         <Surface className='p-5 lg:sticky lg:top-6'>
@@ -298,23 +371,36 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
           </h2>
           <div className='mt-4 space-y-3'>
             <SummaryRow icon={TypeIcon} label='Tipo'>
-              <span className={entrada ? 'text-state-success-text' : 'text-text-error-primary'}>
-                {entrada ? 'Entrada' : 'Saída'}
+              <span className={transferencia ? 'text-text-primary' : entrada ? 'text-state-success-text' : 'text-text-error-primary'}>
+                {transferencia ? 'Transferência' : entrada ? 'Entrada' : 'Saída'}
               </span>
             </SummaryRow>
-            <SummaryRow icon={CategoryIcon} label='Categoria'>
-              {category ? categoryLabel(type, category) : '—'}
-            </SummaryRow>
-            <SummaryRow icon={CardLinear} label='Conta'>
-              {account.trim() || '—'}
-            </SummaryRow>
+            {transferencia ? (
+              <>
+                <SummaryRow icon={CardLinear} label='De'>
+                  {account.trim() || '—'}
+                </SummaryRow>
+                <SummaryRow icon={CardLinear} label='Para'>
+                  {accountTo.trim() || '—'}
+                </SummaryRow>
+              </>
+            ) : (
+              <>
+                <SummaryRow icon={CategoryIcon} label='Categoria'>
+                  {category ? categoryLabel(type, category) : '—'}
+                </SummaryRow>
+                <SummaryRow icon={CardLinear} label='Conta'>
+                  {account.trim() || '—'}
+                </SummaryRow>
+              </>
+            )}
             <SummaryRow icon={CalendarLinear} label='Data'>
               {occurredOn ? fmtData(occurredOn) : '—'}
             </SummaryRow>
             <div className='border-t border-separator-border pt-3'>
               <Stat
-                rotulo={entrada ? 'Total a receber' : 'Total a pagar'}
-                valor={<Money valor={total} tom={entrada ? 'sucesso' : 'erro'} />}
+                rotulo={rotuloTotal}
+                valor={<Money valor={total} tom={tomTotal} />}
               />
             </div>
           </div>
@@ -329,9 +415,9 @@ export default function EntryForm({ id, ocultarCabecalho = false }: { id?: strin
           <div className='fixed inset-x-0 bottom-[var(--vv-keyboard,0px)] z-30 border-t border-separator-border bg-background-primary-default/95 px-4 pb-[calc(var(--spacing)*3_+_env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden'>
             <div className='mx-auto flex max-w-[560px] items-center gap-3'>
               <div className='min-w-0 flex-1'>
-                <p className='text-caption-1-medium text-text-tertiary'>{entrada ? 'Total a receber' : 'Total a pagar'}</p>
+                <p className='text-caption-1-medium text-text-tertiary'>{rotuloTotal}</p>
                 <p className='text-title-3-semibold tabular-nums text-text-primary'>
-                  <Money valor={total} tom={entrada ? 'sucesso' : 'erro'} />
+                  <Money valor={total} tom={tomTotal} />
                 </p>
               </div>
               <Button onClick={salvar} disabled={saving}>

@@ -302,10 +302,19 @@ protegendo por `user_id`.
   `lancamentos`, `lib/carteira.ts` ou nas edge functions. As duas fontes só se
   encontram no **patrimônio total** (`lib/patrimonio.ts`): caixa + valor de
   mercado das posições, na Home e no gráfico
-- `type` é `income`/`expense`; `amount` é sempre positivo e o sinal vem do tipo.
+- `type` é `income`/`expense` — mais `transfer` para transferência entre contas
+  (`scripts/transfers.sql`); `amount` é sempre positivo e o sinal vem do tipo.
   `category` usa códigos em inglês com rótulo pt-BR em `lib/finance.ts`
   (salário, freelance, moradia, alimentação…) e é escolhida em chips fixos, sem
   texto livre; `account` é texto livre com sugestões das contas já usadas
+- **Transferência** usa uma linha só: `account` é a origem, `account_to` é o
+  destino (coluna nova, `scripts/transfers.sql`) e `category` fica `transfer`.
+  Ela não entra em entradas/saídas (`summaryOf`) nem no caixa do patrimônio
+  (`lib/patrimonio.ts`). O saldo por conta é derivado com `accountBalances`
+  (entradas − saídas + transferências recebidas − enviadas), sem tabela própria,
+  e aparece no card “Contas” da aba Dinheiro
+- Rode `scripts/transfers.sql` no Supabase **antes** do deploy: sem ele, salvar
+  transferência falha no banco (tipo e coluna novas)
 - RLS: políticas permissivas por `user_id` + restritivas `requires_approval`
   (`usuario_aprovado()`) e `requires_mfa` (`mfa_ok()`), como no resto do app
 - `lib/use-finance.ts` busca em páginas de 1000, guarda o cache próprio em
@@ -323,8 +332,8 @@ protegendo por `user_id`.
   volta para `/carteira?aba=dinheiro&month=...` ou para a origem em `de`.
   Apagar pede confirmação no próprio `EntryDialog`
 - `/nova` é a página única de cadastro, com as abas **Cripto** (compra, venda,
-  ganho) e **Dinheiro** (entrada/saída); a aba fica em `?aba=dinheiro` e os
-  dois formulários são renderizados sem o cabeçalho interno
+  ganho) e **Dinheiro** (entrada/saída/transferência); a aba fica em
+  `?aba=dinheiro` e os dois formulários são renderizados sem o cabeçalho interno
   (`ocultarCabecalho`). Trocar de aba usa `router.replace`, preservando `de`
 - As duas telas de cadastro seguem o mesmo esqueleto: cards de seção na coluna
   esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no

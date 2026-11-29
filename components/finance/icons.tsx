@@ -16,9 +16,10 @@ import {
   HomeLinear,
   RefreshCircleLinear,
   TagLinear,
+  TransferHorizontalLinear,
   WalletMoneyLinear,
 } from 'solar-icon-set';
-import type { EntryType } from '@/lib/finance';
+import type { EntryKind, EntryType } from '@/lib/finance';
 
 export type FinanceIcon = ComponentType<{
   className?: string;
@@ -54,7 +55,8 @@ export function categoryIcon(type: EntryType, value: string): FinanceIcon {
   return CATEGORY_ICONS[type][value] ?? TagLinear;
 }
 
-/** Entrada sobe (verde), saída desce (vermelho) — mesma convenção de `Finance`. */
-export function entryTypeIcon(type: EntryType): FinanceIcon {
+/** Entrada sobe (verde), saída desce (vermelho) e transferência é neutra. */
+export function entryTypeIcon(type: EntryKind): FinanceIcon {
+  if (type === 'transfer') return TransferHorizontalLinear;
   return type === 'income' ? ArrowRightUpLinear : ArrowRightDownLinear;
 }

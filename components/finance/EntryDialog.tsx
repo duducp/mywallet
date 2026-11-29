@@ -20,6 +20,7 @@ export function EntryDialog({ entry, onFechar }: { entry: FinancialEntry | null;
   const [confirmando, setConfirmando] = useState(false);
 
   const entrada = entry?.type === 'income';
+  const transferencia = entry?.type === 'transfer';
 
   // Cada movimentação aberta começa com a exclusão desarmada.
   useEffect(() => {
@@ -45,19 +46,38 @@ export function EntryDialog({ entry, onFechar }: { entry: FinancialEntry | null;
         <div className='flex flex-col gap-4'>
           <div>
             <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>
-              {entrada ? 'Entrada' : 'Saída'} · {fmtData(entry.occurred_on)}
+              {transferencia ? 'Transferência' : entrada ? 'Entrada' : 'Saída'} · {fmtData(entry.occurred_on)}
             </p>
-            <Money valor={entrada ? entry.amount : -entry.amount} className='mt-1 block text-title-2-semibold' />
+            <Money
+              valor={transferencia ? entry.amount : entrada ? entry.amount : -entry.amount}
+              tom={transferencia ? 'neutro' : 'auto'}
+              className='mt-1 block text-title-2-semibold'
+            />
           </div>
           <dl className='grid grid-cols-2 gap-3 text-body-2-regular'>
-            <div>
-              <dt className='text-text-tertiary'>Categoria</dt>
-              <dd className='text-text-primary'>{categoryLabel(entry.type, entry.category)}</dd>
-            </div>
-            <div>
-              <dt className='text-text-tertiary'>Conta</dt>
-              <dd className='truncate text-text-primary'>{entry.account || '-'}</dd>
-            </div>
+            {transferencia ? (
+              <>
+                <div>
+                  <dt className='text-text-tertiary'>De</dt>
+                  <dd className='truncate text-text-primary'>{entry.account || '-'}</dd>
+                </div>
+                <div>
+                  <dt className='text-text-tertiary'>Para</dt>
+                  <dd className='truncate text-text-primary'>{entry.account_to || '-'}</dd>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <dt className='text-text-tertiary'>Categoria</dt>
+                  <dd className='text-text-primary'>{categoryLabel(entry.type, entry.category)}</dd>
+                </div>
+                <div>
+                  <dt className='text-text-tertiary'>Conta</dt>
+                  <dd className='truncate text-text-primary'>{entry.account || '-'}</dd>
+                </div>
+              </>
+            )}
           </dl>
 
           <div className='flex flex-col gap-2'>

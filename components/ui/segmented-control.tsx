@@ -7,7 +7,7 @@ type Icone = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true
 
 export function SegmentedControl<T extends string>({ valor, opcoes, onChange, rotulo, className, expandir = false }: {
   valor: T;
-  opcoes: { valor: T; rotulo: string; icone?: Icone }[];
+  opcoes: { valor: T; rotulo: string; icone?: Icone; rotuloAcessivel?: string }[];
   onChange: (valor: T) => void;
   rotulo: string;
   className?: string;
@@ -36,6 +36,7 @@ export function SegmentedControl<T extends string>({ valor, opcoes, onChange, ro
             type='button'
             role='tab'
             aria-selected={ativo}
+            aria-label={o.rotuloAcessivel}
             tabIndex={ativo ? 0 : -1}
             onClick={() => onChange(o.valor)}
             onKeyDown={aoTeclar}

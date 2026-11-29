@@ -27,7 +27,10 @@ function serieComCaixa(amostras: number[], entries: FinancialEntry[]): PontoPatr
   return amostras.map((t) => {
     const dia = diaLocal(t);
     while (cursor < ordenadas.length && ordenadas[cursor].occurred_on <= dia) {
-      saldo += ordenadas[cursor].type === 'income' ? ordenadas[cursor].amount : -ordenadas[cursor].amount;
+      const e = ordenadas[cursor];
+      // Transferência sai de uma conta e entra em outra: o caixa total não muda.
+      if (e.type === 'income') saldo += e.amount;
+      else if (e.type === 'expense') saldo -= e.amount;
       cursor++;
     }
     return { t, valor: saldo };

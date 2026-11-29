@@ -36,12 +36,11 @@ export async function fetchFinancialEntry(id: string, cliente: SupabaseClient = 
 /** Contas já usadas, para as sugestões do formulário. */
 export async function fetchFinancialAccounts(cliente: SupabaseClient = supabase): Promise<string[]> {
   const { data, error } = await cliente
-    .from('financial_entries').select('account')
-    .not('account', 'is', null)
+    .from('financial_entries').select('account, account_to')
     .limit(500);
   if (error) throw new Error(error.message);
   const contas = (data ?? [])
-    .map((linha) => linha.account)
+    .flatMap((linha) => [linha.account, linha.account_to])
     .filter((conta): conta is string => typeof conta === 'string' && conta.trim() !== '');
   return [...new Set(contas)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
