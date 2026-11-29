@@ -25,7 +25,7 @@ import { FinanceOverview } from '@/components/inicio/FinanceOverview';
 import { CryptoOverview } from '@/components/inicio/CryptoOverview';
 import { useDadosCarteira } from '@/lib/use-carteira';
 import { useFinancialEntries } from '@/lib/use-finance';
-import { summaryOf } from '@/lib/finance';
+import { cashBalance } from '@/lib/finance';
 import { variacao24h } from '@/lib/historico-carteira';
 import type { AnaliseMercado } from '@/lib/analise';
 
@@ -193,7 +193,8 @@ export default function Inicio() {
   const semDados = erroCarga && lancs.length === 0;
   const temSaldo = posicoes.some((p) => Math.abs(p.saldo) > EPS);
   // Saldo acumulado de dinheiro: entra no patrimônio total e no card do mês.
-  const dinheiro = useMemo(() => summaryOf(entriesFin).balance, [entriesFin]);
+  // Dinheiro disponível nas contas; a caixinha é somada (ou não) no card.
+  const dinheiro = useMemo(() => cashBalance(entriesFin), [entriesFin]);
   const semDadosFinance = !finCarregando && entriesFin.length === 0;
 
   return (

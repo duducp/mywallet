@@ -18,46 +18,103 @@ function diaLocal(t: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Soma o caixa acumulado até o dia de cada amostra. */
-function serieComCaixa(amostras: number[], entries: FinancialEntry[]): PontoPatrimonio[] {
+/** Quais partes do patrimônio entram no total e no gráfico. */
+export type PatrimonioComponentes = { cripto: boolean; dinheiro: boolean; caixinha: boolean };
+
+export const COMPONENTES_PADRAO: PatrimonioComponentes = {
+  cripto: true,
+  dinheiro: true,
+  caixinha: false,
+};
+
+/**
+ * Saldo disponível e saldo da caixinha até o dia de cada amostra. A caixinha
+ * também mexe no disponível (guardar tira, resgatar devolve); quem soma as
+ * duas partes decide se ela entra no total.
+ */
+function serieCaixa(amostras: number[], entries: FinancialEntry[]) {
   const ordenadas = [...entries].sort((a, b) => a.occurred_on.localeCompare(b.occurred_on));
   let cursor = 0;
-  let saldo = 0;
+  let disponivel = 0;
+  let caixinha = 0;
+  const disponiveis: number[] = [];
+  const caixinhas: number[] = [];
 
-  return amostras.map((t) => {
+  for (const t of amostras) {
     const dia = diaLocal(t);
     while (cursor < ordenadas.length && ordenadas[cursor].occurred_on <= dia) {
       const e = ordenadas[cursor];
-      // Transferência sai de uma conta e entra em outra: o caixa total não muda.
-      // Caixinha fica fora do patrimônio por escolha: o valor é mostrado à parte.
-      if (isCaixinha(e)) {
-        cursor++;
-        continue;
+      if (e.type === 'income') {
+        disponivel += e.amount;
+        if (isCaixinha(e)) caixinha -= e.amount;
+      } else if (e.type === 'expense') {
+        disponivel -= e.amount;
+        if (isCaixinha(e)) caixinha += e.amount;
       }
-      if (e.type === 'income') saldo += e.amount;
-      else if (e.type === 'expense') saldo -= e.amount;
       cursor++;
     }
-    return { t, valor: saldo };
-  });
+    disponiveis.push(disponivel);
+    caixinhas.push(caixinha);
+  }
+
+  return { disponiveis, caixinhas };
+}
+
+/** Amostras diárias a partir da primeira movimentação dentro da janela. */
+function amostrasDoCaixa(entries: FinancialEntry[], inicio: number, fim: number): number[] {
+  if (!entries.length) return [];
+  const primeiro = entries.reduce(
+    (menor, e) => (e.occurred_on < menor ? e.occurred_on : menor),
+    entries[0].occurred_on,
+  );
+  const inicioMs = Math.max(inicio, Date.parse(`${primeiro}T00:00:00`));
+  if (!(inicioMs < fim)) return [];
+  const amostras: number[] = [];
+  for (let t = inicioMs; t < fim; t += DIA_MS) amostras.push(t);
+  amostras.push(fim);
+  return amostras.length >= 2 ? amostras : [];
 }
 
 /**
- * Soma o saldo de dinheiro acumulado até o dia de cada ponto do gráfico.
- * As movimentações têm só data, então o saldo muda em degraus diários — o
- * recorte de 24h não ganha granularidade horária para o caixa.
+ * Série do patrimônio com as partes escolhidas. Sem série de cripto, usa o
+ * histórico do caixa (disponível e/ou caixinha).
  */
 export function montarSerieTotal({
   pontos,
   entries,
+  inicio = Date.now(),
+  fim = Date.now(),
+  componentes = COMPONENTES_PADRAO,
 }: {
   pontos: PontoPatrimonio[];
   entries: FinancialEntry[];
+  inicio?: number;
+  fim?: number;
+  componentes?: PatrimonioComponentes;
 }): PontoPatrimonio[] {
-  if (!pontos.length || !entries.length) return pontos;
+  if (!componentes.cripto && !componentes.dinheiro && !componentes.caixinha) return [];
 
-  const caixa = serieComCaixa(pontos.map((p) => p.t), entries);
-  return pontos.map((ponto, i) => ({ t: ponto.t, valor: ponto.valor + caixa[i].valor }));
+  let amostras: number[];
+  let cripto: number[];
+  if (pontos.length) {
+    amostras = pontos.map((p) => p.t);
+    cripto = pontos.map((p) => p.valor);
+  } else if (componentes.dinheiro || componentes.caixinha) {
+    amostras = amostrasDoCaixa(entries, inicio, fim);
+    cripto = [];
+  } else {
+    return [];
+  }
+  if (amostras.length < 2) return [];
+
+  const caixa = serieCaixa(amostras, entries);
+  return amostras.map((t, i) => ({
+    t,
+    valor:
+      (componentes.cripto ? (cripto[i] ?? 0) : 0) +
+      (componentes.dinheiro ? (caixa.disponiveis[i] ?? 0) : 0) +
+      (componentes.caixinha ? (caixa.caixinhas[i] ?? 0) : 0),
+  }));
 }
 
 /**
@@ -74,38 +131,37 @@ export function montarSerieCaixa({
   inicio: number;
   fim?: number;
 }): PontoPatrimonio[] {
-  if (!entries.length) return [];
-
-  const primeiro = entries.reduce(
-    (menor, e) => (e.occurred_on < menor ? e.occurred_on : menor),
-    entries[0].occurred_on,
-  );
-  const inicioMs = Math.max(inicio, Date.parse(`${primeiro}T00:00:00`));
-  if (!(inicioMs < fim)) return [];
-
-  const amostras: number[] = [];
-  for (let t = inicioMs; t < fim; t += DIA_MS) amostras.push(t);
-  amostras.push(fim);
-  if (amostras.length < 2) return [];
-
-  return serieComCaixa(amostras, entries);
+  return montarSerieTotal({
+    pontos: [],
+    entries,
+    inicio,
+    fim,
+    componentes: { cripto: false, dinheiro: true, caixinha: false },
+  });
 }
 
 /**
- * Quanto do patrimônio total a série consegue representar. O dinheiro sempre
- * entra; a cripto só entra na parte coberta pelas séries de preço.
+ * Quanto do patrimônio selecionado a série consegue representar. Dinheiro e
+ * caixinha entram inteiros; a cripto só na parte coberta pelas séries de preço.
  */
 export function coberturaTotal({
   coberturaCripto,
   crypto,
   cash,
+  caixinha = 0,
+  componentes = COMPONENTES_PADRAO,
 }: {
   coberturaCripto: number;
   crypto: number;
   cash: number;
+  caixinha?: number;
+  componentes?: PatrimonioComponentes;
 }): number {
-  const total = crypto + cash;
+  const cripto = componentes.cripto ? crypto : 0;
+  const dinheiro = componentes.dinheiro ? cash : 0;
+  const guardado = componentes.caixinha ? caixinha : 0;
+  const total = cripto + dinheiro + guardado;
   if (!(total > 0)) return 0;
-  const coberto = coberturaCripto * crypto + cash;
+  const coberto = coberturaCripto * cripto + dinheiro + guardado;
   return Math.min(1, Math.max(0, coberto / total));
 }

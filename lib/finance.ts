@@ -69,6 +69,21 @@ export function caixinhaBalance(entries: FinancialEntry[]): number {
   return saldo;
 }
 
+/**
+ * Saldo disponível nas contas: todas as entradas menos todas as saídas, sem
+ * transferências. Caixinha conta como saída/entrada aqui porque o dinheiro
+ * saiu (ou voltou) do saldo disponível; o patrimônio decide depois se soma a
+ * caixinha de volta.
+ */
+export function cashBalance(entries: FinancialEntry[]): number {
+  let saldo = 0;
+  for (const entry of entries) {
+    if (entry.type === 'income') saldo += entry.amount;
+    else if (entry.type === 'expense') saldo -= entry.amount;
+  }
+  return saldo;
+}
+
 export function categoryLabel(type: EntryKind, value: string): string {
   if (type === 'transfer') return 'Transferência';
   const achada = categoriesOf(type).find((c) => c.value === value);

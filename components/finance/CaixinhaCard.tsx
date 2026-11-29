@@ -1,15 +1,17 @@
 'use client';
 
-import { Safe2Linear } from 'solar-icon-set';
+import { CheckCircleLinear, Safe2Linear } from 'solar-icon-set';
 import { caixinhaBalance, type FinancialEntry } from '@/lib/finance';
 import { Surface } from '@/components/ui/surface';
 import { Money } from '@/components/ui/money';
+import { usePatrimonioOpcoes } from '@/lib/patrimonio-opcoes';
 
 /**
  * Saldo guardado na caixinha. Fica fora do patrimônio de propósito: o valor
  * saiu do saldo disponível, mas não é despesa nem investimento do app.
  */
 export function CaixinhaCard({ entries }: { entries: FinancialEntry[] }) {
+  const { opcoes, alternar } = usePatrimonioOpcoes();
   const saldo = caixinhaBalance(entries);
   if (saldo <= 0) return null;
 
@@ -25,7 +27,9 @@ export function CaixinhaCard({ entries }: { entries: FinancialEntry[] }) {
           </span>
           <div className='min-w-0'>
             <p className='truncate text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Caixinha</p>
-            <p className='truncate text-caption-1-regular text-text-tertiary'>Fora do patrimônio</p>
+            <p className='truncate text-caption-1-regular text-text-tertiary'>
+              {opcoes.caixinha ? 'Incluída no patrimônio' : 'Fora do patrimônio'}
+            </p>
           </div>
         </div>
         <p className='shrink-0 text-title-2-semibold tabular-nums text-text-primary'>
@@ -37,6 +41,19 @@ export function CaixinhaCard({ entries }: { entries: FinancialEntry[] }) {
         para trazer de volta, use <strong className='font-semibold text-text-secondary'>Resgate da caixinha</strong> em
         uma entrada.
       </p>
+      <button
+        type='button'
+        aria-pressed={opcoes.caixinha}
+        onClick={() => alternar('caixinha')}
+        className='mt-2 inline-flex items-center gap-1.5 rounded-full border border-border-button-default px-2.5 py-1 text-caption-1-medium text-text-secondary transition-colors outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+      >
+        {opcoes.caixinha ? (
+          <CheckCircleLinear size={14} aria-hidden />
+        ) : (
+          <span className='size-3.5 shrink-0 rounded-full border border-current' aria-hidden />
+        )}
+        {opcoes.caixinha ? 'Não incluir no patrimônio' : 'Incluir no patrimônio'}
+      </button>
     </Surface>
   );
 }

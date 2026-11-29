@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ComponentType } from 'react';
-import { ChartSquareLinear, MoneyBagLinear, WalletLinear } from 'solar-icon-set';
+import { ChartSquareLinear, CheckCircleLinear, MoneyBagLinear, WalletLinear } from 'solar-icon-set';
 import type { Cotacao, Lancamento } from '@/lib/supabase';
 import {
   janelaDoPeriodo,
@@ -10,8 +10,9 @@ import {
   variacaoDaSerie,
   type Periodo,
 } from '@/lib/historico-carteira';
-import { coberturaTotal, montarSerieCaixa, montarSerieTotal } from '@/lib/patrimonio';
-import type { FinancialEntry } from '@/lib/finance';
+import { coberturaTotal, montarSerieTotal } from '@/lib/patrimonio';
+import { caixinhaBalance, type FinancialEntry } from '@/lib/finance';
+import { usePatrimonioOpcoes } from '@/lib/patrimonio-opcoes';
 import { cx } from '@/utils/cx';
 import { Surface } from '@/components/ui/surface';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -57,6 +58,40 @@ function SeletorPeriodo({ valor, onChange }: { valor: Periodo; onChange: (p: Per
         );
       })}
     </div>
+  );
+}
+
+function ComponenteChip({ ativo, rotulo, valor, onToggle }: {
+  ativo: boolean;
+  rotulo: string;
+  valor: number;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type='button'
+      aria-pressed={ativo}
+      aria-label={`${ativo ? 'Ocultar' : 'Mostrar'} ${rotulo} no patrimônio`}
+      onClick={onToggle}
+      className={cx(
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-caption-1-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        ativo
+          ? 'border-accent-200 bg-accent-50 text-accent-700 dark:border-accent-800 dark:bg-accent-900/60 dark:text-accent-300'
+          : 'border-border-button-default text-text-tertiary hover:text-text-primary',
+      )}
+    >
+      {ativo ? (
+        <CheckCircleLinear size={14} aria-hidden />
+      ) : (
+        <span className='size-3.5 shrink-0 rounded-full border border-current' aria-hidden />
+      )}
+      {rotulo}
+      {ativo ? (
+        <span className='text-caption-1-semibold text-text-secondary'>
+          <Money valor={valor} />
+        </span>
+      ) : null}
+    </button>
   );
 }
 
@@ -145,22 +180,36 @@ export function CartaoPatrimonio({
     [lancs, series, precosAtuais, janela.inicio],
   );
 
-  // Sem série de cripto, o gráfico ainda mostra o histórico do caixa.
-  const somenteCaixa = pontos.length === 0 && entries.length > 0;
+  const { opcoes, alternar } = usePatrimonioOpcoes();
+  const caixinha = useMemo(() => caixinhaBalance(entries), [entries]);
+  const temCripto = lancs.length > 0 || atual !== 0;
+  const temDinheiro = entries.length > 0;
+  const temCaixinha = caixinha > 0;
+  const semDadosCard = semDados && !temDinheiro;
+
   const pontosTotal = useMemo(
-    () => (pontos.length
-      ? montarSerieTotal({ pontos, entries })
-      : montarSerieCaixa({ entries, inicio: janela.inicio })),
-    [pontos, entries, janela.inicio],
+    () => montarSerieTotal({
+      pontos,
+      entries,
+      inicio: janela.inicio,
+      componentes: opcoes,
+    }),
+    [pontos, entries, janela.inicio, opcoes],
   );
-  const total = atual + dinheiro;
-  // Só dinheiro: a série cobre todo o patrimônio, inclusive caixa negativo.
-  const coberturaConsolidada = somenteCaixa && atual === 0
-    ? 1
-    : coberturaTotal({ coberturaCripto: pontos.length ? cobertura : 0, crypto: atual, cash: dinheiro });
+  const total =
+    (opcoes.cripto ? atual : 0) +
+    (opcoes.dinheiro ? dinheiro : 0) +
+    (opcoes.caixinha ? caixinha : 0);
+  const coberturaConsolidada = coberturaTotal({
+    coberturaCripto: opcoes.cripto && pontos.length ? cobertura : 0,
+    crypto: atual,
+    cash: dinheiro,
+    caixinha,
+    componentes: opcoes,
+  });
 
   const variacao = useMemo(() => variacaoDaSerie(pontosTotal), [pontosTotal]);
-  const semSerie = falhou && !somenteCaixa;
+  const semSerie = falhou && opcoes.cripto;
   const temPeriodo = !historicoCarregando && pontosTotal.length >= 2 && coberturaConsolidada >= 0.999 && !semSerie;
 
   return (
@@ -196,22 +245,39 @@ export function CartaoPatrimonio({
           </div>
 
           <p className='mt-4 text-[clamp(1.9rem,10.5vw,3.25rem)] font-semibold leading-none tracking-tight tabular-nums text-text-primary'>
-            {semDados ? '—' : <Valor tipo='brl' valor={total} />}
+            {semDadosCard ? '—' : <Valor tipo='brl' valor={total} />}
           </p>
 
-          {!semDados ? (
-            <p className='mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption-1-regular text-text-tertiary'>
-              <span className='flex items-center gap-1.5'>
-                Cripto <Money valor={atual} className='text-caption-1-semibold text-text-secondary' />
-              </span>
-              <span aria-hidden>·</span>
-              <span className='flex items-center gap-1.5'>
-                Dinheiro <Money valor={dinheiro} className='text-caption-1-semibold text-text-secondary' />
-              </span>
-            </p>
+          {!semDadosCard ? (
+            <div className='mt-3 flex flex-wrap items-center gap-1.5'>
+              {temCripto ? (
+                <ComponenteChip
+                  ativo={opcoes.cripto}
+                  rotulo='Cripto'
+                  valor={atual}
+                  onToggle={() => alternar('cripto')}
+                />
+              ) : null}
+              {temDinheiro ? (
+                <ComponenteChip
+                  ativo={opcoes.dinheiro}
+                  rotulo='Dinheiro'
+                  valor={dinheiro}
+                  onToggle={() => alternar('dinheiro')}
+                />
+              ) : null}
+              {temCaixinha ? (
+                <ComponenteChip
+                  ativo={opcoes.caixinha}
+                  rotulo='Caixinha'
+                  valor={caixinha}
+                  onToggle={() => alternar('caixinha')}
+                />
+              ) : null}
+            </div>
           ) : null}
 
-          {semDados ? (
+          {semDadosCard ? (
             <p className='mt-3 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
           ) : (
             <div
@@ -224,7 +290,7 @@ export function CartaoPatrimonio({
                   <Money valor={variacao.absoluta} tom='auto' className='text-body-2-semibold' />
                   <span className='text-body-2-regular text-text-tertiary'>no período</span>
                 </>
-              ) : atual > 0 ? (
+              ) : opcoes.cripto && atual > 0 ? (
                 <>
                   <DeltaPill valor={pctNaoReal} />
                   <Money valor={naoReal} tom='auto' className='text-body-2-semibold' />
@@ -234,10 +300,10 @@ export function CartaoPatrimonio({
             </div>
           )}
 
-          {!semDados ? (
+          {!semDadosCard ? (
             <GraficoPatrimonio
               pontos={pontosTotal}
-              carregando={historicoCarregando && !falhou}
+              carregando={opcoes.cripto && historicoCarregando && !falhou}
               falhou={semSerie}
               cobertura={coberturaConsolidada}
               onRecarregar={recarregar}
@@ -252,23 +318,27 @@ export function CartaoPatrimonio({
             </p>
           ) : null}
 
-          <div className='mt-5 grid grid-cols-2 gap-4 border-t border-separator-border pt-4'>
-            <Metrica icone={WalletLinear} tom='accent' rotulo='Capital investido'>
-              {semDados ? '—' : <Valor tipo='brl' valor={investido} />}
-            </Metrica>
-            <Metrica icone={MoneyBagLinear} tom='neutro' rotulo='Lucro realizado'>
-              {semDados ? '—' : <Money valor={realizado} />}
-            </Metrica>
-          </div>
+          {opcoes.cripto ? (
+            <>
+              <div className='mt-5 grid grid-cols-2 gap-4 border-t border-separator-border pt-4'>
+                <Metrica icone={WalletLinear} tom='accent' rotulo='Capital investido'>
+                  {semDadosCard ? '—' : <Valor tipo='brl' valor={investido} />}
+                </Metrica>
+                <Metrica icone={MoneyBagLinear} tom='neutro' rotulo='Lucro realizado'>
+                  {semDadosCard ? '—' : <Money valor={realizado} />}
+                </Metrica>
+              </div>
 
-          {!semDados ? (
-            <div className='mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-separator-border pt-3 text-caption-1-regular text-text-tertiary'>
-              <span className='whitespace-nowrap'>Resultado não realizado</span>
-              <span className='flex shrink-0 items-center gap-2'>
-                <Money valor={naoReal} tom='auto' className='text-caption-1-semibold' />
-                <Delta valor={pctNaoReal} className='text-caption-1-semibold' />
-              </span>
-            </div>
+              {!semDadosCard ? (
+                <div className='mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-separator-border pt-3 text-caption-1-regular text-text-tertiary'>
+                  <span className='whitespace-nowrap'>Resultado não realizado</span>
+                  <span className='flex shrink-0 items-center gap-2'>
+                    <Money valor={naoReal} tom='auto' className='text-caption-1-semibold' />
+                    <Delta valor={pctNaoReal} className='text-caption-1-semibold' />
+                  </span>
+                </div>
+              ) : null}
+            </>
           ) : null}
         </>
       )}
