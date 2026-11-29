@@ -131,7 +131,6 @@ export function FilterSelect({
   return (
     <div
       ref={boxRef}
-      className='relative'
       onKeyDown={onKeyDown}
       onFocus={() => setOpen(true)}
       onBlur={(event) => {
@@ -141,29 +140,68 @@ export function FilterSelect({
         }
       }}
     >
-      <Input
-        label={label}
-        value={value}
-        onChange={(next) => {
-          onChange(next);
-          setActive(-1);
-          setTyping(true);
-          setOpen(true);
-        }}
-        placeholder={placeholder}
-        hint={hint}
-        leadingIcon={Icon}
-        leadingAddon={
-          selectedCoin ? (
-            <IconeCripto simbolo={selectedCoin} tamanho={18} />
-          ) : selected?.brand ? (
-            <BrandAvatar name={selected.brand} size={18} />
-          ) : undefined
-        }
-        isInvalid={!!error}
-        errorMessage={error}
-        autoComplete='off'
-      />
+      <div className='relative'>
+        <Input
+          label={label}
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            setActive(-1);
+            setTyping(true);
+            setOpen(true);
+          }}
+          placeholder={placeholder}
+          hint={hint}
+          leadingIcon={Icon}
+          leadingAddon={
+            selectedCoin ? (
+              <IconeCripto simbolo={selectedCoin} tamanho={18} />
+            ) : selected?.brand ? (
+              <BrandAvatar name={selected.brand} size={18} />
+            ) : undefined
+          }
+          isInvalid={!!error}
+          errorMessage={error}
+          autoComplete='off'
+        />
+
+        {open && filtered.length > 0 ? (
+          <ul
+            id={listId}
+            role='listbox'
+            aria-label={`Sugestões de ${label}`}
+            className='absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-border-button-default bg-background-primary-default p-1 shadow-xl'
+          >
+            {filtered.map((option, index) => (
+              <li
+                key={`${option.value}-${index}`}
+                role='option'
+                aria-selected={index === active}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => choose(option)}
+                className={cx(
+                  'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors',
+                  index === active
+                    ? 'bg-background-tertiary-hover'
+                    : 'hover:bg-background-tertiary-hover',
+                )}
+              >
+                {option.coin ? (
+                  <IconeCripto simbolo={option.coin} tamanho={20} />
+                ) : option.brand ? (
+                  <BrandAvatar name={option.brand} size={20} />
+                ) : null}
+                <span className='min-w-0 flex-1'>
+                  <span className='block truncate text-body-2-medium text-text-primary'>{option.label}</span>
+                  {option.detail ? (
+                    <span className='block truncate text-caption-1-regular text-text-tertiary'>{option.detail}</span>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
 
       {quickLimit > 0 && quick.length > 0 ? (
         <div role='group' aria-label={`Sugestões de ${label}`} className='mt-1.5 flex flex-wrap gap-1.5'>
@@ -183,43 +221,6 @@ export function FilterSelect({
             </button>
           ))}
         </div>
-      ) : null}
-
-      {open && filtered.length > 0 ? (
-        <ul
-          id={listId}
-          role='listbox'
-          aria-label={`Sugestões de ${label}`}
-          className='absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-border-button-default bg-background-primary-default p-1 shadow-xl'
-        >
-          {filtered.map((option, index) => (
-            <li
-              key={`${option.value}-${index}`}
-              role='option'
-              aria-selected={index === active}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => choose(option)}
-              className={cx(
-                'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors',
-                index === active
-                  ? 'bg-background-tertiary-hover'
-                  : 'hover:bg-background-tertiary-hover',
-              )}
-            >
-              {option.coin ? (
-                <IconeCripto simbolo={option.coin} tamanho={20} />
-              ) : option.brand ? (
-                <BrandAvatar name={option.brand} size={20} />
-              ) : null}
-              <span className='min-w-0 flex-1'>
-                <span className='block truncate text-body-2-medium text-text-primary'>{option.label}</span>
-                {option.detail ? (
-                  <span className='block truncate text-caption-1-regular text-text-tertiary'>{option.detail}</span>
-                ) : null}
-              </span>
-            </li>
-          ))}
-        </ul>
       ) : null}
     </div>
   );
