@@ -44,7 +44,7 @@ export function ContasCard({ saldos, ativa, onAbrir }: {
         <CompositionDonut
           itens={composicao}
           rotulo='Distribuição do dinheiro por conta'
-          className='mb-3 rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'
+          className='mb-3 max-w-3xl rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'
         />
       ) : null}
 

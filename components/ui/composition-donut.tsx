@@ -16,9 +16,10 @@ const CORES = [
 ];
 const COR_EXTRA = 'var(--color-neutral-400)';
 const MAX_FATIAS = 6;
-const R = 40;
+const R = 44;
 const CIRC = 2 * Math.PI * R;
-const LADO = 112;
+const LADO = 120;
+const ESPESSURA = 13;
 
 /**
  * Rosca de composição: quanto cada conta/ativo representa do total. Acima de
@@ -45,6 +46,14 @@ export function CompositionDonut({ itens, rotulo, className }: {
   const total = useMemo(() => dados.reduce((soma, item) => soma + item.valor, 0), [dados]);
   if (dados.length < 2 || total <= 0) return null;
 
+  const totalCurto = (() => {
+    if (v.oculto) return v.brl(total);
+    const abs = Math.abs(total);
+    if (abs >= 1_000_000) return `R$ ${(total / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`;
+    if (abs >= 1000) return `R$ ${(total / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`;
+    return v.brl(total);
+  })();
+
   let acumulado = 0;
   const fatias = dados.map((item, indice) => {
     const comprimento = (item.valor / total) * CIRC;
@@ -69,7 +78,7 @@ export function CompositionDonut({ itens, rotulo, className }: {
         role='img'
         aria-label={rotulo}
       >
-        <circle cx={LADO / 2} cy={LADO / 2} r={R} fill='none' stroke='var(--color-background-tertiary-default)' strokeWidth='14' />
+        <circle cx={LADO / 2} cy={LADO / 2} r={R} fill='none' stroke='var(--color-background-tertiary-default)' strokeWidth={ESPESSURA} />
         {fatias.map((fatia) => (
           <circle
             key={fatia.rotulo}
@@ -78,7 +87,7 @@ export function CompositionDonut({ itens, rotulo, className }: {
             r={R}
             fill='none'
             stroke={fatia.cor}
-            strokeWidth='14'
+            strokeWidth={ESPESSURA}
             strokeDasharray={`${Math.max(0, fatia.comprimento - 2)} ${CIRC}`}
             strokeDashoffset={-fatia.offset}
             transform={`rotate(-90 ${LADO / 2} ${LADO / 2})`}
@@ -86,17 +95,17 @@ export function CompositionDonut({ itens, rotulo, className }: {
             <title>{`${fatia.rotulo}: ${v.brl(fatia.valor)} (${fatia.pct.toFixed(0)}%)`}</title>
           </circle>
         ))}
-        <text x={LADO / 2} y={LADO / 2 - 3} textAnchor='middle' fontSize='9' className='fill-text-tertiary'>
+        <text x={LADO / 2} y={LADO / 2 - 4} textAnchor='middle' fontSize='8.5' className='fill-text-tertiary'>
           Total
         </text>
-        <text x={LADO / 2} y={LADO / 2 + 11} textAnchor='middle' fontSize='11' fontWeight='600' className='fill-text-primary'>
-          {v.brl(total)}
+        <text x={LADO / 2} y={LADO / 2 + 8} textAnchor='middle' fontSize='10' fontWeight='600' className='fill-text-primary'>
+          {totalCurto}
         </text>
       </svg>
 
-      <ul className='min-w-0 flex-1 space-y-1.5'>
+      <ul className='grid min-w-0 flex-1 gap-x-6 gap-y-1.5 sm:max-w-[560px] sm:grid-cols-2'>
         {fatias.map((fatia) => (
-          <li key={fatia.rotulo} className='flex items-center gap-2 text-caption-1-regular'>
+          <li key={fatia.rotulo} className='flex min-w-0 items-center gap-2 text-caption-1-regular'>
             <span className='size-2.5 shrink-0 rounded-full' style={{ background: fatia.cor }} aria-hidden />
             <span className='min-w-0 flex-1 truncate text-text-secondary'>{fatia.rotulo}</span>
             <span className='shrink-0 tabular-nums text-text-tertiary'>
