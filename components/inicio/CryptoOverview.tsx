@@ -54,7 +54,7 @@ export function CryptoOverview({ ativos, atual, investido, naoReal, pct }: {
             variant='secondary'
             size='small'
             leadingIcon={AddCircleLinear}
-            onClick={() => router.push(comRetorno('/nova', '/'))}
+            onClick={() => router.push(comRetorno('/nova?aba=cripto', '/'))}
             className='mt-3'
           >
             Novo lançamento

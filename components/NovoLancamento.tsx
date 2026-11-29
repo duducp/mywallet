@@ -12,7 +12,7 @@ import EntryForm from '@/components/finance/EntryForm';
 
 type Aba = 'cripto' | 'dinheiro';
 
-const abaDe = (valor: string | null): Aba => (valor === 'dinheiro' ? 'dinheiro' : 'cripto');
+const abaDe = (valor: string | null): Aba => (valor === 'cripto' ? 'cripto' : 'dinheiro');
 
 // Um só fluxo de cadastro: abas trocam entre o lançamento de cripto e a
 // movimentação de dinheiro sem sair da página.
@@ -43,7 +43,7 @@ export default function NovoLancamento() {
     pedirSaida(() => {
       setSujo(false);
       const proxima = new URLSearchParams(params.toString());
-      if (nova === 'dinheiro') proxima.set('aba', 'dinheiro');
+      if (nova === 'cripto') proxima.set('aba', 'cripto');
       else proxima.delete('aba');
       const busca = proxima.toString();
       router.replace(`/nova${busca ? `?${busca}` : ''}`, { scroll: false });

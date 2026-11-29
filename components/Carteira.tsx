@@ -95,7 +95,7 @@ export default function Carteira() {
 
   // Deixa as telas mais usadas pré-carregadas para a navegação parecer instantânea.
   useEffect(() => {
-    router.prefetch('/nova');
+    router.prefetch('/nova?aba=cripto');
     router.prefetch('/analise');
     router.prefetch('/conta');
     router.prefetch('/');
@@ -221,14 +221,14 @@ export default function Carteira() {
       <IconeBotao
         icone={AddCircleLinear}
         rotulo='Novo lançamento'
-        onClick={() => router.push(comRetorno('/nova', deAtual))}
+        onClick={() => router.push(comRetorno('/nova?aba=cripto', deAtual))}
         className='sm:hidden'
       />
       <Button
         size='small'
         leadingIcon={AddCircleLinear}
         className='rounded-full max-sm:hidden'
-        onClick={() => router.push(comRetorno('/nova', deAtual))}
+        onClick={() => router.push(comRetorno('/nova?aba=cripto', deAtual))}
       >
         Nova
       </Button>
@@ -295,7 +295,7 @@ export default function Carteira() {
           titulo='Nenhum lançamento ainda'
           descricao='Registre sua primeira compra ou peça ajuda ao assistente.'
         >
-          <Button onClick={() => router.push(comRetorno('/nova', deAtual))} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
+          <Button onClick={() => router.push(comRetorno('/nova?aba=cripto', deAtual))} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
           <Button variant='secondary' onClick={abrirChat}>Falar com o assistente</Button>
         </EmptyState>
       ) : (
@@ -308,7 +308,7 @@ export default function Carteira() {
               titulo={temSaldo ? 'Nada com esses filtros' : 'Você não tem saldo em nenhum ativo'}
               descricao={temSaldo ? 'Ajuste os filtros para ver suas posições.' : 'Registre uma compra para começar a acompanhar suas posições.'}
             >
-              <Button onClick={() => router.push(comRetorno('/nova', deAtual))} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
+              <Button onClick={() => router.push(comRetorno('/nova?aba=cripto', deAtual))} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
             </EmptyState>
           ) : (
             <ListaAtivos

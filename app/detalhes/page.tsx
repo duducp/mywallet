@@ -163,7 +163,7 @@ function Conteudo() {
                   className='mt-6 w-full'
                   leadingIcon={MoneyBagLinear}
                   onClick={() => {
-                    const q = new URLSearchParams({ tipo: 'venda', simbolo: posicao.simbolo, plataforma: posicao.plataforma, de: retorno });
+                    const q = new URLSearchParams({ tipo: 'venda', simbolo: posicao.simbolo, plataforma: posicao.plataforma, de: retorno, aba: 'cripto' });
                     router.push('/nova?' + q.toString());
                   }}
                 >
