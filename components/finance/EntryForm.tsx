@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { categoriesOf, monthKey, type EntryType } from '@/lib/finance';
+import { fetchFinancialAccounts, fetchFinancialEntry } from '@/lib/finance-data';
 import { hoje, lerNumero, paraCampo, soNumeros } from '@/lib/util';
 import { destinoRetorno } from '@/lib/retorno';
 import { useSessao } from '@/lib/useSessao';
-import { useFinancialEntries } from '@/lib/use-finance';
+import { cx } from '@/utils/cx';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { PageHeader } from '@/components/ui/page-header';
@@ -21,12 +22,47 @@ import CampoData from '@/components/CampoData';
 
 const MAX_DESCRICAO = 120;
 
+// Categorias fixas: um chip selecionado, sem texto livre que possa virar vazio.
+function CategoryPicker({ type, value, onChange, error }: {
+  type: EntryType;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  return (
+    <div role='group' aria-label='Categoria' aria-describedby={error ? 'category-error' : undefined}>
+      <p className='text-body-medium text-text-primary'>Categoria</p>
+      <div className='mt-1.5 flex flex-wrap gap-1.5'>
+        {categoriesOf(type).map((categoria) => {
+          const ativo = categoria.value === value;
+          return (
+            <button
+              key={categoria.value}
+              type='button'
+              aria-pressed={ativo}
+              onClick={() => onChange(categoria.value)}
+              className={cx(
+                'rounded-full border px-3 py-1.5 text-caption-1-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                ativo
+                  ? 'border-accent-200 bg-accent-50 text-accent-700 dark:border-accent-800 dark:bg-accent-900/60 dark:text-accent-300'
+                  : 'border-border-button-default text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
+              )}
+            >
+              {categoria.label}
+            </button>
+          );
+        })}
+      </div>
+      {error ? <p id='category-error' className='mt-1.5 text-caption-1-regular text-text-error-primary'>{error}</p> : null}
+    </div>
+  );
+}
+
 export default function EntryForm({ id }: { id?: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const pronto = useSessao();
   const { mostrar } = useToast();
-  const { entries, loading } = useFinancialEntries();
 
   const de = params.get('de');
   const voltarPara = destinoRetorno(de, '/finance');
@@ -37,37 +73,48 @@ export default function EntryForm({ id }: { id?: string }) {
   const [category, setCategory] = useState('');
   const [account, setAccount] = useState('');
   const [occurredOn, setOccurredOn] = useState(hoje());
+  const [contas, setContas] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [carregando, setCarregando] = useState(!!id);
   const [errors, setErrors] = useState<{ description?: string; amount?: string; category?: string }>({});
-  const [carregado, setCarregado] = useState(!id);
-  const naoEncontrada = useRef(false);
 
-  // Preenche o formulário com a movimentação quando ela chega do cache/rede.
+  // Sugestões de conta: só as que já foram usadas, sem carregar a lista inteira.
   useEffect(() => {
-    if (!id || carregado) return;
-    const original = entries.find((e) => e.id === id);
-    if (!original) {
-      if (!loading && !naoEncontrada.current) {
-        naoEncontrada.current = true;
-        mostrar('Movimentação não encontrada.', 'erro');
-        router.replace(voltarPara);
-      }
-      return;
-    }
-    setType(original.type);
-    setDescription(original.description);
-    setAmount(paraCampo(original.amount));
-    setCategory(original.category);
-    setAccount(original.account ?? '');
-    setOccurredOn(original.occurred_on);
-    setCarregado(true);
-  }, [id, entries, loading, carregado, mostrar, router, voltarPara]);
+    let vivo = true;
+    fetchFinancialAccounts()
+      .then((lista) => { if (vivo) setContas(lista); })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, []);
 
-  const categorias = useMemo(() => categoriesOf(type), [type]);
-  const contas = useMemo(
-    () => [...new Set(entries.map((e) => e.account).filter((a): a is string => !!a))].sort(),
-    [entries],
-  );
+  // Edição: busca apenas a movimentação pedida, sem assinar realtime.
+  useEffect(() => {
+    if (!id) return;
+    let vivo = true;
+    setCarregando(true);
+    fetchFinancialEntry(id)
+      .then((original) => {
+        if (!vivo) return;
+        if (!original) {
+          mostrar('Movimentação não encontrada.', 'erro');
+          router.replace(voltarPara);
+          return;
+        }
+        setType(original.type);
+        setDescription(original.description);
+        setAmount(paraCampo(original.amount));
+        setCategory(original.category);
+        setAccount(original.account ?? '');
+        setOccurredOn(original.occurred_on);
+        setCarregando(false);
+      })
+      .catch((e: Error) => {
+        if (!vivo) return;
+        setCarregando(false);
+        mostrar('Erro ao carregar: ' + e.message, 'erro');
+      });
+    return () => { vivo = false; };
+  }, [id, mostrar, router, voltarPara]);
 
   function trocarTipo(novo: EntryType) {
     setType(novo);
@@ -106,7 +153,7 @@ export default function EntryForm({ id }: { id?: string }) {
     router.push(de ? voltarPara : `/finance?month=${monthKey(dados.occurred_on)}`);
   }
 
-  if (!pronto || (id && !carregado)) return <Skeleton className='h-64 rounded-3xl' />;
+  if (!pronto || (id && carregando)) return <Skeleton className='h-64 rounded-3xl' />;
 
   return (
     <div className='pb-4'>
@@ -152,16 +199,14 @@ export default function EntryForm({ id }: { id?: string }) {
           isInvalid={!!errors.amount}
           errorMessage={errors.amount}
         />
-        <CampoSugestoes
-          label='Categoria'
-          value={categorias.find((c) => c.value === category)?.label ?? ''}
-          onChange={(texto) => {
-            const achada = categorias.find((c) => c.label.toLowerCase() === texto.trim().toLowerCase());
-            setCategory(achada?.value ?? '');
-            if (achada && errors.category) setErrors((atual) => ({ ...atual, category: undefined }));
+        <CategoryPicker
+          type={type}
+          value={category}
+          error={errors.category}
+          onChange={(novo) => {
+            setCategory(novo);
+            if (errors.category) setErrors((atual) => ({ ...atual, category: undefined }));
           }}
-          sugestoes={categorias.map((c) => c.label)}
-          hint={errors.category}
         />
         <CampoSugestoes
           label='Conta'
@@ -170,7 +215,10 @@ export default function EntryForm({ id }: { id?: string }) {
           sugestoes={contas}
           placeholder='Opcional'
         />
-        <CampoData value={occurredOn} onChange={setOccurredOn} />
+        <div>
+          <span className='mb-1 block text-body-2-medium text-text-secondary'>Data</span>
+          <CampoData value={occurredOn} onChange={setOccurredOn} />
+        </div>
         <div className='flex gap-2'>
           <Button onClick={salvar} disabled={saving}>
             {saving ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar'}

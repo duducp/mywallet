@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AltArrowRightLinear, PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { categoryLabel, type FinancialEntry } from '@/lib/finance';
 import { comRetorno } from '@/lib/retorno';
@@ -17,8 +17,14 @@ export function EntryDialog({ entry, onFechar }: { entry: FinancialEntry | null;
   const router = useRouter();
   const { mostrar } = useToast();
   const [apagando, setApagando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   const entrada = entry?.type === 'income';
+
+  // Cada movimentação aberta começa com a exclusão desarmada.
+  useEffect(() => {
+    setConfirmando(false);
+  }, [entry]);
 
   async function apagar() {
     if (!entry || apagando) return;
@@ -53,6 +59,7 @@ export function EntryDialog({ entry, onFechar }: { entry: FinancialEntry | null;
               <dd className='truncate text-text-primary'>{entry.account || '-'}</dd>
             </div>
           </dl>
+
           <div className='flex flex-col gap-2'>
             <Button
               variant='secondary'
@@ -61,23 +68,37 @@ export function EntryDialog({ entry, onFechar }: { entry: FinancialEntry | null;
             >
               Editar
             </Button>
-            <Button
-              variant='secondary'
-              className='text-text-error-primary'
-              leadingIcon={apagando ? undefined : TrashBinTrashLinear}
-              disabled={apagando}
-              onClick={apagar}
-            >
-              {apagando ? <Spinner className='size-4' /> : 'Apagar'}
-            </Button>
+
+            {confirmando ? (
+              <div className='rounded-xl border border-border-error-default bg-background-tertiary-error p-3'>
+                <p className='text-body-2-regular text-text-secondary'>
+                  Apagar esta movimentação? Não dá para desfazer.
+                </p>
+                <div className='mt-2 flex gap-2'>
+                  <Button variant='danger' className='flex-1' onClick={apagar} disabled={apagando}>
+                    {apagando ? <><Spinner className='me-1.5' /> Apagando</> : 'Apagar'}
+                  </Button>
+                  <Button
+                    variant='secondary'
+                    className='flex-1'
+                    onClick={() => setConfirmando(false)}
+                    disabled={apagando}
+                  >
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant='secondary'
+                className='text-text-error-primary'
+                leadingIcon={TrashBinTrashLinear}
+                onClick={() => setConfirmando(true)}
+              >
+                Apagar
+              </Button>
+            )}
           </div>
-          <button
-            type='button'
-            onClick={onFechar}
-            className='flex items-center justify-center gap-1 text-caption-1-medium text-text-tertiary hover:text-text-primary'
-          >
-            Fechar <AltArrowRightLinear size={14} aria-hidden className='rotate-180' />
-          </button>
         </div>
       ) : null}
     </Dialog>

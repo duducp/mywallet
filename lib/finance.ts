@@ -13,7 +13,6 @@ export type FinancialEntry = {
 };
 
 export type FinanceSummary = { income: number; expense: number; balance: number };
-export type CategoryTotal = { category: string; total: number; share: number };
 
 type Categoria = { value: string; label: string };
 
@@ -79,17 +78,4 @@ export function summaryOf(entries: FinancialEntry[], month?: string): FinanceSum
     else expense += entry.amount;
   }
   return { income, expense, balance: income - expense };
-}
-
-export function totalsByCategory(entries: FinancialEntry[], month?: string): CategoryTotal[] {
-  const totais = new Map<string, number>();
-  let soma = 0;
-  for (const entry of entries) {
-    if (!noMes(entry, month)) continue;
-    totais.set(entry.category, (totais.get(entry.category) ?? 0) + entry.amount);
-    soma += entry.amount;
-  }
-  return [...totais.entries()]
-    .map(([category, total]) => ({ category, total, share: soma ? (total / soma) * 100 : 0 }))
-    .sort((a, b) => b.total - a.total);
 }

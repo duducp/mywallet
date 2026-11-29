@@ -32,7 +32,8 @@ export default function Finance() {
   const [filtro, setFiltro] = useState<Filtro>('all');
   const [aberta, setAberta] = useState<FinancialEntry | null>(null);
 
-  const mes = params.get('month') ?? currentMonth();
+  const mesBruto = params.get('month');
+  const mes = mesBruto && /^\d{4}-(0[1-9]|1[0-2])$/.test(mesBruto) ? mesBruto : currentMonth();
   const resumo = useMemo(() => summaryOf(entries, mes), [entries, mes]);
   const acumulado = useMemo(() => summaryOf(entries).balance, [entries]);
 
@@ -63,7 +64,19 @@ export default function Finance() {
       <PageHeader
         titulo='Finanças'
         subtitulo='Entradas e saídas do seu dinheiro'
-        acoes={<Button leadingIcon={AddCircleLinear} onClick={() => router.push('/finance/new')}>Nova movimentação</Button>}
+        acoes={(
+          <>
+            <IconeBotao
+              icone={AddCircleLinear}
+              rotulo='Nova movimentação'
+              onClick={() => router.push('/finance/new')}
+              className='sm:hidden'
+            />
+            <Button leadingIcon={AddCircleLinear} className='max-sm:hidden' onClick={() => router.push('/finance/new')}>
+              Nova movimentação
+            </Button>
+          </>
+        )}
       />
 
       <div className='mb-4 flex items-center justify-between gap-2'>
@@ -81,10 +94,14 @@ export default function Finance() {
         </button>
       ) : null}
 
-      <Surface className='mb-4 grid grid-cols-3 gap-3 p-4'>
+      <Surface className='mb-4 grid grid-cols-2 gap-4 p-4 sm:grid-cols-3'>
         <Stat rotulo='Entradas' valor={<Money valor={resumo.income} tom='sucesso' />} />
         <Stat rotulo='Saídas' valor={<Money valor={-resumo.expense} tom='erro' />} />
-        <Stat rotulo='Saldo do mês' valor={<Money valor={resumo.balance} />} />
+        <Stat
+          rotulo='Saldo do mês'
+          valor={<Money valor={resumo.balance} />}
+          className='col-span-2 sm:col-span-1'
+        />
       </Surface>
 
       <SegmentedControl
@@ -164,10 +181,10 @@ export default function Finance() {
               </section>
             ))}
 
-            <p className='flex items-center justify-between gap-2 px-1 text-caption-1-regular text-text-tertiary'>
-              <span>Saldo acumulado</span>
+            <Surface className='flex items-center justify-between gap-2 px-4 py-3'>
+              <span className='text-caption-1-regular text-text-tertiary'>Saldo acumulado</span>
               <Money valor={acumulado} className='text-body-2-medium tabular-nums' />
-            </p>
+            </Surface>
           </div>
         )}
       </div>
