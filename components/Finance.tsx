@@ -26,6 +26,7 @@ import { DataView } from '@/components/ui/data-view';
 import { EntryDialog } from '@/components/finance/EntryDialog';
 import { CartaoMovimentacao } from '@/components/finance/cartao-movimentacao';
 import { ContasCard } from '@/components/finance/ContasCard';
+import { DialogoDetalheConta } from '@/components/finance/DialogoDetalheConta';
 import { useColunasMovimentacoes } from '@/components/finance/colunas-movimentacoes';
 import { ChipFiltro } from '@/components/ui/chip-filtro';
 import { DialogoFiltrosDinheiro, type OrdemDinheiro } from '@/components/finance/dialogo-filtros-dinheiro';
@@ -40,6 +41,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const [conta, setConta] = useState('');
   const [ordem, setOrdem] = useState<OrdemDinheiro>('recentes');
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [detalheConta, setDetalheConta] = useState<string | null>(null);
   const [aberta, setAberta] = useState<FinancialEntry | null>(null);
 
   // Contas conhecidas vêm do próprio histórico (origem e destino).
@@ -205,7 +207,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         ) : null}
       </Surface>
 
-      {saldos.length ? <ContasCard saldos={saldos} ativa={conta} onSelecionar={setConta} /> : null}
+      {saldos.length ? <ContasCard saldos={saldos} ativa={conta} onAbrir={setDetalheConta} /> : null}
 
       <div className='mb-3 flex items-center justify-between gap-3'>
         <div className='min-w-0'>
@@ -320,6 +322,13 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         contas={contas}
         ordem={ordem}
         setOrdem={setOrdem}
+      />
+
+      <DialogoDetalheConta
+        conta={detalheConta}
+        entries={entries}
+        onFechar={() => setDetalheConta(null)}
+        onVerMovimentacoes={(nome) => { setConta(nome); setDetalheConta(null); }}
       />
     </div>
   );

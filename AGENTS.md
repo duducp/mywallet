@@ -82,8 +82,8 @@ components/
                  (resumo da cripto) no topo da Home
   finance/       EntryForm (entrada/saída/transferência), EntryDialog (detalhes,
                  editar, apagar), icons (ícone de cada categoria), colunas-
-                 movimentacoes e cartao-movimentacao (tabela e card da lista) e
-                 ContasCard (saldo por conta)
+                 movimentacoes e cartao-movimentacao (tabela e card da lista),
+                 ContasCard (saldo por conta) e DialogoDetalheConta
   carteira/      CartaoPatrimonio, CryptoMonthSummary (resumo do mês de cripto),
                  GraficoPatrimonio, DicasAssistente,
                  ListaAtivos, Sparkline e hook do histórico; peças da lista de
@@ -324,8 +324,9 @@ protegendo por `user_id`.
   Ela não entra em entradas/saídas (`summaryOf`) nem no caixa do patrimônio
   (`lib/patrimonio.ts`). O saldo por conta é derivado com `accountBalances`
   (entradas − saídas + transferências recebidas − enviadas), sem tabela própria,
-  e aparece no card “Saldo por conta” da aba Dinheiro (tocar na conta filtra
-  as movimentações)
+  e aparece no card “Saldo por conta” da aba Dinheiro (tocar na conta abre o
+  detalhe com saldo, entradas, saídas e transferências; “Ver movimentações”
+  aplica o filtro)
 - Rode `scripts/transfers.sql` no Supabase **antes** do deploy: sem ele, salvar
   transferência falha no banco (tipo e coluna novas)
 - RLS: políticas permissivas por `user_id` + restritivas `requires_approval`
@@ -337,8 +338,8 @@ protegendo por `user_id`.
   mês em `?month=AAAA-MM` (padrão o atual) no card **Resumo do mês** (badge,
   setas de mês, “Voltar para este mês”, entradas/saídas/saldo e o gráfico de
   **saídas por categoria** — top 4 + Outros, barras em `accent-500`); abaixo vêm
-  o card **Saldo por conta** (avatar com iniciais, total no rodapé e filtro ao
-  tocar) e a seção **Movimentações**, com contagem no cabeçalho,
+  o card **Saldo por conta** (avatar com iniciais, total no rodapé e detalhe em
+  diálogo ao tocar) e a seção **Movimentações**, com contagem no cabeçalho,
   botões **Filtros** (conta e ordem no diálogo) e **Nova**, filtro de tipo,
   tabela `DataView` no padrão do cripto (`# · Data · Descrição · Tipo ·
   Categoria · Conta · Valor`, card equivalente no mobile; o `#` é a posição no
@@ -626,7 +627,10 @@ protegendo por `user_id`.
   a resposta usa `no-store`, então cada deploy muda o script e dispara update
 - `components/pwa-register.tsx` registra o worker, verifica atualizações ao
   voltar o foco e mostra o toast “Nova versão disponível” com ação “Atualizar”
-  (o worker só ativa quando o usuário confirma)
+  (o worker só ativa quando o usuário confirma). Ao confirmar, o app pede
+  `skipWaiting` ao waiting, recarrega no `controllerchange` e, se a ativação
+  não concluir, retoma sem repetir o toast por 60 s — nunca recarrega no braço
+  com o worker ainda esperando (isso fazia o aviso voltar em loop)
 
 ## CoinGecko
 

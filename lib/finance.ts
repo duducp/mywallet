@@ -89,6 +89,47 @@ export function summaryOf(entries: FinancialEntry[], month?: string): FinanceSum
 
 export type AccountBalance = { account: string; balance: number };
 
+export type AccountSummary = AccountBalance & {
+  income: number;
+  expense: number;
+  transfersIn: number;
+  transfersOut: number;
+  count: number;
+};
+
+/** Retrato de uma conta: saldo, entradas, saídas, transferências e movimentações. */
+export function accountSummary(entries: FinancialEntry[], account: string): AccountSummary {
+  let income = 0;
+  let expense = 0;
+  let transfersIn = 0;
+  let transfersOut = 0;
+  let count = 0;
+
+  for (const entry of entries) {
+    const origem = entry.account?.trim();
+    const destino = entry.account_to?.trim();
+    const participa = entry.type === 'transfer'
+      ? origem === account || destino === account
+      : origem === account;
+    if (!participa) continue;
+    count++;
+    if (entry.type === 'income') income += entry.amount;
+    else if (entry.type === 'expense') expense += entry.amount;
+    else if (origem === account) transfersOut += entry.amount;
+    else transfersIn += entry.amount;
+  }
+
+  return {
+    account,
+    balance: income - expense - transfersOut + transfersIn,
+    income,
+    expense,
+    transfersIn,
+    transfersOut,
+    count,
+  };
+}
+
 /**
  * Saldo derivado por conta, sem tabela própria: entradas − saídas mais as
  * transferências recebidas e menos as enviadas.

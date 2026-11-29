@@ -12,10 +12,10 @@ const LIMITE = 5;
  * Saldo por conta derivado do histórico, na mesma estrutura de “Seus ativos”:
  * título de seção com contagem, card-lista e rodapé com o total.
  */
-export function ContasCard({ saldos, ativa, onSelecionar }: {
+export function ContasCard({ saldos, ativa, onAbrir }: {
   saldos: SaldoConta[];
   ativa: string;
-  onSelecionar: (conta: string) => void;
+  onAbrir: (conta: string) => void;
 }) {
   const [expandido, setExpandido] = useState(false);
   const total = useMemo(() => saldos.reduce((soma, conta) => soma + conta.balance, 0), [saldos]);
@@ -39,8 +39,8 @@ export function ContasCard({ saldos, ativa, onSelecionar }: {
             <li key={account}>
               <button
                 type='button'
-                aria-pressed={selecionada}
-                onClick={() => onSelecionar(selecionada ? '' : account)}
+                onClick={() => onAbrir(account)}
+                aria-label={`Ver detalhes da conta ${account}`}
                 className={cx(
                   'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring',
                   selecionada ? 'bg-accent-50 dark:bg-accent-900/40' : 'hover:bg-background-secondary-hover',
