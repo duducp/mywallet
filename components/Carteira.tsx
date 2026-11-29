@@ -237,7 +237,7 @@ export default function Carteira() {
     <div className='pb-4'>
       <PageHeader
         titulo='Carteira'
-        subtitulo='Cripto, lançamentos e dinheiro'
+        subtitulo='Suas posições de cripto e o seu dinheiro em um só lugar'
       />
 
       {!carregando && !semDados && semCot > 0 && aba !== 'dinheiro' && (
