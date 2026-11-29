@@ -325,11 +325,14 @@ protegendo por `user_id`.
   `lib/finance-cache.ts` (separado de `lib/cache.ts` para salvar um lançamento
   não apagar as movimentações) e limpa no `limparSessaoLocal()`
 - A aba **Dinheiro** (`/carteira?aba=dinheiro`, `Finance` embutido) mostra o
-  mês em `?month=AAAA-MM` (padrão o atual), setas de mês,
-  “Voltar para este mês”, resumo de entradas/saídas/saldo, filtro por tipo,
+  mês em `?month=AAAA-MM` (padrão o atual) no card **Resumo do mês** (badge,
+  setas de mês, “Voltar para este mês”, entradas/saídas/saldo); abaixo vêm o
+  card **Contas** e a seção **Movimentações**, com contagem no cabeçalho,
+  botões **Filtros** (conta e ordem no diálogo) e **Nova**, filtro de tipo,
   lista agrupada por dia e “Saldo acumulado”; clicar numa linha abre
-  `EntryDialog` com editar e apagar. `/finance` apenas redireciona para essa
-  aba (preservando `?month=`)
+  `EntryDialog` com editar e apagar. O cabeçalho e as ações seguem o padrão da
+  aba Cripto; `/finance` apenas redireciona para essa aba (preservando
+  `?month=`)
 - `/finance/new` (aceita `?type=income|expense`) apenas redireciona para
   `/nova?aba=dinheiro`; `/finance/edit/[id]` usa `EntryForm`. A edição busca só
   a movimentação pedida (sem montar a lista nem assinar realtime) e salvar
@@ -345,7 +348,7 @@ protegendo por `user_id`.
   dinheiro em `components/finance/icons.tsx`
 - A Home mostra, entre o card de patrimônio e as dicas, o **CryptoOverview**
   (valor de mercado, investido e resultado não realizado, com “Ver carteira”) e
-  o **FinanceOverview** (saldo do mês, entradas/saídas e “Ver dinheiro”); os dois
+  o **FinanceOverview** (saldo do mês, entradas/saídas e “Ver carteira”); os dois
   seguem o mesmo desenho: badge, título em caption, CTA em pill, divisória e
   métricas. Esses valores são dados do usuário e obedecem ao olho (`Money`). O
   saldo acumulado também entra no patrimônio total do card acima

@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear,
-  ArrowRightDownLinear, ArrowRightUpLinear, BillListLinear, TransferHorizontalLinear, WalletLinear,
+  ArrowRightDownLinear, ArrowRightUpLinear, BillListLinear, FilterLinear,
+  TransferHorizontalLinear, WadOfMoneyLinear, WalletLinear,
 } from 'solar-icon-set';
 import { useFinancialEntries } from '@/lib/use-finance';
 import {
@@ -24,6 +25,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton, SkeletonLinhas } from '@/components/ui/skeleton';
 import { IconeBotao } from '@/components/ui/icone-botao';
 import { EntryDialog } from '@/components/finance/EntryDialog';
+import { ChipFiltro } from '@/components/ui/chip-filtro';
+import { DialogoFiltrosDinheiro, type OrdemDinheiro } from '@/components/finance/dialogo-filtros-dinheiro';
 
 type Filtro = 'all' | EntryKind;
 
@@ -32,7 +35,18 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const params = useSearchParams();
   const { entries, loading, loadError, reload } = useFinancialEntries();
   const [filtro, setFiltro] = useState<Filtro>('all');
+  const [conta, setConta] = useState('');
+  const [ordem, setOrdem] = useState<OrdemDinheiro>('recentes');
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [aberta, setAberta] = useState<FinancialEntry | null>(null);
+
+  // Contas conhecidas vêm do próprio histórico (origem e destino).
+  const contas = useMemo(() => {
+    const nomes = entries
+      .flatMap((e) => [e.account, e.account_to])
+      .filter((nome): nome is string => typeof nome === 'string' && nome.trim() !== '');
+    return [...new Set(nomes)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }, [entries]);
 
   const mesBruto = params.get('month');
   const mes = mesBruto && /^\d{4}-(0[1-9]|1[0-2])$/.test(mesBruto) ? mesBruto : currentMonth();
@@ -45,12 +59,15 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
     router.replace(url, { scroll: false });
   }
 
-  const visiveis = useMemo(
-    () => entries
+  const nFiltros = (conta ? 1 : 0) + (filtro !== 'all' ? 1 : 0);
+
+  const visiveis = useMemo(() => {
+    const lista = entries
       .filter((e) => monthKey(e.occurred_on) === mes)
-      .filter((e) => filtro === 'all' || e.type === filtro),
-    [entries, mes, filtro],
-  );
+      .filter((e) => filtro === 'all' || e.type === filtro)
+      .filter((e) => !conta || (e.type === 'transfer' ? e.account === conta || e.account_to === conta : e.account === conta));
+    return ordem === 'antigas' ? [...lista].reverse() : lista;
+  }, [entries, mes, filtro, conta, ordem]);
 
   const porDia = useMemo(() => {
     const mapa = new Map<string, FinancialEntry[]>();
@@ -77,47 +94,60 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         onClick={() => router.push(novaMovimentacao)}
         className='sm:hidden'
       />
-      <Button leadingIcon={AddCircleLinear} className='max-sm:hidden' onClick={() => router.push(novaMovimentacao)}>
-        Nova movimentação
+      <Button size='small' leadingIcon={AddCircleLinear} className='rounded-full max-sm:hidden' onClick={() => router.push(novaMovimentacao)}>
+        Nova
       </Button>
     </>
   );
 
   return (
     <div className={embedded ? '' : 'pb-4'}>
-      {embedded ? (
-        <div className='mb-3 flex justify-end gap-2'>{acoesNova}</div>
-      ) : (
+      {embedded ? null : (
         <PageHeader
           titulo='Dinheiro'
           subtitulo='Entradas, saídas e transferências do seu dinheiro'
-          acoes={acoesNova}
         />
       )}
 
-      <div className='mb-4 flex items-center justify-between gap-2'>
-        <IconeBotao icone={AltArrowLeftLinear} rotulo='Mês anterior' onClick={() => irParaMes(shiftMonth(mes, -1))} />
-        <p className='text-body-2-medium capitalize text-text-primary'>{monthLabel(mes)}</p>
-        <IconeBotao icone={AltArrowRightLinear} rotulo='Próximo mês' onClick={() => irParaMes(shiftMonth(mes, 1))} />
-      </div>
-      {mes !== currentMonth() ? (
-        <button
-          type='button'
-          onClick={() => irParaMes(currentMonth())}
-          className='mb-3 text-caption-1-medium text-accent-600 hover:underline dark:text-accent-400'
-        >
-          Voltar para este mês
-        </button>
-      ) : null}
+      <Surface className='mb-4 p-4'>
+        <div className='flex items-center justify-between gap-3'>
+          <div className='flex min-w-0 items-center gap-2.5'>
+            <span
+              className='grid size-8 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
+              aria-hidden
+            >
+              <WadOfMoneyLinear size={16} />
+            </span>
+            <div className='min-w-0'>
+              <p className='truncate text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Resumo do mês</p>
+              <p className='truncate text-caption-1-regular capitalize text-text-tertiary'>{monthLabel(mes)}</p>
+            </div>
+          </div>
+          <div className='flex shrink-0 items-center gap-1'>
+            <IconeBotao icone={AltArrowLeftLinear} rotulo='Mês anterior' onClick={() => irParaMes(shiftMonth(mes, -1))} />
+            <IconeBotao icone={AltArrowRightLinear} rotulo='Próximo mês' onClick={() => irParaMes(shiftMonth(mes, 1))} />
+          </div>
+        </div>
 
-      <Surface className='mb-4 grid grid-cols-2 gap-4 p-4 sm:grid-cols-3'>
-        <Stat rotulo='Entradas' valor={<Money valor={resumo.income} tom='sucesso' />} />
-        <Stat rotulo='Saídas' valor={<Money valor={-resumo.expense} tom='erro' />} />
-        <Stat
-          rotulo='Saldo do mês'
-          valor={<Money valor={resumo.balance} />}
-          className='col-span-2 sm:col-span-1'
-        />
+        <div className='mt-4 grid grid-cols-2 gap-4 border-t border-separator-border pt-4 sm:grid-cols-3'>
+          <Stat rotulo='Entradas' valor={<Money valor={resumo.income} tom='sucesso' />} />
+          <Stat rotulo='Saídas' valor={<Money valor={-resumo.expense} tom='erro' />} />
+          <Stat
+            rotulo='Saldo do mês'
+            valor={<Money valor={resumo.balance} />}
+            className='col-span-2 sm:col-span-1'
+          />
+        </div>
+
+        {mes !== currentMonth() ? (
+          <button
+            type='button'
+            onClick={() => irParaMes(currentMonth())}
+            className='mt-3 text-caption-1-medium text-accent-600 hover:underline dark:text-accent-400'
+          >
+            Voltar para este mês
+          </button>
+        ) : null}
       </Surface>
 
       {saldos.length ? (
@@ -140,6 +170,42 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
             ))}
           </ul>
         </Surface>
+      ) : null}
+
+      <div className='mb-3 flex items-center justify-between gap-3'>
+        <div className='min-w-0'>
+          <h2 className='text-title-3-semibold text-text-primary'>Movimentações</h2>
+          <p className='text-caption-1-regular text-text-tertiary'>
+            {visiveis.length} {visiveis.length === 1 ? 'movimentação' : 'movimentações'}
+          </p>
+        </div>
+        <div className='flex shrink-0 items-center gap-2'>
+          <Button
+            variant='secondary'
+            size='small'
+            leadingIcon={FilterLinear}
+            onClick={() => setFiltrosAbertos(true)}
+            className='rounded-full'
+          >
+            Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
+          </Button>
+          {acoesNova}
+        </div>
+      </div>
+
+      {conta ? (
+        <div className='mb-3 flex flex-wrap items-center gap-1.5'>
+          <ChipFiltro onLimpar={() => setConta('')}>{conta}</ChipFiltro>
+          {filtro !== 'all' ? (
+            <button
+              type='button'
+              onClick={() => { setFiltro('all'); setConta(''); }}
+              className='px-2 text-caption-1-medium text-text-tertiary underline-offset-2 hover:underline'
+            >
+              Limpar tudo
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <SegmentedControl
@@ -169,13 +235,23 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
             <Button variant='secondary' onClick={() => reload(true)}>Tentar de novo</Button>
           </EmptyState>
         ) : !visiveis.length ? (
-          <EmptyState
-            icone={BillListLinear}
-            titulo='Nenhuma movimentação neste mês'
-            descricao='Registre uma entrada, saída ou transferência para acompanhar o saldo.'
-          >
-            <Button leadingIcon={AddCircleLinear} onClick={() => router.push(novaMovimentacao)}>Nova movimentação</Button>
-          </EmptyState>
+          nFiltros > 0 ? (
+            <EmptyState
+              icone={FilterLinear}
+              titulo='Nada com esses filtros'
+              descricao='Ajuste ou limpe os filtros para ver suas movimentações.'
+            >
+              <Button variant='secondary' onClick={() => { setFiltro('all'); setConta(''); }}>Limpar filtros</Button>
+            </EmptyState>
+          ) : (
+            <EmptyState
+              icone={BillListLinear}
+              titulo='Nenhuma movimentação neste mês'
+              descricao='Registre uma entrada, saída ou transferência para acompanhar o saldo.'
+            >
+              <Button leadingIcon={AddCircleLinear} onClick={() => router.push(novaMovimentacao)}>Nova movimentação</Button>
+            </EmptyState>
+          )
         ) : (
           <div className='flex flex-col gap-4'>
             {porDia.map(([dia, itens]) => (
@@ -236,6 +312,16 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
       </div>
 
       <EntryDialog entry={aberta} onFechar={() => setAberta(null)} />
+
+      <DialogoFiltrosDinheiro
+        aberto={filtrosAbertos}
+        onFechar={() => setFiltrosAbertos(false)}
+        conta={conta}
+        setConta={setConta}
+        contas={contas}
+        ordem={ordem}
+        setOrdem={setOrdem}
+      />
     </div>
   );
 }

@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowDownLinear, AltArrowUpLinear, CloseCircleLinear, FilterLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowDownLinear, AltArrowUpLinear, FilterLinear } from 'solar-icon-set';
 import type { Lancamento } from '@/lib/supabase';
 import { EPS, totalLancamento, type Posicao } from '@/lib/carteira';
 import { fmtData } from '@/lib/util';
 import { useDadosCarteira } from '@/lib/use-carteira';
 import { comRetorno } from '@/lib/retorno';
-import { ComTooltip } from '@/components/ui/icone-botao';
+import { ChipFiltro } from '@/components/ui/chip-filtro';
 import { Button } from '@/components/base/buttons/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -241,10 +241,10 @@ export default function Carteira() {
 
       {nFiltros > 0 && aba !== 'dinheiro' && (
         <div className='mb-3 flex flex-wrap gap-1.5'>
-          {filtro.ativo && <Chip onLimpar={() => setFiltro((p) => ({ ...p, ativo: '' }))}>{filtro.ativo}</Chip>}
-          {filtro.plataforma && <Chip onLimpar={() => setFiltro((p) => ({ ...p, plataforma: '' }))}>{filtro.plataforma}</Chip>}
-          {filtro.de && <Chip onLimpar={() => setFiltro((p) => ({ ...p, de: '' }))}>de {fmtData(filtro.de)}</Chip>}
-          {filtro.ate && <Chip onLimpar={() => setFiltro((p) => ({ ...p, ate: '' }))}>até {fmtData(filtro.ate)}</Chip>}
+          {filtro.ativo && <ChipFiltro onLimpar={() => setFiltro((p) => ({ ...p, ativo: '' }))}>{filtro.ativo}</ChipFiltro>}
+          {filtro.plataforma && <ChipFiltro onLimpar={() => setFiltro((p) => ({ ...p, plataforma: '' }))}>{filtro.plataforma}</ChipFiltro>}
+          {filtro.de && <ChipFiltro onLimpar={() => setFiltro((p) => ({ ...p, de: '' }))}>de {fmtData(filtro.de)}</ChipFiltro>}
+          {filtro.ate && <ChipFiltro onLimpar={() => setFiltro((p) => ({ ...p, ate: '' }))}>até {fmtData(filtro.ate)}</ChipFiltro>}
           <button type='button' onClick={() => setFiltro(FILTRO_VAZIO)} className='px-2 text-caption-1-medium text-text-tertiary underline-offset-2 hover:underline'>
             Limpar tudo
           </button>
@@ -374,18 +374,5 @@ export default function Carteira() {
         onVender={venderPosicao}
       />
     </div>
-  );
-}
-
-function Chip({ children, onLimpar }: { children: React.ReactNode; onLimpar: () => void }) {
-  return (
-    <span className='inline-flex items-center gap-1 rounded-full border border-border-button-default bg-background-secondary-default pe-1 ps-2.5 py-1 text-caption-1-medium text-text-secondary'>
-      {children}
-      <ComTooltip rotulo='Remover filtro'>
-        <button type='button' onClick={onLimpar} aria-label='Remover filtro' className='grid size-4 place-items-center rounded-full hover:bg-background-tertiary-hover'>
-          <CloseCircleLinear size={12} />
-        </button>
-      </ComTooltip>
-    </span>
   );
 }
