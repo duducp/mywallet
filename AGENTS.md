@@ -373,8 +373,8 @@ protegendo por `user_id`.
   `movimentacao` incluem `id` para desfazer (tabela `lancamentos` ou
   `financial_entries`)
 - `consultar_carteira` também devolve o dinheiro em conta (entradas − saídas),
-  exibido no card da carteira; compra/venda de cripto nunca vira movimentação
-  de dinheiro
+  exibido no card da carteira, e aceita `mes` (AAAA-MM) para o recorte mensal;
+  compra/venda de cripto nunca vira movimentação de dinheiro
 - **Nunca** renderize HTML/markup gerado pelo modelo (`dangerouslySetInnerHTML`
   é proibido); Markdown leve vai por `components/ui/texto-rico.tsx`
 - O `ui` não volta para o modelo; o histórico enviado à IA é só

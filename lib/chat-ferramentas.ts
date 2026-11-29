@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
 import { calcularCarteira, ordenar, EPS } from '@/lib/carteira';
-import { categoriesOf, categoryLabel, type EntryType } from '@/lib/finance';
+import { categoriesOf, categoryLabel, shiftMonth, type EntryType } from '@/lib/finance';
 import { atualizarPrecos } from '@/lib/precos';
 import { MOEDAS } from '@/lib/util';
 import { historico, precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
@@ -17,26 +17,45 @@ export const dataOk = (d: string) => d.length === 10 && !isNaN(Date.parse(d));
 const r2 = (v: number) => v.toFixed(2);
 const q8 = (v: number) => Number(v.toFixed(8));
 
+const semAcento = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 // Aceita o valor tecnico ('food'), o rotulo em pt-BR ('Alimentação') ou nada.
 function categoriaValida(type: EntryType, bruta: string): string {
-  const alvo = bruta.trim().toLowerCase();
+  const alvo = semAcento(bruta);
   if (!alvo) return 'other';
   const lista = categoriesOf(type);
   const achada = lista.find(
-    (c) => c.value === alvo || c.label.toLowerCase() === alvo,
+    (c) => semAcento(c.value) === alvo || semAcento(c.label) === alvo,
   );
   return achada?.value ?? 'other';
 }
 
-async function resumoDinheiro(sb: SupabaseClient) {
-  const { data, error } = await sb.from('financial_entries').select('type, amount');
-  if (error) return null;
+const mesOk = (m: string) => /^\d{4}-\d{2}$/.test(m);
+
+// Tabela ainda não criada (código antes do SQL): o app continua funcionando.
+const tabelaAusente = (e: { code?: string; message?: string } | null) =>
+  e?.code === '42P01' || e?.code === 'PGRST205' || /relation .* does not exist/i.test(e?.message ?? '');
+
+/** Entradas − saídas de dinheiro, de um mês (AAAA-MM) ou de todo o histórico. */
+async function resumoDinheiro(sb: SupabaseClient, mes?: string) {
   let entradas = 0;
   let saidas = 0;
-  for (const linha of data ?? []) {
-    const valor = Number((linha as { amount?: number }).amount ?? 0);
-    if ((linha as { type?: string }).type === 'income') entradas += valor;
-    else saidas += valor;
+  for (let de = 0; ; de += 1000) {
+    // Ordem fixa: páginas sem ORDER BY podem repetir ou pular linhas.
+    let consulta = sb.from('financial_entries').select('type, amount').order('id');
+    if (mes) {
+      consulta = consulta
+        .gte('occurred_on', `${mes}-01`)
+        .lt('occurred_on', `${shiftMonth(mes, 1)}-01`);
+    }
+    const { data, error } = await consulta.range(de, de + 999);
+    if (error) return null;
+    for (const linha of data ?? []) {
+      const valor = Number((linha as { amount?: number }).amount ?? 0);
+      if ((linha as { type?: string }).type === 'income') entradas += valor;
+      else saidas += valor;
+    }
+    if (!data || data.length < 1000) break;
   }
   return { entradas: Number(r2(entradas)), saidas: Number(r2(saidas)), saldo: Number(r2(entradas - saidas)) };
 }
@@ -149,8 +168,13 @@ const TOOLS = [
   },
   {
     name: 'consultar_carteira',
-    description: 'Mostra a carteira do usuario: saldo por ativo e plataforma, preco medio, lucro ou prejuizo, lucro realizado e os ultimos lancamentos (compras e vendas).',
-    input_schema: { type: 'object', properties: {} },
+    description: 'Mostra a carteira do usuario: saldo por ativo e plataforma, preco medio, lucro ou prejuizo, lucro realizado, os ultimos lancamentos (compras e vendas) e o dinheiro em conta (entradas - saidas). Com o parametro mes, inclui entradas, saidas e saldo daquele mes.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        mes: { type: 'string', description: 'Mes no formato AAAA-MM para ver entradas, saidas e saldo daquele mes (opcional)' },
+      },
+    },
   },
   {
     name: 'fora_do_escopo',
@@ -169,7 +193,9 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
   try {
     if (nome === 'consultar_carteira') {
       const [ls, cs] = await Promise.all([buscarLancamentos(sb), buscarCotacoes(sb)]);
+      const mes = txt(input.mes);
       const dinheiro = await resumoDinheiro(sb);
+      const dinheiroNoMes = mesOk(mes) ? await resumoDinheiro(sb, mes) : null;
       const { posicoes, resultado } = calcularCarteira(ls, cs);
       const abertas = posicoes.filter((p) => Math.abs(p.saldo) > EPS).map((p) => ({
         simbolo: p.simbolo, plataforma: p.plataforma, saldo: q8(p.saldo), preco_medio: p.medio, custo: p.custo,
@@ -182,7 +208,13 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
         resultado: l.tipo === 'venda' ? resultado.get(l.id) ?? null : undefined,
       }));
       return {
-        texto: JSON.stringify({ posicoes_em_carteira: abertas, lucro_realizado_total: realizado, dinheiro_em_conta: dinheiro, ultimos_lancamentos: ultimos }),
+        texto: JSON.stringify({
+          posicoes_em_carteira: abertas,
+          lucro_realizado_total: realizado,
+          dinheiro_em_conta: dinheiro,
+          ...(dinheiroNoMes ? { dinheiro_no_mes: { mes, ...dinheiroNoMes } } : {}),
+          ultimos_lancamentos: ultimos,
+        }),
         ui: [{
           tipo: 'carteira',
           realizado,
@@ -414,7 +446,13 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
         account: conta || null,
         occurred_on: data,
       }).select('id').single();
-      if (error) return { texto: 'Erro: ' + error.message };
+      if (error) {
+        return {
+          texto: tabelaAusente(error)
+            ? 'O controle de dinheiro ainda nao foi configurado no banco (falta rodar o SQL de financial_entries).'
+            : 'Erro: ' + error.message,
+        };
+      }
       const rotulo = movimento === 'entrada' ? 'Entrada' : 'Saida';
       return {
         texto: `${rotulo} registrada: ${descricao} em ${data}, R$ ${r2(valorFinal)} (categoria: ${categoryLabel(type, categoria)}${conta ? `, conta: ${conta}` : ''}).`,

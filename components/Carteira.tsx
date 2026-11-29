@@ -26,6 +26,8 @@ import { DialogoApagarLancamento } from '@/components/carteira/dialogo-apagar';
 import { DialogoDetalheLancamento, DialogoDetalhePosicao } from '@/components/carteira/dialogos-detalhe';
 
 type Aba = 'lancamentos' | 'posicoes' | 'dinheiro';
+const abaDe = (url: string | null): Aba =>
+  url === 'lancamentos' ? 'lancamentos' : url === 'dinheiro' ? 'dinheiro' : 'posicoes';
 type Dir = 'asc' | 'desc';
 type CampoL = 'data' | 'numero' | 'valor' | 'resultado' | 'cotacao' | 'quantidade';
 type CampoP = 'custo' | 'lucro' | 'cotacao' | 'saldo' | 'ativo';
@@ -65,7 +67,7 @@ export default function Carteira() {
   const abaUrl = searchParams.get('aba');
   const { abrirChat } = useShell();
   const { lancs, posicoes, resultado, series7d, carregando, erroCarga, carregar } = useDadosCarteira();
-  const [aba, setAba] = useState<Aba>(abaUrl === 'lancamentos' ? 'lancamentos' : abaUrl === 'dinheiro' ? 'dinheiro' : 'posicoes');
+  const [aba, setAba] = useState<Aba>(() => abaDe(abaUrl));
   const [filtro, setFiltro] = useState<FiltroCarteira>(FILTRO_VAZIO);
   const [visiveisL, setVisiveisL] = useState(PAGINA_LANCAMENTOS);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
@@ -77,7 +79,7 @@ export default function Carteira() {
 
   // Mantém a aba sincronizada com a URL (Ativos / Lançamentos / Dinheiro).
   useEffect(() => {
-    setAba(abaUrl === 'lancamentos' ? 'lancamentos' : abaUrl === 'dinheiro' ? 'dinheiro' : 'posicoes');
+    setAba(abaDe(abaUrl));
   }, [abaUrl]);
 
   // Filtro ou ordenação novos voltam para o primeiro bloco da lista.

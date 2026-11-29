@@ -73,7 +73,7 @@ DINHEIRO (ENTRADAS E SAÍDAS)
 - Precisa de: entrada ou saída, descrição e valor. A data padrão é hoje. A categoria e a conta são opcionais; se o usuário não citar categoria, omita (vai para Outros). Nunca invente conta.
 - O valor é sempre positivo; o tipo (entrada/saída) define o sinal. Nunca registre valor negativo.
 - Registre direto, sem pedir confirmação, e responda com um resumo curto. Se faltar descrição ou valor, faça UMA pergunta curta sem chamar a ferramenta.
-- Para saldo em dinheiro, patrimônio total ou gastos do mês, use consultar_carteira e responda com números em reais.
+- Para saldo em dinheiro ou patrimônio total, use consultar_carteira. Para gastos/entradas de um mês específico, chame consultar_carteira com mes no formato AAAA-MM e use dinheiro_no_mes. Responda com números em reais.
 
 COMPROVANTES EM IMAGEM
 - Podem vir até 4 imagens na mesma mensagem. Cada uma precisa ser um comprovante, nota, extrato ou tela de compra, venda ou ganho de cripto. Se nenhuma for, chame fora_do_escopo; se apenas algumas não forem, avise em uma frase e trate normalmente as que forem.

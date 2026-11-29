@@ -8,5 +8,9 @@ export default async function FinancePage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const { month } = await searchParams;
-  redirect(month ? `/carteira?aba=dinheiro&month=${month}` : '/carteira?aba=dinheiro');
+  redirect(
+    month
+      ? `/carteira?aba=dinheiro&month=${encodeURIComponent(month)}`
+      : '/carteira?aba=dinheiro',
+  );
 }

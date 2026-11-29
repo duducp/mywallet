@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FinancialEntry } from '@/lib/finance';
 import { fetchFinancialEntries } from '@/lib/finance-data';
-import { readFinanceCache, writeFinanceCache } from '@/lib/finance-cache';
+import { financeCacheFresco, readFinanceCache, writeFinanceCache } from '@/lib/finance-cache';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import { useToast } from '@/components/ui/toast';
 
 // Movimentações financeiras: busca, cache, realtime e recarga manual.
-export function useFinancialEntries() {
+// `silencioso` evita toast em telas que só usam o saldo (ex.: Home).
+export function useFinancialEntries({ silencioso = false }: { silencioso?: boolean } = {}) {
   const { mostrar } = useToast();
   const [entries, setEntries] = useState<FinancialEntry[]>(() => readFinanceCache() ?? []);
   const [loading, setLoading] = useState(() => !readFinanceCache());
@@ -28,16 +29,21 @@ export function useFinancialEntries() {
     } catch (e) {
       if (id !== requisicaoRef.current) return;
       setLoadError(true);
-      mostrar('Erro ao carregar movimentações: ' + (e as Error).message, 'erro');
+      if (!silencioso) mostrar('Erro ao carregar movimentações: ' + (e as Error).message, 'erro');
     } finally {
       if (id === requisicaoRef.current) setLoading(false);
     }
-  }, [mostrar]);
+  }, [mostrar, silencioso]);
 
   // Resposta atrasada não pode tocar em estado depois da saída.
   useEffect(() => () => { requisicaoRef.current += 1; }, []);
 
-  useEffect(() => { void reload(); }, [reload]);
+  // Cache recente (troca de tela) evita baixar tudo de novo; realtime, foco
+  // e o intervalo continuam revalidando.
+  useEffect(() => {
+    if (financeCacheFresco()) return;
+    void reload();
+  }, [reload]);
 
   useAutoRefresh(
     useCallback(() => { void reload(); }, [reload]),

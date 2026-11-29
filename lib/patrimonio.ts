@@ -6,19 +6,32 @@ import type { PontoPatrimonio } from '@/lib/historico-carteira';
 // mesma moeda do app (BRL). Nada aqui inventa dado: sem movimentação o caixa é
 // zero.
 
-export type PatrimonioResumo = { crypto: number; cash: number; total: number };
+const DIA_MS = 86_400_000;
 
-export function resumoPatrimonio(crypto: number, entries: FinancialEntry[]): PatrimonioResumo {
-  let cash = 0;
-  for (const entry of entries) {
-    cash += entry.type === 'income' ? entry.amount : -entry.amount;
-  }
-  return { crypto, cash, total: crypto + cash };
+/**
+ * Data local (AAAA-MM-DD) de um timestamp. As movimentações são gravadas no
+ * calendário local, então o caixa é comparado por dia local — diferente dos
+ * preços, que seguem o dia UTC da CoinGecko.
+ */
+function diaLocal(t: number): string {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Data UTC (AAAA-MM-DD) de um timestamp, igual à série de preços. */
-function diaUTC(t: number): string {
-  return new Date(t).toISOString().slice(0, 10);
+/** Soma o caixa acumulado até o dia de cada amostra. */
+function serieComCaixa(amostras: number[], entries: FinancialEntry[]): PontoPatrimonio[] {
+  const ordenadas = [...entries].sort((a, b) => a.occurred_on.localeCompare(b.occurred_on));
+  let cursor = 0;
+  let saldo = 0;
+
+  return amostras.map((t) => {
+    const dia = diaLocal(t);
+    while (cursor < ordenadas.length && ordenadas[cursor].occurred_on <= dia) {
+      saldo += ordenadas[cursor].type === 'income' ? ordenadas[cursor].amount : -ordenadas[cursor].amount;
+      cursor++;
+    }
+    return { t, valor: saldo };
+  });
 }
 
 /**
@@ -35,18 +48,39 @@ export function montarSerieTotal({
 }): PontoPatrimonio[] {
   if (!pontos.length || !entries.length) return pontos;
 
-  const ordenadas = [...entries].sort((a, b) => a.occurred_on.localeCompare(b.occurred_on));
-  let cursor = 0;
-  let saldo = 0;
+  const caixa = serieComCaixa(pontos.map((p) => p.t), entries);
+  return pontos.map((ponto, i) => ({ t: ponto.t, valor: ponto.valor + caixa[i].valor }));
+}
 
-  return pontos.map((ponto) => {
-    const dia = diaUTC(ponto.t);
-    while (cursor < ordenadas.length && ordenadas[cursor].occurred_on <= dia) {
-      saldo += ordenadas[cursor].type === 'income' ? ordenadas[cursor].amount : -ordenadas[cursor].amount;
-      cursor++;
-    }
-    return { t: ponto.t, valor: ponto.valor + saldo };
-  });
+/**
+ * Série diária só de dinheiro, para quem ainda não tem série de cripto (ou só
+ * tem dinheiro). O gráfico deixa de ficar vazio quando existe histórico de
+ * caixa.
+ */
+export function montarSerieCaixa({
+  entries,
+  inicio,
+  fim = Date.now(),
+}: {
+  entries: FinancialEntry[];
+  inicio: number;
+  fim?: number;
+}): PontoPatrimonio[] {
+  if (!entries.length) return [];
+
+  const primeiro = entries.reduce(
+    (menor, e) => (e.occurred_on < menor ? e.occurred_on : menor),
+    entries[0].occurred_on,
+  );
+  const inicioMs = Math.max(inicio, Date.parse(`${primeiro}T00:00:00`));
+  if (!(inicioMs < fim)) return [];
+
+  const amostras: number[] = [];
+  for (let t = inicioMs; t < fim; t += DIA_MS) amostras.push(t);
+  amostras.push(fim);
+  if (amostras.length < 2) return [];
+
+  return serieComCaixa(amostras, entries);
 }
 
 /**

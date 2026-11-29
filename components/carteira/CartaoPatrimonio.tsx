@@ -10,7 +10,7 @@ import {
   variacaoDaSerie,
   type Periodo,
 } from '@/lib/historico-carteira';
-import { coberturaTotal, montarSerieTotal } from '@/lib/patrimonio';
+import { coberturaTotal, montarSerieCaixa, montarSerieTotal } from '@/lib/patrimonio';
 import type { FinancialEntry } from '@/lib/finance';
 import { cx } from '@/utils/cx';
 import { Surface } from '@/components/ui/surface';
@@ -145,16 +145,23 @@ export function CartaoPatrimonio({
     [lancs, series, precosAtuais, janela.inicio],
   );
 
-  // O gráfico soma o caixa ao valor das posições em cada dia.
+  // Sem série de cripto, o gráfico ainda mostra o histórico do caixa.
+  const somenteCaixa = pontos.length === 0 && entries.length > 0;
   const pontosTotal = useMemo(
-    () => montarSerieTotal({ pontos, entries }),
-    [pontos, entries],
+    () => (pontos.length
+      ? montarSerieTotal({ pontos, entries })
+      : montarSerieCaixa({ entries, inicio: janela.inicio })),
+    [pontos, entries, janela.inicio],
   );
   const total = atual + dinheiro;
-  const coberturaConsolidada = coberturaTotal({ coberturaCripto: cobertura, crypto: atual, cash: dinheiro });
+  // Só dinheiro: a série cobre todo o patrimônio, inclusive caixa negativo.
+  const coberturaConsolidada = somenteCaixa && atual === 0
+    ? 1
+    : coberturaTotal({ coberturaCripto: pontos.length ? cobertura : 0, crypto: atual, cash: dinheiro });
 
   const variacao = useMemo(() => variacaoDaSerie(pontosTotal), [pontosTotal]);
-  const temPeriodo = !historicoCarregando && pontosTotal.length >= 2 && coberturaConsolidada >= 0.999 && !falhou;
+  const semSerie = falhou && !somenteCaixa;
+  const temPeriodo = !historicoCarregando && pontosTotal.length >= 2 && coberturaConsolidada >= 0.999 && !semSerie;
 
   return (
     <Surface className='relative mb-4 overflow-hidden p-5 lg:p-6'>
@@ -231,7 +238,7 @@ export function CartaoPatrimonio({
             <GraficoPatrimonio
               pontos={pontosTotal}
               carregando={historicoCarregando && !falhou}
-              falhou={falhou}
+              falhou={semSerie}
               cobertura={coberturaConsolidada}
               onRecarregar={recarregar}
               variacao={variacao}

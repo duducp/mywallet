@@ -12,6 +12,8 @@ import {
   categoryLabel, type EntryType, type FinancialEntry,
 } from '@/lib/finance';
 import { fmtData } from '@/lib/util';
+import { comRetorno } from '@/lib/retorno';
+import { cx } from '@/utils/cx';
 import { Button } from '@/components/base/buttons/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
@@ -60,15 +62,21 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
     router.prefetch('/');
   }, [router]);
 
+  // Volta para o mês aberto na aba Dinheiro, não só para a aba.
+  const novaMovimentacao = comRetorno(
+    '/finance/new',
+    embedded ? `/carteira?aba=dinheiro&month=${mes}` : '/carteira?aba=dinheiro',
+  );
+
   const acoesNova = (
     <>
       <IconeBotao
         icone={AddCircleLinear}
         rotulo='Nova movimentação'
-        onClick={() => router.push('/finance/new')}
+        onClick={() => router.push(novaMovimentacao)}
         className='sm:hidden'
       />
-      <Button leadingIcon={AddCircleLinear} className='max-sm:hidden' onClick={() => router.push('/finance/new')}>
+      <Button leadingIcon={AddCircleLinear} className='max-sm:hidden' onClick={() => router.push(novaMovimentacao)}>
         Nova movimentação
       </Button>
     </>
@@ -77,13 +85,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className={embedded ? '' : 'pb-4'}>
       {embedded ? (
-        <div className='mb-4 flex items-start justify-between gap-2'>
-          <div>
-            <p className='text-title-3-semibold text-text-primary'>Dinheiro</p>
-            <p className='text-body-2-regular text-text-tertiary'>Entradas e saídas do seu caixa</p>
-          </div>
-          <div className='flex shrink-0 items-center gap-2'>{acoesNova}</div>
-        </div>
+        <div className='mb-3 flex justify-end gap-2'>{acoesNova}</div>
       ) : (
         <PageHeader
           titulo='Dinheiro'
@@ -148,7 +150,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
             titulo='Nenhuma movimentação neste mês'
             descricao='Registre uma entrada ou saída para acompanhar o saldo.'
           >
-            <Button leadingIcon={AddCircleLinear} onClick={() => router.push('/finance/new')}>Nova movimentação</Button>
+            <Button leadingIcon={AddCircleLinear} onClick={() => router.push(novaMovimentacao)}>Nova movimentação</Button>
           </EmptyState>
         ) : (
           <div className='flex flex-col gap-4'>
@@ -168,10 +170,10 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
                         className='flex w-full items-center gap-3 px-3 py-3 text-left transition-colors first:rounded-t-3xl last:rounded-b-3xl hover:bg-background-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
                       >
                         <span
-                          className={
-                            'grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default '
-                            + (entrada ? 'text-state-success-text' : 'text-text-error-primary')
-                          }
+                          className={cx(
+                            'grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default',
+                            entrada ? 'text-state-success-text' : 'text-text-error-primary',
+                          )}
                         >
                           {entrada
                             ? <ArrowRightUpLinear size={18} aria-hidden />

@@ -227,7 +227,7 @@ export default function ChatBlocos({
                 <strong>Carteira</strong>
                 <span>Realizado: <Valor tipo='brl' valor={b.realizado} /></span>
               </div>
-              {b.dinheiro ? (
+              {b.dinheiro && (b.dinheiro.entradas !== 0 || b.dinheiro.saidas !== 0) ? (
                 <div className='mb-2 flex items-center justify-between gap-2 rounded-xl border border-border-button-default bg-background-primary-default px-2.5 py-1.5 text-body-2-regular'>
                   <span className='text-text-tertiary'>Dinheiro em conta</span>
                   <strong className='text-text-primary'><Valor tipo='brl' valor={b.dinheiro.saldo} /></strong>

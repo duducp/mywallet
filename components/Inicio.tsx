@@ -45,7 +45,7 @@ export default function Inicio() {
   const router = useRouter();
   const { abrirChat, nome } = useShell();
   const { lancs, cots, posicoes, atualizadoEm, idsAtivos, series7d, carregando, erroCarga, versao, carregar } = useDadosCarteira();
-  const { entries: entriesFin, loading: finCarregando } = useFinancialEntries();
+  const { entries: entriesFin, loading: finCarregando } = useFinancialEntries({ silencioso: true });
   const [precosDestaque, setPrecosDestaque] = useState<Record<string, { preco: number; variacao: number | null }>>({});
   const [visivel, setVisivel] = useState(true);
   const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
