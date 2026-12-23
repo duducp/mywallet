@@ -47,7 +47,9 @@ natureza) como fallback; as demais precisam vir de env vars.
 app/          rotas (/, carteira, analise, detalhes, conta, contas, nova,
               editar/[id], redefinir-senha, adicionar-conta, usuarios,
               assistente, api/chat, api/coingecko)
-components/   Login, Inicio, Carteira, Chat, FormLancamento, CampoData,
-              IconeCripto
-lib/          supabase, carteira, cache, util, useSessao, use-carteira
+components/   por domínio: auth, shell, inicio, carteira, finance, analysis,
+              details, chat, conta; primitivos em ui e BoardUI em base
+lib/          dados (supabase, *-data, use-*), regras do app e formatação
+supabase/functions/_shared/dominio
+              regras compartilhadas entre o app e as Edge Functions
 ```

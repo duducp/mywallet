@@ -71,68 +71,100 @@ app/
   api/chat/route.ts        assistente (DeepSeek + ferramentas)
   api/coingecko/           proxies server-side de preços, busca e histórico
 components/
-  Login.tsx  Inicio.tsx  Carteira.tsx  Finance.tsx  Chat.tsx  ChatBlocos.tsx
-  NovoLancamento.tsx  /nova com as abas Dinheiro | Cripto
-  FormLancamento.tsx  CampoData.tsx  IconeCripto.tsx
-  TickerPrecos.tsx
-  FormAcesso.tsx  formulário de acesso compartilhado por Login, Dialog e /conta
-  AcessoPendente.tsx  tela de espera/rejeição de cadastro
-  inicio/        use-alertas-precos (comparação de preços, modal/toast/silêncio)
-                 DialogoPrecos, DialogoAnalise (diálogos da Home),
-                 FinanceOverview (resumo do dinheiro) e CryptoOverview
-                 (resumo da cripto) no topo da Home
-  finance/       EntryForm (entrada/saída/transferência), EntryDialog (detalhes,
-                 editar, apagar), icons (ícone de cada categoria), colunas-
-                 movimentacoes e cartao-movimentacao (tabela e card da lista),
-                 ContasCard (saldo por conta), DialogoDetalheConta e DialogoAjustarSaldo
-  carteira/      CartaoPatrimonio, CryptoMonthSummary (resumo do mês de cripto),
-                 GraficoPatrimonio, DicasAssistente,
-                 ListaAtivos, Sparkline e hook do histórico; peças da lista de
-                 lançamentos (cartao-lancamento, colunas-lancamentos,
-                 dialogo-filtros, dialogo-apagar, dialogos-detalhe)
+  auth/          Login, FormAcesso (acesso compartilhado por Login, Dialog e
+                 /conta), Verificacao2FA, AcessoPendente, DialogTotp,
+                 CodigosRecuperacao, SegurancaTotp, SegurancaPasskeys,
+                 tela-acesso, form-adicionar-conta, lista-contas
+  shell/         app-shell (casca autenticada), shell-gate, shell-context,
+                 sidebar, sidebar-alca, nav-mobile, dialogo-contas,
+                 atalhos-provider, pull-to-refresh, conexao, viewport-vars,
+                 rolagem, tema-provider, pwa-register, use-abertura-chat
+  inicio/        Inicio (Home), TickerPrecos, use-alertas-precos,
+                 use-precos-destaque, use-analise-salva, DialogoPrecos,
+                 DialogoAnalise, FinanceOverview e CryptoOverview (sobre
+                 cartao-resumo-home)
+  carteira/      Carteira (/carteira), FormLancamento, NovoLancamento (/nova
+                 com as abas Dinheiro | Cripto), CartaoPatrimonio (+ hook
+                 use-serie-patrimonio), CryptoMonthSummary, GraficoPatrimonio,
+                 DicasAssistente, ListaAtivos, Sparkline, use-lista-carteira
+                 (filtros/ordem da aba Cripto), erro-carga-carteira e as peças
+                 da lista de lançamentos (cartao-lancamento,
+                 colunas-lancamentos, dialogo-filtros, dialogo-apagar,
+                 dialogos-detalhe)
+  finance/       Finance (aba Dinheiro), ResumoMes, EntryForm, EntryDialog,
+                 icons (ícone de categoria e IconeMovimentacao),
+                 colunas-movimentacoes, cartao-movimentacao, ContasCard,
+                 CaixinhaCard, BalanceLineChart, DialogoDetalheConta,
+                 DialogoAjustarSaldo
+  analysis/      seções de /analise (NumerosAnalise, Panorama, AtivosAnalise,
+                 AtivoCard, DinheiroCard, destaques) e hooks
+                 (use-gerar-analise, use-secao-visivel)
+  details/       Detalhes, Insights, Relacionados, DicaAtivo (/detalhes)
+  chat/          Chat (shell do assistente), ChatBlocos + blocos/ (um card por
+                 tipo de bloco), thread, anexos, composer, acoes, runtime
   conta/         seções de /conta (contas, perfil, senha, aparência, alertas,
-                 sessão)
+                 sessão), tema-control, densidade-control
   base/          componentes BoardUI instalados (não editar estilo à mão)
-  ui/            app-shell, shell-gate, shell-context, sidebar, sidebar-alca,
-                 page-header, surface, stat, money, segmented-control, data-view,
-                 dialog, densidade-control, lista-contas, campo-sugestoes,
-                 empty-state, skeleton, spinner, toast, campo-dado, composition-donut,
-                 nav-secoes, tela-acesso, form-adicionar-conta,
-                 erro-carga-carteira
+  ui/            primitivos sem domínio: page-header, surface (+ classeSurface),
+                 stat, money (+ tomVariacao), badge, alerta-erro, icone-destaque,
+                 cabecalho-cartao, cabecalho-lista (CabecalhoLista, BotaoFiltros,
+                 BotaoNova, FiltrosAtivos, VazioFiltros), formulario (esqueleto
+                 das telas de cadastro), dialogo-confirmar, confirmar-descarte,
+                 chip-alternar, chip-filtro, select-nativo, segmented-control,
+                 data-view, dialog, empty-state, skeleton, spinner
+                 (+ RotuloCarregando), toast, campo-dado, composition-donut,
+                 nav-secoes, IconeCripto, CampoData, texto-rico
 lib/
-  supabase.ts    cliente, tipos e helpers de dados (inclui `brl`)
+  supabase.ts    cliente do browser e cliente descartável de verificação
+                 (confere a senha atual sem trocar a sessão AAL2)
+  lancamentos-data.ts  leitura e escrita de `lancamentos`/`precos_mercado`
+  finance-data.ts  leitura paginada e escrita de `financial_entries` (toda
+                 escrita limpa o cache)
+  formato.ts     brl, fmtQtd, fmtData, datas/horas e dia local (`hoje`)
+  movimentacao.ts  rótulo, estilo e valor exibido de uma movimentação
   brands.ts      bancos, fintechs e exchanges oferecidos em Conta/Plataforma
-                 (nome, apelidos e o slug da logo em `public/marcas`)
+                 (nome, apelidos, slug da logo em `public/marcas`) e opcoesDeMarca
   contas.tsx     registro local das contas salvas, troca e destino após sair
   usuarios.ts    perfis, aprovação e admin
-  carteira.ts    cálculo de posições, saldo, lucro e realizado
+  carteira.ts    reexporta o cálculo de posições do módulo compartilhado
+  finance.ts     reexporta tipos, categorias e cálculos do dinheiro do módulo
+                 compartilhado
   historico-carteira.ts  série real de patrimônio (lançamentos + preços)
-  finance.ts     tipos, categorias e cálculos das movimentações financeiras
   patrimonio.ts   patrimônio total (cripto + dinheiro) e série consolidada
-  finance-data.ts  busca paginada de `financial_entries`
-  finance-cache.ts cache em memória do domínio financeiro
+  cache-memoria.ts  cache em memória genérico (com frescor)
+  cache.ts       cache da carteira; finance-cache.ts cache do dinheiro
+  sessao-local.ts  limparSessaoLocal (caches + histórico) ao sair/trocar conta
+  use-carga-remota.ts  busca com corrida, loading/erro e auto-refresh
+  use-carteira.ts  dados compartilhados: cache, realtime, posições e séries
   use-finance.ts  hook de movimentações: cache, realtime e recarga
+  use-series-precos.ts  séries de preço da CoinGecko com cache de 10 min
   densidade.tsx  densidade global (Confortável/Compacto/Enxuto; padrão Enxuto)
   sidebar.tsx    estado da sidebar desktop (largura e recolhida) por dispositivo
   sidebar-constantes.ts  constantes e clamp da sidebar, compartilhados com o
                  script inline do layout
   navegacao.ts   itens de navegação e regra de rota ativa
-  cache.ts       cache em memória das telas de cadastro
-  coingecko.ts   helper server-only da CoinGecko
+  api-auth.ts    autenticar (Bearer → cliente do usuário), exigirUsuario e
+                 erroJson (`{ erro }` em todas as rotas)
+  coingecko.ts   helper server-only da CoinGecko e rotaCoinGecko
   funcoes.ts     chamada autenticada às Edge Functions do Supabase
   precos.ts      chama a Edge Function `precos` (cache global)
+  analise.ts     rótulos/estilos da análise, buscarAnaliseSalva, gerarAnalise
   lancamento.ts  rótulo e estilo do tipo de lançamento (compra/venda/ganho)
   chat-ferramentas.ts  definições e execução das ferramentas do assistente
   alertas-precos.ts  preferência modal/toast (localStorage) e silêncio
                      por sessão (sessionStorage)
   chat-blocos.ts tipos dos blocos de UI do chat
   useSessao.ts   guarda de sessão no cliente
-  use-carteira.ts  dados compartilhados: cache, realtime, posições e séries
   retorno.ts     allowlist de destinos de volta (`de`) para formulário/detalhes
-  util.ts        formatação, moedas conhecidas, resolverId (cliente)
+  util.ts        entrada numérica, canonPlataforma, moedas conhecidas,
+                 resolverId (cliente)
 supabase/functions/analises  edge function (Deno) que gera e salva a análise
 supabase/functions/precos    edge function que atualiza o cache de preços
-supabase/functions/_shared   helpers comuns das funções (http, supabase, CoinGecko)
+supabase/functions/_shared   helpers comuns das funções (http, supabase,
+                 CoinGecko, deepseek)
+supabase/functions/_shared/dominio  módulo puro compartilhado com o app:
+                 carteira (tipos e cálculo de posições), financas (regras do
+                 dinheiro), moedas (MOEDAS) e analise (contrato do JSON)
 docs/superpowers/specs|plans  designs e planos de features não triviais
 ```
 
@@ -232,6 +264,8 @@ protegendo por `user_id`.
 - Reutilize os primitivos de `components/ui` (`Surface`, `DataView`,
   `PageHeader`, `Stat`, `Money`, `SegmentedControl`, `Dialog`, `EmptyState`);
   antes de montar um elemento à mão, prefira o componente de `components/base`
+- Apagar (lançamento, movimentação ou “Desfazer” do chat) pede só a
+  confirmação no `DialogoConfirmar`, sem senha: editar já não pede senha
 - Feedback ao usuário com toast (`components/ui/toast`), não `alert()`; toasts
   duram 8s por padrão, mostram contagem regressiva/barra e têm botão de fechar
   (ações persistentes usam `duracao: null`)
@@ -251,16 +285,28 @@ protegendo por `user_id`.
   `components/base`. A marca usa `LogoMyWallet`/`IconeMais` de
   `components/ui/logo`
 - Formatação: `brl` (moeda) e `fmtQtd` (quantidade); comparar saldo com `EPS`
+- Regra de negócio usada pelo app **e** pelas Edge Functions (cálculo de
+  posições, regras do dinheiro, MOEDAS, contrato da análise) mora só em
+  `supabase/functions/_shared/dominio/`; `lib/carteira.ts`, `lib/finance.ts`
+  e `lib/analise.ts` reexportam. Esses arquivos não importam nada (o Deno
+  exige extensão `.ts` e o Next usa `@/`). Mudou algo ali: publique de novo as
+  funções `analises` e `precos`
+- Escrita no Supabase sai de `lib/*-data.ts` (nada de `supabase.from` em
+  componente); rotas da API respondem erro como `{ erro }` via `erroJson`
+- Antes de montar um card, cabeçalho, badge, caixa de erro, confirmação ou
+  botão com Spinner à mão, use `Surface`/`classeSurface`, `CabecalhoCartao`,
+  `CabecalhoLista`, `Badge`, `AlertaErro`, `DialogoConfirmar` e
+  `RotuloCarregando`
 - Commits no formato Conventional Commits (`feat:`, `fix:`, `refactor:`,
   `style:`, `docs:`, `chore:`), em inglês, imperativo, ≤72 caracteres
 - Commits pequenos e focados; não misture refactor com feature
 
 ## Carteira
 
-- A **Carteira** em `/carteira` é `components/Carteira.tsx` e concentra o
+- A **Carteira** em `/carteira` é `components/carteira/Carteira.tsx` e concentra o
   dinheiro do usuário, com as abas `Dinheiro | Cripto` (**Dinheiro** abre por
   padrão; `/carteira?aba=dinheiro` é o mesmo destino): o fluxo financeiro
-  (`components/Finance.tsx` em modo `embedded`) e, em **Cripto**
+  (`components/finance/Finance.tsx` em modo `embedded`) e, em **Cripto**
   (`/carteira?aba=cripto`), “Seus ativos” e “Lançamentos” empilhados (posições e
   histórico; URLs antigas `?aba=posicoes|lancamentos` caem nela), com filtros,
   ordenação, detalhes e exclusão. Cada seção de
@@ -270,7 +316,7 @@ protegendo por `user_id`.
 - No topo de **Cripto**, o **Resumo do mês** (`CryptoMonthSummary`) mostra
   compras, vendas e resultado realizado do mês atual; sem lançamentos no mês,
   o card não aparece
-- O **Início** em `/` é `components/Inicio.tsx`: saudação, ações rápidas
+- O **Início** em `/` é `components/inicio/Inicio.tsx`: saudação, ações rápidas
   (“Novo lançamento”, “Ver carteira”), faixa de cotações, “Atualizado em”, card
   de patrimônio, dicas do assistente e alertas de preço
 - O card de patrimônio mostra o **patrimônio total** = valor de mercado das
@@ -283,7 +329,7 @@ protegendo por `user_id`.
   mantém o patrimônio atual
 - `lib/historico-carteira.ts` monta a série de cripto, `lib/patrimonio.ts`
   soma o caixa (`montarSerieTotal`) e calcula a cobertura consolidada;
-  `useSeriesPrecos` (em `components/carteira/use-historico.ts`) busca e cacheia
+  `useSeriesPrecos` (em `lib/use-series-precos.ts`) busca e cacheia
   por 10 min no cliente
 - Os períodos não alteram os cálculos de posição: "Capital investido" e
   "Lucro realizado" continuam vindo de `calcularCarteira`, e o resultado não
@@ -498,7 +544,7 @@ protegendo por `user_id`.
   `{ role, content }`
 - Estado, streaming, retry, cancelamento e edição vêm do assistant-ui
   (`useLocalRuntime` + `ChatModelAdapter`) em `components/chat` e
-  `lib/chat-runtime.ts`; o `components/Chat.tsx` é só o shell (header, uso,
+  `lib/chat-runtime.ts`; o `components/chat/Chat.tsx` é só o shell (header, uso,
   três modos) e é carregado sob demanda pelo `AppShell`
 - `lib/chat-store.ts` é o histórico em localStorage
   (`mywallet:chat:v2:<uid>`, últimas 60 mensagens, sem a etapa transitória),
@@ -524,7 +570,7 @@ protegendo por `user_id`.
 
 ## Navegação
 
-- Rotas autenticadas renderizam dentro de `AppShell` (`components/ui/app-shell.tsx`):
+- Rotas autenticadas renderizam dentro de `AppShell` (`components/shell/app-shell.tsx`):
   sidebar no desktop e barra inferior no mobile
 - No desktop a sidebar tem Início (`/`), Carteira (`/carteira`), Análises
   (`/analise`), Assistente, o item admin Usuários e o bloco de conta no rodapé;
@@ -605,7 +651,7 @@ protegendo por `user_id`.
 ## Atalhos de teclado
 
 - Fonte única em `lib/atalhos.ts`; o handler e o modal de ajuda saem do mesmo
-  registro (`components/ui/atalhos-provider.tsx`, montado no `AppShell`)
+  registro (`components/shell/atalhos-provider.tsx`, montado no `AppShell`)
 - `?` abre a lista; sequências `g` + `i`/`c`/`f`/`a`/`p` navegam (início,
   carteira, dinheiro, análises, conta); `n` novo lançamento de cripto (com a
   origem atual em `de`); `a` assistente; `t` tema; `v` mostrar/ocultar valores
@@ -616,7 +662,7 @@ protegendo por `user_id`.
 
 ## Conexão
 
-- `components/ui/conexao.tsx` escuta `online`/`offline`: mostra um aviso fixo
+- `components/shell/conexao.tsx` escuta `online`/`offline`: mostra um aviso fixo
   enquanto offline, um toast ao reconectar e chama `atualizarDados()` para
   recarregar a tela atual
 
@@ -624,7 +670,7 @@ protegendo por `user_id`.
 
 - Preferência em `localStorage` (`mywallet:tema`): `light`, `dark` ou `system`
 - `lib/tema.ts` resolve/aplica no `<html>`; o script inicial em `app/layout.tsx`
-  evita flash e `components/ui/tema-provider.tsx` acompanha o sistema e outras abas
+  evita flash e `components/shell/tema-provider.tsx` acompanha o sistema e outras abas
 - Controle `TemaControl` aparece em **Conta → Aparência**; as telas de acesso (login e seletor de contas) não mostram o seletor de tema.
 
 ## Autenticação
@@ -632,8 +678,8 @@ protegendo por `user_id`.
 - Login por e-mail/senha, por passkey e segundo fator TOTP opcional
 - O passkey usa o RP ID `mywallet-duducp.vercel.app`; no outro domínio e no
   localhost ele falha e o login por senha continua funcionando
-- O gate de AAL fica em `components/ui/shell-gate.tsx`: sessão em `aal1` com
-  `nextLevel = aal2` renderiza `components/Verificacao2FA.tsx` no lugar do app;
+- O gate de AAL fica em `components/shell/shell-gate.tsx`: sessão em `aal1` com
+  `nextLevel = aal2` renderiza `components/auth/Verificacao2FA.tsx` no lugar do app;
   se o nível não puder ser lido, mostra uma tela de erro com “Tentar de novo”
 - `lib/mfa.ts` e `lib/passkeys.ts` isolam o SDK; passkey e códigos de
   recuperação usam APIs experimentais (`auth.experimental` em `lib/supabase.ts`)
@@ -646,7 +692,7 @@ protegendo por `user_id`.
   códigos invalida o conjunto anterior
 - Se o projeto não expuser `mfa.recoveryCodes`, a UI avisa e a recuperação é
   manual pelo dashboard do Supabase
-- `components/SegurancaTotp.tsx` e `components/SegurancaPasskeys.tsx` ficam na
+- `components/auth/SegurancaTotp.tsx` e `components/auth/SegurancaPasskeys.tsx` ficam na
   seção “Conta e segurança” de `/conta`
 - `scripts/mfa-rls.sql` cria `public.mfa_ativo()`/`public.mfa_ok()` e
   políticas RLS **restritivas** em `lancamentos`, `analises_mercado` e
@@ -697,7 +743,7 @@ protegendo por `user_id`.
 - Ícones em `public/icons/` e `app/icon.png` / `app/apple-icon.png`
 - `app/sw.js/route.ts` gera o service worker com a versão do build no corpo;
   a resposta usa `no-store`, então cada deploy muda o script e dispara update
-- `components/pwa-register.tsx` registra o worker, verifica atualizações ao
+- `components/shell/pwa-register.tsx` registra o worker, verifica atualizações ao
   voltar o foco e mostra o toast “Nova versão disponível” com ação “Atualizar”
   (o worker só ativa quando o usuário confirma). Ao confirmar, o app pede
   `skipWaiting` ao waiting, recarrega no `controllerchange` e, se a ativação
@@ -766,7 +812,8 @@ protegendo por `user_id`.
 - Segredos (DeepSeek/cron) ficam no Vault, criptografados; a RPC
   `get_app_secret` é `SECURITY DEFINER` e só a service role executa.
   `public.app_config` guarda apenas URLs (não secretas)
-- As rotas `/api/coingecko/*` exigem Bearer do Supabase e aplicam um limite
+- As rotas `/api/coingecko/*` exigem Bearer do Supabase, cadastro aprovado
+  (`acessoLiberado`, cache de 60 s por instância) e aplicam um limite
   básico por usuário; o cliente usa `fetchComSessao` (`lib/api.ts`)
 - O limite do assistente é a RPC atômica `registrar_uso_assistente`
   (`scripts/uso-assistente.sql`): advisory lock por usuário + limites de
