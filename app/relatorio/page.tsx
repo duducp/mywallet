@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DocumentTextLinear, PrinterLinear } from 'solar-icon-set';
 import { EPS, resumoCarteira, totalLancamento } from '@/lib/carteira';
-import { categoryLabel, monthLabel, summaryOf } from '@/lib/finance';
+import { cashBalance, expenseByCategory, isCaixinha, monthLabel } from '@/lib/finance';
 import { useDadosCarteira } from '@/lib/use-carteira';
 import { useFinancialEntries } from '@/lib/use-finance';
 import { useSessao } from '@/lib/useSessao';
@@ -20,8 +20,6 @@ const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 's
 
 const anoAtual = new Date().getFullYear();
 const ANOS = [anoAtual, anoAtual - 1, anoAtual - 2, anoAtual - 3];
-
-const brl = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 function Secao({ titulo, descricao, children }: { titulo: string; descricao?: string; children: React.ReactNode }) {
   return (
@@ -88,7 +86,7 @@ export default function RelatorioPage() {
       if (!entry.occurred_on.startsWith(anoRef)) continue;
       const linha = porMes.get(entry.occurred_on.slice(0, 7));
       if (!linha) continue;
-      if (entry.category === 'savings') continue;
+      if (isCaixinha(entry)) continue;
       if (entry.type === 'income') linha.entradas += entry.amount;
       else if (entry.type === 'expense') linha.saidas += entry.amount;
     }
@@ -114,17 +112,10 @@ export default function RelatorioPage() {
     resultado: soma.resultado + linha.resultado,
   }), { entradas: 0, saidas: 0, compras: 0, vendas: 0, resultado: 0 }), [meses]);
 
-  const categorias = useMemo(() => {
-    const mapa = new Map<string, number>();
-    for (const entry of entries) {
-      if (!entry.occurred_on.startsWith(anoRef) || entry.type !== 'expense') continue;
-      const rotulo = categoryLabel('expense', entry.category);
-      mapa.set(rotulo, (mapa.get(rotulo) ?? 0) + entry.amount);
-    }
-    return [...mapa.entries()]
-      .map(([rotulo, valor]) => ({ rotulo, valor }))
-      .sort((a, b) => b.valor - a.valor);
-  }, [entries, anoRef]);
+  const categorias = useMemo(
+    () => expenseByCategory(entries, (entry) => entry.occurred_on.startsWith(anoRef)),
+    [entries, anoRef],
+  );
 
   const ativos = useMemo(() => {
     const mapa = new Map<string, { simbolo: string; nome: string; quantidade: number; venda: number; custo: number; resultado: number }>();
@@ -156,7 +147,8 @@ export default function RelatorioPage() {
     [posicoes],
   );
   const resumoAtual = useMemo(() => resumoCarteira(posicoes), [posicoes]);
-  const dinheiroAtual = useMemo(() => summaryOf(entries).balance, [entries]);
+  // Mesmo número da Home: saldo disponível, sem o que está na caixinha.
+  const dinheiroAtual = useMemo(() => cashBalance(entries), [entries]);
 
   const temDados = totais.entradas || totais.saidas || totais.compras || totais.vendas;
 
@@ -327,7 +319,8 @@ export default function RelatorioPage() {
                   ]}
                 />
                 <p className='mt-3 text-caption-1-regular text-text-tertiary'>
-                  Dinheiro em conta hoje: {brl(dinheiroAtual)} · Patrimônio total: {brl(resumoAtual.atual + dinheiroAtual)}
+                  Dinheiro em conta hoje: <Money valor={dinheiroAtual} tom='neutro' /> · Patrimônio total:{' '}
+                  <Money valor={resumoAtual.atual + dinheiroAtual} tom='neutro' />
                 </p>
               </Secao>
             ) : null}
