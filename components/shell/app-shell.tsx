@@ -2,28 +2,23 @@
 
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, MagicStickLinear, UserCircleLinear } from 'solar-icon-set';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { MagicStickLinear } from 'solar-icon-set';
 import { atualizarDados } from '@/lib/atualizar';
-import { NAV, navAtiva, type ChaveNav } from '@/lib/navegacao';
-import { comRetorno, retornoAtual } from '@/lib/retorno';
+import { retornoAtual } from '@/lib/retorno';
 import { PrivacidadeProvider } from '@/lib/privacidade';
-import { lerAssistenteInicio } from '@/lib/assistente-inicio';
 import { useContas } from '@/lib/contas';
 import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
 import { cx } from '@/utils/cx';
-import { Button } from '@/components/base/buttons/button';
 import { PullToRefresh } from '@/components/shell/pull-to-refresh';
-import { IconeMais } from '@/components/ui/logo';
 import { ComTooltip } from '@/components/ui/icone-botao';
-import { Dialog } from '@/components/ui/dialog';
-import { LinhaConta } from '@/components/auth/lista-contas';
-import { FormAdicionarConta } from '@/components/auth/form-adicionar-conta';
 import { useToast } from '@/components/ui/toast';
 import { ShellProvider } from '@/components/shell/shell-context';
 import { Sidebar } from '@/components/shell/sidebar';
 import { AtalhosProvider } from '@/components/shell/atalhos-provider';
+import { NavMobile } from '@/components/shell/nav-mobile';
+import { DialogoContas } from '@/components/shell/dialogo-contas';
+import { useAberturaAutomaticaChat } from '@/components/shell/use-abertura-chat';
 
 const ChatDinamico = dynamic(() => import('@/components/chat/Chat'), {
   ssr: false,
@@ -44,53 +39,16 @@ const preaquecerChat = () => {
 export function AppShell({ email, nome = '', uid, admin, children }: { email: string; nome?: string; uid: string; admin: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
-  const router = useRouter();
   const { contas, trocar } = useContas();
   const { mostrar } = useToast();
   const [chatAberto, setChatAberto] = useState(false);
-  const assistenteInicial = useRef(false);
   const emFormulario = /\/(nova|editar|finance\/new|finance\/edit)(\/|$)/.test(pathname);
 
-  // Preferência deste aparelho: ao abrir o app já mostra o assistente (drawer
-  // no desktop, tela cheia no mobile). Vale em qualquer tela menos o próprio
-  // assistente e formulários, uma vez por carregamento; navegar depois não reabre.
-  useEffect(() => {
-    if (assistenteInicial.current) return;
-    assistenteInicial.current = true;
-    if (!lerAssistenteInicio() || pathname === '/assistente' || emFormulario) return;
-    setChatAberto(true);
-  }, [pathname, emFormulario]);
-
-  // Voltou de um segundo plano longo: abre de novo, como se tivesse acabado de
-  // acessar. Cinco minutos evita abrir em trocas rápidas de app.
-  useEffect(() => {
-    const LIMITE_MS = 5 * 60_000;
-    let ocultoDesde: number | null = null;
-
-    const aoMudar = () => {
-      if (document.visibilityState === 'hidden') {
-        ocultoDesde = Date.now();
-        return;
-      }
-      if (document.visibilityState !== 'visible') return;
-      const desde = ocultoDesde;
-      ocultoDesde = null;
-      if (desde === null || Date.now() - desde < LIMITE_MS) return;
-      if (!lerAssistenteInicio() || pathname === '/assistente' || emFormulario) return;
-      setChatAberto(true);
-    };
-
-    document.addEventListener('visibilitychange', aoMudar);
-    return () => document.removeEventListener('visibilitychange', aoMudar);
-  }, [pathname, emFormulario]);
+  useAberturaAutomaticaChat(pathname, emFormulario, () => setChatAberto(true));
 
   const [contasAberto, setContasAberto] = useState(false);
   const [trocandoConta, setTrocandoConta] = useState<string | null>(null);
-  const [adicionando, setAdicionando] = useState(false);
-  const [formOcupado, setFormOcupado] = useState(false);
-  const [resetForm, setResetForm] = useState(0);
   const cliqueConta = useRef<number | null>(null);
-  const cliqueContaMobile = useRef<number | null>(null);
   const iniciaisConta = iniciaisUsuario({ nome, sobrenome: '', email });
 
   const cancelarCliqueConta = () => {
@@ -166,107 +124,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
     setChatAberto(false);
   }, [uid]);
 
-  useEffect(() => () => {
-    cancelarCliqueConta();
-    if (cliqueContaMobile.current !== null) {
-      window.clearTimeout(cliqueContaMobile.current);
-      cliqueContaMobile.current = null;
-    }
-  }, []);
-
-  // Se a rota mudar antes da janela do duplo toque, não navega para Conta.
-  useEffect(() => {
-    if (cliqueContaMobile.current !== null) {
-      window.clearTimeout(cliqueContaMobile.current);
-      cliqueContaMobile.current = null;
-    }
-  }, [pathname]);
-
-  // Fechar o diálogo descarta o formulário de adicionar conta.
-  useEffect(() => {
-    if (!contasAberto) {
-      setAdicionando(false);
-      setFormOcupado(false);
-      setResetForm((n) => n + 1);
-    }
-  }, [contasAberto]);
-
-  const ativo = (chave: ChaveNav) => navAtiva(chave, pathname, params.get('aba'));
-
-  function itemNav(item: typeof NAV[number]) {
-    const { href, rotulo, Icone, chave } = item;
-    const selecionado = ativo(chave);
-    return (
-      <Link
-        key={chave}
-        href={href}
-        aria-current={selecionado ? 'page' : undefined}
-        className={cx(
-          'relative flex min-h-[calc(var(--spacing)*12)] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 pt-1.5 transition-colors',
-          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary',
-        )}
-      >
-        <span
-          className={cx(
-            'grid size-8 place-items-center rounded-full transition-colors',
-            selecionado && 'bg-accent-50 dark:bg-accent-900/60',
-          )}
-        >
-          <Icone size={21} aria-hidden />
-        </span>
-        <span className='w-full truncate text-center text-caption-2-medium'>
-          {rotulo}
-        </span>
-        <span
-          aria-hidden
-          className={cx('absolute bottom-0 h-[2.5px] w-7 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
-        />
-      </Link>
-    );
-  }
-
-  function itemConta() {
-    const selecionado = ativo('conta');
-    const clicar = (e: React.MouseEvent<HTMLAnchorElement>) => {
-      e.preventDefault();
-      // Segundo toque dentro da janela: alterna a conta e permanece na página.
-      if (cliqueContaMobile.current !== null) {
-        window.clearTimeout(cliqueContaMobile.current);
-        cliqueContaMobile.current = null;
-        void alternarConta();
-        return;
-      }
-      cliqueContaMobile.current = window.setTimeout(() => {
-        cliqueContaMobile.current = null;
-        router.push('/conta');
-      }, 250);
-    };
-    return (
-      <Link
-        href='/conta'
-        aria-current={selecionado ? 'page' : undefined}
-        onClick={clicar}
-        className={cx(
-          'relative flex min-h-[calc(var(--spacing)*12)] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 pt-1.5 transition-colors',
-          selecionado ? 'text-accent-600 dark:text-accent-400' : 'text-text-tertiary hover:text-text-primary',
-        )}
-      >
-        <span
-          className={cx(
-            'grid size-8 place-items-center rounded-full text-caption-2-semibold transition-colors',
-            selecionado ? 'bg-accent-600 text-text-white' : 'bg-background-tertiary-default text-text-primary',
-          )}
-        >
-          {iniciaisConta}
-        </span>
-        <span className='w-full truncate text-center text-caption-2-medium'>Conta</span>
-        <span
-          aria-hidden
-          className={cx('absolute bottom-0 h-[2.5px] w-7 rounded-full bg-accent-600 transition-all duration-200 dark:bg-accent-400', selecionado ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')}
-        />
-      </Link>
-    );
-  }
+  useEffect(() => () => cancelarCliqueConta(), []);
 
   async function trocarPara(uidAlvo: string) {
     if (trocandoConta) return;
@@ -313,32 +171,12 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
           </div>
         </div>
 
-        <nav
-          aria-label='Navegação principal'
-          inert={secundaria || undefined}
-          className='fixed inset-x-0 bottom-0 z-40 border-t border-separator-border bg-background-primary-default/95 pb-[max(calc(var(--spacing)*2),env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden'
-        >
-          <div className='grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_56px_minmax(0,1fr)_minmax(0,1fr)] items-end px-1'>
-            {itemNav(NAV[0])}
-            {itemNav(NAV[1])}
-
-            <ComTooltip rotulo='Novo'>
-              <button
-                type='button'
-                onClick={() => router.push(comRetorno('/nova', deAtual))}
-                aria-label='Novo lançamento'
-                className='flex flex-col items-center pb-1'
-              >
-                <span className='-mt-5 grid size-14 place-items-center rounded-full bg-button-primary text-text-white shadow-lg ring-4 ring-background-primary-default transition-transform active:scale-95'>
-                  <IconeMais size={24} />
-                </span>
-              </button>
-            </ComTooltip>
-
-            {itemNav(NAV[2])}
-            {itemConta()}
-          </div>
-        </nav>
+        <NavMobile
+          iniciais={iniciaisConta}
+          deAtual={deAtual}
+          inerte={secundaria}
+          onAlternarConta={() => { void alternarConta(); }}
+        />
 
         {!secundaria && pathname !== '/assistente' ? (
           <ComTooltip rotulo='Abrir assistente'>
@@ -375,7 +213,7 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
               type='button'
               aria-label='Fechar assistente'
               onClick={() => setChatAberto(false)}
-              className='fixed inset-0 z-[55] hidden animate-[fade-in_180ms_ease-out] bg-black/30 backdrop-blur-[1px] motion-reduce:animate-none sm:block'
+              className='fixed inset-0 z-[55] hidden animate-[fade-in_180ms_ease-out] bg-background-overlay/55 backdrop-blur-[1px] motion-reduce:animate-none sm:block'
             />
             <ChatDinamico
               aberto
@@ -385,71 +223,13 @@ export function AppShell({ email, nome = '', uid, admin, children }: { email: st
           </>
         ) : null}
 
-        <Dialog
+        <DialogoContas
           aberto={contasAberto}
           onFechar={() => setContasAberto(false)}
-          titulo={adicionando ? 'Adicionar conta' : 'Contas'}
-          permiteFechar={!formOcupado}
-        >
-          {adicionando ? (
-            <FormAdicionarConta
-              resetKey={resetForm}
-              bloqueado={!!trocandoConta}
-              ocupado={formOcupado}
-              onOcupado={setFormOcupado}
-              aoEntrar={() => setContasAberto(false)}
-              onCancelar={() => setAdicionando(false)}
-              rotuloCancelar='Voltar'
-            />
-          ) : (
-            <>
-              <p className='mt-1 text-body-2-regular text-text-secondary'>
-                Troque de conta sem digitar a senha de novo.
-              </p>
-              {contas.length === 0 ? (
-                <p className='mt-4 text-body-2-regular text-text-tertiary'>
-                  Nenhuma conta salva neste navegador ainda.
-                </p>
-              ) : null}
-              <ul className='mt-4 flex flex-col gap-2'>
-                {contas.map((conta) => (
-                  <li key={conta.uid}>
-                    <LinhaConta
-                      email={conta.email}
-                      atual={conta.uid === uid}
-                      carregando={trocandoConta === conta.uid}
-                      ocupado={!!trocandoConta}
-                      onSelecionar={() => trocarPara(conta.uid)}
-                    />
-                  </li>
-                ))}
-              </ul>
-              <p className='mt-3 text-caption-1-regular text-text-tertiary'>
-                Clique duas vezes no seu nome na barra lateral para alternar entre as contas.
-              </p>
-              <div className='mt-4 flex flex-col gap-2'>
-                <Button
-                  variant='secondary'
-                  className='w-full'
-                  leadingIcon={UserCircleLinear}
-                  disabled={!!trocandoConta}
-                  onClick={() => { setContasAberto(false); router.push('/conta'); }}
-                >
-                  Minha conta
-                </Button>
-                <Button
-                  variant='secondary'
-                  className='w-full'
-                  leadingIcon={AddCircleLinear}
-                  disabled={!!trocandoConta}
-                  onClick={() => setAdicionando(true)}
-                >
-                  Adicionar conta
-                </Button>
-              </div>
-            </>
-          )}
-        </Dialog>
+          uid={uid}
+          trocandoConta={trocandoConta}
+          onTrocarPara={(alvo) => { void trocarPara(alvo); }}
+        />
         <AtalhosProvider onAssistente={abrirChat} bloqueado={chatAberto || contasAberto} />
       </ShellProvider>
     </PrivacidadeProvider>
