@@ -41,13 +41,15 @@ const aprovacoes = new Map<string, { expira: number; liberado: boolean }>();
 
 /**
  * Cadastro aprovado? Mesma regra da RLS restritiva (`usuario_aprovado()`).
- * Tabela ausente (código antes do SQL) mantém o comportamento antigo: libera.
+ * Só a tabela ausente (código publicado antes de scripts/usuarios.sql) libera;
+ * qualquer outro erro nega, sem guardar no cache, para não abrir o acesso
+ * numa falha passageira do banco.
  */
 export async function acessoLiberado(sb: SupabaseClient, uid: string): Promise<boolean> {
   const salvo = aprovacoes.get(uid);
   if (salvo && salvo.expira > Date.now()) return salvo.liberado;
   const { data, error } = await sb.from('usuarios').select('status').eq('id', uid).maybeSingle();
-  if (error) return true;
+  if (error) return error.code === '42P01' || error.code === 'PGRST205';
   const liberado = data?.status === 'aprovado';
   aprovacoes.set(uid, { expira: Date.now() + APROVACAO_TTL_MS, liberado });
   return liberado;
