@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import type { ComponentType, ReactNode } from 'react';
 import {
   BillListLinear,
   CalendarLinear,
@@ -13,28 +12,25 @@ import {
   TagLinear,
   TransferHorizontalLinear,
 } from 'solar-icon-set';
-import { supabase } from '@/lib/supabase';
-import { categoriesOf, categoryLabel, monthKey, type EntryKind, type EntryType } from '@/lib/finance';
-import { clearFinanceCache } from '@/lib/finance-cache';
-import { fetchFinancialAccounts, fetchFinancialEntry } from '@/lib/finance-data';
-import { hoje, lerNumero, paraCampo, soNumeros, fmtData } from '@/lib/util';
-import { brandKey, brandsFor } from '@/lib/brands';
+import { CAIXINHA_CATEGORY, categoriesOf, categoryLabel, monthKey, type EntryKind, type EntryType } from '@/lib/finance';
+import { fetchFinancialAccounts, fetchFinancialEntry, saveFinancialEntry } from '@/lib/finance-data';
+import { lerNumero, paraCampo, soNumeros } from '@/lib/util';
+import { hoje, fmtData } from '@/lib/formato';
+import { brandsFor, opcoesDeMarca } from '@/lib/brands';
 import { destinoRetorno } from '@/lib/retorno';
 import { useSessao } from '@/lib/useSessao';
 import { cx } from '@/utils/cx';
-import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { FilterSelect, type FilterOption } from '@/components/ui/filter-select';
-import { Spinner } from '@/components/ui/spinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Money } from '@/components/ui/money';
 import { Stat } from '@/components/ui/stat';
 import { useToast } from '@/components/ui/toast';
-import CampoData from '@/components/ui/CampoData';
 import { categoryIcon, entryTypeIcon } from '@/components/finance/icons';
+import { AcoesFormulario, useAvisoSujo, CampoDataRotulado, LayoutFormulario, LinhaResumo, TituloSecao } from '@/components/ui/formulario';
 
 const MAX_DESCRICAO = 120;
 
@@ -79,23 +75,6 @@ function CategoryPicker({ type, value, onChange, error }: {
   );
 }
 
-// Linha do resumo com ícone: mantém o texto como informação principal.
-function SummaryRow({ icon: Icone, label, children }: {
-  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className='flex items-center justify-between gap-3'>
-      <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
-        <Icone className='size-4 text-foreground-icon-quaternary' aria-hidden />
-        {label}
-      </span>
-      <span className='truncate text-body-2-medium text-text-primary'>{children}</span>
-    </div>
-  );
-}
-
 export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, onSair }: {
   id?: string;
   ocultarCabecalho?: boolean;
@@ -133,16 +112,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
   const [contas, setContas] = useState<string[]>([]);
 
   // Contas já usadas primeiro; depois o catálogo de bancos e fintechs.
-  const opcoesConta = useMemo<FilterOption[]>(() => {
-    const porNome = new Map<string, FilterOption>();
-    for (const conta of contas) {
-      porNome.set(brandKey(conta), { value: conta, label: conta, brand: conta });
-    }
-    for (const brand of brandsFor('account')) {
-      porNome.set(brandKey(brand.name), { value: brand.name, label: brand.name, brand: brand.name });
-    }
-    return [...porNome.values()];
-  }, [contas]);
+  const opcoesConta = useMemo<FilterOption[]>(() => opcoesDeMarca(contas, brandsFor('account')), [contas]);
   const [saving, setSaving] = useState(false);
   const [carregando, setCarregando] = useState(!!id);
   const [errors, setErrors] = useState<{ description?: string; amount?: string; category?: string; account?: string; accountTo?: string }>({});
@@ -152,9 +122,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
     description.trim() || amount.trim() || category || account.trim() || accountTo.trim() ||
     occurredOn !== hoje(),
   );
-  useEffect(() => {
-    onSujoChange?.(sujo);
-  }, [sujo, onSujoChange]);
+  useAvisoSujo(sujo, onSujoChange);
 
   const sair = () => {
     if (onSair) { onSair(); return; }
@@ -241,22 +209,19 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
       description: description.trim(),
       amount: Number((valor ?? 0).toFixed(2)),
       // Transferência e caixinha usam códigos fixos; a categoria não se aplica.
-      category: transferencia ? 'transfer' : caixinha ? 'savings' : category,
+      category: transferencia ? 'transfer' : caixinha ? CAIXINHA_CATEGORY : category,
       account: account.trim() || null,
       account_to: transferencia ? accountTo.trim() : null,
       occurred_on: occurredOn || hoje(),
     };
-    const { error } = id
-      ? await supabase.from('financial_entries').update(dados).eq('id', id)
-      : await supabase.from('financial_entries').insert(dados);
-    setSaving(false);
-    if (error) {
-      mostrar('Erro ao salvar: ' + error.message, 'erro');
+    try {
+      await saveFinancialEntry(dados, id);
+    } catch (e) {
+      mostrar('Erro ao salvar: ' + (e as Error).message, 'erro');
       return;
+    } finally {
+      setSaving(false);
     }
-    // A próxima tela (Home, Carteira) precisa buscar de novo, não usar o cache
-    // de antes da gravação — o realtime não alcança telas desmontadas.
-    clearFinanceCache();
     mostrar(id ? 'Movimentação atualizada.' : 'Movimentação salva.', 'sucesso');
     router.push(de ? voltarPara : `${destinoPadrao}&month=${monthKey(dados.occurred_on)}`);
   }
@@ -280,9 +245,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
       : entrada
         ? 'Total a receber'
         : 'Total a pagar';
-  const salvarTexto = saving
-    ? <><Spinner className='me-1.5' /> Salvando</>
-    : id
+  const salvarTexto = id
       ? 'Salvar alterações'
       : transferencia
         ? 'Salvar transferência'
@@ -306,7 +269,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
         />
       )}
 
-      <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]'>
+      <LayoutFormulario>
         <div className='space-y-4'>
           <Surface className='p-5'>
             <SegmentedControl
@@ -390,10 +353,7 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
 
           {caixinha ? (
             <Surface className='p-5'>
-              <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
-                <Safe2Linear className='size-5 text-foreground-icon-tertiary' aria-hidden />
-                Caixinha e data
-              </h2>
+              <TituloSecao icone={Safe2Linear}>Caixinha e data</TituloSecao>
               <p className='mt-1 text-caption-1-regular text-text-tertiary'>
                 É um lançamento só: guardar tira do saldo disponível; resgatar devolve.
               </p>
@@ -421,21 +381,12 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                   hint={savingsDirection === 'guardar' ? 'Conta de onde o dinheiro saiu.' : 'Conta que recebe o resgate.'}
                   error={errors.account}
                 />
-                <div>
-                  <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
-                    <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                    Data
-                  </span>
-                  <CampoData value={occurredOn} onChange={setOccurredOn} />
-                </div>
+                <CampoDataRotulado value={occurredOn} onChange={setOccurredOn} />
               </div>
             </Surface>
           ) : transferencia ? (
             <Surface className='p-5'>
-              <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
-                <TransferHorizontalLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
-                Contas e data
-              </h2>
+              <TituloSecao icone={TransferHorizontalLinear}>Contas e data</TituloSecao>
               <div className='mt-4 grid gap-4'>
                 <div className='grid gap-4 sm:grid-cols-2'>
                   <FilterSelect
@@ -465,21 +416,12 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                     error={errors.accountTo}
                   />
                 </div>
-                <div>
-                  <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
-                    <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                    Data
-                  </span>
-                  <CampoData value={occurredOn} onChange={setOccurredOn} />
-                </div>
+                <CampoDataRotulado value={occurredOn} onChange={setOccurredOn} />
               </div>
             </Surface>
           ) : (
             <Surface className='p-5'>
-              <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
-                <TagLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
-                Classificação e data
-              </h2>
+              <TituloSecao icone={TagLinear}>Classificação e data</TituloSecao>
               <div className='mt-4 grid gap-4'>
                 <CategoryPicker
                   type={entrada ? 'income' : 'expense'}
@@ -499,25 +441,16 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                   placeholder='Opcional'
                   hint='De onde o dinheiro saiu ou entrou.'
                 />
-                <div>
-                  <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
-                    <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                    Data
-                  </span>
-                  <CampoData value={occurredOn} onChange={setOccurredOn} />
-                </div>
+                <CampoDataRotulado value={occurredOn} onChange={setOccurredOn} />
               </div>
             </Surface>
           )}
         </div>
 
         <Surface className='p-5 lg:sticky lg:top-6'>
-          <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
-            <BillListLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
-            Resumo
-          </h2>
+          <TituloSecao icone={BillListLinear}>Resumo</TituloSecao>
           <div className='mt-4 space-y-3'>
-            <SummaryRow icon={TypeIcon} label='Tipo'>
+            <LinhaResumo icone={TypeIcon} rotulo='Tipo'>
               <span className={transferencia || caixinha ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary'}>
                 {transferencia
                   ? 'Transferência'
@@ -529,33 +462,33 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
                       ? 'Entrada'
                       : 'Saída'}
               </span>
-            </SummaryRow>
+            </LinhaResumo>
             {caixinha ? (
-              <SummaryRow icon={CardLinear} label='Conta'>
+              <LinhaResumo icone={CardLinear} rotulo='Conta'>
                 {account.trim() || '—'}
-              </SummaryRow>
+              </LinhaResumo>
             ) : transferencia ? (
               <>
-                <SummaryRow icon={CardLinear} label='De'>
+                <LinhaResumo icone={CardLinear} rotulo='De'>
                   {account.trim() || '—'}
-                </SummaryRow>
-                <SummaryRow icon={CardLinear} label='Para'>
+                </LinhaResumo>
+                <LinhaResumo icone={CardLinear} rotulo='Para'>
                   {accountTo.trim() || '—'}
-                </SummaryRow>
+                </LinhaResumo>
               </>
             ) : (
               <>
-                <SummaryRow icon={CategoryIcon} label='Categoria'>
+                <LinhaResumo icone={CategoryIcon} rotulo='Categoria'>
                   {category ? categoryLabel(type, category) : '—'}
-                </SummaryRow>
-                <SummaryRow icon={CardLinear} label='Conta'>
+                </LinhaResumo>
+                <LinhaResumo icone={CardLinear} rotulo='Conta'>
                   {account.trim() || '—'}
-                </SummaryRow>
+                </LinhaResumo>
               </>
             )}
-            <SummaryRow icon={CalendarLinear} label='Data'>
+            <LinhaResumo icone={CalendarLinear} rotulo='Data'>
               {occurredOn ? fmtData(occurredOn) : '—'}
-            </SummaryRow>
+            </LinhaResumo>
             <div className='border-t border-separator-border pt-3'>
               <Stat
                 rotulo={rotuloTotal}
@@ -564,28 +497,16 @@ export default function EntryForm({ id, ocultarCabecalho = false, onSujoChange, 
             </div>
           </div>
 
-          <div className='mt-5 hidden flex-col gap-2 lg:flex'>
-            <Button onClick={salvar} disabled={saving} className='w-full'>
-              {salvarTexto}
-            </Button>
-            <Button variant='secondary' onClick={sair} disabled={saving} className='w-full'>Cancelar</Button>
-          </div>
-
-          <div className='barra-formulario fixed inset-x-0 bottom-[var(--vv-keyboard,0px)] z-30 border-t border-separator-border bg-background-primary-default/95 px-4 pb-[calc(var(--spacing)*3_+_env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden'>
-            <div className='mx-auto flex max-w-[560px] items-center gap-3'>
-              <div className='min-w-0 flex-1'>
-                <p className='text-caption-1-medium text-text-tertiary'>{rotuloTotal}</p>
-                <p className='text-title-3-semibold tabular-nums text-text-primary'>
-                  <Money valor={total} tom={tomTotal} />
-                </p>
-              </div>
-              <Button onClick={salvar} disabled={saving}>
-                {saving ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar'}
-              </Button>
-            </div>
-          </div>
+          <AcoesFormulario
+            salvando={saving}
+            rotuloSalvar={salvarTexto}
+            onSalvar={salvar}
+            onCancelar={sair}
+            rotuloTotal={rotuloTotal}
+            total={<Money valor={total} tom={tomTotal} />}
+          />
         </Surface>
-      </div>
+      </LayoutFormulario>
     </div>
   );
 }

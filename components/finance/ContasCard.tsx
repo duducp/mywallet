@@ -5,6 +5,7 @@ import { cx } from '@/utils/cx';
 import { Money } from '@/components/ui/money';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
 import { CompositionDonut } from '@/components/ui/composition-donut';
+import { classeSurface } from '@/components/ui/surface';
 
 export type SaldoConta = { account: string; balance: number };
 
@@ -44,11 +45,11 @@ export function ContasCard({ saldos, ativa, onAbrir }: {
         <CompositionDonut
           itens={composicao}
           rotulo='Distribuição do dinheiro por conta'
-          className='mb-3 max-w-3xl rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'
+          className={cx(classeSurface, 'mb-3 max-w-3xl p-4')}
         />
       ) : null}
 
-      <ul className='divide-y divide-separator-border rounded-3xl border border-border-button-default bg-background-secondary-default p-1.5 shadow-card'>
+      <ul className={cx(classeSurface, 'divide-y divide-separator-border p-1.5')}>
         {visiveis.map(({ account, balance }) => {
           const selecionada = ativa === account;
           return (

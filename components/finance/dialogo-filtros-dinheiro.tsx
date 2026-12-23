@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
+import { SelectNativo } from '@/components/ui/select-nativo';
 
 export type OrdemDinheiro = 'recentes' | 'antigas';
 
@@ -20,25 +21,25 @@ export function DialogoFiltrosDinheiro({ aberto, onFechar, conta, setConta, cont
       <div className='mt-4 grid gap-3 sm:grid-cols-2'>
         <label className='text-body-2-medium text-text-primary sm:col-span-2'>
           Conta
-          <select
-            className='mt-1 h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-regular text-text-primary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+          <SelectNativo
+            className='mt-1'
             value={conta}
             onChange={(e) => setConta(e.target.value)}
           >
             <option value=''>Todas</option>
             {contas.map((nome) => <option key={nome} value={nome}>{nome}</option>)}
-          </select>
+          </SelectNativo>
         </label>
         <label className='text-body-2-medium text-text-primary sm:col-span-2'>
           Ordenar por
-          <select
-            className='mt-1 h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-regular text-text-primary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+          <SelectNativo
+            className='mt-1'
             value={ordem}
             onChange={(e) => setOrdem(e.target.value === 'antigas' ? 'antigas' : 'recentes')}
           >
             <option value='recentes'>Mais recentes</option>
             <option value='antigas'>Mais antigas</option>
-          </select>
+          </SelectNativo>
         </label>
       </div>
       <p className='mt-3 text-body-2-regular text-text-tertiary'>

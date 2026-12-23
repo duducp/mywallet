@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { FinancialEntry } from '@/lib/finance';
-import { hoje } from '@/lib/util';
+import { hoje } from '@/lib/formato';
 import { GraficoPatrimonio } from '@/components/carteira/GraficoPatrimonio';
 import { Valor } from '@/components/ui/valor';
 

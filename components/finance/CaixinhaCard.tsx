@@ -5,6 +5,7 @@ import { caixinhaBalance, type FinancialEntry } from '@/lib/finance';
 import { Surface } from '@/components/ui/surface';
 import { Money } from '@/components/ui/money';
 import { usePatrimonioOpcoes } from '@/lib/patrimonio-opcoes';
+import { CabecalhoCartao } from '@/components/ui/cabecalho-cartao';
 
 /**
  * Saldo guardado na caixinha. Fica fora do patrimônio de propósito: o valor
@@ -17,25 +18,16 @@ export function CaixinhaCard({ entries }: { entries: FinancialEntry[] }) {
 
   return (
     <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5'>
-      <div className='flex items-center justify-between gap-3'>
-        <div className='flex min-w-0 items-center gap-2.5'>
-          <span
-            className='grid size-8 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-            aria-hidden
-          >
-            <Safe2Linear size={16} />
-          </span>
-          <div className='min-w-0'>
-            <p className='truncate text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Caixinha</p>
-            <p className='truncate text-caption-1-regular text-text-tertiary'>
-              {opcoes.caixinha ? 'Incluída no patrimônio' : 'Fora do patrimônio'}
-            </p>
-          </div>
-        </div>
-        <p className='shrink-0 text-title-2-semibold tabular-nums text-text-primary'>
-          <Money valor={saldo} tom='neutro' />
-        </p>
-      </div>
+      <CabecalhoCartao
+        icone={Safe2Linear}
+        titulo='Caixinha'
+        subtitulo={opcoes.caixinha ? 'Incluída no patrimônio' : 'Fora do patrimônio'}
+        lado={
+          <p className='shrink-0 text-title-2-semibold tabular-nums text-text-primary'>
+            <Money valor={saldo} tom='neutro' />
+          </p>
+        }
+      />
       <p className='mt-3 text-caption-1-regular text-text-tertiary'>
         Use <strong className='font-semibold text-text-secondary'>Cofre → Guardar</strong> para colocar dinheiro na
         caixinha e <strong className='font-semibold text-text-secondary'>Cofre → Resgatar</strong> para trazer de

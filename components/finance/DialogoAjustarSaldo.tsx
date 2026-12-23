@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { clearFinanceCache } from '@/lib/finance-cache';
-import { hoje, lerNumero } from '@/lib/util';
+import { saveFinancialEntry } from '@/lib/finance-data';
+import { lerNumero } from '@/lib/util';
+import { hoje } from '@/lib/formato';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Dialog } from '@/components/ui/dialog';
 import { Money } from '@/components/ui/money';
-import { Spinner } from '@/components/ui/spinner';
+import { RotuloCarregando } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import CampoData from '@/components/ui/CampoData';
 
@@ -39,20 +39,21 @@ export function DialogoAjustarSaldo({ conta, saldoAtual, onFechar, onAjustado }:
     if (!conta || !ajuste || salvando) return;
     setSalvando(true);
     setErro('');
-    const { error } = await supabase.from('financial_entries').insert({
-      type: ajuste > 0 ? 'income' : 'expense',
-      description: 'Ajuste de saldo',
-      amount: Number(Math.abs(ajuste).toFixed(2)),
-      category: 'adjustment',
-      account: conta,
-      occurred_on: data || hoje(),
-    });
-    setSalvando(false);
-    if (error) {
-      setErro(error.message);
+    try {
+      await saveFinancialEntry({
+        type: ajuste > 0 ? 'income' : 'expense',
+        description: 'Ajuste de saldo',
+        amount: Number(Math.abs(ajuste).toFixed(2)),
+        category: 'adjustment',
+        account: conta,
+        occurred_on: data || hoje(),
+      });
+    } catch (e) {
+      setErro((e as Error).message);
       return;
+    } finally {
+      setSalvando(false);
     }
-    clearFinanceCache();
     mostrar('Saldo ajustado.', 'sucesso');
     onAjustado();
   }
@@ -100,7 +101,7 @@ export function DialogoAjustarSaldo({ conta, saldoAtual, onFechar, onAjustado }:
           <div className='mt-5 flex gap-2'>
             <Button variant='secondary' className='flex-1' onClick={onFechar} disabled={salvando}>Cancelar</Button>
             <Button className='flex-1' onClick={salvar} disabled={!ajuste || salvando}>
-              {salvando ? <><Spinner className='me-1.5' /> Ajustando</> : 'Ajustar'}
+              <RotuloCarregando carregando={salvando} texto='Ajustando'>Ajustar</RotuloCarregando>
             </Button>
           </div>
         </>

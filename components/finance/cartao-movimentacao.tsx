@@ -1,40 +1,26 @@
 'use client';
 
-import { AltArrowRightLinear, ArrowRightDownLinear, ArrowRightUpLinear, Safe2Linear, TransferHorizontalLinear } from 'solar-icon-set';
-import { categoryLabel, isCaixinha, type FinancialEntry } from '@/lib/finance';
-import { fmtData } from '@/lib/util';
 import { cx } from '@/utils/cx';
+import { AltArrowRightLinear } from 'solar-icon-set';
+import { categoryLabel, type FinancialEntry } from '@/lib/finance';
+import { badgeMovimentacao, contaTexto, rotuloMovimentacao, valorMovimentacao } from '@/lib/movimentacao';
+import { fmtData } from '@/lib/formato';
 import { CampoDado } from '@/components/ui/campo-dado';
 import { Money } from '@/components/ui/money';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
-import { contaTexto, rotuloMovimentacao } from '@/components/finance/colunas-movimentacoes';
+import { Badge } from '@/components/ui/badge';
+import { IconeMovimentacao } from '@/components/finance/icons';
+import { classeSurface } from '@/components/ui/surface';
 
 /** Card de uma movimentação na lista do mobile, espelhando o lançamento do cripto. */
 export function CartaoMovimentacao({ entry, numero }: { entry: FinancialEntry; numero?: number }) {
-  const entrada = entry.type === 'income';
   const transferencia = entry.type === 'transfer';
-  const caixinha = isCaixinha(entry);
-  const Icone = caixinha
-    ? Safe2Linear
-    : transferencia
-      ? TransferHorizontalLinear
-      : entrada
-        ? ArrowRightUpLinear
-        : ArrowRightDownLinear;
 
   return (
-    <article className='rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'>
+    <article className={cx(classeSurface, 'p-4')}>
       <div className='flex items-center justify-between gap-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
-          <span
-            className={cx(
-              'grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default',
-              transferencia || caixinha ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary',
-            )}
-            aria-hidden
-          >
-            <Icone size={18} />
-          </span>
+          <IconeMovimentacao entry={entry} />
           <div className='min-w-0'>
             <p className='truncate text-body-medium text-text-primary'>{entry.description}</p>
             <p className='flex min-w-0 items-center gap-1 truncate text-caption-1-regular text-text-tertiary'>
@@ -57,18 +43,7 @@ export function CartaoMovimentacao({ entry, numero }: { entry: FinancialEntry; n
           </div>
         </div>
         <span className='flex shrink-0 items-center gap-2'>
-          <span
-            className={cx(
-              'inline-flex rounded-full px-2.5 py-0.5 text-caption-1-semibold',
-              transferencia || caixinha
-                ? 'bg-background-tertiary-default text-text-secondary'
-                : entrada
-                  ? 'bg-state-success-base text-state-success-text'
-                  : 'bg-background-tertiary-error text-text-error-primary',
-            )}
-          >
-            {rotuloMovimentacao(entry.type, entry.category)}
-          </span>
+          <Badge className={badgeMovimentacao(entry)}>{rotuloMovimentacao(entry)}</Badge>
           <AltArrowRightLinear size={16} className='text-text-tertiary' aria-hidden />
         </span>
       </div>
@@ -77,10 +52,7 @@ export function CartaoMovimentacao({ entry, numero }: { entry: FinancialEntry; n
         <div className='min-w-0'>
           <p className='text-caption-1-medium text-text-tertiary'>Valor</p>
           <p className='text-title-2-semibold tabular-nums text-text-primary'>
-            <Money
-              valor={entry.type === 'expense' && !caixinha ? -entry.amount : entry.amount}
-              tom={transferencia || caixinha ? 'neutro' : 'auto'}
-            />
+            <Money {...valorMovimentacao(entry)} />
           </p>
         </div>
       </div>

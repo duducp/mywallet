@@ -2,26 +2,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear,
-  BillListLinear, FilterLinear, WadOfMoneyLinear,
-} from 'solar-icon-set';
+import { AddCircleLinear, BillListLinear } from 'solar-icon-set';
 import { useFinancialEntries } from '@/lib/use-finance';
-import {
-  accountBalances, currentMonth, monthKey, monthLabel, shiftMonth, summaryOf,
-  categoryLabel, type EntryKind, type FinancialEntry,
-} from '@/lib/finance';
-import { fmtData } from '@/lib/util';
+import { accountBalances, currentMonth, monthKey, summaryOf, type EntryKind, type FinancialEntry } from '@/lib/finance';
+import { fmtData } from '@/lib/formato';
 import { comRetorno } from '@/lib/retorno';
 import { Button } from '@/components/base/buttons/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
-import { Stat } from '@/components/ui/stat';
 import { Money } from '@/components/ui/money';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton, SkeletonLinhas } from '@/components/ui/skeleton';
-import { IconeBotao } from '@/components/ui/icone-botao';
+import { SkeletonLista } from '@/components/ui/skeleton';
 import { DataView } from '@/components/ui/data-view';
 import { EntryDialog } from '@/components/finance/EntryDialog';
 import { CartaoMovimentacao } from '@/components/finance/cartao-movimentacao';
@@ -29,9 +21,10 @@ import { ContasCard } from '@/components/finance/ContasCard';
 import { CaixinhaCard } from '@/components/finance/CaixinhaCard';
 import { DialogoDetalheConta } from '@/components/finance/DialogoDetalheConta';
 import { DialogoAjustarSaldo } from '@/components/finance/DialogoAjustarSaldo';
-import { BalanceLineChart } from '@/components/finance/BalanceLineChart';
 import { useColunasMovimentacoes } from '@/components/finance/colunas-movimentacoes';
 import { ChipFiltro } from '@/components/ui/chip-filtro';
+import { BotaoFiltros, BotaoNova, CabecalhoLista, contar, FiltrosAtivos, VazioFiltros } from '@/components/ui/cabecalho-lista';
+import { ResumoMes } from '@/components/finance/ResumoMes';
 import { DialogoFiltrosDinheiro, type OrdemDinheiro } from '@/components/finance/dialogo-filtros-dinheiro';
 
 type Filtro = 'all' | EntryKind;
@@ -58,38 +51,18 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
 
   const mesBruto = params.get('month');
   const mes = mesBruto && /^\d{4}-(0[1-9]|1[0-2])$/.test(mesBruto) ? mesBruto : currentMonth();
-  const resumo = useMemo(() => summaryOf(entries, mes), [entries, mes]);
   const acumulado = useMemo(() => summaryOf(entries).balance, [entries]);
   const saldos = useMemo(() => accountBalances(entries), [entries]);
-  const temFluxo = useMemo(
-    () => entries.some((e) => e.type !== 'transfer' && e.category !== 'savings' && monthKey(e.occurred_on) === mes),
-    [entries, mes],
-  );
-
-  // Top categorias de saída do mês, para o gráfico do resumo (independe dos
-  // filtros da lista: o card fala do mês inteiro).
-  const categorias = useMemo(() => {
-    const totais = new Map<string, number>();
-    for (const entry of entries) {
-      if (entry.type !== 'expense' || entry.category === 'savings' || monthKey(entry.occurred_on) !== mes) continue;
-      const rotulo = categoryLabel('expense', entry.category);
-      totais.set(rotulo, (totais.get(rotulo) ?? 0) + entry.amount);
-    }
-    const ordenadas = [...totais.entries()]
-      .map(([rotulo, valor]) => ({ rotulo, valor }))
-      .sort((a, b) => b.valor - a.valor);
-    const topo = ordenadas.slice(0, 4);
-    const resto = ordenadas.slice(4).reduce((soma, categoria) => soma + categoria.valor, 0);
-    if (resto > 0) topo.push({ rotulo: 'Outros', valor: resto });
-    return topo;
-  }, [entries, mes]);
 
   function irParaMes(novo: string) {
     const url = embedded ? `/carteira?aba=dinheiro&month=${novo}` : `/finance?month=${novo}`;
     router.replace(url, { scroll: false });
   }
 
-  const nFiltros = (conta ? 1 : 0) + (filtro !== 'all' ? 1 : 0);
+  // O diálogo de filtros só tem a conta; o tipo fica no controle segmentado.
+  const nFiltros = conta ? 1 : 0;
+  const temFiltro = !!conta || filtro !== 'all';
+  const limparFiltros = () => { setFiltro('all'); setConta(''); };
 
   const visiveis = useMemo(() => {
     const lista = entries
@@ -117,24 +90,8 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   }, [router]);
 
   // Volta para o mês aberto na aba Dinheiro, não só para a aba.
-  const novaMovimentacao = comRetorno(
-    '/nova?aba=dinheiro',
-    embedded ? `/carteira?aba=dinheiro&month=${mes}` : '/carteira?aba=dinheiro',
-  );
-
-  const acoesNova = (
-    <>
-      <IconeBotao
-        icone={AddCircleLinear}
-        rotulo='Nova movimentação'
-        onClick={() => router.push(novaMovimentacao)}
-        className='sm:hidden'
-      />
-      <Button size='small' leadingIcon={AddCircleLinear} className='rounded-full max-sm:hidden' onClick={() => router.push(novaMovimentacao)}>
-        Nova
-      </Button>
-    </>
-  );
+  const retornoDinheiro = embedded ? `/carteira?aba=dinheiro&month=${mes}` : '/carteira?aba=dinheiro';
+  const novaMovimentacao = comRetorno('/nova?aba=dinheiro', retornoDinheiro);
 
   return (
     <div className={embedded ? '' : 'pb-4'}>
@@ -145,125 +102,27 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         />
       )}
 
-      <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5'>
-        <div className='flex items-center justify-between gap-3'>
-          <div className='flex min-w-0 items-center gap-2.5'>
-            <span
-              className='grid size-8 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-              aria-hidden
-            >
-              <WadOfMoneyLinear size={16} />
-            </span>
-            <div className='min-w-0'>
-              <p className='truncate text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Resumo do mês</p>
-              <p className='truncate text-caption-1-regular capitalize text-text-tertiary'>{monthLabel(mes)}</p>
-            </div>
-          </div>
-          <div className='flex shrink-0 items-center gap-1'>
-            <IconeBotao icone={AltArrowLeftLinear} rotulo='Mês anterior' onClick={() => irParaMes(shiftMonth(mes, -1))} />
-            <IconeBotao icone={AltArrowRightLinear} rotulo='Próximo mês' onClick={() => irParaMes(shiftMonth(mes, 1))} />
-          </div>
-        </div>
-
-        <div className='mt-4 grid grid-cols-2 gap-4 border-t border-separator-border pt-4 sm:grid-cols-3'>
-          <Stat rotulo='Entradas' valor={<Money valor={resumo.income} tom='sucesso' />} />
-          <Stat rotulo='Saídas' valor={<Money valor={-resumo.expense} tom='erro' />} />
-          <Stat
-            rotulo='Saldo do mês'
-            valor={<Money valor={resumo.balance} />}
-            className='col-span-2 sm:col-span-1'
-          />
-        </div>
-
-        {mes !== currentMonth() ? (
-          <button
-            type='button'
-            onClick={() => irParaMes(currentMonth())}
-            className='mt-3 text-caption-1-medium text-accent-600 hover:underline dark:text-accent-400'
-          >
-            Voltar para este mês
-          </button>
-        ) : null}
-
-        {categorias.length ? (
-          <div className='mt-4 border-t border-separator-border pt-4'>
-            <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>
-              Saídas por categoria
-            </p>
-            <ul className='mt-2.5 space-y-2.5'>
-              {categorias.map(({ rotulo, valor }) => {
-                const pct = resumo.expense > 0 ? (valor / resumo.expense) * 100 : 0;
-                const pctTexto = pct > 0 && pct < 1 ? '<1%' : `${Math.round(pct)}%`;
-                return (
-                  <li key={rotulo}>
-                    <div className='flex items-baseline justify-between gap-3'>
-                      <span className='min-w-0 truncate text-body-2-regular text-text-secondary'>{rotulo}</span>
-                      <span className='shrink-0 text-caption-1-regular tabular-nums text-text-tertiary'>
-                        <Money valor={valor} tom='neutro' />
-                        <span aria-hidden> · </span>
-                        {pctTexto}
-                      </span>
-                    </div>
-                    <div className='mt-1 h-1.5 overflow-hidden rounded-full bg-background-tertiary-default' aria-hidden>
-                      <div className='h-full rounded-full bg-accent-500' style={{ width: `${Math.min(100, Math.max(1, pct))}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : null}
-
-        {temFluxo ? (
-          <div className='mt-4 border-t border-separator-border pt-4'>
-            <p className='text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary'>
-              Saldo acumulado no mês
-            </p>
-            <div className='mt-3'>
-              <BalanceLineChart entries={entries} month={mes} />
-            </div>
-          </div>
-        ) : null}
-      </Surface>
+      <ResumoMes entries={entries} mes={mes} onMudarMes={irParaMes} />
 
       <CaixinhaCard entries={entries} />
 
       {saldos.length ? <ContasCard saldos={saldos} ativa={conta} onAbrir={setDetalheConta} /> : null}
 
-      <div className='mb-3 flex items-center justify-between gap-3'>
-        <div className='min-w-0'>
-          <h2 className='text-title-3-semibold text-text-primary'>Movimentações</h2>
-          <p className='text-caption-1-regular text-text-tertiary'>
-            {visiveis.length} {visiveis.length === 1 ? 'movimentação' : 'movimentações'}
-          </p>
-        </div>
-        <div className='flex shrink-0 items-center gap-2'>
-          <Button
-            variant='secondary'
-            size='small'
-            leadingIcon={FilterLinear}
-            onClick={() => setFiltrosAbertos(true)}
-            className='rounded-full'
-          >
-            Filtros{nFiltros > 0 ? ` (${nFiltros})` : ''}
-          </Button>
-          {acoesNova}
-        </div>
-      </div>
+      <CabecalhoLista
+        titulo='Movimentações'
+        contagem={contar(visiveis.length, 'movimentação', 'movimentações')}
+        acoes={
+          <>
+            <BotaoFiltros ativos={nFiltros} onClick={() => setFiltrosAbertos(true)} />
+            <BotaoNova rotulo='Nova movimentação' onClick={() => router.push(novaMovimentacao)} />
+          </>
+        }
+      />
 
       {conta ? (
-        <div className='mb-3 flex flex-wrap items-center gap-1.5'>
+        <FiltrosAtivos onLimparTudo={filtro !== 'all' ? limparFiltros : undefined}>
           <ChipFiltro onLimpar={() => setConta('')}>{conta}</ChipFiltro>
-          {filtro !== 'all' ? (
-            <button
-              type='button'
-              onClick={() => { setFiltro('all'); setConta(''); }}
-              className='px-2 text-caption-1-medium text-text-tertiary underline-offset-2 hover:underline'
-            >
-              Limpar tudo
-            </button>
-          ) : null}
-        </div>
+        </FiltrosAtivos>
       ) : null}
 
       <SegmentedControl
@@ -282,10 +141,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
 
       <div className='mt-4'>
         {loading && !entries.length ? (
-          <div className='flex flex-col gap-2' aria-busy>
-            <Skeleton className='h-16 w-full rounded-3xl' />
-            <SkeletonLinhas linhas={5} />
-          </div>
+          <SkeletonLista />
         ) : loadError && !entries.length ? (
           <EmptyState
             icone={BillListLinear}
@@ -295,14 +151,8 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
             <Button variant='secondary' onClick={() => reload(true)}>Tentar de novo</Button>
           </EmptyState>
         ) : !visiveis.length ? (
-          nFiltros > 0 ? (
-            <EmptyState
-              icone={FilterLinear}
-              titulo='Nada com esses filtros'
-              descricao='Ajuste ou limpe os filtros para ver suas movimentações.'
-            >
-              <Button variant='secondary' onClick={() => { setFiltro('all'); setConta(''); }}>Limpar filtros</Button>
-            </EmptyState>
+          temFiltro ? (
+            <VazioFiltros descricao='Ajuste ou limpe os filtros para ver suas movimentações.' onLimpar={limparFiltros} />
           ) : (
             <EmptyState
               icone={BillListLinear}
@@ -334,6 +184,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
       <EntryDialog
         entry={aberta}
         numero={aberta ? numeros.get(aberta.id) : undefined}
+        retorno={retornoDinheiro}
         onFechar={() => setAberta(null)}
         onAtualizada={(descricao) => {
           setAberta((atual) => (atual ? { ...atual, description: descricao } : atual));

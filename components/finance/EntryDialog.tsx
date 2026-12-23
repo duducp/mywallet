@@ -2,37 +2,32 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowRightDownLinear,
-  ArrowRightUpLinear,
-  PenLinear,
-  Safe2Linear,
-  TransferHorizontalLinear,
-  TrashBinTrashLinear,
-} from 'solar-icon-set';
-import { supabase } from '@/lib/supabase';
-import { clearFinanceCache } from '@/lib/finance-cache';
-import { categoryLabel, isCaixinha, type FinancialEntry } from '@/lib/finance';
+import { PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { updateFinancialEntryDescription } from '@/lib/finance-data';
+import { categoryLabel, type FinancialEntry } from '@/lib/finance';
+import { badgeMovimentacao, contaTexto, rotuloMovimentacao, valorMovimentacao } from '@/lib/movimentacao';
 import { comRetorno } from '@/lib/retorno';
-import { fmtData } from '@/lib/util';
-import { cx } from '@/utils/cx';
+import { fmtData, fmtDataHora } from '@/lib/formato';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Dialog } from '@/components/ui/dialog';
 import { CampoDado } from '@/components/ui/campo-dado';
 import { Money } from '@/components/ui/money';
 import { IconeBotao } from '@/components/ui/icone-botao';
-import { Spinner } from '@/components/ui/spinner';
+import { RotuloCarregando } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
-import { badgeMovimentacao, contaTexto, rotuloMovimentacao } from '@/components/finance/colunas-movimentacoes';
+import { IconeMovimentacao } from '@/components/finance/icons';
 import { DialogoApagarMovimentacao } from '@/components/finance/dialogo-apagar-movimentacao';
+import { Badge } from '@/components/ui/badge';
 
 const MAX_DESCRICAO = 120;
 
 /** Detalhe rápido de uma movimentação, no mesmo desenho do lançamento. */
-export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
+export function EntryDialog({ entry, numero, retorno, onFechar, onAtualizada }: {
   entry: FinancialEntry | null;
   numero?: number;
+  /** Destino depois de editar; leva o mês aberto na aba Dinheiro. */
+  retorno: string;
   onFechar: () => void;
   /** Avisa a lista que a descrição mudou (para recarregar do banco). */
   onAtualizada?: (descricao: string) => void;
@@ -59,29 +54,21 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
     if (descricao === entry.description) { setEditando(false); return; }
 
     setSalvando(true);
-    const { error } = await supabase
-      .from('financial_entries')
-      .update({ description: descricao })
-      .eq('id', entry.id);
-    setSalvando(false);
-    if (error) { setErro(error.message); return; }
+    try {
+      await updateFinancialEntryDescription(entry.id, descricao);
+    } catch (e) {
+      setErro((e as Error).message);
+      return;
+    } finally {
+      setSalvando(false);
+    }
 
-    clearFinanceCache();
     onAtualizada?.(descricao);
     setEditando(false);
     mostrar('Descrição atualizada.', 'sucesso');
   }
 
-  const entrada = entry?.type === 'income';
   const transferencia = entry?.type === 'transfer';
-  const caixinha = entry ? isCaixinha(entry) : false;
-  const Icone = caixinha
-    ? Safe2Linear
-    : transferencia
-      ? TransferHorizontalLinear
-      : entrada
-        ? ArrowRightUpLinear
-        : ArrowRightDownLinear;
 
   return (
     <>
@@ -93,15 +80,7 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
         {entry ? (
           <>
             <div className='mt-4 flex items-start gap-3'>
-              <span
-                className={cx(
-                  'grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default',
-                  transferencia || caixinha ? 'text-text-secondary' : entrada ? 'text-state-success-text' : 'text-text-error-primary',
-                )}
-                aria-hidden
-              >
-                <Icone size={18} />
-              </span>
+              <IconeMovimentacao entry={entry} />
               <div className='min-w-0 flex-1'>
                 {editando ? (
                   <div className='flex flex-col gap-2'>
@@ -120,7 +99,7 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
                     />
                     <div className='flex gap-2'>
                       <Button size='small' onClick={salvarDescricao} disabled={salvando}>
-                        {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar'}
+                        <RotuloCarregando carregando={salvando} texto='Salvando'>Salvar</RotuloCarregando>
                       </Button>
                       <Button
                         size='small'
@@ -142,18 +121,15 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
               {!editando ? (
                 <IconeBotao icone={PenLinear} rotulo='Editar descrição' onClick={() => setEditando(true)} />
               ) : null}
-              <span className={cx('shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold', badgeMovimentacao(entry.type, entry.category))}>
-                {rotuloMovimentacao(entry.type, entry.category)}
-              </span>
+              <Badge className={badgeMovimentacao(entry)}>
+                {rotuloMovimentacao(entry)}
+              </Badge>
             </div>
 
             <dl className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-border-button-default bg-background-tertiary-default/50 p-4'>
               <CampoDado rotulo='Data'>{fmtData(entry.occurred_on)}</CampoDado>
               <CampoDado rotulo='Valor'>
-                <Money
-                  valor={entry.type === 'expense' && !caixinha ? -entry.amount : entry.amount}
-                  tom={transferencia || caixinha ? 'neutro' : 'auto'}
-                />
+                <Money {...valorMovimentacao(entry)} />
               </CampoDado>
               {transferencia ? (
                 <>
@@ -167,9 +143,7 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
                 </>
               )}
               <CampoDado rotulo='Registrado em'>
-                {new Date(entry.created_at).toLocaleString('pt-BR', {
-                  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-                })}
+                {fmtDataHora(entry.created_at)}
               </CampoDado>
             </dl>
 
@@ -178,7 +152,7 @@ export function EntryDialog({ entry, numero, onFechar, onAtualizada }: {
                 variant='secondary'
                 className='flex-1'
                 leadingIcon={PenLinear}
-                onClick={() => router.push(comRetorno(`/finance/edit/${entry.id}`, '/carteira?aba=dinheiro'))}
+                onClick={() => router.push(comRetorno(`/finance/edit/${entry.id}`, retorno))}
               >
                 Editar
               </Button>
