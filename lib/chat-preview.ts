@@ -3,25 +3,25 @@
 // Miniaturas das imagens enviadas nesta sessão, indexadas pela imagem completa.
 // O histórico persistido usa a miniatura; a imagem completa fica só em memória
 // para a requisição à IA.
-const MAX_PREVIAS = 24;
-const previas = new Map<string, string>();
+const MAX_PREVIEWS = 24;
+const previews = new Map<string, string>();
 
-export function lembrarPrevia(completa: string, previa: string) {
-  if (!completa || !previa) return;
+export function rememberPreview(complete: string, preview: string) {
+  if (!complete || !preview) return;
   // Reinserir move a entrada para o fim da fila (descarte da mais antiga).
-  previas.delete(completa);
-  previas.set(completa, previa);
-  while (previas.size > MAX_PREVIAS) {
-    const maisAntiga = previas.keys().next().value;
-    if (maisAntiga === undefined) break;
-    previas.delete(maisAntiga);
+  previews.delete(complete);
+  previews.set(complete, preview);
+  while (previews.size > MAX_PREVIEWS) {
+    const oldestEntry = previews.keys().next().value;
+    if (oldestEntry === undefined) break;
+    previews.delete(oldestEntry);
   }
 }
 
-export function previaDe(imagem: string): string | undefined {
-  return previas.get(imagem);
+export function previewOf(picture: string): string | undefined {
+  return previews.get(picture);
 }
 
-export function limparPrevias() {
-  previas.clear();
+export function clearPreviews() {
+  previews.clear();
 }

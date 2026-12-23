@@ -5,40 +5,40 @@ import { useRouter } from 'next/navigation';
 import { PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { updateFinancialEntryDescription } from '@/lib/finance-data';
 import { categoryLabel, type FinancialEntry } from '@/lib/finance';
-import { badgeMovimentacao, contaTexto, rotuloMovimentacao, valorMovimentacao } from '@/lib/movimentacao';
-import { comRetorno } from '@/lib/retorno';
-import { fmtData, fmtDataHora } from '@/lib/formato';
+import { entryBadge, accountText, entryLabel, entryAmount } from '@/lib/money-entry';
+import { withReturn } from '@/lib/return-to';
+import { fmtDate, fmtDateTime } from '@/lib/format';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Dialog } from '@/components/ui/dialog';
-import { CampoDado } from '@/components/ui/campo-dado';
+import { DataField } from '@/components/ui/data-field';
 import { Money } from '@/components/ui/money';
-import { IconeBotao } from '@/components/ui/icone-botao';
-import { RotuloCarregando } from '@/components/ui/spinner';
+import { IconButton } from '@/components/ui/icon-button';
+import { LoadingLabel } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
-import { IconeMovimentacao } from '@/components/finance/icons';
-import { DialogoApagarMovimentacao } from '@/components/finance/dialogo-apagar-movimentacao';
+import { EntryIcon } from '@/components/finance/icons';
+import { DeleteEntryDialog } from '@/components/finance/delete-entry-dialog';
 import { Badge } from '@/components/ui/badge';
 
-const MAX_DESCRICAO = 120;
+const MAX_DESCRIPTION = 120;
 
 /** Detalhe rápido de uma movimentação, no mesmo desenho do lançamento. */
-export function EntryDialog({ entry, numero, retorno, onFechar, onAtualizada }: {
+export function EntryDialog({ entry, num, returnTo, onClose, onUpdated }: {
   entry: FinancialEntry | null;
-  numero?: number;
+  num?: number;
   /** Destino depois de editar; leva o mês aberto na aba Dinheiro. */
-  retorno: string;
-  onFechar: () => void;
+  returnTo: string;
+  onClose: () => void;
   /** Avisa a lista que a descrição mudou (para recarregar do banco). */
-  onAtualizada?: (descricao: string) => void;
+  onUpdated?: (description: string) => void;
 }) {
   const router = useRouter();
-  const { mostrar } = useToast();
-  const [apagarAlvo, setApagarAlvo] = useState<FinancialEntry | null>(null);
-  const [editando, setEditando] = useState(false);
-  const [texto, setTexto] = useState('');
-  const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState('');
+  const { show } = useToast();
+  const [deleteTarget, setApagarAlvo] = useState<FinancialEntry | null>(null);
+  const [editing, setEditando] = useState(false);
+  const [text, setTexto] = useState('');
+  const [saving, setSalvando] = useState(false);
+  const [error, setErro] = useState('');
 
   // Cada movimentação aberta começa com o texto atual e sem edição.
   useEffect(() => {
@@ -47,15 +47,15 @@ export function EntryDialog({ entry, numero, retorno, onFechar, onAtualizada }: 
     setErro('');
   }, [entry]);
 
-  async function salvarDescricao() {
-    if (!entry || salvando) return;
-    const descricao = texto.trim().slice(0, MAX_DESCRICAO);
-    if (!descricao) { setErro('Informe uma descrição.'); return; }
-    if (descricao === entry.description) { setEditando(false); return; }
+  async function saveDescription() {
+    if (!entry || saving) return;
+    const description = text.trim().slice(0, MAX_DESCRIPTION);
+    if (!description) { setErro('Informe uma descrição.'); return; }
+    if (description === entry.description) { setEditando(false); return; }
 
     setSalvando(true);
     try {
-      await updateFinancialEntryDescription(entry.id, descricao);
+      await updateFinancialEntryDescription(entry.id, description);
     } catch (e) {
       setErro((e as Error).message);
       return;
@@ -63,49 +63,49 @@ export function EntryDialog({ entry, numero, retorno, onFechar, onAtualizada }: 
       setSalvando(false);
     }
 
-    onAtualizada?.(descricao);
+    onUpdated?.(description);
     setEditando(false);
-    mostrar('Descrição atualizada.', 'sucesso');
+    show('Descrição atualizada.', 'sucesso');
   }
 
-  const transferencia = entry?.type === 'transfer';
+  const isTransfer = entry?.type === 'transfer';
 
   return (
     <>
       <Dialog
-        aberto={!!entry && !apagarAlvo}
-        onFechar={onFechar}
-        titulo={entry ? `Movimentação #${numero ?? '-'}` : 'Movimentação'}
+        isOpen={!!entry && !deleteTarget}
+        onClose={onClose}
+        title={entry ? `Movimentação #${num ?? '-'}` : 'Movimentação'}
       >
         {entry ? (
           <>
             <div className='mt-4 flex items-start gap-3'>
-              <IconeMovimentacao entry={entry} />
+              <EntryIcon entry={entry} />
               <div className='min-w-0 flex-1'>
-                {editando ? (
+                {editing ? (
                   <div className='flex flex-col gap-2'>
                     <Input
                       aria-label='Descrição'
-                      value={texto}
+                      value={text}
                       onChange={(v) => {
                         setTexto(v);
-                        if (erro) setErro('');
+                        if (error) setErro('');
                       }}
-                      maxLength={MAX_DESCRICAO}
+                      maxLength={MAX_DESCRIPTION}
                       autoComplete='off'
                       autoFocus
-                      isInvalid={!!erro}
-                      errorMessage={erro || undefined}
+                      isInvalid={!!error}
+                      errorMessage={error || undefined}
                     />
                     <div className='flex gap-2'>
-                      <Button size='small' onClick={salvarDescricao} disabled={salvando}>
-                        <RotuloCarregando carregando={salvando} texto='Salvando'>Salvar</RotuloCarregando>
+                      <Button size='small' onClick={saveDescription} disabled={saving}>
+                        <LoadingLabel loading={saving} text='Salvando'>Salvar</LoadingLabel>
                       </Button>
                       <Button
                         size='small'
                         variant='secondary'
                         onClick={() => { setEditando(false); setTexto(entry.description); setErro(''); }}
-                        disabled={salvando}
+                        disabled={saving}
                       >
                         Cancelar
                       </Button>
@@ -115,36 +115,36 @@ export function EntryDialog({ entry, numero, retorno, onFechar, onAtualizada }: 
                   <p className='truncate text-body-medium text-text-primary'>{entry.description}</p>
                 )}
                 <p className='mt-0.5 truncate text-caption-1-regular text-text-tertiary'>
-                  #{numero ?? '-'} · {categoryLabel(entry.type, entry.category)} · {contaTexto(entry)}
+                  #{num ?? '-'} · {categoryLabel(entry.type, entry.category)} · {accountText(entry)}
                 </p>
               </div>
-              {!editando ? (
-                <IconeBotao icone={PenLinear} rotulo='Editar descrição' onClick={() => setEditando(true)} />
+              {!editing ? (
+                <IconButton icon={PenLinear} label='Editar descrição' onClick={() => setEditando(true)} />
               ) : null}
-              <Badge className={badgeMovimentacao(entry)}>
-                {rotuloMovimentacao(entry)}
+              <Badge className={entryBadge(entry)}>
+                {entryLabel(entry)}
               </Badge>
             </div>
 
             <dl className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-border-button-default bg-background-tertiary-default/50 p-4'>
-              <CampoDado rotulo='Data'>{fmtData(entry.occurred_on)}</CampoDado>
-              <CampoDado rotulo='Valor'>
-                <Money {...valorMovimentacao(entry)} />
-              </CampoDado>
-              {transferencia ? (
+              <DataField label='Data'>{fmtDate(entry.occurred_on)}</DataField>
+              <DataField label='Valor'>
+                <Money {...entryAmount(entry)} />
+              </DataField>
+              {isTransfer ? (
                 <>
-                  <CampoDado rotulo='De'>{entry.account || '-'}</CampoDado>
-                  <CampoDado rotulo='Para'>{entry.account_to || '-'}</CampoDado>
+                  <DataField label='De'>{entry.account || '-'}</DataField>
+                  <DataField label='Para'>{entry.account_to || '-'}</DataField>
                 </>
               ) : (
                 <>
-                  <CampoDado rotulo='Categoria'>{categoryLabel(entry.type, entry.category)}</CampoDado>
-                  <CampoDado rotulo='Conta'>{entry.account || '-'}</CampoDado>
+                  <DataField label='Categoria'>{categoryLabel(entry.type, entry.category)}</DataField>
+                  <DataField label='Conta'>{entry.account || '-'}</DataField>
                 </>
               )}
-              <CampoDado rotulo='Registrado em'>
-                {fmtDataHora(entry.created_at)}
-              </CampoDado>
+              <DataField label='Registrado em'>
+                {fmtDateTime(entry.created_at)}
+              </DataField>
             </dl>
 
             <div className='mt-5 flex flex-col gap-2 sm:flex-row'>
@@ -152,7 +152,7 @@ export function EntryDialog({ entry, numero, retorno, onFechar, onAtualizada }: 
                 variant='secondary'
                 className='flex-1'
                 leadingIcon={PenLinear}
-                onClick={() => router.push(comRetorno(`/finance/edit/${entry.id}`, retorno))}
+                onClick={() => router.push(withReturn(`/finance/edit/${entry.id}`, returnTo))}
               >
                 Editar
               </Button>
@@ -169,11 +169,11 @@ export function EntryDialog({ entry, numero, retorno, onFechar, onAtualizada }: 
         ) : null}
       </Dialog>
 
-      <DialogoApagarMovimentacao
-        entry={apagarAlvo}
-        numero={numero}
-        onFechar={() => setApagarAlvo(null)}
-        onApagado={() => { setApagarAlvo(null); onFechar(); }}
+      <DeleteEntryDialog
+        entry={deleteTarget}
+        num={num}
+        onClose={() => setApagarAlvo(null)}
+        onDeleted={() => { setApagarAlvo(null); onClose(); }}
       />
     </>
   );

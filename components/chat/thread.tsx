@@ -17,39 +17,39 @@ import {
   CopyLinear,
   RefreshCircleLinear,
 } from 'solar-icon-set';
-import { TextoRico } from '@/components/ui/texto-rico';
+import { RichText } from '@/components/ui/rich-text';
 import { cx } from '@/utils/cx';
-import { useAcoes } from '@/components/chat/acoes';
+import { useActions } from '@/components/chat/actions';
 import { Composer } from '@/components/chat/composer';
-import { Erro } from '@/components/chat/erro';
-import { ParteBloco, ParteEtapa } from '@/components/chat/blocos-ui';
-import { AnexosUsuario, ComprovanteAmpliado, type ParteLike } from '@/components/chat/anexos';
-import type { Bloco } from '@/lib/chat-blocos';
-import { fmtHora } from '@/lib/formato';
+import { ErrorNotice } from '@/components/chat/chat-error';
+import { BlockPart, StepPart } from '@/components/chat/ui-blocks';
+import { UserAttachments, EnlargedReceipt, type PartLike } from '@/components/chat/attachments';
+import type { Block } from '@/lib/chat-blocks';
+import { fmtTime } from '@/lib/format';
 
-const SUGESTOES = [
+const SUGGESTIONS = [
   'Como estou de lucro?',
   'Registrar compra de BTC',
   'Preço do ETH',
 ];
 
-const vazio = (s: AssistantState) =>
+const empty = (s: AssistantState) =>
   s.thread.messages.length === 0 && (!s.thread.isLoading || s.threads.isLoading);
 
-const eBloco = (p: ParteLike) => p.type === 'data' && p.name === 'ui';
+const isBlock = (p: PartLike) => p.type === 'data' && p.name === 'ui';
 
-function Parte({
+function MessagePart({
   part,
-  rodando = false,
-  rico = true,
+  running = false,
+  rich = true,
 }: {
-  part: ParteLike;
-  rodando?: boolean;
-  rico?: boolean;
+  part: PartLike;
+  running?: boolean;
+  rich?: boolean;
 }) {
   if (part.type === 'text') {
     if (!part.text) return null;
-    return rico ? <TextoRico texto={part.text} /> : <span className='whitespace-pre-wrap'>{part.text}</span>;
+    return rich ? <RichText text={part.text} /> : <span className='whitespace-pre-wrap'>{part.text}</span>;
   }
   if (part.type === 'image') {
     return (
@@ -62,28 +62,28 @@ function Parte({
   }
   if (part.type === 'data') {
     if (part.name === 'etapa') {
-      return rodando ? <ParteEtapa texto={part.data?.texto ?? 'Pensando…'} /> : null;
+      return running ? <StepPart text={part.data?.texto ?? 'Pensando…'} /> : null;
     }
     if (part.name === 'ui' && Array.isArray(part.data?.blocos)) {
-      return <ParteBloco blocos={part.data.blocos as Bloco[]} />;
+      return <BlockPart blocks={part.data.blocos as Block[]} />;
     }
   }
   return null;
 }
 
-function BotaoAcao({
-  rotulo,
+function ActionButton({
+  label,
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  rotulo: string;
+  label: string;
   ref?: Ref<HTMLButtonElement>;
 }) {
   return (
     <button
       type='button'
-      aria-label={rotulo}
-      title={rotulo}
+      aria-label={label}
+      title={label}
       className='inline-flex items-center gap-1 rounded text-caption-1-regular text-text-tertiary transition hover:text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
       {...props}
     >
@@ -92,7 +92,7 @@ function BotaoAcao({
   );
 }
 
-function RolarParaFim() {
+function ScrollToEnd() {
   return (
     <ThreadPrimitive.ScrollToBottom asChild>
       <button
@@ -107,100 +107,100 @@ function RolarParaFim() {
   );
 }
 
-function MensagemUsuario() {
-  const hora = useAuiState((s) => s.message.createdAt);
-  const ultima = useAuiState((s) => s.message.isLast);
-  const [ampliada, setAmpliada] = useState<string | null>(null);
+function UserMessage() {
+  const time = useAuiState((s) => s.message.createdAt);
+  const lastItem = useAuiState((s) => s.message.isLast);
+  const [enlarged, setAmpliada] = useState<string | null>(null);
 
   return (
     <MessagePrimitive.Root className='group flex max-w-[85%] flex-col items-end gap-1 self-end'>
-      <AnexosUsuario onAbrir={setAmpliada} />
+      <UserAttachments onOpen={setAmpliada} />
       <AuiIf condition={(s) => s.message.content.some((p) => p.type === 'text')}>
         <div className='break-words whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent-600 px-3.5 py-2.5 text-body-regular text-text-white'>
           <MessagePrimitive.Parts>
             {({ part }) => {
-              const p = part as unknown as ParteLike;
-              return p.type === 'image' ? null : <Parte part={p} rico={false} />;
+              const p = part as unknown as PartLike;
+              return p.type === 'image' ? null : <MessagePart part={p} rich={false} />;
             }}
           </MessagePrimitive.Parts>
         </div>
       </AuiIf>
       <time
-        dateTime={hora.toISOString()}
+        dateTime={time.toISOString()}
         className={cx(
           'flex justify-end text-caption-1-regular text-text-tertiary transition-opacity',
-          !ultima && 'opacity-0 group-hover:opacity-100 any-pointer-coarse:opacity-100',
+          !lastItem && 'opacity-0 group-hover:opacity-100 any-pointer-coarse:opacity-100',
         )}
       >
-        {fmtHora(hora)}
+        {fmtTime(time)}
       </time>
-      <ComprovanteAmpliado src={ampliada} onFechar={() => setAmpliada(null)} />
+      <EnlargedReceipt src={enlarged} onClose={() => setAmpliada(null)} />
     </MessagePrimitive.Root>
   );
 }
 
-function MensagemAssistente() {
-  const rodando = useAuiState((s) => s.message.status?.type === 'running');
-  const cancelada = useAuiState((s) => {
+function AssistantMessage() {
+  const running = useAuiState((s) => s.message.status?.type === 'running');
+  const cancelledRequest = useAuiState((s) => {
     const status = s.message.status;
     return status?.type === 'incomplete' && status.reason === 'cancelled';
   });
-  const confirmado = useAuiState((s) => s.message.metadata.custom?.confirmacao === true);
-  const hora = useAuiState((s) => s.message.createdAt);
-  const ultima = useAuiState((s) => s.message.isLast);
+  const confirmed = useAuiState((s) => s.message.metadata.custom?.confirmacao === true);
+  const time = useAuiState((s) => s.message.createdAt);
+  const lastItem = useAuiState((s) => s.message.isLast);
 
   return (
     <MessagePrimitive.Root className='group flex max-w-[85%] flex-col gap-1 self-start'>
       <div className='w-fit break-words rounded-2xl rounded-bl-sm border border-border-button-default bg-background-secondary-default px-3.5 py-2.5 text-body-regular text-text-primary empty:hidden'>
         <MessagePrimitive.Parts>
           {({ part }) => {
-            const p = part as unknown as ParteLike;
-            return eBloco(p) ? <></> : <Parte part={p} rodando={rodando} />;
+            const p = part as unknown as PartLike;
+            return isBlock(p) ? <></> : <MessagePart part={p} running={running} />;
           }}
         </MessagePrimitive.Parts>
-        <Erro />
+        <ErrorNotice />
       </div>
       <MessagePrimitive.Parts>
         {({ part }) => {
-          const p = part as unknown as ParteLike;
-          return eBloco(p) && Array.isArray(p.data?.blocos) ? (
-            <ParteBloco blocos={p.data.blocos as Bloco[]} />
+          const p = part as unknown as PartLike;
+          return isBlock(p) && Array.isArray(p.data?.blocos) ? (
+            <BlockPart blocks={p.data.blocos as Block[]} />
           ) : null;
         }}
       </MessagePrimitive.Parts>
       <div
         className={cx(
           'flex items-center gap-2 text-caption-1-regular text-text-tertiary transition-opacity',
-          !ultima &&
+          !lastItem &&
             'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 any-pointer-coarse:pointer-events-auto any-pointer-coarse:opacity-100',
         )}
       >
-        <time dateTime={hora.toISOString()}>
-          {fmtHora(hora)}
+        <time dateTime={time.toISOString()}>
+          {fmtTime(time)}
         </time>
         <ActionBarPrimitive.Root
           hideWhenRunning
           className='flex items-center gap-2'
         >
           <ActionBarPrimitive.Copy asChild>
-            <BotaoAcao rotulo='Copiar resposta'>
+            <ActionButton label='Copiar resposta'>
               <AuiIf condition={(s) => s.message.isCopied}>
                 <CheckCircleLinear size={13} aria-hidden /> Copiado
               </AuiIf>
               <AuiIf condition={(s) => !s.message.isCopied}>
                 <CopyLinear size={13} aria-hidden /> Copiar
               </AuiIf>
-            </BotaoAcao>
+            </ActionButton>
           </ActionBarPrimitive.Copy>
-          {!confirmado && (
+          {!confirmed && (
             <ActionBarPrimitive.Reload asChild>
-              <BotaoAcao rotulo='Regenerar resposta'>
+              <ActionButton label='Regenerar resposta'>
                 <RefreshCircleLinear size={13} aria-hidden /> Regenerar
-              </BotaoAcao>
+              </ActionButton>
             </ActionBarPrimitive.Reload>
           )}
         </ActionBarPrimitive.Root>
-        {cancelada ? <span>interrompido</span> : null}
+        {cancelledRequest ? <span>interrompido</span> : null}
         <BranchPickerPrimitive.Root hideWhenSingleBranch className='flex items-center gap-1'>
           <BranchPickerPrimitive.Previous asChild>
             <button
@@ -231,11 +231,11 @@ function MensagemAssistente() {
   );
 }
 
-function Mensagem() {
+function Message() {
   const role = useAuiState((s) => s.message.role);
-  const editando = useAuiState((s) => s.message.composer.isEditing);
+  const editing = useAuiState((s) => s.message.composer.isEditing);
 
-  if (editando) {
+  if (editing) {
     return (
       <ComposerPrimitive.Root className='flex flex-col gap-2 rounded-2xl border border-border-button-default p-2'>
         <ComposerPrimitive.Input
@@ -258,11 +258,11 @@ function Mensagem() {
     );
   }
 
-  if (role === 'user') return <MensagemUsuario />;
-  return <MensagemAssistente />;
+  if (role === 'user') return <UserMessage />;
+  return <AssistantMessage />;
 }
 
-function Pilula({
+function Pill({
   className,
   children,
   ...props
@@ -281,8 +281,8 @@ function Pilula({
   );
 }
 
-function Vazio() {
-  const { enviarSugestao } = useAcoes();
+function EmptyThread() {
+  const { sendSuggestion } = useActions();
 
   return (
     <div className='flex flex-1 flex-col items-center justify-center gap-2 px-6 py-8 text-center'>
@@ -291,13 +291,13 @@ function Vazio() {
         Registre um lançamento, envie um comprovante ou pergunte sobre sua carteira.
       </p>
       <div className='mt-4 flex max-w-[320px] flex-wrap justify-center gap-2'>
-        {SUGESTOES.map((s) => (
-          <Pilula key={s} onClick={() => enviarSugestao(s)}>
+        {SUGGESTIONS.map((s) => (
+          <Pill key={s} onClick={() => sendSuggestion(s)}>
             {s}
-          </Pilula>
+          </Pill>
         ))}
         <ComposerPrimitive.AddAttachment asChild>
-          <Pilula>Enviar comprovante</Pilula>
+          <Pill>Enviar comprovante</Pill>
         </ComposerPrimitive.AddAttachment>
       </div>
     </div>
@@ -305,7 +305,7 @@ function Vazio() {
 }
 
 export function Thread() {
-  const rodando = useAuiState((s) => s.thread.isRunning);
+  const running = useAuiState((s) => s.thread.isRunning);
 
   return (
     <ThreadPrimitive.Root className='flex h-full min-h-0 flex-col'>
@@ -315,16 +315,16 @@ export function Thread() {
         role='log'
         aria-live='polite'
         aria-relevant='additions'
-        aria-busy={rodando}
+        aria-busy={running}
         aria-label='Conversa com o assistente'
         className='relative flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4'
       >
-        <AuiIf condition={vazio}>
-          <Vazio />
+        <AuiIf condition={empty}>
+          <EmptyThread />
         </AuiIf>
-        <ThreadPrimitive.Messages>{() => <Mensagem />}</ThreadPrimitive.Messages>
+        <ThreadPrimitive.Messages>{() => <Message />}</ThreadPrimitive.Messages>
         <AuiIf condition={(s) => s.thread.messages.length > 0}>
-          <RolarParaFim />
+          <ScrollToEnd />
         </AuiIf>
       </ThreadPrimitive.Viewport>
       <Composer />

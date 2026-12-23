@@ -1,99 +1,99 @@
-import { calcularCarteira, EPS, normalizarLancamento, resumoCarteira, type Cotacao, type Lancamento } from '../_shared/dominio/carteira.ts';
-import { categoryLabel, currentMonth, isCaixinha, monthKey, monthLabel, shiftMonth } from '../_shared/dominio/financas.ts';
-import { MOEDAS } from '../_shared/dominio/moedas.ts';
-import { mercado, resolverId } from '../_shared/coingecko.ts';
+import { calculateWallet, EPS, normalizeTransaction, walletSummary, type Quote, type Transaction } from '../_shared/domain/wallet.ts';
+import { categoryLabel, currentMonth, isCaixinha, monthKey, monthLabel, shiftMonth } from '../_shared/domain/finance.ts';
+import { COINS } from '../_shared/domain/coins.ts';
+import { market, resolveId } from '../_shared/coingecko.ts';
 import { admin, getAppSecret } from '../_shared/supabase.ts';
 import { cors, json } from '../_shared/http.ts';
-import { chamarDeepSeek } from '../_shared/deepseek.ts';
-import type { AnaliseMercado, AtivoAnalise, DestaqueCripto, DestaqueDinheiro, DinheiroAnalise, Risco, SaudeDinheiro, Sugestao, Tendencia } from '../_shared/dominio/analise.ts';
+import { callDeepSeek } from '../_shared/deepseek.ts';
+import type { MarketAnalysis, AssetAnalysis, CryptoHighlight, MoneyHighlight, MoneyAnalysis, Risk, MoneyHealth, Suggestion, Trend } from '../_shared/domain/analysis.ts';
 
-const AVISO =
+const DISCLAIMER =
   'Conteúdo educativo gerado por IA a partir de dados históricos. Não é recomendação de investimento. Criptomoedas são voláteis e podem perder valor; a decisão é sua.';
-const INTERVALO_MIN = 50;
+const INTERVAL_MIN = 50;
 const COOLDOWN_MS = 5 * 60_000;
-const LIMITE_ANALISES_DIA = 24;
+const DAILY_ANALYSIS_LIMIT = 24;
 
-class LimiteError extends Error {
+class LimitError extends Error {
   status = 429;
 }
 
-type Metrica = Omit<AtivoAnalise, 'tendencia' | 'sugestao' | 'confianca' | 'suporte' | 'resistencia' | 'cenario_positivo' | 'cenario_negativo' | 'motivo'>;
-type Ponto = { t: number; p: number };
+type Metric = Omit<AssetAnalysis, 'tendencia' | 'sugestao' | 'confianca' | 'suporte' | 'resistencia' | 'cenario_positivo' | 'cenario_negativo' | 'motivo'>;
+type Point = { t: number; p: number };
 
-const cacheSeries = new Map<string, { expira: number; pontos: Ponto[] }>();
+const seriesCache = new Map<string, { expiresAt: number; points: Point[] }>();
 
-function rsi(precos: number[], periodo = 14): number | null {
-  if (precos.length < periodo + 1) return null;
-  let ganhos = 0;
-  let perdas = 0;
-  for (let i = precos.length - periodo; i < precos.length; i++) {
-    const d = precos[i] - precos[i - 1];
-    if (d >= 0) ganhos += d;
-    else perdas -= d;
+function rsi(prices: number[], range = 14): number | null {
+  if (prices.length < range + 1) return null;
+  let gains = 0;
+  let losses = 0;
+  for (let i = prices.length - range; i < prices.length; i++) {
+    const d = prices[i] - prices[i - 1];
+    if (d >= 0) gains += d;
+    else losses -= d;
   }
-  if (perdas === 0) return 100;
-  return 100 - 100 / (1 + ganhos / perdas);
+  if (losses === 0) return 100;
+  return 100 - 100 / (1 + gains / losses);
 }
 
-async function serie(id: string, chave: string | null): Promise<Ponto[] | null> {
-  const agora = Date.now();
-  const salvo = cacheSeries.get(id);
-  if (salvo && salvo.expira > agora) return salvo.pontos;
+async function series(id: string, apiKey: string | null): Promise<Point[] | null> {
+  const now = Date.now();
+  const savedValue = seriesCache.get(id);
+  if (savedValue && savedValue.expiresAt > now) return savedValue.points;
   try {
-    const r = await mercado(id, 30, chave);
+    const r = await market(id, 30, apiKey);
     if (!r.ok) return null;
     const j = await r.json();
-    const pontos = (Array.isArray(j.prices) ? j.prices : [])
+    const points = (Array.isArray(j.prices) ? j.prices : [])
       .map((p: unknown) => ({ t: Number((p as unknown[])[0]), p: Number((p as unknown[])[1]) }))
-      .filter((p: Ponto) => Number.isFinite(p.t) && Number.isFinite(p.p) && p.p > 0);
-    if (pontos.length < 2) return null;
-    cacheSeries.set(id, { expira: agora + 5 * 60_000, pontos });
-    return pontos;
+      .filter((p: Point) => Number.isFinite(p.t) && Number.isFinite(p.p) && p.p > 0);
+    if (points.length < 2) return null;
+    seriesCache.set(id, { expiresAt: now + 5 * 60_000, points });
+    return points;
   } catch {
     return null;
   }
 }
 
-function precoPerto(pontos: Ponto[], alvo: number): number | null {
-  let melhor: Ponto | null = null;
-  for (const p of pontos) {
-    if (!melhor || Math.abs(p.t - alvo) < Math.abs(melhor.t - alvo)) melhor = p;
+function nearestPrice(points: Point[], target: number): number | null {
+  let best: Point | null = null;
+  for (const p of points) {
+    if (!best || Math.abs(p.t - target) < Math.abs(best.t - target)) best = p;
   }
-  return melhor?.p ?? null;
+  return best?.p ?? null;
 }
 
-function fechamentosDiarios(pontos: Ponto[]): number[] {
-  const porDia = new Map<string, number>();
-  for (const p of pontos) porDia.set(new Date(p.t).toISOString().slice(0, 10), p.p);
-  return [...porDia.values()];
+function dailyCloses(points: Point[]): number[] {
+  const byDay = new Map<string, number>();
+  for (const p of points) byDay.set(new Date(p.t).toISOString().slice(0, 10), p.p);
+  return [...byDay.values()];
 }
 
-function numero(v: unknown): number | null {
+function num(v: unknown): number | null {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
 
-function texto(v: unknown, limite = 400): string {
-  return typeof v === 'string' ? v.slice(0, limite) : '';
+function text(v: unknown, limit = 400): string {
+  return typeof v === 'string' ? v.slice(0, limit) : '';
 }
 
-function normalizarTendencia(v: unknown): Tendencia {
+function normalizeTrend(v: unknown): Trend {
   return v === 'alta' || v === 'baixa' || v === 'lateral' ? v : 'lateral';
 }
 
-function normalizarSugestao(v: unknown): Sugestao {
+function normalizeSuggestion(v: unknown): Suggestion {
   return v === 'comprar_aos_poucos' || v === 'vender_parcial' || v === 'aguardar' || v === 'manter' ? v : 'manter';
 }
 
-function normalizarRisco(v: unknown): Risco {
+function normalizeRisk(v: unknown): Risk {
   return v === 'baixo' || v === 'alto' || v === 'medio' ? v : 'medio';
 }
 
-function normalizarSaude(v: unknown): SaudeDinheiro {
+function normalizeHealth(v: unknown): MoneyHealth {
   return v === 'boa' || v === 'critica' || v === 'atencao' ? v : 'atencao';
 }
 
-type EntradaDinheiro = {
+type MoneyRow = {
   type: string;
   amount: number;
   category: string;
@@ -107,8 +107,8 @@ type EntradaDinheiro = {
  * Retrato do dinheiro do usuário: mês atual, mês anterior, categorias de saída
  * e saldo por conta. Transferências só movem saldo entre contas.
  */
-async function dinheiroDoUsuario(userId: string) {
-  const linhas: EntradaDinheiro[] = [];
+async function userMoney(userId: string) {
+  const rows: MoneyRow[] = [];
   for (let de = 0; ; de += 1000) {
     const { data, error } = await admin
       .from('financial_entries')
@@ -121,167 +121,167 @@ async function dinheiroDoUsuario(userId: string) {
       console.error('analise dinheiro:', error.message);
       return null;
     }
-    linhas.push(...((data ?? []) as EntradaDinheiro[]));
+    rows.push(...((data ?? []) as MoneyRow[]));
     if (!data || data.length < 1000) break;
   }
-  if (!linhas.length) return null;
+  if (!rows.length) return null;
 
-  const agora = new Date();
-  const mesAtual = currentMonth();
-  const mesAnterior = shiftMonth(mesAtual, -1);
+  const now = new Date();
+  const currentMonthKey = currentMonth();
+  const previousMonth = shiftMonth(currentMonthKey, -1);
 
-  const somas = new Map<string, { entradas: number; saidas: number }>();
-  const categorias = new Map<string, number>();
-  const categoriasAnterior = new Map<string, number>();
-  const contas = new Map<string, number>();
-  let maiorSaida: { descricao: string; valor: number; data: string } | null = null;
+  const sums = new Map<string, { incomes: number; expenses: number }>();
+  const categories = new Map<string, number>();
+  const previousCategories = new Map<string, number>();
+  const accounts = new Map<string, number>();
+  let largestExpense: { description: string; value: number; data: string } | null = null;
 
-  const somar = (mapa: Map<string, number>, chave: string | null | undefined, valor: number) => {
-    const nome = chave?.trim();
-    if (!nome) return;
-    mapa.set(nome, (mapa.get(nome) ?? 0) + valor);
+  const addTo = (map: Map<string, number>, apiKey: string | null | undefined, value: number) => {
+    const name = apiKey?.trim();
+    if (!name) return;
+    map.set(name, (map.get(name) ?? 0) + value);
   };
 
-  for (const linha of linhas) {
+  for (const row of rows) {
     // Caixinha só guarda dinheiro: fica fora de entradas, saídas e categorias,
     // como no resumo do app (summaryOf). O saldo por conta ainda a desconta.
-    const caixinha = isCaixinha(linha);
-    const mes = monthKey(linha.occurred_on);
-    const chave = linha.type === 'income' ? 'income' : linha.type === 'expense' ? 'expense' : 'transfer';
-    const valor = Number(linha.amount) || 0;
+    const piggyBank = isCaixinha(row);
+    const month = monthKey(row.occurred_on);
+    const apiKey = row.type === 'income' ? 'income' : row.type === 'expense' ? 'expense' : 'transfer';
+    const value = Number(row.amount) || 0;
 
-    if (chave === 'transfer') {
-      somar(contas, linha.account, -valor);
-      somar(contas, linha.account_to, valor);
+    if (apiKey === 'transfer') {
+      addTo(accounts, row.account, -value);
+      addTo(accounts, row.account_to, value);
       continue;
     }
 
-    somar(contas, linha.account, chave === 'income' ? valor : -valor);
-    if (caixinha) continue;
+    addTo(accounts, row.account, apiKey === 'income' ? value : -value);
+    if (piggyBank) continue;
 
-    const registro = somas.get(mes) ?? { entradas: 0, saidas: 0 };
-    if (chave === 'income') registro.entradas += valor;
-    else registro.saidas += valor;
-    somas.set(mes, registro);
+    const record = sums.get(month) ?? { incomes: 0, expenses: 0 };
+    if (apiKey === 'income') record.incomes += value;
+    else record.expenses += value;
+    sums.set(month, record);
 
-    if (chave === 'expense' && (mes === mesAtual || mes === mesAnterior)) {
-      const rotulo = categoryLabel('expense', linha.category);
-      if (mes === mesAtual) {
-        categorias.set(rotulo, (categorias.get(rotulo) ?? 0) + valor);
-        if (!maiorSaida || valor > maiorSaida.valor) {
-          maiorSaida = { descricao: linha.description || 'Movimentação', valor, data: linha.occurred_on };
+    if (apiKey === 'expense' && (month === currentMonthKey || month === previousMonth)) {
+      const label = categoryLabel('expense', row.category);
+      if (month === currentMonthKey) {
+        categories.set(label, (categories.get(label) ?? 0) + value);
+        if (!largestExpense || value > largestExpense.value) {
+          largestExpense = { description: row.description || 'Movimentação', value, data: row.occurred_on };
         }
       } else {
-        categoriasAnterior.set(rotulo, (categoriasAnterior.get(rotulo) ?? 0) + valor);
+        previousCategories.set(label, (previousCategories.get(label) ?? 0) + value);
       }
     }
   }
 
-  const atual = somas.get(mesAtual) ?? { entradas: 0, saidas: 0 };
-  const anterior = somas.get(mesAnterior);
-  const totalSaidas = atual.saidas;
-  const r2 = (valor: number) => Number(valor.toFixed(2));
-  const saldo = r2(atual.entradas - atual.saidas);
-  const economiaPct = atual.entradas > 0 ? r2((saldo / atual.entradas) * 100) : null;
+  const current = sums.get(currentMonthKey) ?? { incomes: 0, expenses: 0 };
+  const previous = sums.get(previousMonth);
+  const totalExpenses = current.expenses;
+  const r2 = (value: number) => Number(value.toFixed(2));
+  const balance = r2(current.incomes - current.expenses);
+  const savingsPct = current.incomes > 0 ? r2((balance / current.incomes) * 100) : null;
 
-  const categoriasOrdenadas = [...categorias.entries()]
-    .map(([rotulo, valor]) => ({
-      rotulo,
-      valor: r2(valor),
-      pct: totalSaidas > 0 ? r2((valor / totalSaidas) * 100) : 0,
+  const sortedCategories = [...categories.entries()]
+    .map(([label, value]) => ({
+      rotulo: label,
+      valor: r2(value),
+      pct: totalExpenses > 0 ? r2((value / totalExpenses) * 100) : 0,
     }))
     .sort((a, b) => b.valor - a.valor)
     .slice(0, 5);
 
   // Destaques calculados aqui: os números da frase nunca vêm da IA.
-  const variacao = (agora: number, antes: number) =>
-    antes > 0 ? r2(((agora - antes) / antes) * 100) : null;
-  const destaques: DestaqueDinheiro[] = [];
-  const maior = categoriasOrdenadas[0];
-  if (maior) {
-    destaques.push({ tipo: 'maior_categoria', rotulo: maior.rotulo, valor: maior.valor, pct: maior.pct });
+  const variation = (now: number, before: number) =>
+    before > 0 ? r2(((now - before) / before) * 100) : null;
+  const highlights: MoneyHighlight[] = [];
+  const largest = sortedCategories[0];
+  if (largest) {
+    highlights.push({ tipo: 'maior_categoria', rotulo: largest.rotulo, valor: largest.valor, pct: largest.pct });
   }
 
   // Categoria que mais cresceu em relação ao mês passado.
-  let subiu: { rotulo: string; variacaoPct: number } | null = null;
-  for (const categoria of categoriasOrdenadas) {
-    const antes = categoriasAnterior.get(categoria.rotulo) ?? 0;
-    if (antes <= 0) continue;
-    const variacaoPct = r2(((categoria.valor - antes) / antes) * 100);
-    if (variacaoPct > 0 && (!subiu || variacaoPct > subiu.variacaoPct)) {
-      subiu = { rotulo: categoria.rotulo, variacaoPct };
+  let rose: { label: string; variationPct: number } | null = null;
+  for (const category of sortedCategories) {
+    const before = previousCategories.get(category.rotulo) ?? 0;
+    if (before <= 0) continue;
+    const variationPct = r2(((category.valor - before) / before) * 100);
+    if (variationPct > 0 && (!rose || variationPct > rose.variationPct)) {
+      rose = { label: category.rotulo, variationPct };
     }
   }
-  if (subiu) {
-    destaques.push({
+  if (rose) {
+    highlights.push({
       tipo: 'categoria_variacao',
-      rotulo: subiu.rotulo,
-      variacaoPct: subiu.variacaoPct,
-      mesAnterior: monthLabel(mesAnterior),
+      rotulo: rose.label,
+      variacaoPct: rose.variationPct,
+      mesAnterior: monthLabel(previousMonth),
     });
   }
 
-  if (anterior) {
-    destaques.push({
+  if (previous) {
+    highlights.push({
       tipo: 'saidas',
-      variacaoPct: variacao(atual.saidas, anterior.saidas),
-      mesAnterior: monthLabel(mesAnterior),
+      variacaoPct: variation(current.expenses, previous.expenses),
+      mesAnterior: monthLabel(previousMonth),
     });
-    destaques.push({
+    highlights.push({
       tipo: 'entradas',
-      variacaoPct: variacao(atual.entradas, anterior.entradas),
-      mesAnterior: monthLabel(mesAnterior),
+      variacaoPct: variation(current.incomes, previous.incomes),
+      mesAnterior: monthLabel(previousMonth),
     });
   }
 
-  destaques.push({ tipo: 'economia', saldo, pct: economiaPct });
+  highlights.push({ tipo: 'economia', saldo: balance, pct: savingsPct });
 
-  const dias = Math.max(1, agora.getDate());
-  if (atual.saidas > 0) {
-    destaques.push({ tipo: 'media_diaria', valor: r2(atual.saidas / dias), dias });
+  const days = Math.max(1, now.getDate());
+  if (current.expenses > 0) {
+    highlights.push({ tipo: 'media_diaria', valor: r2(current.expenses / days), dias: days });
   }
 
-  if (maiorSaida) {
-    destaques.push({
+  if (largestExpense) {
+    highlights.push({
       tipo: 'maior_saida',
-      descricao: maiorSaida.descricao,
-      valor: r2(maiorSaida.valor),
-      data: maiorSaida.data,
+      descricao: largestExpense.description,
+      valor: r2(largestExpense.value),
+      data: largestExpense.data,
     });
   }
 
-  const contasOrdenadas = [...contas.entries()]
-    .map(([nome, saldo]) => ({ nome, saldo: r2(saldo) }))
+  const sortedAccounts = [...accounts.entries()]
+    .map(([name, balance]) => ({ nome: name, saldo: r2(balance) }))
     .sort((a, b) => b.saldo - a.saldo);
-  const negativa = [...contasOrdenadas].filter((conta) => conta.saldo < 0).sort((a, b) => a.saldo - b.saldo)[0];
-  if (negativa) {
-    destaques.push({ tipo: 'conta_negativa', nome: negativa.nome, valor: negativa.saldo });
+  const negativeAccount = [...sortedAccounts].filter((account) => account.saldo < 0).sort((a, b) => a.saldo - b.saldo)[0];
+  if (negativeAccount) {
+    highlights.push({ tipo: 'conta_negativa', nome: negativeAccount.nome, valor: negativeAccount.saldo });
   }
 
   return {
     mes: {
-      rotulo: monthLabel(mesAtual),
-      entradas: r2(atual.entradas),
-      saidas: r2(atual.saidas),
-      saldo,
-      economiaPct,
+      rotulo: monthLabel(currentMonthKey),
+      entradas: r2(current.incomes),
+      saidas: r2(current.expenses),
+      saldo: balance,
+      economiaPct: savingsPct,
     },
-    anterior: anterior
+    anterior: previous
       ? {
-          rotulo: monthLabel(mesAnterior),
-          entradas: r2(anterior.entradas),
-          saidas: r2(anterior.saidas),
-          saldo: r2(anterior.entradas - anterior.saidas),
+          rotulo: monthLabel(previousMonth),
+          entradas: r2(previous.incomes),
+          saidas: r2(previous.expenses),
+          saldo: r2(previous.incomes - previous.expenses),
         }
       : null,
-    categorias: categoriasOrdenadas,
-    destaques,
-    contas: contasOrdenadas,
+    categorias: sortedCategories,
+    destaques: highlights,
+    contas: sortedAccounts,
   };
 }
 
-async function lancamentosDoUsuario(userId: string): Promise<Lancamento[]> {
-  const todos: Lancamento[] = [];
+async function userTransactions(userId: string): Promise<Transaction[]> {
+  const everything: Transaction[] = [];
   for (let de = 0; ; de += 1000) {
     const { data, error } = await admin
       .from('lancamentos')
@@ -294,13 +294,13 @@ async function lancamentosDoUsuario(userId: string): Promise<Lancamento[]> {
       console.error('analise lancamentos:', error.message);
       throw new Error('Não consegui ler os seus lançamentos agora.');
     }
-    todos.push(...(data ?? []).map(normalizarLancamento));
+    everything.push(...(data ?? []).map(normalizeTransaction));
     if (!data || data.length < 1000) break;
   }
-  return todos;
+  return everything;
 }
 
-async function cotacoesGlobais(): Promise<Cotacao[]> {
+async function globalQuotes(): Promise<Quote[]> {
   const { data, error } = await admin
     .from('precos_mercado')
     .select('simbolo, preco_brl, atualizado_em, coingecko_id');
@@ -316,139 +316,139 @@ async function cotacoesGlobais(): Promise<Cotacao[]> {
   }));
 }
 
-async function gerarPara(userId: string, manual = true): Promise<AnaliseMercado> {
-  const chave = await getAppSecret('deepseek_api_key');
-  if (!chave) throw new Error('A análise ainda não foi configurada (falta a chave DeepSeek no Vault).');
+async function generateFor(userId: string, manual = true): Promise<MarketAnalysis> {
+  const apiKey = await getAppSecret('deepseek_api_key');
+  if (!apiKey) throw new Error('A análise ainda não foi configurada (falta a chave DeepSeek no Vault).');
   // Mesma chave que a função `precos` usa; sem ela a CoinGecko limita mais cedo.
-  const chaveCoinGecko = await getAppSecret('coingecko_api_key');
+  const coinGeckoKey = await getAppSecret('coingecko_api_key');
 
-  const { data: anterior } = await admin
+  const { data: previous } = await admin
     .from('analises_mercado')
     .select('atualizado_em')
     .eq('user_id', userId)
     .maybeSingle();
-  if (anterior?.atualizado_em && Date.now() - new Date(anterior.atualizado_em).getTime() < COOLDOWN_MS) {
-    throw new LimiteError('A análise foi atualizada há menos de 5 minutos. Tente de novo em instantes.');
+  if (previous?.atualizado_em && Date.now() - new Date(previous.atualizado_em).getTime() < COOLDOWN_MS) {
+    throw new LimitError('A análise foi atualizada há menos de 5 minutos. Tente de novo em instantes.');
   }
 
   if (manual) {
-    const desde = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+    const since = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
     const { count, error } = await admin
       .from('analises_uso')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
-      .gte('criado_em', desde);
+      .gte('criado_em', since);
     if (error) {
       console.error('analises_uso count:', error.message);
-    } else if ((count ?? 0) >= LIMITE_ANALISES_DIA) {
-      throw new LimiteError('Você chegou ao limite diário de 24 análises. Tente de novo amanhã.');
+    } else if ((count ?? 0) >= DAILY_ANALYSIS_LIMIT) {
+      throw new LimitError('Você chegou ao limite diário de 24 análises. Tente de novo amanhã.');
     }
   }
 
-  const [lancs, cots, dinheiro] = await Promise.all([
-    lancamentosDoUsuario(userId),
-    cotacoesGlobais(),
-    dinheiroDoUsuario(userId),
+  const [transactions, quotes, money] = await Promise.all([
+    userTransactions(userId),
+    globalQuotes(),
+    userMoney(userId),
   ]);
-  const { posicoes } = calcularCarteira(lancs, cots);
-  const abertas = posicoes
-    .filter((p) => Math.abs(p.saldo) > EPS)
-    .sort((a, b) => (b.valorAtual ?? 0) - (a.valorAtual ?? 0))
+  const { positions } = calculateWallet(transactions, quotes);
+  const openPositions = positions
+    .filter((p) => Math.abs(p.balance) > EPS)
+    .sort((a, b) => (b.currentValue ?? 0) - (a.currentValue ?? 0))
     .slice(0, 10);
 
-  if (!abertas.length && !dinheiro) {
+  if (!openPositions.length && !money) {
     throw new Error('Você ainda não tem dados para analisar. Registre uma compra ou uma movimentação de dinheiro.');
   }
 
-  const total = abertas.reduce((s, p) => s + Math.abs(p.valorAtual ?? p.custo), 0) || 1;
+  const total = openPositions.reduce((s, p) => s + Math.abs(p.currentValue ?? p.cost), 0) || 1;
 
-  const metricas: Metrica[] = [];
-  for (const p of abertas) {
+  const metrics: Metric[] = [];
+  for (const p of openPositions) {
     const id =
-      cots.find((c) => c.simbolo.toUpperCase() === p.simbolo.toUpperCase())?.coingecko_id ??
-      lancs.find((l) => l.simbolo.toUpperCase() === p.simbolo.toUpperCase())?.coingecko_id ??
-      MOEDAS[p.simbolo.toUpperCase()]?.id ??
-      (await resolverId({ coingecko_id: null, simbolo: p.simbolo }, chaveCoinGecko));
+      quotes.find((c) => c.simbolo.toUpperCase() === p.symbol.toUpperCase())?.coingecko_id ??
+      transactions.find((l) => l.simbolo.toUpperCase() === p.symbol.toUpperCase())?.coingecko_id ??
+      COINS[p.symbol.toUpperCase()]?.id ??
+      (await resolveId({ coingecko_id: null, symbol: p.symbol }, coinGeckoKey));
 
-    const pontos = id ? await serie(id, chaveCoinGecko) : null;
-    const ultimoPonto = pontos?.[pontos.length - 1] ?? null;
-    const ultimo = ultimoPonto?.p ?? null;
-    const preco7 = pontos && ultimoPonto ? precoPerto(pontos, ultimoPonto.t - 7 * 86400000) : null;
-    const preco30 = pontos?.[0]?.p ?? null;
-    const diarios = pontos ? fechamentosDiarios(pontos) : null;
-    const precoAtual = p.cotacao ?? ultimo;
+    const points = id ? await series(id, coinGeckoKey) : null;
+    const lastPoint = points?.[points.length - 1] ?? null;
+    const last = lastPoint?.p ?? null;
+    const price7 = points && lastPoint ? nearestPrice(points, lastPoint.t - 7 * 86400000) : null;
+    const price30 = points?.[0]?.p ?? null;
+    const daily = points ? dailyCloses(points) : null;
+    const currentPrice = p.quote ?? last;
 
-    metricas.push({
-      simbolo: p.simbolo,
-      nome: p.nome,
-      plataforma: p.plataforma,
-      saldo: p.saldo,
-      precoMedio: p.medio,
-      precoAtual,
-      valorAtual: p.valorAtual,
-      lucro: p.lucro,
+    metrics.push({
+      simbolo: p.symbol,
+      nome: p.name,
+      plataforma: p.platform,
+      saldo: p.balance,
+      precoMedio: p.average,
+      precoAtual: currentPrice,
+      valorAtual: p.currentValue,
+      lucro: p.profit,
       lucroPct: p.pct,
-      peso: (Math.abs(p.valorAtual ?? p.custo) / total) * 100,
-      variacao7d: precoAtual != null && preco7 ? ((precoAtual - preco7) / preco7) * 100 : null,
-      variacao30d: precoAtual != null && preco30 ? ((precoAtual - preco30) / preco30) * 100 : null,
-      rsi14: diarios ? rsi(diarios) : null,
-      minimo30: pontos ? Math.min(...pontos.map((ponto) => ponto.p)) : null,
-      maximo30: pontos ? Math.max(...pontos.map((ponto) => ponto.p)) : null,
+      peso: (Math.abs(p.currentValue ?? p.cost) / total) * 100,
+      variacao7d: currentPrice != null && price7 ? ((currentPrice - price7) / price7) * 100 : null,
+      variacao30d: currentPrice != null && price30 ? ((currentPrice - price30) / price30) * 100 : null,
+      rsi14: daily ? rsi(daily) : null,
+      minimo30: points ? Math.min(...points.map((point) => point.p)) : null,
+      maximo30: points ? Math.max(...points.map((point) => point.p)) : null,
     });
   }
 
   // Destaques de cripto calculados aqui (nada vem da IA).
-  const destaquesCripto: DestaqueCripto[] = [];
-  const com30 = metricas.filter((m) => m.variacao30d != null);
-  const melhor = [...com30].sort((a, b) => (b.variacao30d ?? 0) - (a.variacao30d ?? 0))[0];
-  const pior = [...com30].sort((a, b) => (a.variacao30d ?? 0) - (b.variacao30d ?? 0))[0];
-  if (melhor) {
-    destaquesCripto.push({
+  const cryptoHighlights: CryptoHighlight[] = [];
+  const with30d = metrics.filter((m) => m.variacao30d != null);
+  const best = [...with30d].sort((a, b) => (b.variacao30d ?? 0) - (a.variacao30d ?? 0))[0];
+  const worst = [...with30d].sort((a, b) => (a.variacao30d ?? 0) - (b.variacao30d ?? 0))[0];
+  if (best) {
+    cryptoHighlights.push({
       tipo: 'ativo_variacao',
-      simbolo: melhor.simbolo,
-      nome: melhor.nome,
-      variacaoPct: Number((melhor.variacao30d ?? 0).toFixed(2)),
+      simbolo: best.simbolo,
+      nome: best.nome,
+      variacaoPct: Number((best.variacao30d ?? 0).toFixed(2)),
       janela: '30d',
       positivo: true,
     });
   }
-  if (pior && pior.simbolo !== melhor?.simbolo) {
-    destaquesCripto.push({
+  if (worst && worst.simbolo !== best?.simbolo) {
+    cryptoHighlights.push({
       tipo: 'ativo_variacao',
-      simbolo: pior.simbolo,
-      nome: pior.nome,
-      variacaoPct: Number((pior.variacao30d ?? 0).toFixed(2)),
+      simbolo: worst.simbolo,
+      nome: worst.nome,
+      variacaoPct: Number((worst.variacao30d ?? 0).toFixed(2)),
       janela: '30d',
       positivo: false,
     });
   }
-  const maiorPos = [...metricas].sort((a, b) => b.peso - a.peso)[0];
-  if (maiorPos) {
-    destaquesCripto.push({
+  const largestPosition = [...metrics].sort((a, b) => b.peso - a.peso)[0];
+  if (largestPosition) {
+    cryptoHighlights.push({
       tipo: 'maior_posicao',
-      simbolo: maiorPos.simbolo,
-      nome: maiorPos.nome,
-      pesoPct: Number(maiorPos.peso.toFixed(2)),
+      simbolo: largestPosition.simbolo,
+      nome: largestPosition.nome,
+      pesoPct: Number(largestPosition.peso.toFixed(2)),
     });
   }
-  if (metricas.length) {
+  if (metrics.length) {
     // Resultado da carteira inteira, não só das 10 posições enviadas à IA.
-    const { naoReal, investido } = resumoCarteira(posicoes);
-    destaquesCripto.push({
+    const { naoReal: unrealized, invested } = walletSummary(positions);
+    cryptoHighlights.push({
       tipo: 'resultado',
-      valor: Number(naoReal.toFixed(2)),
-      pct: investido > 0 ? Number(((naoReal / investido) * 100).toFixed(2)) : null,
+      valor: Number(unrealized.toFixed(2)),
+      pct: invested > 0 ? Number(((unrealized / invested) * 100).toFixed(2)) : null,
     });
   }
-  if (maiorPos && metricas.length > 1 && maiorPos.peso >= 50) {
-    destaquesCripto.push({
+  if (largestPosition && metrics.length > 1 && largestPosition.peso >= 50) {
+    cryptoHighlights.push({
       tipo: 'concentracao',
-      simbolo: maiorPos.simbolo,
-      pesoPct: Number(maiorPos.peso.toFixed(2)),
+      simbolo: largestPosition.simbolo,
+      pesoPct: Number(largestPosition.peso.toFixed(2)),
     });
   }
 
-  const resumoDados = metricas.map((m) => ({
+  const summaryPayload = metrics.map((m) => ({
     simbolo: m.simbolo,
     nome: m.nome,
     plataforma: m.plataforma,
@@ -466,7 +466,7 @@ async function gerarPara(userId: string, manual = true): Promise<AnaliseMercado>
     maximo_30d: m.maximo30 != null ? Number(m.maximo30.toFixed(2)) : null,
   }));
 
-  const sistema = `Você é um analista financeiro do MyWallet, em português do Brasil.
+  const system = `Você é um analista financeiro do MyWallet, em português do Brasil.
 Analise SOMENTE os dados fornecidos: posições de cripto (com métricas de preço dos últimos 30 dias) e o fluxo de dinheiro em reais.
 
 DINHEIRO
@@ -512,14 +512,14 @@ Regras gerais:
 }
 Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
 
-  const usuario = `Dados da carteira (JSON):\n${JSON.stringify(resumoDados)}\n\nDados de dinheiro (JSON):\n${JSON.stringify(dinheiro)}\n\nGere a análise.`;
+  const user = `Dados da carteira (JSON):\n${JSON.stringify(summaryPayload)}\n\nDados de dinheiro (JSON):\n${JSON.stringify(money)}\n\nGere a análise.`;
 
-  const r = await chamarDeepSeek(
-    { chave, baseUrl: Deno.env.get('DEEPSEEK_BASE_URL'), modelo: Deno.env.get('DEEPSEEK_MODEL') },
+  const r = await callDeepSeek(
+    { apiKey, baseUrl: Deno.env.get('DEEPSEEK_BASE_URL'), model: Deno.env.get('DEEPSEEK_MODEL') },
     {
       messages: [
-        { role: 'system', content: sistema },
-        { role: 'user', content: usuario },
+        { role: 'system', content: system },
+        { role: 'user', content: user },
       ],
       temperature: 0.4,
       max_tokens: 2200,
@@ -532,65 +532,65 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
   }
 
   const j = await r.json();
-  const conteudo = String(j.choices?.[0]?.message?.content ?? '').trim();
-  let bruto: Record<string, unknown> = {};
+  const body = String(j.choices?.[0]?.message?.content ?? '').trim();
+  let raw: Record<string, unknown> = {};
   try {
-    bruto = JSON.parse(conteudo.replace(/^```json\s*|```$/g, '').trim());
+    raw = JSON.parse(body.replace(/^```json\s*|```$/g, '').trim());
   } catch {
     throw new Error('A IA não devolveu uma análise válida. Tente de novo.');
   }
 
-  const modeloAtivos = Array.isArray(bruto.ativos) ? bruto.ativos as Record<string, unknown>[] : [];
-  const porSimbolo = new Map(modeloAtivos.map((a) => [String(a.simbolo ?? '').toUpperCase(), a]));
+  const assetModel = Array.isArray(raw.ativos) ? raw.ativos as Record<string, unknown>[] : [];
+  const bySymbol = new Map(assetModel.map((a) => [String(a.simbolo ?? '').toUpperCase(), a]));
 
-  const ativos: AtivoAnalise[] = metricas.map((m) => {
-    const a = porSimbolo.get(m.simbolo.toUpperCase()) ?? {};
+  const assets: AssetAnalysis[] = metrics.map((m) => {
+    const a = bySymbol.get(m.simbolo.toUpperCase()) ?? {};
     return {
       ...m,
-      tendencia: normalizarTendencia(a.tendencia),
-      sugestao: normalizarSugestao(a.sugestao),
-      confianca: Math.max(0, Math.min(100, numero(a.confianca) ?? 50)),
-      suporte: numero(a.suporte),
-      resistencia: numero(a.resistencia),
-      cenario_positivo: texto(a.cenario_positivo, 400) || 'Cenário não detalhado pela IA.',
-      cenario_negativo: texto(a.cenario_negativo, 400) || 'Cenário não detalhado pela IA.',
-      motivo: texto(a.motivo, 400) || 'Sem justificativa detalhada.',
+      tendencia: normalizeTrend(a.tendencia),
+      sugestao: normalizeSuggestion(a.sugestao),
+      confianca: Math.max(0, Math.min(100, num(a.confianca) ?? 50)),
+      suporte: num(a.suporte),
+      resistencia: num(a.resistencia),
+      cenario_positivo: text(a.cenario_positivo, 400) || 'Cenário não detalhado pela IA.',
+      cenario_negativo: text(a.cenario_negativo, 400) || 'Cenário não detalhado pela IA.',
+      motivo: text(a.motivo, 400) || 'Sem justificativa detalhada.',
     };
   });
 
-  const dinheiroIA = (bruto.dinheiro ?? {}) as Record<string, unknown>;
-  const dinheiroAnalise: DinheiroAnalise | undefined = dinheiro
+  const aiMoney = (raw.dinheiro ?? {}) as Record<string, unknown>;
+  const moneyAnalysis: MoneyAnalysis | undefined = money
     ? {
-        resumo: texto(dinheiroIA.resumo, 800) || 'Sem resumo do dinheiro.',
-        saude: normalizarSaude(dinheiroIA.saude),
-        alertas: (Array.isArray(dinheiroIA.alertas) ? dinheiroIA.alertas : [])
-          .map((a) => texto(a, 200)).filter(Boolean).slice(0, 3),
-        sugestoes: (Array.isArray(dinheiroIA.sugestoes) ? dinheiroIA.sugestoes : [])
-          .map((a) => texto(a, 240)).filter(Boolean).slice(0, 3),
-        mes: dinheiro.mes,
-        anterior: dinheiro.anterior,
-        categorias: dinheiro.categorias,
-        destaques: dinheiro.destaques,
-        contas: dinheiro.contas,
+        resumo: text(aiMoney.resumo, 800) || 'Sem resumo do dinheiro.',
+        saude: normalizeHealth(aiMoney.saude),
+        alertas: (Array.isArray(aiMoney.alertas) ? aiMoney.alertas : [])
+          .map((a) => text(a, 200)).filter(Boolean).slice(0, 3),
+        sugestoes: (Array.isArray(aiMoney.sugestoes) ? aiMoney.sugestoes : [])
+          .map((a) => text(a, 240)).filter(Boolean).slice(0, 3),
+        mes: money.mes,
+        anterior: money.anterior,
+        categorias: money.categorias,
+        destaques: money.destaques,
+        contas: money.contas,
       }
     : undefined;
 
-  const analise: AnaliseMercado = {
+  const analysis: MarketAnalysis = {
     geradoEm: new Date().toISOString(),
-    resumo: texto(bruto.resumo, 1200) || 'Não foi possível resumir a carteira.',
-    risco: normalizarRisco(bruto.risco),
-    diversificacao: texto(bruto.diversificacao, 600) || 'Concentração não detalhada.',
-    alertas: (Array.isArray(bruto.alertas) ? bruto.alertas : []).map((a) => texto(a, 200)).filter(Boolean).slice(0, 4),
-    ativos,
-    ...(destaquesCripto.length ? { destaques: destaquesCripto } : {}),
-    ...(dinheiroAnalise ? { dinheiro: dinheiroAnalise } : {}),
-    aviso: AVISO,
+    resumo: text(raw.resumo, 1200) || 'Não foi possível resumir a carteira.',
+    risco: normalizeRisk(raw.risco),
+    diversificacao: text(raw.diversificacao, 600) || 'Concentração não detalhada.',
+    alertas: (Array.isArray(raw.alertas) ? raw.alertas : []).map((a) => text(a, 200)).filter(Boolean).slice(0, 4),
+    ativos: assets,
+    ...(cryptoHighlights.length ? { destaques: cryptoHighlights } : {}),
+    ...(moneyAnalysis ? { dinheiro: moneyAnalysis } : {}),
+    aviso: DISCLAIMER,
   };
 
   const { error } = await admin.from('analises_mercado').upsert({
     user_id: userId,
-    analise,
-    gerado_em: analise.geradoEm,
+    analise: analysis,
+    gerado_em: analysis.geradoEm,
     atualizado_em: new Date().toISOString(),
   }, { onConflict: 'user_id' });
   if (error) {
@@ -599,67 +599,67 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
   }
 
   if (manual) {
-    const { error: erroUso } = await admin.from('analises_uso').insert({ user_id: userId });
-    if (erroUso) console.error('analises_uso insert:', erroUso.message);
+    const { error: usageError } = await admin.from('analises_uso').insert({ user_id: userId });
+    if (usageError) console.error('analises_uso insert:', usageError.message);
   }
 
-  return analise;
+  return analysis;
 }
 
-async function gerarLote() {
-  const inicio = Date.now();
+async function generateBatch() {
+  const startsAt = Date.now();
   // Quem tem posições de cripto ou movimentações de dinheiro entra no lote.
-  const [{ data: deCripto }, { data: deDinheiro }] = await Promise.all([
+  const [{ data: fromCrypto }, { data: fromMoney }] = await Promise.all([
     admin.from('lancamentos').select('user_id').limit(5000),
     admin.from('financial_entries').select('user_id').limit(5000),
   ]);
 
-  const usuarios = [...new Set(
-    [...(deCripto ?? []), ...(deDinheiro ?? [])].map((linha) => String(linha.user_id)),
+  const users = [...new Set(
+    [...(fromCrypto ?? []), ...(fromMoney ?? [])].map((row) => String(row.user_id)),
   )];
-  const { data: ultimas } = await admin
+  const { data: latest } = await admin
     .from('analises_mercado')
     .select('user_id, atualizado_em')
-    .in('user_id', usuarios);
+    .in('user_id', users);
 
-  const ultimo = new Map((ultimas ?? []).map((a) => [String(a.user_id), String(a.atualizado_em)]));
-  const limite = Date.now() - INTERVALO_MIN * 60_000;
-  const pendentes = usuarios
+  const last = new Map((latest ?? []).map((a) => [String(a.user_id), String(a.atualizado_em)]));
+  const limit = Date.now() - INTERVAL_MIN * 60_000;
+  const pendingItems = users
     .filter((id) => {
-      const quando = ultimo.get(id);
-      return !quando || new Date(quando).getTime() < limite;
+      const when = last.get(id);
+      return !when || new Date(when).getTime() < limit;
     })
-    .sort((a, b) => (ultimo.get(a) ?? '').localeCompare(ultimo.get(b) ?? ''));
+    .sort((a, b) => (last.get(a) ?? '').localeCompare(last.get(b) ?? ''));
 
-  let gerados = 0;
-  let pulados = usuarios.length - pendentes.length;
-  const erros: { user_id: string; erro: string }[] = [];
+  let generated = 0;
+  let skipped = users.length - pendingItems.length;
+  const errorList: { user_id: string; erro: string }[] = [];
 
-  for (const id of pendentes) {
-    if (Date.now() - inicio > 100_000) break;
+  for (const id of pendingItems) {
+    if (Date.now() - startsAt > 100_000) break;
     try {
-      await gerarPara(id, false);
-      gerados++;
+      await generateFor(id, false);
+      generated++;
     } catch (e) {
-      const mensagem = (e as Error).message;
-      if (/dados para analisar/i.test(mensagem)) {
-        pulados++;
+      const message = (e as Error).message;
+      if (/dados para analisar/i.test(message)) {
+        skipped++;
       } else {
-        console.error('analise lote', id, mensagem);
-        erros.push({ user_id: id, erro: mensagem });
+        console.error('analise lote', id, message);
+        errorList.push({ user_id: id, erro: message });
       }
     }
   }
 
-  return json({ ok: true, usuarios: usuarios.length, gerados, pulados, erros });
+  return json({ ok: true, usuarios: users.length, gerados: generated, pulados: skipped, erros: errorList });
 }
 
 // O token já foi validado por admin.auth.getUser; aqui só lemos o claim `aal`.
 // Usuários com fator verificado só recebem dados da carteira em AAL2.
 function jwtAal(token: string): string {
   try {
-    const parte = token.split('.')[1] ?? '';
-    const json = atob(parte.replace(/-/g, '+').replace(/_/g, '/'));
+    const piece = token.split('.')[1] ?? '';
+    const json = atob(piece.replace(/-/g, '+').replace(/_/g, '/'));
     const claims = JSON.parse(json) as { aal?: unknown };
     return typeof claims.aal === 'string' ? claims.aal : 'aal1';
   } catch {
@@ -671,13 +671,13 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors() });
 
   const cronSecret = (await getAppSecret('analises_secret')) ?? '';
-  const segredo = req.headers.get('x-cron-secret') ?? '';
-  const autorizacao = req.headers.get('authorization') ?? '';
-  const token = autorizacao.replace(/^Bearer\s+/i, '');
+  const secret = req.headers.get('x-cron-secret') ?? '';
+  const authorization = req.headers.get('authorization') ?? '';
+  const token = authorization.replace(/^Bearer\s+/i, '');
 
-  if (cronSecret && segredo === cronSecret) {
+  if (cronSecret && secret === cronSecret) {
     try {
-      return await gerarLote();
+      return await generateBatch();
     } catch (e) {
       console.error('analise lote:', e);
       return json({ ok: false, erro: (e as Error).message }, 500);
@@ -689,28 +689,28 @@ Deno.serve(async (req) => {
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return json({ erro: 'Sessão inválida. Entre de novo.' }, 401);
 
-  const temFator = (data.user.factors ?? []).some(
+  const hasFactor = (data.user.factors ?? []).some(
     (f) => f.status === 'verified' && f.factor_type !== 'recovery_code',
   );
-  if (temFator && jwtAal(token) !== 'aal2') {
+  if (hasFactor && jwtAal(token) !== 'aal2') {
     return json({ erro: 'Confirme o segundo fator antes de gerar a análise.' }, 403);
   }
 
-  const { data: perfil, error: erroPerfil } = await admin
+  const { data: profile, error: profileError } = await admin
     .from('usuarios')
     .select('status')
     .eq('id', data.user.id)
     .maybeSingle();
-  if (!erroPerfil && perfil?.status !== 'aprovado') {
+  if (!profileError && profile?.status !== 'aprovado') {
     return json({ erro: 'Cadastro aguardando aprovação.' }, 403);
   }
 
   try {
-    const analise = await gerarPara(data.user.id);
-    return json(analise);
+    const analysis = await generateFor(data.user.id);
+    return json(analysis);
   } catch (e) {
     console.error('analise:', e);
-    const status = e instanceof LimiteError ? e.status : 500;
+    const status = e instanceof LimitError ? e.status : 500;
     return json({ erro: (e as Error).message }, status);
   }
 });

@@ -3,51 +3,51 @@
 import { useRef, type ComponentType, type KeyboardEvent } from 'react';
 import { cx } from '@/utils/cx';
 
-type Icone = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+type IconComponent = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
-export function SegmentedControl<T extends string>({ valor, opcoes, onChange, rotulo, className, expandir = false }: {
-  valor: T;
-  opcoes: { valor: T; rotulo: string; icone?: Icone; rotuloAcessivel?: string }[];
-  onChange: (valor: T) => void;
-  rotulo: string;
+export function SegmentedControl<T extends string>({ value, options, onChange, label, className, expand = false }: {
+  value: T;
+  options: { value: T; label: string; icon?: IconComponent; ariaText?: string }[];
+  onChange: (value: T) => void;
+  label: string;
   className?: string;
-  expandir?: boolean;
+  expand?: boolean;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  function aoTeclar(e: KeyboardEvent<HTMLButtonElement>) {
+  function onKey(e: KeyboardEvent<HTMLButtonElement>) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
-    const atual = opcoes.findIndex((o) => o.valor === valor);
+    const current = options.findIndex((o) => o.value === value);
     const delta = e.key === 'ArrowRight' ? 1 : -1;
-    const proximo = (Math.max(atual, 0) + delta + opcoes.length) % opcoes.length;
-    onChange(opcoes[proximo].valor);
-    refs.current[proximo]?.focus();
+    const nextValue = (Math.max(current, 0) + delta + options.length) % options.length;
+    onChange(options[nextValue].value);
+    refs.current[nextValue]?.focus();
   }
 
   return (
-    <div role='tablist' aria-label={rotulo} className={cx('inline-flex rounded-xl bg-background-tertiary-default p-1', expandir && 'flex w-full', className)}>
-      {opcoes.map((o, i) => {
-        const ativo = o.valor === valor;
+    <div role='tablist' aria-label={label} className={cx('inline-flex rounded-xl bg-background-tertiary-default p-1', expand && 'flex w-full', className)}>
+      {options.map((o, i) => {
+        const active = o.value === value;
         return (
           <button
-            key={o.valor}
+            key={o.value}
             ref={(el) => { refs.current[i] = el; }}
             type='button'
             role='tab'
-            aria-selected={ativo}
-            aria-label={o.rotuloAcessivel}
-            tabIndex={ativo ? 0 : -1}
-            onClick={() => onChange(o.valor)}
-            onKeyDown={aoTeclar}
+            aria-selected={active}
+            aria-label={o.ariaText}
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(o.value)}
+            onKeyDown={onKey}
             className={cx(
               'inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg text-body-2-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-              expandir ? 'flex-1 px-2' : 'px-3 sm:flex-none',
-              ativo ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary',
+              expand ? 'flex-1 px-2' : 'px-3 sm:flex-none',
+              active ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary',
             )}
           >
-            {o.icone ? <o.icone className='size-4 shrink-0 max-[359px]:hidden' aria-hidden /> : null}
-            <span className='min-w-0 truncate'>{o.rotulo}</span>
+            {o.icon ? <o.icon className='size-4 shrink-0 max-[359px]:hidden' aria-hidden /> : null}
+            <span className='min-w-0 truncate'>{o.label}</span>
           </button>
         );
       })}

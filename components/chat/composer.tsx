@@ -16,75 +16,75 @@ import {
 } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 
-type Icone = ComponentType<{
+type IconComponent = ComponentType<{
   size?: number | string;
   className?: string;
   'aria-hidden'?: boolean | 'true' | 'false';
 }>;
 
 // Botão de ícone com encaminhamento de props/ref para funcionar como filho de
-// um primitive com `asChild`. `IconeBotao` não encaminha ref nem props.
-function BotaoIcone({
-  icone: Icone,
-  rotulo,
+// um primitive com `asChild`. `IconButton` não encaminha ref nem props.
+function IconOnlyButton({
+  icon: IconComponent,
+  label,
   className,
   ref,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  icone: Icone;
-  rotulo: string;
+  icon: IconComponent;
+  label: string;
   ref?: Ref<HTMLButtonElement>;
 }) {
   return (
     <button
       ref={ref}
       type='button'
-      aria-label={rotulo}
-      title={rotulo}
+      aria-label={label}
+      title={label}
       className={cx(
         'grid size-10 shrink-0 place-items-center rounded-full text-text-secondary transition-[background-color,color,transform] duration-150 outline-none hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring active:scale-95 active:bg-background-tertiary-default disabled:pointer-events-none disabled:opacity-40',
         className,
       )}
       {...props}
     >
-      <Icone size={20} aria-hidden />
+      <IconComponent size={20} aria-hidden />
     </button>
   );
 }
 
-function AnexoComposer() {
-  const anexo = useAuiState((s) => s.attachment);
+function ComposerAttachment() {
+  const attachment = useAuiState((s) => s.attachment);
   const [url, setUrl] = useState<string | null>(null);
-  const falhou = anexo.status.type === 'incomplete';
-  const motivo = anexo.status.type === 'incomplete'
-    ? anexo.status.message ?? 'Não consegui preparar essa imagem.'
+  const failed = attachment.status.type === 'incomplete';
+  const reason = attachment.status.type === 'incomplete'
+    ? attachment.status.message ?? 'Não consegui preparar essa imagem.'
     : undefined;
 
   useEffect(() => {
-    if (!anexo.file) {
+    if (!attachment.file) {
       setUrl(null);
       return;
     }
-    const objeto = URL.createObjectURL(anexo.file);
-    setUrl(objeto);
-    return () => URL.revokeObjectURL(objeto);
-  }, [anexo.file]);
+    const object = URL.createObjectURL(attachment.file);
+    setUrl(object);
+    return () => URL.revokeObjectURL(object);
+  }, [attachment.file]);
 
   return (
     <AttachmentPrimitive.Root className='relative'>
       <div
         className={cx(
           'grid size-11 place-items-center overflow-hidden rounded-lg border',
-          falhou ? 'border-border-error-default' : 'border-border-button-default',
+          failed ? 'border-border-error-default' : 'border-border-button-default',
         )}
-        title={motivo}
-        aria-label={motivo}
+        title={reason}
+        aria-label={reason}
         role='group'
       >
         {url ? (
           <img src={url} alt='Prévia do comprovante anexado' className='size-full object-cover' />
         ) : (
-          <span className='block w-full truncate px-1 text-center text-caption-1-regular text-text-tertiary'>{anexo.name}</span>
+          <span className='block w-full truncate px-1 text-center text-caption-1-regular text-text-tertiary'>{attachment.name}</span>
         )}
       </div>
       <AttachmentPrimitive.Remove asChild>
@@ -101,36 +101,36 @@ function AnexoComposer() {
   );
 }
 
-function Anexos() {
+function Attachments() {
   return (
     <div className='grid w-fit grid-cols-2 gap-2 pb-2 empty:hidden'>
       <ComposerPrimitive.Attachments>
-        {() => <AnexoComposer />}
+        {() => <ComposerAttachment />}
       </ComposerPrimitive.Attachments>
     </div>
   );
 }
 
 export function Composer() {
-  const ditando = useAuiState((s) => s.composer.dictation != null);
-  const confirmando = useAuiState((s) => {
+  const dictating = useAuiState((s) => s.composer.dictation != null);
+  const confirming = useAuiState((s) => {
     for (let i = s.thread.messages.length - 1; i >= 0; i--) {
-      const mensagem = s.thread.messages[i];
-      if (mensagem.role !== 'user') continue;
-      const custom = mensagem.metadata.custom as Record<string, unknown> | undefined;
+      const message = s.thread.messages[i];
+      if (message.role !== 'user') continue;
+      const custom = message.metadata.custom as Record<string, unknown> | undefined;
       return (Boolean(custom?.confirmacao)
         || (Array.isArray(custom?.confirmacoes) && custom.confirmacoes.length > 0))
         && s.thread.isRunning;
     }
     return false;
   });
-  const anexos = useAuiState((s) => s.composer.attachments.length);
+  const attachments = useAuiState((s) => s.composer.attachments.length);
 
   return (
     <ComposerPrimitive.Root className='px-3 pb-[max(calc(var(--spacing)*3),env(safe-area-inset-bottom))]'>
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div className='flex flex-col rounded-[20px] border border-border-button-default bg-background-tertiary-default p-3 transition-[box-shadow,border-color] focus-within:ring-2 focus-within:ring-border-focus-ring'>
-          <Anexos />
+          <Attachments />
 
           <ComposerPrimitive.Input
             className='max-h-32 min-h-10 w-full resize-none bg-transparent py-1 text-body-regular text-text-primary outline-none placeholder:text-text-tertiary'
@@ -139,28 +139,28 @@ export function Composer() {
             maxRows={6}
             aria-label='Mensagem para o assistente'
             enterKeyHint='send'
-            cancelOnEscape={!confirmando}
+            cancelOnEscape={!confirming}
           />
 
           <div className='mt-1 flex items-center gap-2'>
-            {anexos < 4 ? (
+            {attachments < 4 ? (
               <>
                 <ComposerPrimitive.AddAttachment asChild>
-                  <BotaoIcone
-                    icone={GalleryLinear}
-                    rotulo='Anexar comprovante (até 4)'
+                  <IconOnlyButton
+                    icon={GalleryLinear}
+                    label='Anexar comprovante (até 4)'
                     className='size-9'
                   />
                 </ComposerPrimitive.AddAttachment>
-                {anexos > 0 ? (
-                  <span className='text-caption-1-regular text-text-tertiary'>{anexos}/4</span>
+                {attachments > 0 ? (
+                  <span className='text-caption-1-regular text-text-tertiary'>{attachments}/4</span>
                 ) : null}
               </>
             ) : (
               <>
-                <BotaoIcone
-                  icone={GalleryLinear}
-                  rotulo='Limite de 4 imagens atingido'
+                <IconOnlyButton
+                  icon={GalleryLinear}
+                  label='Limite de 4 imagens atingido'
                   className='size-9'
                   disabled
                 />
@@ -168,7 +168,7 @@ export function Composer() {
               </>
             )}
             <span className='sr-only' role='status' aria-live='polite'>
-              {anexos > 0 ? `${anexos} de 4 imagens` : ''}
+              {attachments > 0 ? `${attachments} de 4 imagens` : ''}
             </span>
 
             <span className='flex-1 text-caption-1-regular text-text-tertiary'>
@@ -176,16 +176,16 @@ export function Composer() {
             </span>
 
             <AuiIf condition={(s) => s.thread.capabilities.dictation}>
-              <AuiIf condition={(s) => !ditando}>
+              <AuiIf condition={(s) => !dictating}>
                 <ComposerPrimitive.Dictate asChild>
-                  <BotaoIcone icone={MicrophoneLinear} rotulo='Falar' className='size-9' />
+                  <IconOnlyButton icon={MicrophoneLinear} label='Falar' className='size-9' />
                 </ComposerPrimitive.Dictate>
               </AuiIf>
-              <AuiIf condition={(s) => ditando}>
+              <AuiIf condition={(s) => dictating}>
                 <ComposerPrimitive.StopDictation asChild>
-                  <BotaoIcone
-                    icone={StopCircleLinear}
-                    rotulo='Parar ditado'
+                  <IconOnlyButton
+                    icon={StopCircleLinear}
+                    label='Parar ditado'
                     className='size-9 bg-background-tertiary-error text-text-error-primary'
                   />
                 </ComposerPrimitive.StopDictation>
@@ -204,7 +204,7 @@ export function Composer() {
                 </button>
               </ComposerPrimitive.Send>
             </AuiIf>
-            <AuiIf condition={(s) => s.composer.canCancel && !confirmando}>
+            <AuiIf condition={(s) => s.composer.canCancel && !confirming}>
               <ComposerPrimitive.Cancel asChild>
                 <button
                   type='button'

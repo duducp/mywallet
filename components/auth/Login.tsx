@@ -2,28 +2,28 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useContas, type ContaSalva } from '@/lib/contas';
-import { FormAcesso } from '@/components/auth/FormAcesso';
+import { useAccounts, type SavedAccount } from '@/lib/accounts';
+import { AccessForm } from '@/components/auth/AccessForm';
 import { Surface } from '@/components/ui/surface';
-import { TelaAcesso } from '@/components/auth/tela-acesso';
+import { AccessScreen } from '@/components/auth/access-screen';
 import { Spinner } from '@/components/ui/spinner';
 import { cx } from '@/utils/cx';
 
 export default function Login() {
   const router = useRouter();
-  const { contas, ativa, trocar } = useContas();
-  const [trocandoUid, setTrocandoUid] = useState<string | null>(null);
-  const [formOcupado, setFormOcupado] = useState(false);
+  const { accounts, active, switchTo } = useAccounts();
+  const [switchingUid, setTrocandoUid] = useState<string | null>(null);
+  const [formBusy, setFormOcupado] = useState(false);
   const [resetKey, setResetKey] = useState(0);
-  const ocupado = trocandoUid !== null || formOcupado;
+  const busy = switchingUid !== null || formBusy;
 
-  async function escolher(conta: ContaSalva) {
-    if (ocupado) return;
-    if (conta.uid === ativa) return;
+  async function choose(account: SavedAccount) {
+    if (busy) return;
+    if (account.uid === active) return;
     setResetKey((n) => n + 1);
-    setTrocandoUid(conta.uid);
+    setTrocandoUid(account.uid);
     try {
-      const ok = await trocar(conta.uid);
+      const ok = await switchTo(account.uid);
       if (ok) router.replace('/');
     } finally {
       setTrocandoUid(null);
@@ -31,45 +31,45 @@ export default function Login() {
   }
 
   return (
-    <TelaAcesso titulo='MyWallet' descricao='Acompanhe sua carteira de criptomoedas'>
+    <AccessScreen title='MyWallet' description='Acompanhe sua carteira de criptomoedas'>
       <Surface className='p-6 sm:p-7'>
           <h2 className='text-title-3-semibold text-text-primary'>Entrar na conta</h2>
           <p className='mt-1 text-body-2-regular text-text-secondary'>Use seu e-mail e senha para continuar.</p>
 
-          {contas.length > 0 ? (
+          {accounts.length > 0 ? (
             <>
               <div className='mt-5 flex flex-col gap-2'>
                 <p className='text-caption-1-semibold uppercase tracking-[0.12em] text-text-tertiary'>
                   Continuar como
                 </p>
-                {contas.map((conta) => {
-                  const atual = conta.uid === ativa;
-                  const carregando = trocandoUid === conta.uid;
+                {accounts.map((account) => {
+                  const current = account.uid === active;
+                  const loading = switchingUid === account.uid;
                   return (
                     <button
-                      key={conta.uid}
+                      key={account.uid}
                       type='button'
-                      onClick={() => escolher(conta)}
-                      disabled={atual || ocupado}
-                      aria-busy={carregando}
-                      title={conta.email}
+                      onClick={() => choose(account)}
+                      disabled={current || busy}
+                      aria-busy={loading}
+                      title={account.email}
                       className={cx(
                         'flex items-center gap-3 rounded-xl border border-border-button-default px-3 py-2.5 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-                        atual
+                        current
                           ? 'bg-background-tertiary-default'
                           : 'hover:bg-background-tertiary-hover disabled:opacity-60',
                       )}
                     >
                       <span className='grid size-9 shrink-0 place-items-center rounded-full bg-accent-50 text-caption-1-semibold text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
-                        {(conta.email[0] ?? '?').toUpperCase()}
+                        {(account.email[0] ?? '?').toUpperCase()}
                       </span>
                       <span className='min-w-0 flex-1'>
-                        <span className='block truncate text-body-2-medium text-text-primary'>{conta.email}</span>
-                        {atual ? (
+                        <span className='block truncate text-body-2-medium text-text-primary'>{account.email}</span>
+                        {current ? (
                           <span className='block text-caption-1-regular text-text-tertiary'>Conta atual</span>
                         ) : null}
                       </span>
-                      {carregando ? <Spinner className='size-4' /> : null}
+                      {loading ? <Spinner className='size-4' /> : null}
                     </button>
                   );
                 })}
@@ -79,9 +79,9 @@ export default function Login() {
           ) : null}
 
           <div className='mt-6'>
-            <FormAcesso bloqueado={trocandoUid !== null} onOcupado={setFormOcupado} resetKey={resetKey} />
+            <AccessForm blocked={switchingUid !== null} onBusy={setFormOcupado} resetKey={resetKey} />
           </div>
       </Surface>
-    </TelaAcesso>
+    </AccessScreen>
   );
 }

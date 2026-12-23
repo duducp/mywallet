@@ -6,47 +6,47 @@ import type {
   ChatModelRunResult,
   ThreadMessage,
 } from '@assistant-ui/react';
-import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
+import type { Block, ConfirmationBlock } from '@/lib/chat-blocks';
 import { fetchComSessao } from '@/lib/api';
-import { comprimirImagem, reduzirImagem } from '@/lib/imagem';
-import { lembrarPrevia } from '@/lib/chat-preview';
-import { hoje } from '@/lib/formato';
+import { compressImage, shrinkImage } from '@/lib/image';
+import { rememberPreview } from '@/lib/chat-preview';
+import { today } from '@/lib/format';
 
-type Evento = Record<string, unknown>;
+type StreamEvent = Record<string, unknown>;
 
-// Manter em sincronia com MAX_IMAGENS em app/api/chat/route.ts.
-const MAX_IMAGENS = 4;
+// Manter em sincronia com MAX_IMAGES em app/api/chat/route.ts.
+const MAX_IMAGES = 4;
 
 // Confirmações já aplicadas nesta sessão. Este Set vive só em memória: ele
 // impede que o mesmo pedido de confirmação gere um lançamento duplicado quando
 // o assistant-ui reexecuta o adapter (ex.: botão "Recarregar"/Reload). Como um
 // recarregamento de página zera o módulo, o guard que sobrevive a isso é a
 // supressão do botão na UI (metadata.custom.confirmacao, consumida na Task 6).
-const confirmados = new Set<string>();
+const confirmedIds = new Set<string>();
 
-function mensagemAmigavel(texto: string): string {
-  if (/jwt|expected 3 parts|sess[ãa]o inv|401/i.test(texto)) return 'Sua sessão expirou. Entre de novo para continuar.';
-  if (/failed to fetch|network|conex/i.test(texto)) return 'Sem conexão com o assistente. Verifique a internet e tente de novo.';
-  if (/limite/i.test(texto)) return texto;
-  return texto || 'Não consegui concluir agora. Tente de novo.';
+function friendlyMessage(text: string): string {
+  if (/jwt|expected 3 parts|sess[ãa]o inv|401/i.test(text)) return 'Sua sessão expirou. Entre de novo para continuar.';
+  if (/failed to fetch|network|conex/i.test(text)) return 'Sem conexão com o assistente. Verifique a internet e tente de novo.';
+  if (/limite/i.test(text)) return text;
+  return text || 'Não consegui concluir agora. Tente de novo.';
 }
 
-function eventoDeBloco(bloco: string): Evento | null {
-  const dados = bloco
+function blockEvent(block: string): StreamEvent | null {
+  const payloadData = block
     .split(/\r?\n/)
-    .filter((linha) => linha.startsWith('data:'))
-    .map((linha) => linha.replace(/^data:\s?/, ''))
+    .filter((row) => row.startsWith('data:'))
+    .map((row) => row.replace(/^data:\s?/, ''))
     .join('\n');
-  if (!dados) return null;
+  if (!payloadData) return null;
   try {
-    return JSON.parse(dados) as Evento;
+    return JSON.parse(payloadData) as StreamEvent;
   } catch {
     // Evento malformado: ignora.
     return null;
   }
 }
 
-async function* lerEventos(resp: Response): AsyncGenerator<Evento> {
+async function* readEvents(resp: Response): AsyncGenerator<StreamEvent> {
   const reader = resp.body?.getReader();
   if (!reader) throw new Error('O assistente não devolveu uma resposta válida.');
   const dec = new TextDecoder();
@@ -57,140 +57,140 @@ async function* lerEventos(resp: Response): AsyncGenerator<Evento> {
       const { done, value } = await reader.read();
       if (done) break;
       buffer += dec.decode(value, { stream: true });
-      const partes = buffer.split(/\r?\n\r?\n/);
-      buffer = partes.pop() ?? '';
-      for (const parte of partes) {
-        const evento = eventoDeBloco(parte);
-        if (evento) yield evento;
+      const pieces = buffer.split(/\r?\n\r?\n/);
+      buffer = pieces.pop() ?? '';
+      for (const piece of pieces) {
+        const event = blockEvent(piece);
+        if (event) yield event;
       }
     }
 
     // O stream fechou sem o separador final: aproveita o que sobrou.
-    const restante = eventoDeBloco(buffer);
-    if (restante) yield restante;
+    const remaining = blockEvent(buffer);
+    if (remaining) yield remaining;
   } finally {
     await reader.cancel().catch(() => {});
     reader.releaseLock();
   }
 }
 
-function imagemDeParte(p: unknown): string | null {
+function imageFromPart(p: unknown): string | null {
   if (!p || typeof p !== 'object') return null;
-  const parte = p as { type?: string; image?: unknown };
-  return parte.type === 'image' && typeof parte.image === 'string' ? parte.image : null;
+  const piece = p as { type?: string; image?: unknown };
+  return piece.type === 'image' && typeof piece.image === 'string' ? piece.image : null;
 }
 
-function imagensDe(message: ThreadMessage | undefined): string[] {
+function imagesOf(message: ThreadMessage | undefined): string[] {
   if (!message || message.role !== 'user') return [];
-  const lista: string[] = [];
+  const list: string[] = [];
   for (const p of message.content) {
-    const img = imagemDeParte(p);
-    if (img) lista.push(img);
+    const img = imageFromPart(p);
+    if (img) list.push(img);
   }
-  for (const anexo of message.attachments ?? []) {
-    for (const p of anexo.content ?? []) {
-      const img = imagemDeParte(p);
-      if (img) lista.push(img);
+  for (const attachment of message.attachments ?? []) {
+    for (const p of attachment.content ?? []) {
+      const img = imageFromPart(p);
+      if (img) list.push(img);
     }
   }
-  return [...new Set(lista)].slice(0, MAX_IMAGENS);
+  return [...new Set(list)].slice(0, MAX_IMAGES);
 }
 
-function temImagem(message: ThreadMessage | undefined): boolean {
+function hasImage(message: ThreadMessage | undefined): boolean {
   if (!message || message.role !== 'user') return false;
   for (const p of message.content) {
-    if (imagemDeParte(p)) return true;
+    if (imageFromPart(p)) return true;
   }
-  for (const anexo of message.attachments ?? []) {
-    for (const p of anexo.content ?? []) {
-      if (imagemDeParte(p)) return true;
+  for (const attachment of message.attachments ?? []) {
+    for (const p of attachment.content ?? []) {
+      if (imageFromPart(p)) return true;
     }
   }
   return false;
 }
 
-function textoDe(message: ThreadMessage): string {
-  const texto = message.content
+function textOf(message: ThreadMessage): string {
+  const text = message.content
     .map((p) => (p.type === 'text' ? p.text : ''))
     .filter(Boolean)
     .join('\n')
     .trim();
-  if (texto) return texto;
-  if (message.role === 'user' && temImagem(message)) return 'Segue o comprovante.';
+  if (text) return text;
+  if (message.role === 'user' && hasImage(message)) return 'Segue o comprovante.';
   return '';
 }
 
-function falhou(m: ThreadMessage): boolean {
+function failed(m: ThreadMessage): boolean {
   return m.role === 'assistant' && m.status.type === 'incomplete' && m.status.reason === 'error';
 }
 
-function montarPedido(messages: readonly ThreadMessage[]) {
-  const conversa = messages
-    .filter((m) => !falhou(m))
+function buildRequest(messages: readonly ThreadMessage[]) {
+  const conversation = messages
+    .filter((m) => !failed(m))
     .filter((m) => m.role === 'user' || m.role === 'assistant')
-    .map((m) => ({ role: m.role as 'user' | 'assistant', content: textoDe(m) }))
+    .map((m) => ({ role: m.role as 'user' | 'assistant', content: textOf(m) }))
     .filter((m) => m.content);
 
-  const resumo = conversa.length > 14
-    ? conversa
+  const summary = conversation.length > 14
+    ? conversation
         .slice(0, -12)
         .map((m) => `${m.role === 'user' ? 'Pedido' : 'Resposta'}: ${m.content.slice(0, 180)}`)
         .join('\n')
         .slice(-2000)
     : '';
 
-  return { resumo, conversa };
+  return { resumo: summary, conversa: conversation };
 }
 
-function conteudo(texto: string, etapa?: string): ChatModelRunResult['content'] {
-  if (!texto && !etapa) return undefined;
+function body(text: string, step?: string): ChatModelRunResult['content'] {
+  if (!text && !step) return undefined;
   return [
-    ...(etapa && !texto ? [{ type: 'data' as const, name: 'etapa', data: { texto: etapa } }] : []),
-    ...(texto ? [{ type: 'text' as const, text: texto }] : []),
+    ...(step && !text ? [{ type: 'data' as const, name: 'etapa', data: { texto: step } }] : []),
+    ...(text ? [{ type: 'text' as const, text }] : []),
   ];
 }
 
-function comBlocos(texto: string, ui: unknown): ChatModelRunResult['content'] {
-  const blocos = Array.isArray(ui) ? (ui as Bloco[]) : [];
+function withBlocks(text: string, ui: unknown): ChatModelRunResult['content'] {
+  const blocks = Array.isArray(ui) ? (ui as Block[]) : [];
   return [
-    { type: 'text' as const, text: texto },
-    ...(blocos.length ? [{ type: 'data' as const, name: 'ui', data: { blocos } }] : []),
+    { type: 'text' as const, text },
+    ...(blocks.length ? [{ type: 'data' as const, name: 'ui', data: { blocos: blocks } }] : []),
   ];
 }
 
-async function* confirmarLote(
-  blocos: BlocoConfirmacao[],
-  onMudou: () => void,
-  onUso: () => void,
+async function* confirmBatch(
+  blocks: ConfirmationBlock[],
+  onDataChanged: () => void,
+  onUsage: () => void,
   abortSignal?: AbortSignal,
 ): AsyncGenerator<ChatModelRunResult, void, unknown> {
   const ok: string[] = [];
-  const falhou: string[] = [];
-  const falhas: string[] = [];
-  const ui: Bloco[] = [];
-  let mudou = false;
+  const failed: string[] = [];
+  const failures: string[] = [];
+  const ui: Block[] = [];
+  let changed = false;
 
   try {
-    for (let i = 0; i < blocos.length; i++) {
+    for (let i = 0; i < blocks.length; i++) {
       if (abortSignal?.aborted) break;
-      const b = blocos[i];
+      const b = blocks[i];
       if (!b.id) {
-        falhas.push(`Falha em ${b.simbolo}: confirme este lançamento individualmente.`);
+        failures.push(`Falha em ${b.simbolo}: confirme este lançamento individualmente.`);
         continue;
       }
-      yield { content: conteudo('', `Confirmando ${i + 1} de ${blocos.length}…`) };
+      yield { content: body('', `Confirmando ${i + 1} de ${blocks.length}…`) };
 
-      if (confirmados.has(b.id)) {
+      if (confirmedIds.has(b.id)) {
         ok.push(b.id);
         continue;
       }
 
       let resp: Response | undefined;
       let j: {
-        erro?: string;
-        resposta?: string;
-        mudou?: boolean;
-        jaConfirmado?: boolean;
+        error?: string;
+        reply?: string;
+        changed?: boolean;
+        alreadyConfirmed?: boolean;
         ui?: unknown;
       } | null = null;
 
@@ -198,62 +198,62 @@ async function* confirmarLote(
         resp = await fetchComSessao('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ hoje: hoje(), confirmacao: b }),
+          body: JSON.stringify({ hoje: today(), confirmacao: b }),
         });
         j = await resp.json().catch(() => null);
       } catch (e) {
-        falhou.push(b.id);
-        falhas.push(`Falha em ${b.simbolo}: ${mensagemAmigavel((e as Error).message)}`);
+        failed.push(b.id);
+        failures.push(`Falha em ${b.simbolo}: ${friendlyMessage((e as Error).message)}`);
         continue;
       }
 
-      if (!resp?.ok || (!j?.mudou && !j?.jaConfirmado)) {
-        falhou.push(b.id);
-        falhas.push(`Falha em ${b.simbolo}: ${mensagemAmigavel(String(j?.erro ?? j?.resposta ?? 'não foi possível confirmar.'))}`);
+      if (!resp?.ok || (!j?.changed && !j?.alreadyConfirmed)) {
+        failed.push(b.id);
+        failures.push(`Falha em ${b.simbolo}: ${friendlyMessage(String(j?.error ?? j?.reply ?? 'não foi possível confirmar.'))}`);
         continue;
       }
 
-      confirmados.add(b.id);
+      confirmedIds.add(b.id);
       ok.push(b.id);
-      if (j.mudou) mudou = true;
-      if (Array.isArray(j.ui)) ui.push(...(j.ui as Bloco[]));
+      if (j.changed) changed = true;
+      if (Array.isArray(j.ui)) ui.push(...(j.ui as Block[]));
     }
   } finally {
-    if (mudou) onMudou();
-    onUso();
+    if (changed) onDataChanged();
+    onUsage();
   }
 
   if (abortSignal?.aborted) return;
 
-  const total = blocos.length;
-  const resumo = ok.length === total
+  const total = blocks.length;
+  const summary = ok.length === total
     ? `${ok.length} ${ok.length === 1 ? 'lançamento confirmado' : 'lançamentos confirmados'}.`
     : `${ok.length} de ${total} ${total === 1 ? 'lançamento confirmado' : 'lançamentos confirmados'}.`;
-  const resposta = [resumo, ...falhas].join('\n');
+  const reply = [summary, ...failures].join('\n');
 
   yield {
-    content: comBlocos(resposta, ui),
+    content: withBlocks(reply, ui),
     metadata: {
       custom: {
         confirmacao: true,
         confirmacoesOk: [...new Set(ok)],
-        confirmacoesFalhou: falhou,
+        confirmacoesFalhou: failed,
       },
     },
   };
 }
 
-export function criarModelAdapter({
-  onMudou,
-  onUso,
+export function createModelAdapter({
+  onDataChanged,
+  onUsage,
 }: {
-  onMudou: () => void;
-  onUso: () => void;
+  onDataChanged: () => void;
+  onUsage: () => void;
 }): ChatModelAdapter {
   return {
     async *run({ messages, abortSignal }) {
-      const ultima = messages.at(-1);
-      const custom = (ultima?.metadata?.custom ?? {}) as Record<string, unknown>;
+      const lastItem = messages.at(-1);
+      const custom = (lastItem?.metadata?.custom ?? {}) as Record<string, unknown>;
 
       if (custom.cancelar === true) {
         yield { content: [{ type: 'text', text: 'Tudo bem, não registrei nada.' }] };
@@ -261,24 +261,24 @@ export function criarModelAdapter({
       }
 
       if (Array.isArray(custom.confirmacoes) && custom.confirmacoes.length > 0) {
-        const vistos = new Set<string>();
-        const blocos = (custom.confirmacoes as unknown[])
-          .filter((b): b is BlocoConfirmacao => Boolean(b)
+        const seen = new Set<string>();
+        const blocks = (custom.confirmacoes as unknown[])
+          .filter((b): b is ConfirmationBlock => Boolean(b)
             && typeof b === 'object'
-            && (b as BlocoConfirmacao).tipo === 'confirmacao')
+            && (b as ConfirmationBlock).tipo === 'confirmacao')
           .filter((b) => {
             if (!b.id) return true;
-            if (vistos.has(b.id)) return false;
-            vistos.add(b.id);
+            if (seen.has(b.id)) return false;
+            seen.add(b.id);
             return true;
           });
-        yield* confirmarLote(blocos, onMudou, onUso, abortSignal);
+        yield* confirmBatch(blocks, onDataChanged, onUsage, abortSignal);
         return;
       }
 
-      const confirmacao = custom.confirmacao as BlocoConfirmacao | undefined;
-      if (confirmacao && ultima) {
-        if (confirmados.has(ultima.id)) {
+      const confirmation = custom.confirmacao as ConfirmationBlock | undefined;
+      if (confirmation && lastItem) {
+        if (confirmedIds.has(lastItem.id)) {
           yield {
             content: [{ type: 'text', text: 'Este lançamento já foi confirmado.' }],
             metadata: { custom: { confirmacao: true } },
@@ -286,58 +286,58 @@ export function criarModelAdapter({
           return;
         }
 
-        yield { content: conteudo('', 'Registrando…') };
+        yield { content: body('', 'Registrando…') };
 
-        const falhouId = (texto: string) => ({
-          content: [{ type: 'text' as const, text: texto }],
+        const failedId = (text: string) => ({
+          content: [{ type: 'text' as const, text }],
           metadata: {
             custom: {
               confirmacao: true,
-              confirmacoesFalhou: confirmacao.id ? [confirmacao.id] : [],
+              confirmacoesFalhou: confirmation.id ? [confirmation.id] : [],
             },
           },
         });
 
         let resp: Response | undefined;
-        let j: { erro?: string; resposta?: string; mudou?: boolean; jaConfirmado?: boolean; ui?: unknown } | null = null;
+        let j: { error?: string; reply?: string; changed?: boolean; alreadyConfirmed?: boolean; ui?: unknown } | null = null;
         try {
           // Sem abortSignal: é uma escrita. Parar não pode interromper no meio
-          // e deixar onMudou/onUso sem disparar (o servidor já pode ter gravado).
+          // e deixar onDataChanged/onUsage sem disparar (o servidor já pode ter gravado).
           resp = await fetchComSessao('/api/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ hoje: hoje(), confirmacao }),
+            body: JSON.stringify({ hoje: today(), confirmacao: confirmation }),
           });
           j = await resp.json().catch(() => null);
         } catch (e) {
-          onUso();
-          yield falhouId(mensagemAmigavel((e as Error).message));
+          onUsage();
+          yield failedId(friendlyMessage((e as Error).message));
           return;
         }
 
         if (!resp?.ok) {
-          onUso();
-          yield falhouId(mensagemAmigavel(j?.erro ?? 'Falha ao confirmar o lançamento.'));
+          onUsage();
+          yield failedId(friendlyMessage(j?.error ?? 'Falha ao confirmar o lançamento.'));
           return;
         }
-        if (!j?.mudou && !j?.jaConfirmado) {
-          onUso();
-          yield falhouId(mensagemAmigavel(String(j?.resposta ?? 'Não foi possível confirmar o lançamento.')));
+        if (!j?.changed && !j?.alreadyConfirmed) {
+          onUsage();
+          yield failedId(friendlyMessage(String(j?.reply ?? 'Não foi possível confirmar o lançamento.')));
           return;
         }
 
-        confirmados.add(ultima.id);
-        if (j?.mudou) onMudou();
-        onUso();
+        confirmedIds.add(lastItem.id);
+        if (j?.changed) onDataChanged();
+        onUsage();
         yield {
-          content: comBlocos(String(j?.resposta ?? 'Lançamento confirmado.'), j?.ui),
+          content: withBlocks(String(j?.reply ?? 'Lançamento confirmado.'), j?.ui),
           metadata: { custom: { confirmacao: true } },
         };
         return;
       }
 
-      const { resumo, conversa } = montarPedido(messages);
-      const imagens = imagensDe(ultima);
+      const { resumo: summary, conversa: conversation } = buildRequest(messages);
+      const pictures = imagesOf(lastItem);
 
       try {
         let resp: Response;
@@ -346,106 +346,106 @@ export function criarModelAdapter({
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: abortSignal,
-            body: JSON.stringify({ hoje: hoje(), imagens, resumo, messages: conversa }),
+            body: JSON.stringify({ hoje: today(), imagens: pictures, resumo: summary, messages: conversation }),
           });
         } catch (e) {
           if ((e as Error).name === 'AbortError') return;
-          throw new Error(mensagemAmigavel((e as Error).message));
+          throw new Error(friendlyMessage((e as Error).message));
         }
 
         if (!resp.ok) {
           const j = await resp.json().catch(() => null);
-          throw new Error(mensagemAmigavel(j?.erro ?? 'Falha ao falar com o assistente.'));
+          throw new Error(friendlyMessage(j?.erro ?? 'Falha ao falar com o assistente.'));
         }
 
-        let acumulado = '';
-        let etapa = 'Pensando…';
+        let accumulated = '';
+        let step = 'Pensando…';
 
         try {
-          for await (const evento of lerEventos(resp)) {
+          for await (const event of readEvents(resp)) {
             if (abortSignal.aborted) return;
 
-            if (evento.tipo === 'delta') {
-              acumulado += String(evento.texto ?? '');
-              yield { content: conteudo(acumulado) };
+            if (event.tipo === 'delta') {
+              accumulated += String(event.texto ?? '');
+              yield { content: body(accumulated) };
             }
-            if (evento.tipo === 'etapa') {
-              etapa = String(evento.texto ?? 'Pensando…');
-              yield { content: conteudo(acumulado, etapa) };
+            if (event.tipo === 'etapa') {
+              step = String(event.texto ?? 'Pensando…');
+              yield { content: body(accumulated, step) };
             }
-            if (evento.tipo === 'erro') {
-              throw new Error(mensagemAmigavel(String(evento.mensagem ?? 'Falha no assistente.')));
+            if (event.tipo === 'erro') {
+              throw new Error(friendlyMessage(String(event.mensagem ?? 'Falha no assistente.')));
             }
-            if (evento.tipo === 'fim') {
-              const resposta = String(evento.resposta ?? acumulado);
-              if (evento.mudou) onMudou();
-              yield { content: comBlocos(resposta, evento.ui) };
+            if (event.tipo === 'fim') {
+              const reply = String(event.resposta ?? accumulated);
+              if (event.mudou) onDataChanged();
+              yield { content: withBlocks(reply, event.ui) };
               return;
             }
           }
         } catch (e) {
           if ((e as Error).name === 'AbortError' || abortSignal.aborted) return;
-          throw new Error(mensagemAmigavel((e as Error).message));
+          throw new Error(friendlyMessage((e as Error).message));
         }
 
-        if (acumulado) {
-          yield { content: comBlocos(acumulado, undefined) };
+        if (accumulated) {
+          yield { content: withBlocks(accumulated, undefined) };
           return;
         }
         throw new Error('Não consegui concluir agora. Tente de novo.');
       } finally {
         // Atualiza o contador também quando o usuário para ou algo falha.
-        onUso();
+        onUsage();
       }
     },
   };
 }
 
-export function criarAnexos({
-  onErro,
+export function createAttachments({
+  onFailure,
 }: {
-  onErro?: (erro: unknown) => void;
+  onFailure?: (error: unknown) => void;
 } = {}): AttachmentAdapter {
-  const comprimidos = new Map<string, string>();
+  const compressed = new Map<string, string>();
   // O assistant-ui cancela adds em andamento sem chamar remove(); sem TTL um
   // id cancelado bloquearia uma vaga para sempre. O prazo também limpa o
   // data URL comprimido correspondente.
-  const ativos = new Map<string, number>();
-  const TTL_ATIVO = 120_000;
+  const assets = new Map<string, number>();
+  const ASSET_TTL = 120_000;
 
-  const limparAtivosVencidos = () => {
-    const agora = Date.now();
-    for (const [id, quando] of ativos) {
-      if (agora - quando <= TTL_ATIVO) continue;
-      ativos.delete(id);
-      comprimidos.delete(id);
+  const pruneExpiredAssets = () => {
+    const now = Date.now();
+    for (const [id, when] of assets) {
+      if (now - when <= ASSET_TTL) continue;
+      assets.delete(id);
+      compressed.delete(id);
     }
   };
 
   return {
     accept: '*',
     async add({ file }) {
-      const pareceImagem =
+      const looksLikeImage =
         file.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(file.name);
-      if (!pareceImagem) {
-        const erro = new Error('Só consigo anexar imagens. Tente uma foto ou print.');
-        onErro?.(erro);
-        throw erro;
+      if (!looksLikeImage) {
+        const error = new Error('Só consigo anexar imagens. Tente uma foto ou print.');
+        onFailure?.(error);
+        throw error;
       }
-      limparAtivosVencidos();
-      if (ativos.size >= MAX_IMAGENS) {
-        const erro = new Error('Você pode anexar até 4 imagens por mensagem.');
-        onErro?.(erro);
-        throw erro;
+      pruneExpiredAssets();
+      if (assets.size >= MAX_IMAGES) {
+        const error = new Error('Você pode anexar até 4 imagens por mensagem.');
+        onFailure?.(error);
+        throw error;
       }
       const id = crypto.randomUUID();
-      ativos.set(id, Date.now());
+      assets.set(id, Date.now());
       try {
-        const completa = await comprimirImagem(file);
-        comprimidos.set(id, completa);
+        const complete = await compressImage(file);
+        compressed.set(id, complete);
         try {
-          const previa = await reduzirImagem(completa);
-          lembrarPrevia(completa, previa);
+          const preview = await shrinkImage(complete);
+          rememberPreview(complete, preview);
         } catch {
           // Sem miniatura: o chat-store guarda a imagem só se ela for pequena.
         }
@@ -457,24 +457,24 @@ export function criarAnexos({
           file,
           status: { type: 'requires-action' as const, reason: 'composer-send' as const },
         };
-      } catch (erro) {
-        ativos.delete(id);
-        onErro?.(erro);
-        throw erro;
+      } catch (error) {
+        assets.delete(id);
+        onFailure?.(error);
+        throw error;
       }
     },
     async send(attachment) {
-      let image = comprimidos.get(attachment.id);
-      comprimidos.delete(attachment.id);
-      ativos.delete(attachment.id);
+      let image = compressed.get(attachment.id);
+      compressed.delete(attachment.id);
+      assets.delete(attachment.id);
       if (!image) {
         // A varredura por TTL pode ter liberado a imagem de um rascunho longo:
         // recompressa do arquivo original em vez de falhar.
         if (!attachment.file) throw new Error('Não consegui preparar essa imagem.');
-        image = await comprimirImagem(attachment.file);
+        image = await compressImage(attachment.file);
         try {
-          const previa = await reduzirImagem(image);
-          lembrarPrevia(image, previa);
+          const preview = await shrinkImage(image);
+          rememberPreview(image, preview);
         } catch {
           // Sem miniatura: o chat-store guarda a imagem só se ela for pequena.
         }
@@ -486,8 +486,8 @@ export function criarAnexos({
       };
     },
     async remove(attachment) {
-      comprimidos.delete(attachment.id);
-      ativos.delete(attachment.id);
+      compressed.delete(attachment.id);
+      assets.delete(attachment.id);
     },
   };
 }

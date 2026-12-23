@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType } from 'react';
-import IconeCripto from '@/components/ui/IconeCripto';
+import CryptoIcon from '@/components/ui/CryptoIcon';
 import { Input } from '@/components/base/input/input';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
 import { brandKey } from '@/lib/brands';
@@ -20,7 +20,7 @@ export type FilterOption = {
   coin?: string;
 };
 
-type Icone = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+type IconComponent = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
 /**
  * Campo livre com uma lista filtrável logo abaixo. Digitar estreita as opções
@@ -46,7 +46,7 @@ export function FilterSelect({
   placeholder?: string;
   hint?: string;
   error?: string;
-  icon?: Icone;
+  icon?: IconComponent;
   /** Quantas opções mostrar por vez; o restante aparece ao digitar. */
   limit?: number;
   /** Quantos atalhos ficam visíveis fora da lista (0 esconde os atalhos). */
@@ -155,7 +155,7 @@ export function FilterSelect({
           leadingIcon={Icon}
           leadingAddon={
             selectedCoin ? (
-              <IconeCripto simbolo={selectedCoin} tamanho={18} />
+              <CryptoIcon symbol={selectedCoin} dimension={18} />
             ) : selected?.brand ? (
               <BrandAvatar name={selected.brand} size={18} />
             ) : undefined
@@ -187,7 +187,7 @@ export function FilterSelect({
                 )}
               >
                 {option.coin ? (
-                  <IconeCripto simbolo={option.coin} tamanho={20} />
+                  <CryptoIcon symbol={option.coin} dimension={20} />
                 ) : option.brand ? (
                   <BrandAvatar name={option.brand} size={20} />
                 ) : null}
@@ -213,7 +213,7 @@ export function FilterSelect({
               className='inline-flex items-center gap-1.5 rounded-full border border-border-button-default py-1 pe-2.5 ps-1 text-caption-1-medium text-text-secondary transition-colors hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
             >
               {option.coin ? (
-                <IconeCripto simbolo={option.coin} tamanho={18} />
+                <CryptoIcon symbol={option.coin} dimension={18} />
               ) : option.brand ? (
                 <BrandAvatar name={option.brand} size={18} />
               ) : null}

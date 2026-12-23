@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { isCaixinha, type FinancialEntry } from '@/lib/finance';
-import { tomMovimentacao } from '@/lib/movimentacao';
+import { entryTone } from '@/lib/money-entry';
 import { cx } from '@/utils/cx';
 import {
   Safe2Linear,
@@ -69,14 +69,14 @@ export function entryTypeIcon(type: EntryKind): FinanceIcon {
 }
 
 /** Ícone da movimentação em círculo, com a caixinha no cofre. */
-export function IconeMovimentacao({ entry }: { entry: Pick<FinancialEntry, 'type' | 'category'> }) {
-  const Icone = isCaixinha(entry) ? Safe2Linear : entryTypeIcon(entry.type);
+export function EntryIcon({ entry }: { entry: Pick<FinancialEntry, 'type' | 'category'> }) {
+  const IconComponent = isCaixinha(entry) ? Safe2Linear : entryTypeIcon(entry.type);
   return (
     <span
-      className={cx('grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default', tomMovimentacao(entry))}
+      className={cx('grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default', entryTone(entry))}
       aria-hidden
     >
-      <Icone size={18} />
+      <IconComponent size={18} />
     </span>
   );
 }

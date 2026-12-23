@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import Login from '@/components/auth/Login';
-import Inicio from '@/components/inicio/Inicio';
+import HomeScreen from '@/components/home/HomeScreen';
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
-  const [carregando, setCarregando] = useState(true);
+  const [loading, setCarregando] = useState(true);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -19,6 +19,6 @@ export default function Home() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (carregando) return null;
-  return session ? <Inicio /> : <Login />;
+  if (loading) return null;
+  return session ? <HomeScreen /> : <Login />;
 }

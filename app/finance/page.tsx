@@ -10,7 +10,7 @@ export default async function FinancePage({
   const { month } = await searchParams;
   redirect(
     month
-      ? `/carteira?aba=dinheiro&month=${encodeURIComponent(month)}`
-      : '/carteira?aba=dinheiro',
+      ? `/wallet?tab=money&month=${encodeURIComponent(month)}`
+      : '/wallet?tab=money',
   );
 }

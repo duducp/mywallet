@@ -7,30 +7,30 @@ import {
   useLocalRuntime,
   WebSpeechDictationAdapter,
 } from '@assistant-ui/react';
-import { assinarHistorico, criarHistorico, lerHistorico, type Salvo } from '@/lib/chat-store';
-import { limparPrevias } from '@/lib/chat-preview';
-import { criarAnexos, criarModelAdapter } from '@/lib/chat-runtime';
+import { subscribeHistory, createHistory, readHistory, type StoredHistory } from '@/lib/chat-store';
+import { clearPreviews } from '@/lib/chat-preview';
+import { createAttachments, createModelAdapter } from '@/lib/chat-runtime';
 import { useToast } from '@/components/ui/toast';
 
 type Props = {
   uid: string;
-  onMudou: () => void;
-  onUso: () => void;
+  onDataChanged: () => void;
+  onUsage: () => void;
   children: ReactNode;
 };
 
-function SincroniaAbas({ uid }: { uid: string }) {
+function TabSync({ uid }: { uid: string }) {
   const aui = useAui();
 
   useEffect(
-    () => assinarHistorico(uid, (salvo: Salvo) => {
+    () => subscribeHistory(uid, (savedValue: StoredHistory) => {
       // Durante um run a importação substituiria o repositório e a resposta em
       // andamento sumiria sem ser persistida. Ignora o evento: o próximo
       // storage event relê o valor mais recente.
-      const estado = aui.thread.getState();
-      if (estado.isRunning || estado.isLoading) return;
+      const state = aui.thread.getState();
+      if (state.isRunning || state.isLoading) return;
       try {
-        aui.thread.import({ headId: salvo.headId, messages: salvo.messages });
+        aui.thread.import({ headId: savedValue.headId, messages: savedValue.messages });
       } catch {
         // Payload inconsistente (head/ids): ignora e mantém a conversa atual.
       }
@@ -41,61 +41,61 @@ function SincroniaAbas({ uid }: { uid: string }) {
   return null;
 }
 
-export function ChatRuntimeProvider({ uid, onMudou, onUso, children }: Props) {
-  const callbacks = useRef({ onMudou, onUso });
+export function ChatRuntimeProvider({ uid, onDataChanged, onUsage, children }: Props) {
+  const callbacks = useRef({ onDataChanged, onUsage });
   // Também no mount: o mapa é de módulo e pode ter sobrado de outro uid.
   useEffect(() => {
-    limparPrevias();
+    clearPreviews();
   }, [uid]);
   useLayoutEffect(() => {
-    callbacks.current = { onMudou, onUso };
+    callbacks.current = { onDataChanged, onUsage };
   });
 
-  const { mostrar } = useToast();
-  const erroAnexo = useRef<(erro: unknown) => void>(() => {});
+  const { show } = useToast();
+  const attachmentError = useRef<(error: unknown) => void>(() => {});
   useEffect(() => {
-    erroAnexo.current = (erro) => {
-      const mensagem = erro instanceof Error && erro.message
-        ? erro.message
+    attachmentError.current = (error) => {
+      const message = error instanceof Error && error.message
+        ? error.message
         : 'Não consegui preparar essa imagem. Tente outra foto.';
-      mostrar(mensagem, 'erro');
+      show(message, 'erro');
     };
-  }, [mostrar]);
+  }, [show]);
 
   const adapter = useMemo(
-    () => criarModelAdapter({
-      onMudou: () => callbacks.current.onMudou(),
-      onUso: () => callbacks.current.onUso(),
+    () => createModelAdapter({
+      onDataChanged: () => callbacks.current.onDataChanged(),
+      onUsage: () => callbacks.current.onUsage(),
     }),
     [],
   );
-  const historico = useMemo(() => criarHistorico(uid), [uid]);
+  const history = useMemo(() => createHistory(uid), [uid]);
   // Semeia o runtime com o histórico já legível no localStorage para não
   // piscar o estado de boas-vindas antes do load assíncrono do adaptador.
-  const iniciais = useMemo(
-    () => lerHistorico(uid).messages.map((i) => i.message),
+  const initials = useMemo(
+    () => readHistory(uid).messages.map((i) => i.message),
     [uid],
   );
-  const anexos = useMemo(
-    () => criarAnexos({ onErro: (erro) => erroAnexo.current(erro) }),
+  const attachments = useMemo(
+    () => createAttachments({ onFailure: (error) => attachmentError.current(error) }),
     [],
   );
-  const ditado = useMemo(
+  const dictation = useMemo(
     () => (WebSpeechDictationAdapter.isSupported()
       ? new WebSpeechDictationAdapter({ language: 'pt-BR', interimResults: false })
       : undefined),
     [],
   );
   const adapters = useMemo(
-    () => ({ history: historico, attachments: anexos, dictation: ditado }),
-    [historico, anexos, ditado],
+    () => ({ history, attachments, dictation }),
+    [history, attachments, dictation],
   );
 
-  const runtime = useLocalRuntime(adapter, { adapters, initialMessages: iniciais });
+  const runtime = useLocalRuntime(adapter, { adapters, initialMessages: initials });
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <SincroniaAbas uid={uid} />
+      <TabSync uid={uid} />
       {children}
     </AssistantRuntimeProvider>
   );

@@ -2,47 +2,47 @@
 
 import type { ReactNode } from 'react';
 import { LightbulbLinear } from 'solar-icon-set';
-import type { Lancamento } from '@/lib/carteira';
-import { totalLancamento, type Posicao } from '@/lib/carteira';
-import { useValores } from '@/lib/privacidade';
+import type { Transaction } from '@/lib/wallet';
+import { transactionTotal, type Position } from '@/lib/wallet';
+import { useValues } from '@/lib/privacy';
 import { Money } from '@/components/ui/money';
-import { Valor } from '@/components/ui/valor';
-import { IconeDestaque } from '@/components/ui/icone-destaque';
+import { MaskedValue } from '@/components/ui/masked-value';
+import { AccentIcon } from '@/components/ui/accent-icon';
 import { cx } from '@/utils/cx';
 
-type Insight = { texto: ReactNode; alerta?: boolean };
+type Insight = { text: ReactNode; alert?: boolean };
 
-function tempoDesde(data: string): string {
-  const inicio = new Date(`${data}T12:00:00`).getTime();
-  if (Number.isNaN(inicio)) return '';
-  const dias = Math.max(0, Math.floor((Date.now() - inicio) / 86400000));
-  if (dias === 0) return 'hoje';
-  if (dias === 1) return 'há 1 dia';
-  if (dias < 30) return `há ${dias} dias`;
-  if (dias < 365) {
-    const meses = Math.floor(dias / 30);
-    return `há ${meses} ${meses === 1 ? 'mês' : 'meses'}`;
+function timeSince(data: string): string {
+  const startsAt = new Date(`${data}T12:00:00`).getTime();
+  if (Number.isNaN(startsAt)) return '';
+  const days = Math.max(0, Math.floor((Date.now() - startsAt) / 86400000));
+  if (days === 0) return 'hoje';
+  if (days === 1) return 'há 1 dia';
+  if (days < 30) return `há ${days} dias`;
+  if (days < 365) {
+    const months = Math.floor(days / 30);
+    return `há ${months} ${months === 1 ? 'mês' : 'meses'}`;
   }
-  const anos = Math.floor(dias / 365);
-  return `há ${anos} ${anos === 1 ? 'ano' : 'anos'}`;
+  const years = Math.floor(days / 365);
+  return `há ${years} ${years === 1 ? 'ano' : 'anos'}`;
 }
 
-function maisAntigo(lancs: Lancamento[]): Lancamento | null {
-  if (!lancs.length) return null;
-  return [...lancs].sort((a, b) => {
+function oldestItem(transactions: Transaction[]): Transaction | null {
+  if (!transactions.length) return null;
+  return [...transactions].sort((a, b) => {
     if (a.data !== b.data) return a.data < b.data ? -1 : 1;
     return a.created_at < b.created_at ? -1 : 1;
   })[0];
 }
 
-function CartaoInsights({ insights }: { insights: Insight[] }) {
+function InsightsCard({ insights }: { insights: Insight[] }) {
   if (!insights.length) return null;
   return (
     <>
       <div className='flex items-start gap-3'>
-        <IconeDestaque tamanho={10}>
+        <AccentIcon dimension={10}>
           <LightbulbLinear size={18} aria-hidden />
-        </IconeDestaque>
+        </AccentIcon>
         <div className='min-w-0'>
           <p className='text-body-medium text-text-primary'>Você sabia?</p>
           <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
@@ -55,9 +55,9 @@ function CartaoInsights({ insights }: { insights: Insight[] }) {
           <li key={i} className='flex gap-2 text-body-2-regular text-text-secondary'>
             <span
               aria-hidden
-              className={cx('mt-1.5 size-1.5 shrink-0 rounded-full', item.alerta ? 'bg-state-warning-text' : 'bg-accent-500')}
+              className={cx('mt-1.5 size-1.5 shrink-0 rounded-full', item.alert ? 'bg-state-warning-text' : 'bg-accent-500')}
             />
-            <span className='min-w-0'>{item.texto}</span>
+            <span className='min-w-0'>{item.text}</span>
           </li>
         ))}
       </ul>
@@ -65,113 +65,113 @@ function CartaoInsights({ insights }: { insights: Insight[] }) {
   );
 }
 
-export function InsightsPosicao({ posicao, lancs, patrimonio }: {
-  posicao: Posicao;
-  lancs: Lancamento[];
-  patrimonio: number;
+export function InsightsPosicao({ positionItem, transactions, netWorth }: {
+  positionItem: Position;
+  transactions: Transaction[];
+  netWorth: number;
 }) {
-  const { oculto } = useValores();
-  const daPosicao = lancs.filter(
-    (l) => l.simbolo === posicao.simbolo && l.plataforma === posicao.plataforma,
+  const { hidden } = useValues();
+  const fromPosition = transactions.filter(
+    (l) => l.simbolo === positionItem.symbol && l.plataforma === positionItem.platform,
   );
-  const primeiro = maisAntigo(daPosicao);
-  const peso = patrimonio > 0 && posicao.valorAtual != null
-    ? (posicao.valorAtual / patrimonio) * 100
+  const first = oldestItem(fromPosition);
+  const weight = netWorth > 0 && positionItem.currentValue != null
+    ? (positionItem.currentValue / netWorth) * 100
     : null;
-  const diferenca = posicao.cotacao != null && posicao.medio > 0
-    ? ((posicao.cotacao - posicao.medio) / posicao.medio) * 100
+  const difference = positionItem.quote != null && positionItem.average > 0
+    ? ((positionItem.quote - positionItem.average) / positionItem.average) * 100
     : null;
 
   const insights: Insight[] = [];
 
-  if (peso != null) {
+  if (weight != null) {
     insights.push({
-      texto: (
+      text: (
         <>
-          Esta posição representa <Valor tipo='pct' valor={peso} sinal={false} casas={1} /> do seu patrimônio.
+          Esta posição representa <MaskedValue kind='pct' value={weight} sign={false} decimals={1} /> do seu patrimônio.
           {' '}Concentrações acima de 25% costumam ser consideradas altas.
         </>
       ),
-      alerta: !oculto && peso > 25,
+      alert: !hidden && weight > 25,
     });
   }
 
-  if (diferenca != null && !oculto) {
+  if (difference != null && !hidden) {
     insights.push({
-      texto: (
+      text: (
         <>
-          A cotação atual está <Valor tipo='pct' valor={Math.abs(diferenca)} sinal={false} casas={1} />{' '}
-          {diferenca >= 0 ? 'acima' : 'abaixo'} do seu preço médio.
+          A cotação atual está <MaskedValue kind='pct' value={Math.abs(difference)} sign={false} decimals={1} />{' '}
+          {difference >= 0 ? 'acima' : 'abaixo'} do seu preço médio.
         </>
       ),
     });
   }
 
-  if (primeiro) {
+  if (first) {
     insights.push({
-      texto: <>Seu primeiro lançamento neste ativo e plataforma foi {tempoDesde(primeiro.data)}.</>,
+      text: <>Seu primeiro lançamento neste ativo e plataforma foi {timeSince(first.data)}.</>,
     });
   }
 
-  if (posicao.realizado > 0 && !oculto) {
+  if (positionItem.realized > 0 && !hidden) {
     insights.push({
-      texto: (
+      text: (
         <>
-          Você já realizou <Money valor={posicao.realizado} /> em lucro nesta posição.
+          Você já realizou <Money value={positionItem.realized} /> em lucro nesta posição.
         </>
       ),
     });
   }
 
-  return <CartaoInsights insights={insights.slice(0, 3)} />;
+  return <InsightsCard insights={insights.slice(0, 3)} />;
 }
 
-export function InsightsLancamento({ lancamento, lancs, posicao }: {
-  lancamento: Lancamento;
-  lancs: Lancamento[];
-  posicao: Posicao | null;
+export function InsightsLancamento({ transaction, transactions, positionItem }: {
+  transaction: Transaction;
+  transactions: Transaction[];
+  positionItem: Position | null;
 }) {
-  const doAtivo = lancs.filter(
-    (l) => l.simbolo === lancamento.simbolo && l.plataforma === lancamento.plataforma,
+  const ofAsset = transactions.filter(
+    (l) => l.simbolo === transaction.simbolo && l.plataforma === transaction.plataforma,
   );
-  const compras = doAtivo.filter((l) => l.tipo === 'compra').length;
-  const vendas = doAtivo.filter((l) => l.tipo === 'venda').length;
-  const participacao = posicao && posicao.custo > 0
-    ? (totalLancamento(lancamento) / posicao.custo) * 100
+  const purchases = ofAsset.filter((l) => l.tipo === 'compra').length;
+  const sales = ofAsset.filter((l) => l.tipo === 'venda').length;
+  const share = positionItem && positionItem.cost > 0
+    ? (transactionTotal(transaction) / positionItem.cost) * 100
     : null;
 
   const insights: Insight[] = [];
 
-  if (participacao != null) {
+  if (share != null) {
     insights.push({
-      texto: (
+      text: (
         <>
-          Este lançamento representa <Valor tipo='pct' valor={participacao} sinal={false} casas={1} /> do custo atual da posição.
+          Este lançamento representa <MaskedValue kind='pct' value={share} sign={false} decimals={1} /> do custo atual da posição.
         </>
       ),
     });
   }
 
   insights.push({
-    texto: (
+    text: (
       <>
-        Você tem {doAtivo.length} {doAtivo.length === 1 ? 'lançamento' : 'lançamentos'} em{' '}
-        {lancamento.simbolo} na {lancamento.plataforma}
-        {compras || vendas ? ` (${compras} ${compras === 1 ? 'compra' : 'compras'}, ${vendas} ${vendas === 1 ? 'venda' : 'vendas'})` : ''}.
+        Você tem {ofAsset.length} {ofAsset.length === 1 ? 'lançamento' : 'lançamentos'} em{' '}
+        {transaction.simbolo} na {transaction.plataforma}
+        {purchases || sales ? ` (${purchases} ${purchases === 1 ? 'compra' : 'compras'}, ${sales} ${sales === 1 ? 'venda' : 'vendas'})` : ''}.
       </>
     ),
   });
 
-  if (posicao?.cotacao != null && lancamento.cotacao > 0 && lancamento.tipo !== 'venda') {
-    const variacao = ((posicao.cotacao - lancamento.cotacao) / lancamento.cotacao) * 100;
+  if (positionItem?.quote != null && transaction.cotacao > 0 && transaction.tipo !== 'venda') {
+    const variation = ((positionItem.quote - transaction.cotacao) / transaction.cotacao) * 100;
     insights.push({
-      texto: (
+      text: (
         <>
-          Desde este lançamento, a cotação variou <Valor tipo='pct' valor={variacao} casas={1} />.
+          Desde este lançamento, a cotação variou <MaskedValue kind='pct' value={variation} decimals={1} />.
         </>
       ),
     });
   }
 
-  return <CartaoInsights insights={insights.slice(0, 3)} />;
+  return <InsightsCard insights={insights.slice(0, 3)} />;
 }

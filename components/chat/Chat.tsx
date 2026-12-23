@@ -14,38 +14,38 @@ import { useAuiState } from '@assistant-ui/react';
 import { supabase } from '@/lib/supabase';
 import { clearFinanceCache } from '@/lib/finance-cache';
 import { cx } from '@/utils/cx';
-import { IconeBotao } from '@/components/ui/icone-botao';
+import { IconButton } from '@/components/ui/icon-button';
 import { PageHeader } from '@/components/ui/page-header';
-import { PrivacidadeBotao } from '@/components/ui/privacidade-botao';
+import { PrivacyButton } from '@/components/ui/privacy-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChatRuntimeProvider } from '@/components/chat/runtime-provider';
-import { AcoesProvider, useAcoes, type Uso } from '@/components/chat/acoes';
-import { PreferenciasAssistente } from '@/components/chat/preferencias';
+import { ActionsProvider, useActions, type Usage } from '@/components/chat/actions';
+import { AssistantPreferences } from '@/components/chat/preferences';
 import { Thread } from '@/components/chat/thread';
 
 type ChatProps = {
-  aberto?: boolean;
-  onFechar?: () => void;
-  onMudou?: () => void;
-  pagina?: boolean;
-  painel?: boolean;
+  isOpen?: boolean;
+  onClose?: () => void;
+  onDataChanged?: () => void;
+  fullPage?: boolean;
+  panel?: boolean;
 };
 
 // Cabeçalho do painel flutuante: compacto, com o ícone da marca e o botão de
 // fechar. Na página, o topo usa o `PageHeader` padrão do app.
-function Topo({
-  onFechar,
-  onExpandir,
-  onPreferencias,
+function Top({
+  onClose,
+  onExpand,
+  onPreferences,
 }: {
-  onFechar: () => void;
-  onExpandir?: () => void;
-  onPreferencias: () => void;
+  onClose: () => void;
+  onExpand?: () => void;
+  onPreferences: () => void;
 }) {
-  const { uso, novaConversa } = useAcoes();
-  const rodando = useAuiState((s) => s.thread.isRunning);
-  const temMensagens = useAuiState((s) => s.thread.messages.length > 0);
-  const restanteHora = uso ? uso.hora.limite - uso.hora.usadas : null;
+  const { usage, newConversation } = useActions();
+  const running = useAuiState((s) => s.thread.isRunning);
+  const hasMessages = useAuiState((s) => s.thread.messages.length > 0);
+  const remainingHour = usage ? usage.hora.limite - usage.hora.usadas : null;
 
   return (
     <div className='flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]'>
@@ -58,42 +58,42 @@ function Topo({
           <div
             className='truncate text-caption-1-regular text-text-tertiary'
             title={
-              restanteHora != null && restanteHora <= 8
-                ? `Restam ${restanteHora} mensagens nesta hora`
+              remainingHour != null && remainingHour <= 8
+                ? `Restam ${remainingHour} mensagens nesta hora`
                 : 'Lançamentos e carteira'
             }
           >
-            {restanteHora != null && restanteHora <= 8
-              ? `Restam ${restanteHora} nesta hora`
+            {remainingHour != null && remainingHour <= 8
+              ? `Restam ${remainingHour} nesta hora`
               : 'Lançamentos e carteira'}
           </div>
         </div>
       </div>
       <div className='flex shrink-0 items-center gap-1'>
-        <IconeBotao
-          icone={SettingsLinear}
-          rotulo='Preferências do assistente'
-          onClick={onPreferencias}
+        <IconButton
+          icon={SettingsLinear}
+          label='Preferências do assistente'
+          onClick={onPreferences}
         />
-        <PrivacidadeBotao />
-        {temMensagens ? (
-          <IconeBotao
-            icone={PenNewSquareLinear}
-            rotulo={rodando ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
-            onClick={novaConversa}
-            disabled={rodando}
+        <PrivacyButton />
+        {hasMessages ? (
+          <IconButton
+            icon={PenNewSquareLinear}
+            label={running ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
+            onClick={newConversation}
+            disabled={running}
           />
         ) : null}
-        {onExpandir ? (
-          <IconeBotao
-            icone={MaximizeLinear}
-            rotulo={rodando ? 'Expandir (indisponível durante a resposta)' : 'Expandir para a página do assistente'}
-            onClick={onExpandir}
-            disabled={rodando}
+        {onExpand ? (
+          <IconButton
+            icon={MaximizeLinear}
+            label={running ? 'Expandir (indisponível durante a resposta)' : 'Expandir para a página do assistente'}
+            onClick={onExpand}
+            disabled={running}
             className='hidden sm:grid'
           />
         ) : null}
-        <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} />
+        <IconButton icon={CloseCircleLinear} label='Fechar' onClick={onClose} />
       </div>
     </div>
   );
@@ -101,42 +101,42 @@ function Topo({
 
 // Página do assistente: usa o mesmo `PageHeader` das demais telas (faixa
 // grudada no topo, com o fundo do app), em vez de um cabeçalho próprio.
-function CabecalhoPagina({
-  onFechar,
-  onPreferencias,
+function PageHeaderBlock({
+  onClose,
+  onPreferences,
 }: {
-  onFechar: () => void;
-  onPreferencias: () => void;
+  onClose: () => void;
+  onPreferences: () => void;
 }) {
-  const { uso, novaConversa } = useAcoes();
-  const rodando = useAuiState((s) => s.thread.isRunning);
-  const temMensagens = useAuiState((s) => s.thread.messages.length > 0);
-  const restanteHora = uso ? uso.hora.limite - uso.hora.usadas : null;
+  const { usage, newConversation } = useActions();
+  const running = useAuiState((s) => s.thread.isRunning);
+  const hasMessages = useAuiState((s) => s.thread.messages.length > 0);
+  const remainingHour = usage ? usage.hora.limite - usage.hora.usadas : null;
 
   return (
     <PageHeader
-      titulo='Assistente'
-      subtitulo={
-        restanteHora != null && restanteHora <= 8
-          ? `Restam ${restanteHora} nesta hora`
+      title='Assistente'
+      subtitle={
+        remainingHour != null && remainingHour <= 8
+          ? `Restam ${remainingHour} nesta hora`
           : 'Lançamentos e carteira'
       }
-      voltar
-      voltarNoDesktop
-      onVoltar={onFechar}
-      acoes={
+      back
+      backOnDesktop
+      onBack={onClose}
+      actions={
         <>
-          <IconeBotao
-            icone={SettingsLinear}
-            rotulo='Preferências do assistente'
-            onClick={onPreferencias}
+          <IconButton
+            icon={SettingsLinear}
+            label='Preferências do assistente'
+            onClick={onPreferences}
           />
-          {temMensagens ? (
-            <IconeBotao
-              icone={PenNewSquareLinear}
-              rotulo={rodando ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
-              onClick={novaConversa}
-              disabled={rodando}
+          {hasMessages ? (
+            <IconButton
+              icon={PenNewSquareLinear}
+              label={running ? 'Nova conversa (indisponível durante a resposta)' : 'Nova conversa'}
+              onClick={newConversation}
+              disabled={running}
             />
           ) : null}
         </>
@@ -146,39 +146,39 @@ function CabecalhoPagina({
 }
 
 export default function Chat({
-  aberto = true,
-  onFechar = () => {},
-  onMudou = () => {
+  isOpen = true,
+  onClose = () => {},
+  onDataChanged = () => {
     // O assistente grava com telas desmontadas: o cache financeiro antigo não
     // pode vencer a próxima montagem da Home.
     clearFinanceCache();
-    window.dispatchEvent(new Event('mywallet:atualizar-dados'));
+    window.dispatchEvent(new Event('mywallet:refresh-data'));
   },
-  pagina = false,
-  painel = false,
+  fullPage = false,
+  panel = false,
 }: ChatProps) {
   const [uid, setUid] = useState<string | null | undefined>(undefined);
-  const [uso, setUso] = useState<Uso | null>(null);
-  const [prefsAberto, setPrefsAberto] = useState(false);
+  const [usage, setUso] = useState<Usage | null>(null);
+  const [prefsOpen, setPrefsAberto] = useState(false);
 
   const router = useRouter();
-  const caminho = usePathname();
+  const path = usePathname();
 
-  const navegar = useCallback((destino: string) => {
-    if (!pagina) onFechar();
-    if (destino !== caminho) router.push(destino);
-  }, [pagina, onFechar, router, caminho]);
+  const navigate = useCallback((destination: string) => {
+    if (!fullPage) onClose();
+    if (destination !== path) router.push(destination);
+  }, [fullPage, onClose, router, path]);
 
-  const expandir = () => {
-    onFechar();
-    router.push('/assistente');
+  const expand = () => {
+    onClose();
+    router.push('/assistant');
   };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUid(data.session?.user.id ?? null));
   }, []);
 
-  const carregarUso = useCallback(async () => {
+  const loadUsage = useCallback(async () => {
     try {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -191,38 +191,38 @@ export default function Chat({
   }, []);
 
   useEffect(() => {
-    if (uid) void carregarUso();
-  }, [uid, carregarUso]);
+    if (uid) void loadUsage();
+  }, [uid, loadUsage]);
 
   useEffect(() => {
-    if (!pagina) router.prefetch('/assistente');
-  }, [pagina, router]);
+    if (!fullPage) router.prefetch('/assistant');
+  }, [fullPage, router]);
 
-  if (!pagina && !aberto) return null;
+  if (!fullPage && !isOpen) return null;
 
-  const raiz = pagina
-    ? 'assistente-pagina flex flex-col bg-background-full'
-    : painel
-      ? 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-xl max-sm:h-[var(--vv-height,100dvh)] max-sm:top-[var(--vv-top,0px)] max-sm:bottom-auto'
-      : 'chat-entrada fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-xl max-sm:h-[var(--vv-height,100dvh)] max-sm:top-[var(--vv-top,0px)] max-sm:bottom-auto';
+  const rootEl = fullPage
+    ? 'assistant-page flex flex-col bg-background-full'
+    : panel
+      ? 'chat-enter fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[400px] sm:border-l sm:border-separator-border sm:shadow-xl max-sm:h-[var(--vv-height,100dvh)] max-sm:top-[var(--vv-top,0px)] max-sm:bottom-auto'
+      : 'chat-enter fixed inset-0 z-[60] flex flex-col bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-xl max-sm:h-[var(--vv-height,100dvh)] max-sm:top-[var(--vv-top,0px)] max-sm:bottom-auto';
 
-  const largura = pagina ? 'w-full' : '';
-  const coluna = pagina ? 'mx-auto w-full max-w-[900px]' : '';
+  const width = fullPage ? 'w-full' : '';
+  const column = fullPage ? 'mx-auto w-full max-w-[900px]' : '';
 
   // Sessão ainda resolvendo ou ausente: mantém o casco com uma saída visível
   // em vez de sumir silenciosamente.
   if (uid === undefined || uid === null) {
     return (
-      <div className={raiz} data-no-ptr>
-        <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
-          {pagina ? (
+      <div className={rootEl} data-no-ptr>
+        <div className={cx('flex min-h-0 flex-1 flex-col', width)}>
+          {fullPage ? (
             <PageHeader
-              titulo='Assistente'
-              subtitulo='Lançamentos e carteira'
-              voltar
-              voltarNoDesktop
-              onVoltar={onFechar}
-              privacidade={false}
+              title='Assistente'
+              subtitle='Lançamentos e carteira'
+              back
+              backOnDesktop
+              onBack={onClose}
+              privacy={false}
             />
           ) : (
             <div className='flex items-center justify-between gap-3 border-b border-separator-border px-4 pb-3 pt-[max(calc(var(--spacing)*3),env(safe-area-inset-top))]'>
@@ -232,10 +232,10 @@ export default function Chat({
                 </div>
                 <strong className='block truncate text-body-medium text-text-primary'>Assistente</strong>
               </div>
-              <IconeBotao icone={CloseCircleLinear} rotulo='Fechar' onClick={onFechar} />
+              <IconButton icon={CloseCircleLinear} label='Fechar' onClick={onClose} />
             </div>
           )}
-          <div className={cx('flex min-h-0 flex-1 flex-col', coluna)}>
+          <div className={cx('flex min-h-0 flex-1 flex-col', column)}>
           {uid === undefined ? (
             <div role='status' className='flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6'>
               <Skeleton className='h-4 w-40' />
@@ -261,30 +261,30 @@ export default function Chat({
 
   return (
     <>
-      <ChatRuntimeProvider uid={uid} onMudou={onMudou} onUso={() => void carregarUso()}>
-        <AcoesProvider uid={uid} uso={uso} onMudou={onMudou} onNavegar={navegar}>
-          <div className={raiz} data-no-ptr>
-            <div className={cx('flex min-h-0 flex-1 flex-col', largura)}>
-              {pagina ? (
-                <CabecalhoPagina
-                  onFechar={onFechar}
-                  onPreferencias={() => setPrefsAberto(true)}
+      <ChatRuntimeProvider uid={uid} onDataChanged={onDataChanged} onUsage={() => void loadUsage()}>
+        <ActionsProvider uid={uid} usage={usage} onDataChanged={onDataChanged} onNavigate={navigate}>
+          <div className={rootEl} data-no-ptr>
+            <div className={cx('flex min-h-0 flex-1 flex-col', width)}>
+              {fullPage ? (
+                <PageHeaderBlock
+                  onClose={onClose}
+                  onPreferences={() => setPrefsAberto(true)}
                 />
               ) : (
-                <Topo
-                  onFechar={onFechar}
-                  onExpandir={expandir}
-                  onPreferencias={() => setPrefsAberto(true)}
+                <Top
+                  onClose={onClose}
+                  onExpand={expand}
+                  onPreferences={() => setPrefsAberto(true)}
                 />
               )}
-              <div className={cx('flex min-h-0 flex-1 flex-col', coluna)}>
+              <div className={cx('flex min-h-0 flex-1 flex-col', column)}>
                 <Thread />
               </div>
             </div>
           </div>
-        </AcoesProvider>
+        </ActionsProvider>
       </ChatRuntimeProvider>
-      <PreferenciasAssistente aberto={prefsAberto} onFechar={() => setPrefsAberto(false)} />
+      <AssistantPreferences isOpen={prefsOpen} onClose={() => setPrefsAberto(false)} />
     </>
   );
 }

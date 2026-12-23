@@ -3,20 +3,20 @@
 import { createContext, useContext } from 'react';
 
 type Shell = {
-  abrirChat: () => void;
+  openChat: () => void;
   /** O assistente está aberto (drawer, tela cheia ou página). */
-  assistenteAberto: boolean;
-  abrirContas: () => void;
+  assistantOpen: boolean;
+  openAccounts: () => void;
   admin: boolean;
-  nome: string;
+  name: string;
 };
 
 const Ctx = createContext<Shell>({
-  abrirChat: () => {},
-  assistenteAberto: false,
-  abrirContas: () => {},
+  openChat: () => {},
+  assistantOpen: false,
+  openAccounts: () => {},
   admin: false,
-  nome: '',
+  name: '',
 });
 
 export const useShell = () => useContext(Ctx);

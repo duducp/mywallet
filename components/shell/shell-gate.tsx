@@ -4,56 +4,56 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { limparSessaoLocal } from '@/lib/sessao-local';
-import { sairDaConta, useContas } from '@/lib/contas';
-import { precisaSegundoFator } from '@/lib/mfa';
-import { lerMeuPerfil } from '@/lib/usuarios';
+import { clearLocalSession } from '@/lib/local-session';
+import { signOutAccount, useAccounts } from '@/lib/accounts';
+import { needsSecondFactor } from '@/lib/mfa';
+import { readMyProfile } from '@/lib/users';
 import { AppShell } from '@/components/shell/app-shell';
-import { AcessoPendente } from '@/components/auth/AcessoPendente';
+import { PendingAccess } from '@/components/auth/PendingAccess';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Surface } from '@/components/ui/surface';
 import { Button } from '@/components/base/buttons/button';
-import { Verificacao2FA } from '@/components/auth/Verificacao2FA';
+import { TwoFactorCheck } from '@/components/auth/TwoFactorCheck';
 
-const SEM_SHELL = ['/redefinir-senha'];
-type Estado = 'carregando' | 'anonimo' | 'mfa' | 'pendente' | 'rejeitado' | 'pronto' | 'indefinido';
+const NO_SHELL = ['/reset-password'];
+type State = 'carregando' | 'anonimo' | 'mfa' | 'pendente' | 'rejeitado' | 'pronto' | 'indefinido';
 
 export function ShellGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { contas, ativa } = useContas();
+  const { accounts, active } = useAccounts();
   const [session, setSession] = useState<Session | null>(null);
-  const [estado, setEstado] = useState<Estado>('carregando');
+  const [state, setEstado] = useState<State>('carregando');
   const [admin, setAdmin] = useState(false);
-  const [nome, setNome] = useState('');
-  const [revisao, setRevisao] = useState(0);
-  const [saindo, setSaindo] = useState(false);
-  const geracao = useRef(0);
-  const sessaoRef = useRef<Session | null>(null);
+  const [name, setNome] = useState('');
+  const [revision, setRevisao] = useState(0);
+  const [signingOut, setSaindo] = useState(false);
+  const generation = useRef(0);
+  const sessionRef = useRef<Session | null>(null);
 
-  const verificar = useCallback(() => setRevisao((n) => n + 1), []);
+  const verify = useCallback(() => setRevisao((n) => n + 1), []);
 
-  const sair = useCallback(async () => {
-    if (saindo) return;
+  const exit = useCallback(async () => {
+    if (signingOut) return;
     setSaindo(true);
     try {
-      const destino = await sairDaConta(contas, ativa ?? session?.user.id ?? null);
-      router.replace(destino);
+      const destination = await signOutAccount(accounts, active ?? session?.user.id ?? null);
+      router.replace(destination);
     } finally {
       setSaindo(false);
     }
-  }, [router, saindo, contas, ativa, session]);
+  }, [router, signingOut, accounts, active, session]);
 
   useEffect(() => {
-    let vivo = true;
+    let alive = true;
 
-    async function avaliar(s: Session | null) {
-      if (!vivo) return;
-      const minha = ++geracao.current;
+    async function evaluate(s: Session | null) {
+      if (!alive) return;
+      const mine = ++generation.current;
 
       // Só mostra o conteúdo depois de uma avaliação concluída para a sessão atual.
-      if (s && sessaoRef.current?.user.id !== s.user.id) setEstado('carregando');
-      sessaoRef.current = s;
+      if (s && sessionRef.current?.user.id !== s.user.id) setEstado('carregando');
+      sessionRef.current = s;
       setSession(s);
 
       if (!s) {
@@ -64,36 +64,36 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const perfil = await lerMeuPerfil(s.user.id, s.user.email ?? '');
-        if (!vivo || minha !== geracao.current) return;
-        setAdmin(perfil.admin);
-        setNome(`${perfil.nome} ${perfil.sobrenome}`.trim());
+        const profile = await readMyProfile(s.user.id, s.user.email ?? '');
+        if (!alive || mine !== generation.current) return;
+        setAdmin(profile.admin);
+        setNome(`${profile.nome} ${profile.sobrenome}`.trim());
 
-        if (perfil.status !== 'aprovado') {
-          setEstado(perfil.status === 'rejeitado' ? 'rejeitado' : 'pendente');
+        if (profile.status !== 'aprovado') {
+          setEstado(profile.status === 'rejeitado' ? 'rejeitado' : 'pendente');
           return;
         }
 
-        const precisa = await precisaSegundoFator();
-        if (!vivo || minha !== geracao.current) return;
-        setEstado(precisa === null ? 'indefinido' : precisa ? 'mfa' : 'pronto');
+        const needs = await needsSecondFactor();
+        if (!alive || mine !== generation.current) return;
+        setEstado(needs === null ? 'indefinido' : needs ? 'mfa' : 'pronto');
       } catch {
-        if (vivo && minha === geracao.current) setEstado('indefinido');
+        if (alive && mine === generation.current) setEstado('indefinido');
       }
     }
 
     supabase.auth.getSession()
-      .then(({ data }) => avaliar(data.session))
-      .catch(() => { if (vivo) setEstado('indefinido'); });
-    const { data: sub } = supabase.auth.onAuthStateChange((evento, s) => {
-      if (evento === 'PASSWORD_RECOVERY') router.replace('/redefinir-senha');
-      if (!s) limparSessaoLocal();
-      avaliar(s);
+      .then(({ data }) => evaluate(data.session))
+      .catch(() => { if (alive) setEstado('indefinido'); });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') router.replace('/reset-password');
+      if (!s) clearLocalSession();
+      evaluate(s);
     });
-    return () => { vivo = false; sub.subscription.unsubscribe(); };
-  }, [router, revisao]);
+    return () => { alive = false; sub.subscription.unsubscribe(); };
+  }, [router, revision]);
 
-  if (estado === 'carregando') {
+  if (state === 'carregando') {
     return (
       <div className='flex min-h-dvh items-center justify-center px-4'>
         <div className='w-full max-w-sm space-y-3'>
@@ -105,21 +105,21 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const semShell = SEM_SHELL.includes(pathname);
+  const noShell = NO_SHELL.includes(pathname);
 
-  if ((estado === 'pendente' || estado === 'rejeitado') && !semShell) {
+  if ((state === 'pendente' || state === 'rejeitado') && !noShell) {
     return (
-      <AcessoPendente
+      <PendingAccess
         email={session?.user.email ?? ''}
-        status={estado}
-        onVerificar={verificar}
-        onSair={() => { void sair(); }}
-        saindo={saindo}
+        status={state}
+        onVerify={verify}
+        onExit={() => { void exit(); }}
+        signingOut={signingOut}
       />
     );
   }
 
-  if (estado === 'indefinido' && !semShell) {
+  if (state === 'indefinido' && !noShell) {
     return (
       <div className='flex min-h-dvh items-center justify-center px-4'>
         <Surface className='w-full max-w-sm p-6 text-center'>
@@ -128,18 +128,18 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
           <Button className='mt-5 w-full' onClick={() => { setEstado('carregando'); setRevisao((n) => n + 1); }}>
             Tentar de novo
           </Button>
-          <Button variant='ghost' className='mt-2 w-full' disabled={saindo} onClick={() => { void sair(); }}>
-            {saindo ? 'Saindo…' : 'Sair'}
+          <Button variant='ghost' className='mt-2 w-full' disabled={signingOut} onClick={() => { void exit(); }}>
+            {signingOut ? 'Saindo…' : 'Sair'}
           </Button>
         </Surface>
       </div>
     );
   }
 
-  if (estado === 'mfa' && !semShell) {
+  if (state === 'mfa' && !noShell) {
     return (
-      <Verificacao2FA
-        onVerificado={() => {
+      <TwoFactorCheck
+        onVerified={() => {
           setEstado('carregando');
           setRevisao((n) => n + 1);
         }}
@@ -147,6 +147,6 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (semShell || !session) return <>{children}</>;
-  return <AppShell email={session.user.email ?? ''} nome={nome} uid={session.user.id} admin={admin}>{children}</AppShell>;
+  if (noShell || !session) return <>{children}</>;
+  return <AppShell email={session.user.email ?? ''} name={name} uid={session.user.id} admin={admin}>{children}</AppShell>;
 }

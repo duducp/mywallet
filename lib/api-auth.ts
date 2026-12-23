@@ -1,20 +1,20 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 
-const LIMITE = 60;
-const JANELA_MS = 5 * 60_000;
+const LIMIT = 60;
+const WINDOW_MS = 5 * 60_000;
 
 // Best-effort por instância da função serverless; a autenticação é a barreira
 // principal. Evita rajadas simples de um mesmo usuário.
-const janelas = new Map<string, { inicio: number; total: number }>();
+const windows = new Map<string, { startsAt: number; total: number }>();
 
 /** Corpo de erro único das rotas da API: o cliente sempre lê `erro`. */
-export function erroJson(erro: string, status: number, headers?: HeadersInit): NextResponse {
-  return NextResponse.json({ erro }, { status, headers });
+export function jsonError(error: string, status: number, headers?: HeadersInit): NextResponse {
+  return NextResponse.json({ erro: error }, { status, headers });
 }
 
 /** Cliente Supabase que age como o usuário do token (RLS aplicada). */
-function clienteDoUsuario(token: string): SupabaseClient {
+function userClient(token: string): SupabaseClient {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -26,44 +26,44 @@ function clienteDoUsuario(token: string): SupabaseClient {
 }
 
 /** Valida o Bearer do Supabase e devolve o cliente do usuário, ou null. */
-export async function autenticar(req: Request): Promise<{ userId: string; token: string; sb: SupabaseClient } | null> {
+export async function authenticate(req: Request): Promise<{ userId: string; token: string; sb: SupabaseClient } | null> {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return null;
-  const sb = clienteDoUsuario(token);
+  const sb = userClient(token);
   const { data, error } = await sb.auth.getUser(token);
   return error || !data.user ? null : { userId: data.user.id, token, sb };
 }
 
 // Aprovação muda raramente (admin aprova/revoga); 60 s por instância poupa uma
 // consulta por requisição de preço sem atrasar muito uma revogação.
-const APROVACAO_TTL_MS = 60_000;
-const aprovacoes = new Map<string, { expira: number; liberado: boolean }>();
+const APPROVAL_TTL_MS = 60_000;
+const approvals = new Map<string, { expiresAt: number; allowed: boolean }>();
 
 /**
  * Cadastro aprovado? Mesma regra da RLS restritiva (`usuario_aprovado()`).
- * Só a tabela ausente (código publicado antes de scripts/usuarios.sql) libera;
+ * Só a tabela ausente (código publicado antes de scripts/users.sql) libera;
  * qualquer outro erro nega, sem guardar no cache, para não abrir o acesso
  * numa falha passageira do banco.
  */
-export async function acessoLiberado(sb: SupabaseClient, uid: string): Promise<boolean> {
-  const salvo = aprovacoes.get(uid);
-  if (salvo && salvo.expira > Date.now()) return salvo.liberado;
+export async function hasAccess(sb: SupabaseClient, uid: string): Promise<boolean> {
+  const savedValue = approvals.get(uid);
+  if (savedValue && savedValue.expiresAt > Date.now()) return savedValue.allowed;
   const { data, error } = await sb.from('usuarios').select('status').eq('id', uid).maybeSingle();
   if (error) return error.code === '42P01' || error.code === 'PGRST205';
-  const liberado = data?.status === 'aprovado';
-  aprovacoes.set(uid, { expira: Date.now() + APROVACAO_TTL_MS, liberado });
-  return liberado;
+  const allowed = data?.status === 'aprovado';
+  approvals.set(uid, { expiresAt: Date.now() + APPROVAL_TTL_MS, allowed });
+  return allowed;
 }
 
-function dentroDoLimite(userId: string): boolean {
-  const agora = Date.now();
-  const atual = janelas.get(userId);
-  if (!atual || agora - atual.inicio > JANELA_MS) {
-    janelas.set(userId, { inicio: agora, total: 1 });
+function withinLimit(userId: string): boolean {
+  const now = Date.now();
+  const current = windows.get(userId);
+  if (!current || now - current.startsAt > WINDOW_MS) {
+    windows.set(userId, { startsAt: now, total: 1 });
     return true;
   }
-  if (atual.total >= LIMITE) return false;
-  atual.total += 1;
+  if (current.total >= LIMIT) return false;
+  current.total += 1;
   return true;
 }
 
@@ -71,10 +71,10 @@ function dentroDoLimite(userId: string): boolean {
  * Autentica a requisição, exige cadastro aprovado e aplica o limite por
  * usuário. Devolve a resposta de erro pronta ou o id do usuário liberado.
  */
-export async function exigirUsuario(req: Request): Promise<{ userId: string } | NextResponse> {
-  const sessao = await autenticar(req);
-  if (!sessao) return erroJson('Não autenticado', 401);
-  if (!(await acessoLiberado(sessao.sb, sessao.userId))) return erroJson('Cadastro aguardando aprovação.', 403);
-  if (!dentroDoLimite(sessao.userId)) return erroJson('Muitas requisições', 429, { 'Retry-After': '300' });
-  return { userId: sessao.userId };
+export async function requireUser(req: Request): Promise<{ userId: string } | NextResponse> {
+  const session = await authenticate(req);
+  if (!session) return jsonError('Não autenticado', 401);
+  if (!(await hasAccess(session.sb, session.userId))) return jsonError('Cadastro aguardando aprovação.', 403);
+  if (!withinLimit(session.userId)) return jsonError('Muitas requisições', 429, { 'Retry-After': '300' });
+  return { userId: session.userId };
 }

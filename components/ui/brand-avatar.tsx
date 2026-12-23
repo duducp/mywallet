@@ -10,11 +10,11 @@ export function BrandAvatar({ name, size = 18, className }: {
   size?: number;
   className?: string;
 }) {
-  const marca = brandByName(name);
-  const [falhou, setFalhou] = useState(false);
-  const iniciais = name.trim().charAt(0).toUpperCase() || '?';
+  const brandName = brandByName(name);
+  const [failed, setFalhou] = useState(false);
+  const initials = name.trim().charAt(0).toUpperCase() || '?';
 
-  if (!marca || falhou) {
+  if (!brandName || failed) {
     return (
       <span
         aria-hidden
@@ -24,14 +24,14 @@ export function BrandAvatar({ name, size = 18, className }: {
         )}
         style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.5)) }}
       >
-        {iniciais}
+        {initials}
       </span>
     );
   }
 
   return (
     <img
-      src={`/marcas/${marca.slug}.png`}
+      src={`/brands/${brandName.slug}.png`}
       alt=''
       aria-hidden
       width={size}

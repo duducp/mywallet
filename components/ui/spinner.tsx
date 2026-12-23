@@ -7,11 +7,11 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 /** Rótulo de botão assíncrono: troca pelo Spinner + `texto` enquanto roda. */
-export function RotuloCarregando({ carregando, texto, children }: {
-  carregando: boolean;
+export function LoadingLabel({ loading, text, children }: {
+  loading: boolean;
   /** O que aparece ao lado do Spinner (ex.: “Salvando”). */
-  texto: string;
+  text: string;
   children: ReactNode;
 }) {
-  return carregando ? <><Spinner className='me-1.5' /> {texto}</> : <>{children}</>;
+  return loading ? <><Spinner className='me-1.5' /> {text}</> : <>{children}</>;
 }

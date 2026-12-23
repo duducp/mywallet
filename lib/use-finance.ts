@@ -4,25 +4,25 @@ import { useState } from 'react';
 import type { FinancialEntry } from '@/lib/finance';
 import { fetchFinancialEntries } from '@/lib/finance-data';
 import { financeCacheFresco, readFinanceCache, writeFinanceCache } from '@/lib/finance-cache';
-import { useCargaRemota } from '@/lib/use-carga-remota';
+import { useRemoteLoad } from '@/lib/use-remote-load';
 
-const TABELAS_DINHEIRO = [{ table: 'financial_entries', onlyUser: true }];
+const MONEY_TABLES = [{ table: 'financial_entries', onlyUser: true }];
 
 // Movimentações financeiras: busca, cache, realtime e recarga manual.
 // `silencioso` evita toast em telas que só usam o saldo (ex.: Home).
-export function useFinancialEntries({ silencioso = false }: { silencioso?: boolean } = {}) {
+export function useFinancialEntries({ silent = false }: { silent?: boolean } = {}) {
   const [entries, setEntries] = useState<FinancialEntry[]>(() => readFinanceCache() ?? []);
-  const { carregando, erroCarga, carregar } = useCargaRemota({
-    buscar: fetchFinancialEntries,
-    aplicar: (lista) => {
-      setEntries(lista);
-      writeFinanceCache(lista);
+  const { loading, loadError, load } = useRemoteLoad({
+    fetchData: fetchFinancialEntries,
+    apply: (list) => {
+      setEntries(list);
+      writeFinanceCache(list);
     },
-    tabelas: TABELAS_DINHEIRO,
-    carregadoDoCache: !!readFinanceCache(),
-    pularCargaInicial: financeCacheFresco(),
-    mensagemErro: silencioso ? null : 'Erro ao carregar movimentações',
+    tables: MONEY_TABLES,
+    loadedFromCache: !!readFinanceCache(),
+    skipInitialLoad: financeCacheFresco(),
+    errorMessage: silent ? null : 'Erro ao carregar movimentações',
   });
 
-  return { entries, loading: carregando, loadError: erroCarga, reload: carregar };
+  return { entries, loading, loadError, reload: load };
 }

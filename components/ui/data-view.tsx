@@ -3,35 +3,35 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { AltArrowRightLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
-import { classeSurface } from '@/components/ui/surface';
+import { surfaceClass } from '@/components/ui/surface';
 
-export type Coluna<T> = {
-  chave: string;
-  titulo: string;
+export type Column<T> = {
+  itemKey: string;
+  title: string;
   render: (item: T) => ReactNode;
-  alinhamento?: 'esquerda' | 'direita';
+  alignment?: 'esquerda' | 'direita';
   /** Coluna exibida no topo do card (mobile). */
-  principal?: boolean;
+  main?: boolean;
 };
 
-export function DataView<T>({ itens, colunas, chave, acoes, card, className, onItemClick, rotuloItem }: {
-  itens: T[];
-  colunas: Coluna<T>[];
-  chave: (item: T) => string;
-  acoes?: (item: T) => ReactNode;
+export function DataView<T>({ items, columns, itemKey, actions, card, className, onItemClick, itemLabel }: {
+  items: T[];
+  columns: Column<T>[];
+  itemKey: (item: T) => string;
+  actions?: (item: T) => ReactNode;
   /** Card customizado para o mobile. Recebe as ações já montadas. */
-  card?: (item: T, acoes: ReactNode) => ReactNode;
+  card?: (item: T, actions: ReactNode) => ReactNode;
   className?: string;
   /** Abre o detalhe do item ao clicar/teclar. */
   onItemClick?: (item: T) => void;
   /** Rótulo acessível do item clicável. */
-  rotuloItem?: (item: T) => string;
+  itemLabel?: (item: T) => string;
 }) {
-  const principais = colunas.filter((c) => c.principal);
-  const detalhes = colunas.filter((c) => !c.principal);
-  const clicavel = Boolean(onItemClick);
+  const mainItems = columns.filter((c) => c.main);
+  const details = columns.filter((c) => !c.main);
+  const clickable = Boolean(onItemClick);
 
-  function aoTeclar(e: KeyboardEvent<HTMLElement>, item: T) {
+  function onKey(e: KeyboardEvent<HTMLElement>, item: T) {
     if (!onItemClick) return;
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
@@ -45,51 +45,51 @@ export function DataView<T>({ itens, colunas, chave, acoes, card, className, onI
           <table className='w-full min-w-[880px] border-collapse'>
             <thead>
               <tr className='border-b border-separator-border'>
-                {colunas.map((c) => (
+                {columns.map((c) => (
                   <th
-                    key={c.chave}
+                    key={c.itemKey}
                     className={cx(
                       'whitespace-nowrap px-4 py-3 text-caption-1-medium uppercase tracking-[0.06em] text-text-tertiary',
-                      c.alinhamento === 'direita' ? 'text-right' : 'text-left',
+                      c.alignment === 'direita' ? 'text-right' : 'text-left',
                     )}
                   >
-                    {c.titulo}
+                    {c.title}
                   </th>
                 ))}
-                {acoes ? <th className='w-24 px-4 py-3'><span className='sr-only'>Ações</span></th> : null}
-                {clicavel ? <th className='w-10 px-2 py-3'><span className='sr-only'>Detalhes</span></th> : null}
+                {actions ? <th className='w-24 px-4 py-3'><span className='sr-only'>Ações</span></th> : null}
+                {clickable ? <th className='w-10 px-2 py-3'><span className='sr-only'>Detalhes</span></th> : null}
               </tr>
             </thead>
             <tbody>
-              {itens.map((item) => (
+              {items.map((item) => (
                 <tr
-                  key={chave(item)}
+                  key={itemKey(item)}
                   onClick={onItemClick ? () => onItemClick(item) : undefined}
-                  onKeyDown={onItemClick ? (e) => aoTeclar(e, item) : undefined}
+                  onKeyDown={onItemClick ? (e) => onKey(e, item) : undefined}
                   tabIndex={onItemClick ? 0 : undefined}
-                  aria-label={onItemClick ? rotuloItem?.(item) : undefined}
+                  aria-label={onItemClick ? itemLabel?.(item) : undefined}
                   className={cx(
                     'group border-b border-separator-border transition-colors last:border-0 hover:bg-background-secondary-hover',
-                    clicavel && 'cursor-pointer outline-none focus-visible:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring',
+                    clickable && 'cursor-pointer outline-none focus-visible:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring',
                   )}
                 >
-                  {colunas.map((c) => (
+                  {columns.map((c) => (
                     <td
-                      key={c.chave}
+                      key={c.itemKey}
                       className={cx(
                         'px-4 py-3 text-body-2-regular text-text-primary',
-                        c.alinhamento === 'direita' ? 'text-right tabular-nums' : 'text-left',
+                        c.alignment === 'direita' ? 'text-right tabular-nums' : 'text-left',
                       )}
                     >
                       {c.render(item)}
                     </td>
                   ))}
-                  {acoes ? (
+                  {actions ? (
                     <td className='px-4 py-2'>
-                      <div className='flex justify-end gap-1 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100'>{acoes(item)}</div>
+                      <div className='flex justify-end gap-1 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100'>{actions(item)}</div>
                     </td>
                   ) : null}
-                  {clicavel ? (
+                  {clickable ? (
                     <td className='px-2 py-3 text-right'>
                       <AltArrowRightLinear size={16} aria-hidden className='inline-block text-text-tertiary transition-transform group-hover:translate-x-0.5' />
                     </td>
@@ -102,49 +102,49 @@ export function DataView<T>({ itens, colunas, chave, acoes, card, className, onI
       </div>
 
       <div className='grid grid-cols-1 gap-5 md:hidden'>
-        {itens.map((item) => {
-          const acoesItem = acoes ? <div className='mt-4 flex gap-2'>{acoes(item)}</div> : null;
-          const comum = {
-            key: chave(item),
+        {items.map((item) => {
+          const itemActions = actions ? <div className='mt-4 flex gap-2'>{actions(item)}</div> : null;
+          const common = {
+            key: itemKey(item),
             onClick: onItemClick ? () => onItemClick(item) : undefined,
-            onKeyDown: onItemClick ? (e: KeyboardEvent<HTMLElement>) => aoTeclar(e, item) : undefined,
+            onKeyDown: onItemClick ? (e: KeyboardEvent<HTMLElement>) => onKey(e, item) : undefined,
             tabIndex: onItemClick ? 0 : undefined,
             role: onItemClick ? ('button' as const) : undefined,
             'aria-haspopup': onItemClick ? ('dialog' as const) : undefined,
-            'aria-label': onItemClick ? rotuloItem?.(item) : undefined,
+            'aria-label': onItemClick ? itemLabel?.(item) : undefined,
           };
           if (card) {
             return (
               <div
-                {...comum}
+                {...common}
                 className={cx(
                   'rounded-3xl outline-none',
-                  clicavel && 'cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                  clickable && 'cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus-ring',
                 )}
               >
-                {card(item, acoesItem)}
+                {card(item, itemActions)}
               </div>
             );
           }
           return (
             <div
-              {...comum}
+              {...common}
               className={cx(
-                classeSurface,
+                surfaceClass,
                 'p-4',
-                clicavel && 'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                clickable && 'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
               )}
             >
-              {principais.map((c) => <div key={c.chave} className='mb-3'>{c.render(item)}</div>)}
+              {mainItems.map((c) => <div key={c.itemKey} className='mb-3'>{c.render(item)}</div>)}
               <dl className='grid grid-cols-2 gap-x-4 gap-y-2.5'>
-                {detalhes.map((c) => (
-                  <div key={c.chave} className='min-w-0'>
-                    <dt className='text-caption-1-regular text-text-tertiary'>{c.titulo}</dt>
+                {details.map((c) => (
+                  <div key={c.itemKey} className='min-w-0'>
+                    <dt className='text-caption-1-regular text-text-tertiary'>{c.title}</dt>
                     <dd className='truncate text-body-2-medium text-text-primary'>{c.render(item)}</dd>
                   </div>
                 ))}
               </dl>
-              {acoesItem}
+              {itemActions}
             </div>
           );
         })}

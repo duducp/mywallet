@@ -4,125 +4,125 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear, MagicStickLinear, UsersGroupTwoRoundedLinear, WalletLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
-import { useContas } from '@/lib/contas';
+import { useAccounts } from '@/lib/accounts';
 import { useSidebar } from '@/lib/sidebar';
-import { NAV, navAtiva, type ChaveNav } from '@/lib/navegacao';
-import { comRetorno, retornoAtual } from '@/lib/retorno';
-import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
-import { ComTooltip } from '@/components/ui/icone-botao';
+import { NAV, isNavActive, type NavKey } from '@/lib/navigation';
+import { withReturn, currentReturn } from '@/lib/return-to';
+import { initials as userInitials } from '@/lib/users';
+import { WithTooltip } from '@/components/ui/icon-button';
 import { LogoMyWallet } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
 import { useShell } from '@/components/shell/shell-context';
-import { SidebarAlca } from '@/components/shell/sidebar-alca';
+import { SidebarAlca } from '@/components/shell/sidebar-handle';
 
 // Conta continua na barra inferior do mobile e no bloco de conta do rodapé,
 // mas não é um item do menu lateral no desktop.
-const NAV_SIDEBAR = NAV.filter((item) => item.chave !== 'conta');
+const SIDEBAR_NAV = NAV.filter((item) => item.itemKey !== 'conta');
 
-function LinkLateral({ href, rotulo, Icone, selecionado, recolhida, className }: {
+function SideLink({ href, label, IconComponent, isSelected, collapsed, className }: {
   href: string;
-  rotulo: string;
-  Icone: typeof WalletLinear;
-  selecionado: boolean;
-  recolhida: boolean;
+  label: string;
+  IconComponent: typeof WalletLinear;
+  isSelected: boolean;
+  collapsed: boolean;
   className?: string;
 }) {
   const link = (
     <Link
       href={href}
-      aria-current={selecionado ? 'page' : undefined}
-      aria-label={recolhida ? rotulo : undefined}
+      aria-current={isSelected ? 'page' : undefined}
+      aria-label={collapsed ? label : undefined}
       className={cx(
         'relative flex items-center rounded-xl text-body-2-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-        recolhida ? 'h-11 justify-center' : 'gap-2.5 px-3 py-2.5',
-        selecionado
+        collapsed ? 'h-11 justify-center' : 'gap-2.5 px-3 py-2.5',
+        isSelected
           ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
           : 'text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
         className,
       )}
     >
-      {selecionado ? (
+      {isSelected ? (
         <span
           aria-hidden
           className='absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400'
         />
       ) : null}
-      <Icone size={18} aria-hidden />
-      {recolhida ? null : rotulo}
+      <IconComponent size={18} aria-hidden />
+      {collapsed ? null : label}
     </Link>
   );
 
-  return recolhida ? <ComTooltip rotulo={rotulo}>{link}</ComTooltip> : link;
+  return collapsed ? <WithTooltip label={label}>{link}</WithTooltip> : link;
 }
 
-export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarConta, onDuploCliqueConta }: {
+export function Sidebar({ email, name, switchingAccount, accountsOpen, onClickAccount, onDoubleClickAccount }: {
   email: string;
-  nome: string;
-  trocandoConta: string | null;
-  contasAberto: boolean;
-  onClicarConta: () => void;
-  onDuploCliqueConta: () => void;
+  name: string;
+  switchingAccount: string | null;
+  accountsOpen: boolean;
+  onClickAccount: () => void;
+  onDoubleClickAccount: () => void;
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
-  const { contas } = useContas();
-  const { abrirContas, admin } = useShell();
-  const { recolhida, alternarRecolhida } = useSidebar();
+  const { accounts } = useAccounts();
+  const { openAccounts, admin } = useShell();
+  const { collapsed, toggleCollapsed } = useSidebar();
 
-  const exibicao = nome || email;
-  const iniciaisConta = iniciaisUsuario({ nome, sobrenome: '', email });
+  const display = name || email;
+  const accountInitials = userInitials({ nome: name, sobrenome: '', email });
 
-  const ativo = (chave: ChaveNav) => navAtiva(chave, pathname, params.get('aba'));
-  const deAtual = retornoAtual(pathname, params.get('aba'), params.get('de'));
+  const asset = (itemKey: NavKey) => isNavActive(itemKey, pathname, params.get('tab'));
+  const currentFrom = currentReturn(pathname, params.get('tab'), params.get('from'));
 
-  const botaoConta = (
+  const accountButton = (
     <button
       type='button'
-      onClick={onClicarConta}
-      onDoubleClick={onDuploCliqueConta}
+      onClick={onClickAccount}
+      onDoubleClick={onDoubleClickAccount}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          abrirContas();
+          openAccounts();
         }
       }}
-      disabled={!!trocandoConta}
+      disabled={!!switchingAccount}
       aria-haspopup='dialog'
-      aria-expanded={contasAberto}
-      aria-label={`Trocar de conta. Conta atual: ${exibicao}. Clique duas vezes para alternar entre as contas salvas.`}
+      aria-expanded={accountsOpen}
+      aria-label={`Trocar de conta. Conta atual: ${display}. Clique duas vezes para alternar entre as contas salvas.`}
       className={cx(
         'transition-colors hover:bg-background-tertiary-hover disabled:opacity-60',
-        recolhida
+        collapsed
           ? 'mx-auto flex size-11 items-center justify-center rounded-xl'
           : 'flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start',
       )}
     >
-      {recolhida && trocandoConta ? (
+      {collapsed && switchingAccount ? (
         <Spinner className='size-5' />
       ) : (
         <span
           className={cx(
             'grid size-8 place-items-center rounded-full bg-background-tertiary-default text-caption-1-semibold text-text-primary',
-            !recolhida && 'shrink-0',
+            !collapsed && 'shrink-0',
           )}
         >
-          {iniciaisConta}
+          {accountInitials}
         </span>
       )}
-      {recolhida ? null : (
+      {collapsed ? null : (
         <>
-          <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={nome ? `${nome} · ${email}` : email}>
-            {exibicao}
+          <span className='min-w-0 flex-1 truncate text-body-2-medium text-text-secondary' title={name ? `${name} · ${email}` : email}>
+            {display}
           </span>
-          {contas.length > 1 ? (
+          {accounts.length > 1 ? (
             <span
               aria-hidden
               className='shrink-0 rounded-full bg-background-tertiary-default px-1.5 text-caption-2-semibold leading-5 text-text-tertiary tabular-nums'
             >
-              {contas.length}
+              {accounts.length}
             </span>
           ) : null}
-          {trocandoConta ? (
+          {switchingAccount ? (
             <Spinner className='size-4 shrink-0' />
           ) : (
             <AltArrowRightLinear size={16} aria-hidden className='shrink-0 text-text-tertiary' />
@@ -136,27 +136,27 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
     <>
       <aside
         id='menu-lateral'
-      data-menu-lateral
+      data-side-menu
       className={cx(
         'fixed inset-y-0 left-0 z-30 hidden w-[var(--sb-w)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain border-r border-separator-border bg-background-secondary-default py-5 [scrollbar-gutter:stable] lg:flex',
-        recolhida ? 'px-2' : 'px-3',
+        collapsed ? 'px-2' : 'px-3',
       )}
     >
-      {recolhida ? null : <SidebarAlca />}
+      {collapsed ? null : <SidebarAlca />}
 
-      <div className={cx('flex items-center', recolhida ? 'mb-3 justify-center' : 'mb-7')}>
+      <div className={cx('flex items-center', collapsed ? 'mb-3 justify-center' : 'mb-7')}>
         <Link
           href='/'
-          aria-label={recolhida ? 'MyWallet' : undefined}
+          aria-label={collapsed ? 'MyWallet' : undefined}
           className={cx(
             'flex w-full min-w-0 items-center gap-3 rounded-2xl transition-colors hover:bg-background-tertiary-hover',
-            recolhida ? 'justify-center p-1.5' : 'px-2 py-1.5',
+            collapsed ? 'justify-center p-1.5' : 'px-2 py-1.5',
           )}
         >
           <span className='grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-600 text-text-white shadow-sm'>
             <LogoMyWallet size={20} />
           </span>
-          {recolhida ? null : (
+          {collapsed ? null : (
             <span className='min-w-0 flex-1'>
               <span className='block text-title-3-semibold text-text-primary'>MyWallet</span>
               <span className='block truncate text-caption-1-regular text-text-tertiary'>Cripto e dinheiro em reais</span>
@@ -165,56 +165,56 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
         </Link>
       </div>
 
-      {recolhida ? null : (
+      {collapsed ? null : (
         <p className='mb-2 px-3 text-caption-1-semibold uppercase tracking-[0.12em] text-text-tertiary'>Menu</p>
       )}
 
       <nav aria-label='Principal' className='flex flex-col gap-1'>
-        {NAV_SIDEBAR.map(({ href, rotulo, Icone, chave }) => (
-          <LinkLateral
-            key={chave}
+        {SIDEBAR_NAV.map(({ href, label, IconComponent, itemKey }) => (
+          <SideLink
+            key={itemKey}
             href={href}
-            rotulo={rotulo}
-            Icone={Icone}
-            selecionado={ativo(chave)}
-            recolhida={recolhida}
+            label={label}
+            IconComponent={IconComponent}
+            isSelected={asset(itemKey)}
+            collapsed={collapsed}
           />
         ))}
       </nav>
 
-      <LinkLateral
-        href='/assistente'
-        rotulo='Assistente'
-        Icone={MagicStickLinear}
-        selecionado={pathname.startsWith('/assistente')}
-        recolhida={recolhida}
+      <SideLink
+        href='/assistant'
+        label='Assistente'
+        IconComponent={MagicStickLinear}
+        isSelected={pathname.startsWith('/assistant')}
+        collapsed={collapsed}
         className='mt-1'
       />
 
       {admin ? (
-        <LinkLateral
-          href='/usuarios'
-          rotulo='Usuários'
-          Icone={UsersGroupTwoRoundedLinear}
-          selecionado={pathname.startsWith('/usuarios')}
-          recolhida={recolhida}
+        <SideLink
+          href='/users'
+          label='Usuários'
+          IconComponent={UsersGroupTwoRoundedLinear}
+          isSelected={pathname.startsWith('/users')}
+          collapsed={collapsed}
           className='mt-1'
         />
       ) : null}
 
-      {recolhida ? (
-        <ComTooltip rotulo='Novo lançamento'>
+      {collapsed ? (
+        <WithTooltip label='Novo lançamento'>
           <Link
-            href={comRetorno('/nova', deAtual)}
+            href={withReturn('/new', currentFrom)}
             aria-label='Novo lançamento'
             className='mx-auto mt-4 grid size-11 place-items-center rounded-xl bg-button-primary text-text-white shadow-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring'
           >
             <AddCircleLinear size={20} aria-hidden />
           </Link>
-        </ComTooltip>
+        </WithTooltip>
       ) : (
         <Link
-          href={comRetorno('/nova', deAtual)}
+          href={withReturn('/new', currentFrom)}
           className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-text-white shadow-xs'
         >
           <AddCircleLinear size={18} aria-hidden />
@@ -224,25 +224,25 @@ export function Sidebar({ email, nome, trocandoConta, contasAberto, onClicarCont
 
       <div className='mt-auto'>
         <div className='mb-2 h-px bg-separator-border' />
-        {recolhida ? (
-          <ComTooltip rotulo={`Trocar de conta. Conta atual: ${exibicao}`}>{botaoConta}</ComTooltip>
+        {collapsed ? (
+          <WithTooltip label={`Trocar de conta. Conta atual: ${display}`}>{accountButton}</WithTooltip>
         ) : (
-          botaoConta
+          accountButton
         )}
       </div>
     </aside>
 
-    <ComTooltip rotulo={recolhida ? 'Expandir menu' : 'Recolher menu'}>
+    <WithTooltip label={collapsed ? 'Expandir menu' : 'Recolher menu'}>
       <button
         type='button'
-        data-alternar-sidebar
-        onClick={alternarRecolhida}
-        aria-label={recolhida ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+        data-sidebar-toggle
+        onClick={toggleCollapsed}
+        aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
         className='fixed top-8 left-[var(--sb-w)] z-50 hidden size-7 -translate-x-1/2 place-items-center rounded-full border border-separator-border bg-background-primary-default text-text-tertiary shadow-sm outline-none transition-colors hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring lg:grid'
       >
-        {recolhida ? <AltArrowRightLinear size={14} aria-hidden /> : <AltArrowLeftLinear size={14} aria-hidden />}
+        {collapsed ? <AltArrowRightLinear size={14} aria-hidden /> : <AltArrowLeftLinear size={14} aria-hidden />}
       </button>
-    </ComTooltip>
+    </WithTooltip>
   </>
   );
 }

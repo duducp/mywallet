@@ -4,21 +4,21 @@
 // 'deepseek-flash' lê texto e imagem. Os nomes antigos (deepseek-chat /
 // deepseek-reasoner) foram desativados em 24/07/2026.
 
-export type ConfigDeepSeek = {
-  chave: string;
+export type DeepSeekConfig = {
+  apiKey: string;
   baseUrl?: string | null;
-  modelo?: string | null;
+  model?: string | null;
 };
 
-export function chamarDeepSeek(config: ConfigDeepSeek, corpo: Record<string, unknown>): Promise<Response> {
+export function callDeepSeek(config: DeepSeekConfig, payload: Record<string, unknown>): Promise<Response> {
   const base = config.baseUrl || 'https://api.deepseek.com';
   return fetch(`${base}/chat/completions`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', Authorization: `Bearer ${config.chave}` },
+    headers: { 'content-type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
     body: JSON.stringify({
-      model: config.modelo || 'deepseek-flash',
+      model: config.model || 'deepseek-flash',
       thinking: { type: 'disabled' },
-      ...corpo,
+      ...payload,
     }),
   });
 }

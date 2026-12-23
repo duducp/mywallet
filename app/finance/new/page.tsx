@@ -6,12 +6,12 @@ export default async function NewEntryPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const recebidos = await searchParams;
+  const incoming = await searchParams;
   const params = new URLSearchParams();
-  for (const [chave, valor] of Object.entries(recebidos)) {
-    if (chave === 'aba' || valor == null) continue;
-    params.set(chave, Array.isArray(valor) ? valor[0] : valor);
+  for (const [itemKey, value] of Object.entries(incoming)) {
+    if (itemKey === 'aba' || value == null) continue;
+    params.set(itemKey, Array.isArray(value) ? value[0] : value);
   }
-  params.set('aba', 'dinheiro');
-  redirect(`/nova?${params.toString()}`);
+  params.set('tab', 'money');
+  redirect(`/new?${params.toString()}`);
 }

@@ -5,216 +5,216 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, BillListLinear } from 'solar-icon-set';
 import { useFinancialEntries } from '@/lib/use-finance';
 import { accountBalances, currentMonth, monthKey, summaryOf, type EntryKind, type FinancialEntry } from '@/lib/finance';
-import { fmtData } from '@/lib/formato';
-import { comRetorno } from '@/lib/retorno';
+import { fmtDate } from '@/lib/format';
+import { withReturn } from '@/lib/return-to';
 import { Button } from '@/components/base/buttons/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { Money } from '@/components/ui/money';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { EmptyState } from '@/components/ui/empty-state';
-import { SkeletonLista } from '@/components/ui/skeleton';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { DataView } from '@/components/ui/data-view';
 import { EntryDialog } from '@/components/finance/EntryDialog';
-import { CartaoMovimentacao } from '@/components/finance/cartao-movimentacao';
-import { ContasCard } from '@/components/finance/ContasCard';
-import { CaixinhaCard } from '@/components/finance/CaixinhaCard';
-import { DialogoDetalheConta } from '@/components/finance/DialogoDetalheConta';
-import { DialogoAjustarSaldo } from '@/components/finance/DialogoAjustarSaldo';
-import { useColunasMovimentacoes } from '@/components/finance/colunas-movimentacoes';
-import { ChipFiltro } from '@/components/ui/chip-filtro';
-import { BotaoFiltros, BotaoNova, CabecalhoLista, contar, FiltrosAtivos, VazioFiltros } from '@/components/ui/cabecalho-lista';
-import { ResumoMes } from '@/components/finance/ResumoMes';
-import { DialogoFiltrosDinheiro, type OrdemDinheiro } from '@/components/finance/dialogo-filtros-dinheiro';
+import { EntryCard } from '@/components/finance/entry-card';
+import { AccountsCard } from '@/components/finance/AccountsCard';
+import { PiggyBankCard } from '@/components/finance/PiggyBankCard';
+import { AccountDetailDialog } from '@/components/finance/AccountDetailDialog';
+import { AdjustBalanceDialog } from '@/components/finance/AdjustBalanceDialog';
+import { useEntryColumns } from '@/components/finance/entry-columns';
+import { FilterChip } from '@/components/ui/filter-chip';
+import { FiltersButton, NewButton, ListHeader, countLabel, ActiveFilters, EmptyFiltered } from '@/components/ui/list-header';
+import { MonthSummary } from '@/components/finance/MonthSummary';
+import { MoneyFiltersDialog, type MoneyOrder } from '@/components/finance/money-filters-dialog';
 
-type Filtro = 'all' | EntryKind;
+type Filter = 'all' | EntryKind;
 
 export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const { entries, loading, loadError, reload } = useFinancialEntries();
-  const [filtro, setFiltro] = useState<Filtro>('all');
-  const [conta, setConta] = useState('');
-  const [ordem, setOrdem] = useState<OrdemDinheiro>('recentes');
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-  const [detalheConta, setDetalheConta] = useState<string | null>(null);
-  const [ajusteConta, setAjusteConta] = useState<string | null>(null);
-  const [aberta, setAberta] = useState<FinancialEntry | null>(null);
+  const [filter, setFiltro] = useState<Filter>('all');
+  const [account, setConta] = useState('');
+  const [order, setOrdem] = useState<MoneyOrder>('recentes');
+  const [filtersOpen, setFiltrosAbertos] = useState(false);
+  const [accountDetail, setDetalheConta] = useState<string | null>(null);
+  const [adjustAccount, setAjusteConta] = useState<string | null>(null);
+  const [openEntry, setAberta] = useState<FinancialEntry | null>(null);
 
   // Contas conhecidas vêm do próprio histórico (origem e destino).
-  const contas = useMemo(() => {
-    const nomes = entries
+  const accounts = useMemo(() => {
+    const names = entries
       .flatMap((e) => [e.account, e.account_to])
-      .filter((nome): nome is string => typeof nome === 'string' && nome.trim() !== '');
-    return [...new Set(nomes)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      .filter((name): name is string => typeof name === 'string' && name.trim() !== '');
+    return [...new Set(names)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }, [entries]);
 
-  const mesBruto = params.get('month');
-  const mes = mesBruto && /^\d{4}-(0[1-9]|1[0-2])$/.test(mesBruto) ? mesBruto : currentMonth();
-  const acumulado = useMemo(() => summaryOf(entries).balance, [entries]);
-  const saldos = useMemo(() => accountBalances(entries), [entries]);
+  const rawMonth = params.get('month');
+  const month = rawMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth) ? rawMonth : currentMonth();
+  const accumulated = useMemo(() => summaryOf(entries).balance, [entries]);
+  const balances = useMemo(() => accountBalances(entries), [entries]);
 
-  function irParaMes(novo: string) {
-    const url = embedded ? `/carteira?aba=dinheiro&month=${novo}` : `/finance?month=${novo}`;
+  function goToMonth(next: string) {
+    const url = embedded ? `/wallet?tab=money&month=${next}` : `/finance?month=${next}`;
     router.replace(url, { scroll: false });
   }
 
   // O diálogo de filtros só tem a conta; o tipo fica no controle segmentado.
-  const nFiltros = conta ? 1 : 0;
-  const temFiltro = !!conta || filtro !== 'all';
-  const limparFiltros = () => { setFiltro('all'); setConta(''); };
+  const filterCount = account ? 1 : 0;
+  const hasFilter = !!account || filter !== 'all';
+  const clearFilters = () => { setFiltro('all'); setConta(''); };
 
-  const visiveis = useMemo(() => {
-    const lista = entries
-      .filter((e) => monthKey(e.occurred_on) === mes)
-      .filter((e) => filtro === 'all' || e.type === filtro)
-      .filter((e) => !conta || (e.type === 'transfer' ? e.account === conta || e.account_to === conta : e.account === conta));
-    return ordem === 'antigas' ? [...lista].reverse() : lista;
-  }, [entries, mes, filtro, conta, ordem]);
+  const visibleItems = useMemo(() => {
+    const list = entries
+      .filter((e) => monthKey(e.occurred_on) === month)
+      .filter((e) => filter === 'all' || e.type === filter)
+      .filter((e) => !account || (e.type === 'transfer' ? e.account === account || e.account_to === account : e.account === account));
+    return order === 'antigas' ? [...list].reverse() : list;
+  }, [entries, month, filter, account, order]);
 
   // Número de exibição: posição da movimentação no histórico, do mais antigo
   // para o mais novo (não muda com filtro nem com o mês aberto).
-  const numeros = useMemo(() => {
-    const ordenadas = [...entries].sort(
+  const entryNumbers = useMemo(() => {
+    const sorted = [...entries].sort(
       (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
     );
-    const mapa = new Map<string, number>();
-    ordenadas.forEach((e, i) => mapa.set(e.id, i + 1));
-    return mapa;
+    const map = new Map<string, number>();
+    sorted.forEach((e, i) => map.set(e.id, i + 1));
+    return map;
   }, [entries]);
-  const colunas = useColunasMovimentacoes(numeros);
+  const columns = useEntryColumns(entryNumbers);
 
   useEffect(() => {
-    router.prefetch('/nova?aba=dinheiro');
+    router.prefetch('/new?tab=money');
     router.prefetch('/');
   }, [router]);
 
   // Volta para o mês aberto na aba Dinheiro, não só para a aba.
-  const retornoDinheiro = embedded ? `/carteira?aba=dinheiro&month=${mes}` : '/carteira?aba=dinheiro';
-  const novaMovimentacao = comRetorno('/nova?aba=dinheiro', retornoDinheiro);
+  const moneyReturn = embedded ? `/wallet?tab=money&month=${month}` : '/wallet?tab=money';
+  const newEntryHref = withReturn('/new?tab=money', moneyReturn);
 
   return (
     <div className={embedded ? '' : 'pb-4'}>
       {embedded ? null : (
         <PageHeader
-          titulo='Dinheiro'
-          subtitulo='Entradas, saídas e transferências do seu dinheiro'
+          title='Dinheiro'
+          subtitle='Entradas, saídas e transferências do seu dinheiro'
         />
       )}
 
-      <ResumoMes entries={entries} mes={mes} onMudarMes={irParaMes} />
+      <MonthSummary entries={entries} month={month} onChangeMonth={goToMonth} />
 
-      <CaixinhaCard entries={entries} />
+      <PiggyBankCard entries={entries} />
 
-      {saldos.length ? <ContasCard saldos={saldos} ativa={conta} onAbrir={setDetalheConta} /> : null}
+      {balances.length ? <AccountsCard balances={balances} active={account} onOpen={setDetalheConta} /> : null}
 
-      <CabecalhoLista
-        titulo='Movimentações'
-        contagem={contar(visiveis.length, 'movimentação', 'movimentações')}
-        acoes={
+      <ListHeader
+        title='Movimentações'
+        count={countLabel(visibleItems.length, 'movimentação', 'movimentações')}
+        actions={
           <>
-            <BotaoFiltros ativos={nFiltros} onClick={() => setFiltrosAbertos(true)} />
-            <BotaoNova rotulo='Nova movimentação' onClick={() => router.push(novaMovimentacao)} />
+            <FiltersButton assets={filterCount} onClick={() => setFiltrosAbertos(true)} />
+            <NewButton label='Nova movimentação' onClick={() => router.push(newEntryHref)} />
           </>
         }
       />
 
-      {conta ? (
-        <FiltrosAtivos onLimparTudo={filtro !== 'all' ? limparFiltros : undefined}>
-          <ChipFiltro onLimpar={() => setConta('')}>{conta}</ChipFiltro>
-        </FiltrosAtivos>
+      {account ? (
+        <ActiveFilters onClearAll={filter !== 'all' ? clearFilters : undefined}>
+          <FilterChip onClear={() => setConta('')}>{account}</FilterChip>
+        </ActiveFilters>
       ) : null}
 
       <SegmentedControl
-        rotulo='Filtrar por tipo'
-        valor={filtro}
+        label='Filtrar por tipo'
+        value={filter}
         onChange={setFiltro}
-        expandir
+        expand
         className='w-full sm:w-auto'
-        opcoes={[
-          { valor: 'all', rotulo: 'Todas' },
-          { valor: 'income', rotulo: 'Entradas' },
-          { valor: 'expense', rotulo: 'Saídas' },
-          { valor: 'transfer', rotulo: 'Transf.', rotuloAcessivel: 'Transferências' },
+        options={[
+          { value: 'all', label: 'Todas' },
+          { value: 'income', label: 'Entradas' },
+          { value: 'expense', label: 'Saídas' },
+          { value: 'transfer', label: 'Transf.', ariaText: 'Transferências' },
         ]}
       />
 
       <div className='mt-4'>
         {loading && !entries.length ? (
-          <SkeletonLista />
+          <ListSkeleton />
         ) : loadError && !entries.length ? (
           <EmptyState
-            icone={BillListLinear}
-            titulo='Não foi possível carregar suas movimentações'
-            descricao='Verifique a conexão e tente de novo.'
+            icon={BillListLinear}
+            title='Não foi possível carregar suas movimentações'
+            description='Verifique a conexão e tente de novo.'
           >
             <Button variant='secondary' onClick={() => reload(true)}>Tentar de novo</Button>
           </EmptyState>
-        ) : !visiveis.length ? (
-          temFiltro ? (
-            <VazioFiltros descricao='Ajuste ou limpe os filtros para ver suas movimentações.' onLimpar={limparFiltros} />
+        ) : !visibleItems.length ? (
+          hasFilter ? (
+            <EmptyFiltered description='Ajuste ou limpe os filtros para ver suas movimentações.' onClear={clearFilters} />
           ) : (
             <EmptyState
-              icone={BillListLinear}
-              titulo='Nenhuma movimentação neste mês'
-              descricao='Registre uma entrada, saída ou transferência para acompanhar o saldo.'
+              icon={BillListLinear}
+              title='Nenhuma movimentação neste mês'
+              description='Registre uma entrada, saída ou transferência para acompanhar o saldo.'
             >
-              <Button leadingIcon={AddCircleLinear} onClick={() => router.push(novaMovimentacao)}>Nova movimentação</Button>
+              <Button leadingIcon={AddCircleLinear} onClick={() => router.push(newEntryHref)}>Nova movimentação</Button>
             </EmptyState>
           )
         ) : (
           <div className='flex flex-col gap-4'>
             <DataView
-              itens={visiveis}
-              colunas={colunas}
-              chave={(e) => e.id}
+              items={visibleItems}
+              columns={columns}
+              itemKey={(e) => e.id}
               onItemClick={(e) => setAberta(e)}
-              rotuloItem={(e) => `Ver detalhes da movimentação #${numeros.get(e.id) ?? '-'} de ${fmtData(e.occurred_on)}`}
-              card={(e) => <CartaoMovimentacao entry={e} numero={numeros.get(e.id)} />}
+              itemLabel={(e) => `Ver detalhes da movimentação #${entryNumbers.get(e.id) ?? '-'} de ${fmtDate(e.occurred_on)}`}
+              card={(e) => <EntryCard entry={e} num={entryNumbers.get(e.id)} />}
             />
 
             <Surface className='flex items-center justify-between gap-2 px-4 py-3'>
               <span className='text-caption-1-regular text-text-tertiary'>Saldo acumulado</span>
-              <Money valor={acumulado} className='text-body-2-medium tabular-nums' />
+              <Money value={accumulated} className='text-body-2-medium tabular-nums' />
             </Surface>
           </div>
         )}
       </div>
 
       <EntryDialog
-        entry={aberta}
-        numero={aberta ? numeros.get(aberta.id) : undefined}
-        retorno={retornoDinheiro}
-        onFechar={() => setAberta(null)}
-        onAtualizada={(descricao) => {
-          setAberta((atual) => (atual ? { ...atual, description: descricao } : atual));
+        entry={openEntry}
+        num={openEntry ? entryNumbers.get(openEntry.id) : undefined}
+        returnTo={moneyReturn}
+        onClose={() => setAberta(null)}
+        onUpdated={(description) => {
+          setAberta((current) => (current ? { ...current, description } : current));
           void reload();
         }}
       />
 
-      <DialogoFiltrosDinheiro
-        aberto={filtrosAbertos}
-        onFechar={() => setFiltrosAbertos(false)}
-        conta={conta}
+      <MoneyFiltersDialog
+        isOpen={filtersOpen}
+        onClose={() => setFiltrosAbertos(false)}
+        account={account}
         setConta={setConta}
-        contas={contas}
-        ordem={ordem}
+        accounts={accounts}
+        order={order}
         setOrdem={setOrdem}
       />
 
-      <DialogoDetalheConta
-        conta={detalheConta}
+      <AccountDetailDialog
+        account={accountDetail}
         entries={entries}
-        onFechar={() => setDetalheConta(null)}
-        onVerMovimentacoes={(nome) => { setConta(nome); setDetalheConta(null); }}
-        onAjustar={(nome) => { setAjusteConta(nome); setDetalheConta(null); }}
+        onClose={() => setDetalheConta(null)}
+        onViewEntries={(name) => { setConta(name); setDetalheConta(null); }}
+        onAdjust={(name) => { setAjusteConta(name); setDetalheConta(null); }}
       />
 
-      <DialogoAjustarSaldo
-        conta={ajusteConta}
-        saldoAtual={saldos.find((saldo) => saldo.account === ajusteConta)?.balance ?? 0}
-        onFechar={() => setAjusteConta(null)}
-        onAjustado={() => { setAjusteConta(null); void reload(); }}
+      <AdjustBalanceDialog
+        account={adjustAccount}
+        currentBalance={balances.find((balance) => balance.account === adjustAccount)?.balance ?? 0}
+        onClose={() => setAjusteConta(null)}
+        onAdjusted={() => { setAjusteConta(null); void reload(); }}
       />
     </div>
   );

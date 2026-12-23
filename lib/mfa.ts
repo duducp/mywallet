@@ -1,66 +1,66 @@
 import { supabase } from '@/lib/supabase';
 
-export type FatorTotp = {
+export type TotpFactor = {
   id: string;
-  nome: string;
-  criadoEm: string;
-  atualizadoEm: string | null;
+  name: string;
+  createdAt: string;
+  updatedAt: string | null;
 };
 
-export type StatusRecuperacao =
-  | { situacao: 'ok'; total: number; restantes: number }
-  | { situacao: 'sem_codigos' }
-  | { situacao: 'indisponivel' }
-  | { situacao: 'erro' };
+export type RecoveryStatus =
+  | { situation: 'ok'; total: number; remainingItems: number }
+  | { situation: 'sem_codigos' }
+  | { situation: 'indisponivel' }
+  | { situation: 'erro' };
 
-type DadosErro = { mensagem: string; codigo: string };
+type ErrorData = { message: string; code: string };
 
-const CODIGOS_INDISPONIVEIS = [
+const UNAVAILABLE_CODES = [
   'mfa_recovery_codes_enroll_not_enabled',
   'mfa_recovery_codes_verify_not_enabled',
 ];
 
-function dadosErro(error: unknown): DadosErro {
+function errorData(error: unknown): ErrorData {
   const e = error as { message?: string; code?: string };
-  return { mensagem: e?.message ?? '', codigo: e?.code ?? '' };
+  return { message: e?.message ?? '', code: e?.code ?? '' };
 }
 
-function traduzirErroMfa(error: unknown): string {
-  const { mensagem, codigo } = dadosErro(error);
-  if (codigo.includes('mfa_recovery_codes_locked')) {
+function translateMfaError(error: unknown): string {
+  const { message, code } = errorData(error);
+  if (code.includes('mfa_recovery_codes_locked')) {
     return 'Muitos códigos errados. Aguarde alguns minutos e tente de novo.';
   }
-  if (CODIGOS_INDISPONIVEIS.some((c) => codigo.includes(c))) {
+  if (UNAVAILABLE_CODES.some((c) => code.includes(c))) {
     return 'Códigos de recuperação não estão disponíveis neste projeto. Remova o fator pelo dashboard do Supabase.';
   }
-  if (codigo.includes('mfa_recovery_codes_sole_factor')) {
+  if (code.includes('mfa_recovery_codes_sole_factor')) {
     return 'Remova os códigos de recuperação junto com o autenticador.';
   }
-  if (codigo.includes('mfa_verification_failed') || /invalid.*code/i.test(mensagem)) {
+  if (code.includes('mfa_verification_failed') || /invalid.*code/i.test(message)) {
     return 'Código incorreto. Confira e tente de novo.';
   }
-  if (codigo.includes('challenge_expired') || /expired/i.test(mensagem)) {
+  if (code.includes('challenge_expired') || /expired/i.test(message)) {
     return 'O código expirou. Gere um novo no app.';
   }
-  if (codigo.includes('insufficient_aal')) {
+  if (code.includes('insufficient_aal')) {
     return 'Sua sessão precisa ser verificada de novo. Entre novamente para continuar.';
   }
-  if (codigo.includes('mfa_factor_name_conflict')) {
+  if (code.includes('mfa_factor_name_conflict')) {
     return 'Já existe um autenticador com esse nome. Feche e abra a ativação de novo.';
   }
-  if (codigo.includes('too_many_enrolled_mfa_factors')) {
+  if (code.includes('too_many_enrolled_mfa_factors')) {
     return 'Você já tem o número máximo de autenticadores cadastrados.';
   }
-  if (codigo.includes('mfa_verified_factor_exists')) {
+  if (code.includes('mfa_verified_factor_exists')) {
     return 'Você já tem um conjunto de códigos de recuperação. Gere novos para substituí-lo.';
   }
-  if (codigo.includes('mfa_factor_not_found')) {
+  if (code.includes('mfa_factor_not_found')) {
     return 'Autenticador não encontrado. Atualize a página e tente de novo.';
   }
   if (
-    codigo.includes('over_request_rate_limit') ||
-    codigo.includes('over_email_send_rate_limit') ||
-    /rate limit|too many/i.test(mensagem)
+    code.includes('over_request_rate_limit') ||
+    code.includes('over_email_send_rate_limit') ||
+    /rate limit|too many/i.test(message)
   ) {
     return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
   }
@@ -70,49 +70,49 @@ function traduzirErroMfa(error: unknown): string {
 
 // Mantém o código original no erro para que os helpers acima e os chamadores
 // possam distinguir "já existem códigos" de uma falha genérica.
-function erroMfa(error: unknown): Error {
-  const { codigo } = dadosErro(error);
-  return Object.assign(new Error(traduzirErroMfa(error)), { code: codigo, cause: error });
+function mfaError(error: unknown): Error {
+  const { code } = errorData(error);
+  return Object.assign(new Error(translateMfaError(error)), { code, cause: error });
 }
 
-export function recuperacaoIndisponivel(error: unknown): boolean {
-  const { codigo } = dadosErro(error);
-  return CODIGOS_INDISPONIVEIS.some((c) => codigo.includes(c));
+export function recoveryUnavailable(error: unknown): boolean {
+  const { code } = errorData(error);
+  return UNAVAILABLE_CODES.some((c) => code.includes(c));
 }
 
-export function codigosJaExistem(error: unknown): boolean {
-  return dadosErro(error).codigo.includes('mfa_verified_factor_exists');
+export function codesAlreadyExist(error: unknown): boolean {
+  return errorData(error).code.includes('mfa_verified_factor_exists');
 }
 
-type Nivel = 'aal1' | 'aal2' | (string & {});
+type AalLevel = 'aal1' | 'aal2' | (string & {});
 
 // Lê o nível da sessão atual: 'aal1' significa que falta o segundo fator
 // quando `proximo` é 'aal2'. `null` quer dizer desconhecido (a leitura falhou
 // ou não há sessão): quem chama não pode tratar `null` como "não há segundo
 // fator".
-async function nivelAal(): Promise<{ atual: Nivel | null; proximo: Nivel | null }> {
+async function aalLevel(): Promise<{ current: AalLevel | null; nextValue: AalLevel | null }> {
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (error) return { atual: null, proximo: null };
-  return { atual: data.currentLevel ?? null, proximo: data.nextLevel ?? null };
+  if (error) return { current: null, nextValue: null };
+  return { current: data.currentLevel ?? null, nextValue: data.nextLevel ?? null };
 }
 
 // `null` = não foi possível determinar; nunca assumir que não precisa.
-export async function precisaSegundoFator(): Promise<boolean | null> {
-  const { atual, proximo } = await nivelAal();
-  if (atual === null || proximo === null) return null;
-  return atual === 'aal1' && proximo === 'aal2';
+export async function needsSecondFactor(): Promise<boolean | null> {
+  const { current, nextValue } = await aalLevel();
+  if (current === null || nextValue === null) return null;
+  return current === 'aal1' && nextValue === 'aal2';
 }
 
-export async function listarFatores(): Promise<FatorTotp[]> {
+export async function listFactors(): Promise<TotpFactor[]> {
   const { data, error } = await supabase.auth.mfa.listFactors();
-  if (error) throw erroMfa(error);
+  if (error) throw mfaError(error);
   return (data?.totp ?? [])
     .filter((f) => f.status === 'verified')
     .map((f) => ({
       id: f.id,
-      nome: f.friendly_name || 'Autenticador',
-      criadoEm: f.created_at,
-      atualizadoEm: f.updated_at ?? null,
+      name: f.friendly_name || 'Autenticador',
+      createdAt: f.created_at,
+      updatedAt: f.updated_at ?? null,
     }));
 }
 
@@ -120,121 +120,121 @@ export async function listarFatores(): Promise<FatorTotp[]> {
 // GoTrue, então uma ativação abandonada impede novas tentativas. Remover um
 // fator não verificado não exige AAL2; se a listagem falhar, seguimos com o
 // enroll (o conflito de nome ainda aparece como erro traduzido).
-async function limparFatoresPendentes() {
+async function clearPendingFactors() {
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) console.warn('[mfa] limpar pendentes:', error.code ?? error.message);
-  const pendentes = (data?.all ?? []).filter(
+  const pendingItems = (data?.all ?? []).filter(
     (f) => f.factor_type === 'totp' && f.status === 'unverified'
   );
-  for (const fator of pendentes) {
-    const { error: e } = await supabase.auth.mfa.unenroll({ factorId: fator.id });
+  for (const factor of pendingItems) {
+    const { error: e } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
     if (e) console.warn('[mfa] remover pendente:', e.code ?? e.message);
   }
 }
 
-type InscricaoTotp = {
+type TotpEnrollment = {
   id: string;
   qr: string;
-  segredo: string;
+  secret: string;
   uri: string;
 };
 
-export async function iniciarTotp(nome = 'MyWallet'): Promise<InscricaoTotp> {
-  await limparFatoresPendentes();
+export async function startTotp(name = 'MyWallet'): Promise<TotpEnrollment> {
+  await clearPendingFactors();
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: 'totp',
-    friendlyName: nome,
+    friendlyName: name,
     issuer: 'MyWallet',
   });
-  if (error) throw erroMfa(error);
+  if (error) throw mfaError(error);
   return {
     id: data.id,
     qr: data.totp.qr_code,
-    segredo: data.totp.secret,
+    secret: data.totp.secret,
     uri: data.totp.uri,
   };
 }
 
-export async function confirmarTotp(factorId: string, codigo: string) {
-  const limpo = codigo.replace(/\D/g, '');
-  if (limpo.length !== 6) throw new Error('Digite os 6 dígitos do app autenticador.');
+export async function confirmTotp(factorId: string, code: string) {
+  const clean = code.replace(/\D/g, '');
+  if (clean.length !== 6) throw new Error('Digite os 6 dígitos do app autenticador.');
 
-  const { data: desafio, error: eDesafio } = await supabase.auth.mfa.challenge({ factorId });
-  if (eDesafio) throw erroMfa(eDesafio);
+  const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
+  if (challengeError) throw mfaError(challengeError);
 
   const { error } = await supabase.auth.mfa.verify({
     factorId,
-    challengeId: desafio.id,
-    code: limpo,
+    challengeId: challenge.id,
+    code: clean,
   });
-  if (error) throw erroMfa(error);
+  if (error) throw mfaError(error);
 }
 
 /** Exige sessão AAL2 (o gate garante isso dentro do app). */
-export async function removerFator(factorId: string) {
+export async function removeFactor(factorId: string) {
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
-  if (error) throw erroMfa(error);
+  if (error) throw mfaError(error);
 }
 
-export async function statusRecuperacao(): Promise<StatusRecuperacao> {
+export async function recoveryStatus(): Promise<RecoveryStatus> {
   try {
     const { data, error } = await supabase.auth.mfa.recoveryCodes.getStatus();
     if (error) {
-      if (dadosErro(error).codigo.includes('mfa_factor_not_found')) return { situacao: 'sem_codigos' };
-      return { situacao: recuperacaoIndisponivel(error) ? 'indisponivel' : 'erro' };
+      if (errorData(error).code.includes('mfa_factor_not_found')) return { situation: 'sem_codigos' };
+      return { situation: recoveryUnavailable(error) ? 'indisponivel' : 'erro' };
     }
-    return { situacao: 'ok', total: data.total, restantes: data.remaining };
+    return { situation: 'ok', total: data.total, remainingItems: data.remaining };
   } catch {
-    return { situacao: 'erro' };
+    return { situation: 'erro' };
   }
 }
 
 /** Exige AAL2 e um fator verificado. Pode falhar com mfa_verified_factor_exists. */
-export async function gerarCodigosRecuperacao(): Promise<string[]> {
+export async function generateRecoveryCodes(): Promise<string[]> {
   try {
     const { data, error } = await supabase.auth.mfa.recoveryCodes.generate({
       friendlyName: 'Códigos de recuperação',
     });
     if (error) throw error;
     return data.codes;
-  } catch (erro) {
-    throw erroMfa(erro);
+  } catch (error) {
+    throw mfaError(error);
   }
 }
 
 // Invalida o conjunto anterior. Só chamar depois de confirmação explícita.
-export async function regenerarCodigosRecuperacao(): Promise<string[]> {
+export async function regenerateRecoveryCodes(): Promise<string[]> {
   try {
     const { data, error } = await supabase.auth.mfa.recoveryCodes.regenerate();
     if (error) throw error;
     return data.codes;
-  } catch (erro) {
-    throw erroMfa(erro);
+  } catch (error) {
+    throw mfaError(error);
   }
 }
 
 /** Exige AAL2. Remove o conjunto de códigos de recuperação do usuário. */
-export async function removerCodigosRecuperacao() {
+export async function removeRecoveryCodes() {
   try {
     const { error } = await supabase.auth.mfa.recoveryCodes.unenroll();
     if (error) throw error;
-  } catch (erro) {
-    throw erroMfa(erro);
+  } catch (error) {
+    throw mfaError(error);
   }
 }
 
 /** Funciona em AAL1, consome o código e sobe a sessão para AAL2. */
-export async function verificarCodigoRecuperacao(codigo: string) {
-  const limpo = codigo.replace(/[\s-]/g, '');
-  if (!limpo) throw new Error('Digite um código de recuperação.');
+export async function verifyRecoveryCode(code: string) {
+  const clean = code.replace(/[\s-]/g, '');
+  if (!clean) throw new Error('Digite um código de recuperação.');
   try {
-    const { error } = await supabase.auth.mfa.recoveryCodes.verify({ code: limpo });
+    const { error } = await supabase.auth.mfa.recoveryCodes.verify({ code: clean });
     if (error) throw error;
     return;
-  } catch (erro) {
-    throw erroMfa(erro);
+  } catch (error) {
+    throw mfaError(error);
   }
 }
 
 /** Código TOTP: só dígitos, no máximo 6 (o app autenticador mostra 6). */
-export const limparCodigoTotp = (valor: string) => valor.replace(/\D/g, '').slice(0, 6);
+export const sanitizeTotpCode = (value: string) => value.replace(/\D/g, '').slice(0, 6);

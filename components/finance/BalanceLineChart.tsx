@@ -2,76 +2,76 @@
 
 import { useMemo } from 'react';
 import type { FinancialEntry } from '@/lib/finance';
-import { hoje } from '@/lib/formato';
-import { GraficoPatrimonio } from '@/components/carteira/GraficoPatrimonio';
-import { Valor } from '@/components/ui/valor';
+import { today } from '@/lib/format';
+import { NetWorthChart } from '@/components/wallet/NetWorthChart';
+import { MaskedValue } from '@/components/ui/masked-value';
 
 /**
  * Saldo acumulado do mês no mesmo desenho do gráfico da Home (linha/área com
  * eixo e toque). Começa no saldo anterior ao mês e ignora transferências.
  */
 export function BalanceLineChart({ entries, month }: { entries: FinancialEntry[]; month: string }) {
-  const dados = useMemo(() => {
-    const [ano, mes] = month.split('-').map(Number);
-    const totalDias = new Date(ano, mes ?? 1, 0).getDate();
-    const hojeIso = hoje();
-    const limite = hojeIso.slice(0, 7) === month
-      ? Math.max(1, Math.min(totalDias, Number(hojeIso.slice(8, 10))))
-      : totalDias;
+  const payloadData = useMemo(() => {
+    const [year, mes] = month.split('-').map(Number);
+    const totalDays = new Date(year, mes ?? 1, 0).getDate();
+    const todayIso = today();
+    const limit = todayIso.slice(0, 7) === month
+      ? Math.max(1, Math.min(totalDays, Number(todayIso.slice(8, 10))))
+      : totalDays;
 
-    const inicio = `${month}-01`;
-    let saldo = 0;
+    const startsAt = `${month}-01`;
+    let balance = 0;
     for (const entry of entries) {
-      if (entry.type === 'transfer' || entry.category === 'savings' || entry.occurred_on >= inicio) continue;
-      saldo += entry.type === 'income' ? entry.amount : -entry.amount;
+      if (entry.type === 'transfer' || entry.category === 'savings' || entry.occurred_on >= startsAt) continue;
+      balance += entry.type === 'income' ? entry.amount : -entry.amount;
     }
 
-    let entradas = 0;
-    let saidas = 0;
-    const pontos: { dia: number; saldo: number }[] = [];
-    for (let dia = 1; dia <= limite; dia++) {
-      const chave = `${month}-${String(dia).padStart(2, '0')}`;
+    let incomes = 0;
+    let expenses = 0;
+    const points: { day: number; balance: number }[] = [];
+    for (let day = 1; day <= limit; day++) {
+      const itemKey = `${month}-${String(day).padStart(2, '0')}`;
       for (const entry of entries) {
-        if (entry.type === 'transfer' || entry.category === 'savings' || entry.occurred_on !== chave) continue;
+        if (entry.type === 'transfer' || entry.category === 'savings' || entry.occurred_on !== itemKey) continue;
         if (entry.type === 'income') {
-          saldo += entry.amount;
-          entradas += entry.amount;
+          balance += entry.amount;
+          incomes += entry.amount;
         } else {
-          saldo -= entry.amount;
-          saidas += entry.amount;
+          balance -= entry.amount;
+          expenses += entry.amount;
         }
       }
-      pontos.push({ dia, saldo });
+      points.push({ day, balance });
     }
-    return { pontos, entradas, saidas };
+    return { points, incomes, expenses };
   }, [entries, month]);
 
-  const { pontos, entradas, saidas } = dados;
-  if (pontos.length < 2) return null;
+  const { points, incomes, expenses } = payloadData;
+  if (points.length < 2) return null;
 
-  const primeiro = pontos[0].saldo;
-  const ultimo = pontos[pontos.length - 1].saldo;
-  const variacao = ultimo - primeiro;
-  const serie = pontos.map((ponto) => ({
-    t: Date.parse(`${month}-${String(ponto.dia).padStart(2, '0')}T12:00:00`),
-    valor: ponto.saldo,
+  const first = points[0].balance;
+  const last = points[points.length - 1].balance;
+  const variation = last - first;
+  const series = points.map((point) => ({
+    t: Date.parse(`${month}-${String(point.day).padStart(2, '0')}T12:00:00`),
+    value: point.balance,
   }));
 
   return (
     <div>
-      <GraficoPatrimonio
-        pontos={serie}
-        carregando={false}
-        falhou={false}
-        cobertura={1}
-        onRecarregar={() => {}}
-        variacao={{ absoluta: variacao, percentual: primeiro !== 0 ? (variacao / Math.abs(primeiro)) * 100 : null }}
-        altura={80}
+      <NetWorthChart
+        points={series}
+        loading={false}
+        failed={false}
+        coverage={1}
+        onReload={() => {}}
+        variation={{ absolute: variation, percentage: first !== 0 ? (variation / Math.abs(first)) * 100 : null }}
+        height={80}
       />
       <div className='mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption-1-regular text-text-tertiary'>
-        <span>Entradas <Valor tipo='brl' valor={entradas} /></span>
-        <span>Saídas <Valor tipo='brl' valor={saidas} /></span>
-        <span>Variação <Valor tipo='brl' valor={variacao} /></span>
+        <span>Entradas <MaskedValue kind='brl' value={incomes} /></span>
+        <span>Saídas <MaskedValue kind='brl' value={expenses} /></span>
+        <span>Variação <MaskedValue kind='brl' value={variation} /></span>
       </div>
     </div>
   );

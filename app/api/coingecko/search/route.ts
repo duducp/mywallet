@@ -1,12 +1,12 @@
-import { erroJson } from '@/lib/api-auth';
-import { buscar, repassarCoinGecko, rotaCoinGecko } from '@/lib/coingecko';
+import { jsonError } from '@/lib/api-auth';
+import { fetchData, forwardCoinGecko, coinGeckoRoute } from '@/lib/coingecko';
 
-const MAX_TERMO = 100;
+const MAX_TERM = 100;
 
 export function GET(req: Request) {
-  return rotaCoinGecko(req, async () => {
-    const termo = (new URL(req.url).searchParams.get('query') ?? '').trim();
-    if (!termo || termo.length > MAX_TERMO) return erroJson('query inválida', 400);
-    return repassarCoinGecko(await buscar(termo));
+  return coinGeckoRoute(req, async () => {
+    const searchTerm = (new URL(req.url).searchParams.get('query') ?? '').trim();
+    if (!searchTerm || searchTerm.length > MAX_TERM) return jsonError('query inválida', 400);
+    return forwardCoinGecko(await fetchData(searchTerm));
   });
 }

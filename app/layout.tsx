@@ -6,15 +6,15 @@ import { headers } from 'next/headers';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import NextTopLoader from 'nextjs-toploader';
 import { ToastProvider } from '@/components/ui/toast';
-import { Conexao } from '@/components/shell/conexao';
+import { Connection } from '@/components/shell/connection';
 import { ShellGate } from '@/components/shell/shell-gate';
-import { TemaProvider } from '@/components/shell/tema-provider';
+import { ThemeProvider } from '@/components/shell/theme-provider';
 import { ViewportVars } from '@/components/shell/viewport-vars';
 import { PwaRegister } from '@/components/shell/pwa-register';
-import { RolagemAutoOculta } from '@/components/shell/rolagem';
-import { ContasProvider } from '@/lib/contas';
-import { DensidadeProvider } from '@/lib/densidade';
-import { CHAVE_SIDEBAR, LARGURA_MAX, LARGURA_MIN, LARGURA_PADRAO, LARGURA_TRILHO } from '@/lib/sidebar-constantes';
+import { AutoHideScrollbar } from '@/components/shell/scrollbar-autohide';
+import { AccountsProvider } from '@/lib/accounts';
+import { DensityProvider } from '@/lib/density';
+import { SIDEBAR_KEY, MAX_WIDTH, MIN_WIDTH, DEFAULT_WIDTH, RAIL_WIDTH } from '@/lib/sidebar-constants';
 import { SidebarProvider } from '@/lib/sidebar';
 
 const inter = Inter({
@@ -54,8 +54,8 @@ export const viewport: Viewport = {
 };
 
 // Tema, densidade e largura da sidebar aplicados antes do primeiro paint.
-// Os valores vêm de lib/sidebar-constantes para não divergirem do provider.
-const bootstrap = `try{var t=localStorage.getItem('mywallet:tema');var d=t==='dark'||((!t||t==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';var z=localStorage.getItem('mywallet:densidade');if(z==='padrao')z='confortavel';if(!z)z='enxuto';if(z==='compacto'||z==='enxuto')document.documentElement.dataset.densidade=z;try{var sb=localStorage.getItem('${CHAVE_SIDEBAR}');var s=sb?JSON.parse(sb):null;var w=(s&&typeof s.largura==='number'&&isFinite(s.largura))?Math.round(s.largura):${LARGURA_PADRAO};w=Math.min(${LARGURA_MAX},Math.max(${LARGURA_MIN},w));var vw=document.documentElement.clientWidth||innerWidth;var teto=Math.max(${LARGURA_MIN},Math.min(${LARGURA_MAX},Math.round(vw*0.4)));w=Math.min(teto,w);var rec=!!(s&&s.recolhida===true);document.documentElement.dataset.sidebar=rec?'recolhida':'expandida';document.documentElement.style.setProperty('--sb-w',(rec?${LARGURA_TRILHO}:w)+'px')}catch(e){}}catch(e){}`;
+// Os valores vêm de lib/sidebar-constants para não divergirem do provider.
+const bootstrap = `try{var t=localStorage.getItem('mywallet:tema');var d=t==='dark'||((!t||t==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';var z=localStorage.getItem('mywallet:densidade');if(z==='padrao')z='confortavel';if(!z)z='enxuto';if(z==='compacto'||z==='enxuto')document.documentElement.dataset.density=z;try{var sb=localStorage.getItem('${SIDEBAR_KEY}');var s=sb?JSON.parse(sb):null;var w=(s&&typeof s.largura==='number'&&isFinite(s.largura))?Math.round(s.largura):${DEFAULT_WIDTH};w=Math.min(${MAX_WIDTH},Math.max(${MIN_WIDTH},w));var vw=document.documentElement.clientWidth||innerWidth;var cap=Math.max(${MIN_WIDTH},Math.min(${MAX_WIDTH},Math.round(vw*0.4)));w=Math.min(cap,w);var isCollapsed=!!(s&&s.recolhida===true);document.documentElement.dataset.sidebar=isCollapsed?'collapsed':'expanded';document.documentElement.style.setProperty('--sb-w',(isCollapsed?${RAIL_WIDTH}:w)+'px')}catch(e){}}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
@@ -72,20 +72,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className='bg-background-full text-text-primary antialiased'>
         <NextTopLoader color='#3478f6' height={2} showSpinner={false} crawlSpeed={180} speed={240} zIndex={100} />
         <ToastProvider>
-          <Conexao />
-          <ContasProvider>
+          <Connection />
+          <AccountsProvider>
             <Suspense fallback={null}>
-              <DensidadeProvider>
+              <DensityProvider>
                 <SidebarProvider>
                   <ShellGate>{children}</ShellGate>
                 </SidebarProvider>
-              </DensidadeProvider>
+              </DensityProvider>
             </Suspense>
-          </ContasProvider>
+          </AccountsProvider>
           <PwaRegister />
           <ViewportVars />
-          <RolagemAutoOculta />
-          <TemaProvider />
+          <AutoHideScrollbar />
+          <ThemeProvider />
         </ToastProvider>
       </body>
     </html>

@@ -3,23 +3,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircleLinear, CloseCircleLinear, DangerTriangleLinear, InfoCircleLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
-import { ComTooltip } from '@/components/ui/icone-botao';
+import { WithTooltip } from '@/components/ui/icon-button';
 
-type Tom = 'sucesso' | 'erro' | 'info';
-type Acao = { rotulo: string; onClick: () => void };
-type Opcoes = { duracao?: number | null; acao?: Acao };
+type Tone = 'sucesso' | 'erro' | 'info';
+type Action = { label: string; onClick: () => void };
+type Options = { duration?: number | null; action?: Action };
 type Toast = {
   id: number;
-  tom: Tom;
-  texto: string;
-  acao?: Acao;
-  duracao: number | null;
-  inicio: number;
+  tone: Tone;
+  text: string;
+  action?: Action;
+  duration: number | null;
+  startsAt: number;
 };
 
-const DURACAO_PADRAO = 8000;
+const DEFAULT_DURATION = 8000;
 
-const Ctx = createContext<{ mostrar: (texto: string, tom?: Tom, opcoes?: Opcoes) => void } | null>(null);
+const Ctx = createContext<{ show: (text: string, tone?: Tone, options?: Options) => void } | null>(null);
 
 export function useToast() {
   const ctx = useContext(Ctx);
@@ -27,81 +27,81 @@ export function useToast() {
   return ctx;
 }
 
-const ICONE: Record<Tom, typeof CheckCircleLinear> = {
+const ICONS: Record<Tone, typeof CheckCircleLinear> = {
   sucesso: CheckCircleLinear,
   erro: DangerTriangleLinear,
   info: InfoCircleLinear,
 };
 
-const ESTILO: Record<Tom, string> = {
+const STYLE: Record<Tone, string> = {
   sucesso: 'border-state-success-base text-state-success-text',
   erro: 'border-border-error-default text-text-error-primary',
   info: 'border-border-button-default text-text-primary',
 };
 
-function ToastItem({ t, remover }: { t: Toast; remover: (id: number) => void }) {
-  const [restante, setRestante] = useState(t.duracao ?? 0);
-  const Icone = ICONE[t.tom];
+function ToastItem({ t, removeItem }: { t: Toast; removeItem: (id: number) => void }) {
+  const [remaining, setRestante] = useState(t.duration ?? 0);
+  const IconComponent = ICONS[t.tone];
 
   useEffect(() => {
-    if (t.duracao == null) return;
-    const fim = t.inicio + t.duracao;
+    if (t.duration == null) return;
+    const end = t.startsAt + t.duration;
     const tick = () => {
-      const ms = Math.max(0, fim - Date.now());
+      const ms = Math.max(0, end - Date.now());
       setRestante(ms);
-      if (ms <= 0) remover(t.id);
+      if (ms <= 0) removeItem(t.id);
     };
     tick();
     const timer = window.setInterval(tick, 250);
     return () => window.clearInterval(timer);
-  }, [t.id, t.duracao, t.inicio, remover]);
+  }, [t.id, t.duration, t.startsAt, removeItem]);
 
-  const pct = t.duracao ? Math.max(0, Math.min(100, (restante / t.duracao) * 100)) : 100;
-  const segundos = t.duracao != null ? Math.ceil(restante / 1000) : null;
+  const pct = t.duration ? Math.max(0, Math.min(100, (remaining / t.duration) * 100)) : 100;
+  const seconds = t.duration != null ? Math.ceil(remaining / 1000) : null;
 
   return (
     <div
       role='status'
       className={cx(
         'pointer-events-auto relative flex max-w-sm animate-[toast-in_180ms_ease-out] items-start gap-2.5 overflow-hidden rounded-2xl border bg-background-primary-default px-4 pb-4 pt-3.5 text-body-2-regular shadow-xl motion-reduce:animate-none',
-        ESTILO[t.tom],
+        STYLE[t.tone],
       )}
     >
-      <Icone size={18} className='mt-0.5 shrink-0' aria-hidden />
-      <span className='min-w-0 flex-1 text-text-primary'>{t.texto}</span>
+      <IconComponent size={18} className='mt-0.5 shrink-0' aria-hidden />
+      <span className='min-w-0 flex-1 text-text-primary'>{t.text}</span>
 
-      {segundos != null ? (
+      {seconds != null ? (
         <span
           className='mt-0.5 shrink-0 text-caption-1-regular tabular-nums text-text-tertiary'
-          aria-label={`Fecha em ${segundos} segundos`}
-          title={`Fecha em ${segundos} segundos`}
+          aria-label={`Fecha em ${seconds} segundos`}
+          title={`Fecha em ${seconds} segundos`}
         >
-          {segundos}s
+          {seconds}s
         </span>
       ) : null}
 
-      {t.acao ? (
+      {t.action ? (
         <button
           type='button'
-          onClick={() => { t.acao?.onClick(); remover(t.id); }}
+          onClick={() => { t.action?.onClick(); removeItem(t.id); }}
           className='shrink-0 rounded-lg bg-button-primary px-2.5 py-1 text-caption-1-semibold text-text-white'
         >
-          {t.acao.rotulo}
+          {t.action.label}
         </button>
       ) : null}
 
-      <ComTooltip rotulo='Fechar aviso'>
+      <WithTooltip label='Fechar aviso'>
         <button
           type='button'
-          onClick={() => remover(t.id)}
+          onClick={() => removeItem(t.id)}
           aria-label='Fechar aviso'
           className='-me-1 grid size-6 shrink-0 place-items-center rounded-md text-text-tertiary transition hover:bg-background-tertiary-hover hover:text-text-primary'
         >
           <CloseCircleLinear size={16} />
         </button>
-      </ComTooltip>
+      </WithTooltip>
 
-      {t.duracao != null ? (
+      {t.duration != null ? (
         <span
           aria-hidden
           className='absolute inset-x-0 bottom-0 h-0.5 bg-current opacity-40 transition-[width] duration-200 ease-linear'
@@ -116,27 +116,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const seq = useRef(0);
 
-  const remover = useCallback((id: number) => {
-    setToasts((atuais) => atuais.filter((t) => t.id !== id));
+  const removeItem = useCallback((id: number) => {
+    setToasts((currentItems) => currentItems.filter((t) => t.id !== id));
   }, []);
 
-  const mostrar = useCallback((texto: string, tom: Tom = 'info', opcoes?: Opcoes) => {
+  const show = useCallback((text: string, tone: Tone = 'info', options?: Options) => {
     const id = ++seq.current;
-    const duracao = opcoes?.duracao === undefined ? DURACAO_PADRAO : opcoes.duracao;
-    setToasts((atuais) => [...atuais.slice(-2), {
+    const duration = options?.duration === undefined ? DEFAULT_DURATION : options.duration;
+    setToasts((currentItems) => [...currentItems.slice(-2), {
       id,
-      tom,
-      texto,
-      acao: opcoes?.acao,
-      duracao,
-      inicio: Date.now(),
+      tone,
+      text,
+      action: options?.action,
+      duration,
+      startsAt: Date.now(),
     }]);
   }, []);
 
-  const valor = useMemo(() => ({ mostrar }), [mostrar]);
+  const value = useMemo(() => ({ show }), [show]);
 
   return (
-    <Ctx.Provider value={valor}>
+    <Ctx.Provider value={value}>
       {children}
       {/* O `inert` que o React Aria aplica fora de um modal alcança este
           container; a marca de top layer mantém o toast clicável por cima de
@@ -146,7 +146,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         data-react-aria-top-layer='true'
         className='pointer-events-none fixed inset-x-4 top-[max(calc(var(--spacing)*4),env(safe-area-inset-top))] z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:right-6 sm:top-4 sm:items-end'
       >
-        {toasts.map((t) => <ToastItem key={t.id} t={t} remover={remover} />)}
+        {toasts.map((t) => <ToastItem key={t.id} t={t} removeItem={removeItem} />)}
       </div>
     </Ctx.Provider>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { registrarAtualizacao } from '@/lib/atualizar';
+import { registerRefresh } from '@/lib/refresh';
 
 export type Subscription = { table: string; onlyUser?: boolean };
 
@@ -13,21 +13,21 @@ export type Subscription = { table: string; onlyUser?: boolean };
 export function useAutoRefresh(reload: () => void, subscriptions: Subscription[]) {
   const subscriptionsKey = JSON.stringify(subscriptions);
 
-  useEffect(() => registrarAtualizacao(reload), [reload]);
+  useEffect(() => registerRefresh(reload), [reload]);
 
   useEffect(() => {
-    window.addEventListener('mywallet:atualizar-dados', reload);
-    return () => window.removeEventListener('mywallet:atualizar-dados', reload);
+    window.addEventListener('mywallet:refresh-data', reload);
+    return () => window.removeEventListener('mywallet:refresh-data', reload);
   }, [reload]);
 
   useEffect(() => {
-    let cancelado = false;
+    let cancelled = false;
     let debounce: number | undefined;
 
-    const agendar = () => {
+    const schedule = () => {
       window.clearTimeout(debounce);
       debounce = window.setTimeout(() => {
-        if (!cancelado) reload();
+        if (!cancelled) reload();
       }, 700);
     };
 
@@ -37,17 +37,17 @@ export function useAutoRefresh(reload: () => void, subscriptions: Subscription[]
     const channel = supabase.channel(topic);
 
     supabase.auth.getSession().then(({ data }) => {
-      if (cancelado) return;
+      if (cancelled) return;
       const uid = data.session?.user.id;
       for (const { table, onlyUser } of JSON.parse(subscriptionsKey) as Subscription[]) {
         const filter = onlyUser && uid ? { filter: `user_id=eq.${uid}` } : {};
-        channel.on('postgres_changes', { event: '*', schema: 'public', table, ...filter }, agendar);
+        channel.on('postgres_changes', { event: '*', schema: 'public', table, ...filter }, schedule);
       }
       channel.subscribe();
     });
 
     return () => {
-      cancelado = true;
+      cancelled = true;
       window.clearTimeout(debounce);
       void supabase.removeChannel(channel);
     };
@@ -55,17 +55,17 @@ export function useAutoRefresh(reload: () => void, subscriptions: Subscription[]
 
   // Fallback quando o Realtime não estiver disponível.
   useEffect(() => {
-    const atualizar = () => {
+    const refresh = () => {
       if (document.visibilityState !== 'visible') return;
       reload();
     };
-    const timer = window.setInterval(atualizar, 60_000);
-    document.addEventListener('visibilitychange', atualizar);
-    window.addEventListener('focus', atualizar);
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', atualizar);
-      window.removeEventListener('focus', atualizar);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
     };
   }, [reload]);
 }

@@ -1,33 +1,33 @@
-import { FERRAMENTAS, dataOk, executar, txt } from '@/lib/chat-ferramentas';
-import { acessoLiberado, autenticar, erroJson } from '@/lib/api-auth';
-import { chamarDeepSeek, type ConfigDeepSeek } from '@/supabase/functions/_shared/deepseek';
-import type { Bloco } from '@/lib/chat-blocos';
+import { TOOL_DEFINITIONS, isValidDate, execute, txt } from '@/lib/chat-tools';
+import { hasAccess, authenticate, jsonError } from '@/lib/api-auth';
+import { callDeepSeek, type DeepSeekConfig } from '@/supabase/functions/_shared/deepseek';
+import type { Block } from '@/lib/chat-blocks';
 
 export const maxDuration = 60;
 
 
 // limites por usuário (protegem o custo da IA)
-const LIMITE_HORA = 40;
-const LIMITE_DIA = 200;
-const LIMITE_IMAGENS_HORA = 15;
+const HOUR_LIMIT = 40;
+const DAY_LIMIT = 200;
+const HOURLY_IMAGE_LIMIT = 15;
 const MAX_MSG = 2000;
-const MAX_IMAGEM = 1000000;
-const MAX_IMAGENS = 4;
-const MAX_TOTAL_IMAGENS = 3600000;
+const MAX_IMAGE = 1000000;
+const MAX_IMAGES = 4;
+const MAX_TOTAL_IMAGES = 3600000;
 
-const FORA_DO_ESCOPO =
+const OUT_OF_SCOPE =
   'Só posso ajudar com os seus lançamentos do MyWallet e com assuntos sobre criptomoedas. Quer registrar uma operação ou ver como está sua carteira?';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
-type Chamada = { id: string; type: string; function: { name: string; arguments: string } };
-type MsgIA = { role: string; content?: string | unknown[] | null; tool_calls?: Chamada[]; tool_call_id?: string };
+type ToolCall = { id: string; type: string; function: { name: string; arguments: string } };
+type AiMessage = { role: string; content?: string | unknown[] | null; tool_calls?: ToolCall[]; tool_call_id?: string };
 
-function diaSemana(hoje: string) {
-  return new Date(hoje + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long' });
+function weekday(today: string) {
+  return new Date(today + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long' });
 }
 
-function sistema(hoje: string) {
-  return `Você é o assistente do MyWallet, um app pessoal de acompanhamento de criptomoedas e do dinheiro do dia a dia em reais (R$). Hoje é ${hoje} (${diaSemana(hoje)}), formato AAAA-MM-DD.
+function system(today: string) {
+  return `Você é o assistente do MyWallet, um app pessoal de acompanhamento de criptomoedas e do dinheiro do dia a dia em reais (R$). Hoje é ${today} (${weekday(today)}), formato AAAA-MM-DD.
 
 ESCOPO (a regra mais importante)
 Você só trata de: (1) os dados do próprio usuário no MyWallet: compras, vendas, cotações, saldo, lucro e prejuízo, carteira, e as entradas, saídas, transferências e a caixinha do dinheiro (patrimônio); (2) criptomoedas em geral: conceitos, como funcionam, plataformas e corretoras, stablecoins, taxas, termos, noções gerais de tributação de cripto no Brasil e preços atuais (use consultar_preco); (3) como usar o app.
@@ -88,20 +88,20 @@ Quando uma ferramenta gerar um card visual (carteira, cotações ou lançamento)
 }
 
 // Com card na tela, evita paredão de texto: mantém no máximo as 2 primeiras frases.
-function resumoCurto(texto: string): string {
-  const t = texto.trim();
+function shortSummary(text: string): string {
+  const t = text.trim();
   if (t.length <= 280) return t;
-  const frases = t.match(/[^.!?]+[.!?]+/g) ?? [];
-  let saida = '';
-  for (const f of frases.slice(0, 2)) {
-    if ((saida + f).trim().length > 320) break;
-    saida += f;
+  const phrases = t.match(/[^.!?]+[.!?]+/g) ?? [];
+  let expenseValue = '';
+  for (const f of phrases.slice(0, 2)) {
+    if ((expenseValue + f).trim().length > 320) break;
+    expenseValue += f;
   }
-  const curto = saida.trim() || t.slice(0, 280).trim();
-  return curto === t ? curto : `${curto}…`;
+  const short = expenseValue.trim() || t.slice(0, 280).trim();
+  return short === t ? short : `${short}…`;
 }
 
-const ETAPAS: Record<string, string> = {
+const STEPS: Record<string, string> = {
   consultar_carteira: 'Lendo sua carteira…',
   consultar_preco: 'Consultando preços…',
   atualizar_precos: 'Atualizando preços…',
@@ -115,206 +115,206 @@ const ETAPAS: Record<string, string> = {
 
 const ENCODER = new TextEncoder();
 
-function enviarEvento(controller: ReadableStreamDefaultController<Uint8Array>, evento: Record<string, unknown>) {
+function sendEvent(controller: ReadableStreamDefaultController<Uint8Array>, event: Record<string, unknown>) {
   try {
-    controller.enqueue(ENCODER.encode(`data: ${JSON.stringify(evento)}\n\n`));
+    controller.enqueue(ENCODER.encode(`data: ${JSON.stringify(event)}\n\n`));
   } catch {
     // Cliente desconectou.
   }
 }
 
-async function falar(controller: ReadableStreamDefaultController<Uint8Array>, texto: string) {
-  const partes = texto.match(/[\s\S]{1,32}/g) ?? [texto];
-  for (const parte of partes) {
-    enviarEvento(controller, { tipo: 'delta', texto: parte });
+async function speak(controller: ReadableStreamDefaultController<Uint8Array>, text: string) {
+  const pieces = text.match(/[\s\S]{1,32}/g) ?? [text];
+  for (const piece of pieces) {
+    sendEvent(controller, { tipo: 'delta', texto: piece });
     await new Promise((r) => setTimeout(r, 12));
   }
 }
 
-function erroAmigavel(e: unknown): string {
-  const texto = e instanceof Error ? e.message : '';
-  if (/401|sess[ãa]o|jwt/i.test(texto)) return 'Sua sessão expirou. Entre de novo para continuar.';
-  if (/429|limite/i.test(texto)) return texto.includes('limite') ? texto : 'Você atingiu o limite do assistente. Tente de novo mais tarde.';
-  if (/CoinGecko|HTTP 5\d\d|indispon/i.test(texto)) return 'Os preços estão indisponíveis agora. Tente de novo em instantes.';
+function friendlyError(e: unknown): string {
+  const text = e instanceof Error ? e.message : '';
+  if (/401|sess[ãa]o|jwt/i.test(text)) return 'Sua sessão expirou. Entre de novo para continuar.';
+  if (/429|limite/i.test(text)) return text.includes('limite') ? text : 'Você atingiu o limite do assistente. Tente de novo mais tarde.';
+  if (/CoinGecko|HTTP 5\d\d|indispon/i.test(text)) return 'Os preços estão indisponíveis agora. Tente de novo em instantes.';
   return 'Não consegui concluir agora. Tente de novo em instantes.';
 }
 
 export async function GET(req: Request) {
-  const sessao = await autenticar(req);
-  if (!sessao) return erroJson('Sessão inválida. Entre de novo.', 401);
-  const { sb } = sessao;
+  const session = await authenticate(req);
+  if (!session) return jsonError('Sessão inválida. Entre de novo.', 401);
+  const { sb } = session;
 
-  if (!(await acessoLiberado(sb, sessao.userId))) return erroJson('Cadastro aguardando aprovação.', 403);
+  if (!(await hasAccess(sb, session.userId))) return jsonError('Cadastro aguardando aprovação.', 403);
 
-  const agora = Date.now();
-  const umaHora = new Date(agora - 3600000).toISOString();
-  const umDia = new Date(agora - 86400000).toISOString();
+  const now = Date.now();
+  const oneHourAgo = new Date(now - 3600000).toISOString();
+  const oneDayAgo = new Date(now - 86400000).toISOString();
   const [h, d] = await Promise.all([
-    sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', umaHora),
-    sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', umDia),
+    sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', oneHourAgo),
+    sb.from('uso_assistente').select('id', { count: 'exact', head: true }).gte('criado_em', oneDayAgo),
   ]);
-  const consultaImagens = await sb
+  const imageQuery = await sb
     .from('uso_assistente')
     .select('com_imagem, imagens')
-    .gte('criado_em', umaHora);
-  let imagensUsadas = 0;
-  if (consultaImagens.error) {
+    .gte('criado_em', oneHourAgo);
+  let imagesUsed = 0;
+  if (imageQuery.error) {
     const { count } = await sb
       .from('uso_assistente')
       .select('id', { count: 'exact', head: true })
       .eq('com_imagem', true)
-      .gte('criado_em', umaHora);
-    imagensUsadas = count ?? 0;
+      .gte('criado_em', oneHourAgo);
+    imagesUsed = count ?? 0;
   } else {
-    imagensUsadas = (consultaImagens.data ?? []).reduce((soma, linha) => {
-      const n = Number((linha as { imagens?: number }).imagens ?? 0);
-      const comImagem = Boolean((linha as { com_imagem?: boolean }).com_imagem);
-      return soma + (comImagem && n === 0 ? 1 : n);
+    imagesUsed = (imageQuery.data ?? []).reduce((total, row) => {
+      const n = Number((row as { imagens?: number }).imagens ?? 0);
+      const withImage = Boolean((row as { com_imagem?: boolean }).com_imagem);
+      return total + (withImage && n === 0 ? 1 : n);
     }, 0);
   }
 
   return Response.json({
-    hora: { usadas: h.count ?? 0, limite: LIMITE_HORA },
-    dia: { usadas: d.count ?? 0, limite: LIMITE_DIA },
-    imagens: { usadas: imagensUsadas, limite: LIMITE_IMAGENS_HORA },
+    hora: { usadas: h.count ?? 0, limite: HOUR_LIMIT },
+    dia: { usadas: d.count ?? 0, limite: DAY_LIMIT },
+    imagens: { usadas: imagesUsed, limite: HOURLY_IMAGE_LIMIT },
   });
 }
 
-function imagensValidas(body: Record<string, unknown>): { imagens: string[]; invalida: boolean } {
-  const lista: unknown[] = Array.isArray(body.imagens)
+function validImages(body: Record<string, unknown>): { pictures: string[]; hasInvalid: boolean } {
+  const list: unknown[] = Array.isArray(body.imagens)
     ? body.imagens
     : typeof body.imagem === 'string'
       ? [body.imagem]
       : [];
 
-  const validas: string[] = [];
-  let invalida = false;
-  for (const v of lista) {
+  const validList: string[] = [];
+  let hasInvalid = false;
+  for (const v of list) {
     if (typeof v !== 'string'
       || v.length <= 100
-      || v.length >= MAX_IMAGEM
+      || v.length >= MAX_IMAGE
       || !['jpeg', 'png', 'webp', 'gif'].some((t) => v.startsWith(`data:image/${t};base64,`))) {
-      invalida = true;
+      hasInvalid = true;
       continue;
     }
-    validas.push(v);
+    validList.push(v);
   }
-  return { imagens: validas.slice(0, MAX_IMAGENS), invalida };
+  return { pictures: validList.slice(0, MAX_IMAGES), hasInvalid };
 }
 
 export async function POST(req: Request) {
-  const chave = process.env.DEEPSEEK_API_KEY;
-  if (!chave) return erroJson('A IA ainda não foi configurada: falta a variável DEEPSEEK_API_KEY na Vercel.', 503);
-  const deepseek: ConfigDeepSeek = {
-    chave,
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  if (!apiKey) return jsonError('A IA ainda não foi configurada: falta a variável DEEPSEEK_API_KEY na Vercel.', 503);
+  const deepseek: DeepSeekConfig = {
+    apiKey,
     baseUrl: process.env.DEEPSEEK_BASE_URL,
-    modelo: process.env.DEEPSEEK_MODEL,
+    model: process.env.DEEPSEEK_MODEL,
   };
 
-  const sessao = await autenticar(req);
-  if (!sessao) return erroJson('Sessão inválida. Entre de novo.', 401);
-  const { sb, token, userId: uid } = sessao;
+  const session = await authenticate(req);
+  if (!session) return jsonError('Sessão inválida. Entre de novo.', 401);
+  const { sb, token, userId: uid } = session;
 
-  if (!(await acessoLiberado(sb, uid))) return erroJson('Cadastro aguardando aprovação.', 403);
+  if (!(await hasAccess(sb, uid))) return jsonError('Cadastro aguardando aprovação.', 403);
 
   const body = (await req.json().catch(() => ({}))) ?? {};
-  const hoje: string = typeof body.hoje === 'string' && dataOk(body.hoje) ? body.hoje : new Date().toISOString().slice(0, 10);
+  const today: string = typeof body.hoje === 'string' && isValidDate(body.hoje) ? body.hoje : new Date().toISOString().slice(0, 10);
 
   // confirmação de um card de lançamento: grava direto, sem chamar a IA
-  const confirmacao = body.confirmacao;
-  if (confirmacao && typeof confirmacao === 'object') {
-    const c = confirmacao as Record<string, unknown>;
-    const operacao = txt(c.operacao).toLowerCase();
-    const nomeFerramenta = operacao === 'compra' ? 'registrar_compra' : operacao === 'venda' ? 'registrar_venda' : operacao === 'ganho' ? 'registrar_ganho' : '';
-    if (!nomeFerramenta) return Response.json({ erro: 'Confirmação inválida.' }, { status: 400 });
-    const entrada: Record<string, unknown> = {
+  const confirmation = body.confirmacao;
+  if (confirmation && typeof confirmation === 'object') {
+    const c = confirmation as Record<string, unknown>;
+    const operation = txt(c.operacao).toLowerCase();
+    const toolName = operation === 'compra' ? 'registrar_compra' : operation === 'venda' ? 'registrar_venda' : operation === 'ganho' ? 'registrar_ganho' : '';
+    if (!toolName) return Response.json({ erro: 'Confirmação inválida.' }, { status: 400 });
+    const entryValue: Record<string, unknown> = {
       simbolo: c.simbolo,
       plataforma: c.plataforma,
       data: c.data,
       quantidade: c.quantidade,
       cotacao: c.cotacao,
-      taxa: operacao === 'ganho' ? 0 : Number(c.taxa ?? 0),
+      taxa: operation === 'ganho' ? 0 : Number(c.taxa ?? 0),
     };
-    const confirmacaoId = txt(c.id);
-    if (confirmacaoId) entrada.confirmacao_id = confirmacaoId;
-    if (operacao === 'compra') entrada.valor_investido = c.valor;
-    else if (operacao === 'venda') entrada.valor_recebido = c.valor;
-    else entrada.valor = c.valor;
-    if (operacao === 'venda' && Number(c.taxa ?? 0) >= Number(c.valor)) {
+    const confirmationId = txt(c.id);
+    if (confirmationId) entryValue.confirmacao_id = confirmationId;
+    if (operation === 'compra') entryValue.valor_investido = c.valor;
+    else if (operation === 'venda') entryValue.valor_recebido = c.valor;
+    else entryValue.valor = c.valor;
+    if (operation === 'venda' && Number(c.taxa ?? 0) >= Number(c.valor)) {
       return Response.json({ erro: 'A taxa não pode ser maior ou igual ao valor da venda.' }, { status: 400 });
     }
-    if (confirmacaoId) {
-      const { data: existente } = await sb
+    if (confirmationId) {
+      const { data: existing } = await sb
         .from('lancamentos')
         .select('id')
-        .eq('confirmacao_id', confirmacaoId)
+        .eq('confirmacao_id', confirmationId)
         .maybeSingle();
-      if (existente) {
+      if (existing) {
         return Response.json({ resposta: 'Este lançamento já foi confirmado.', mudou: false, jaConfirmado: true });
       }
     }
-    const res = await executar(sb, uid, nomeFerramenta, entrada, hoje, token);
-    return Response.json({ resposta: res.texto, mudou: res.mudou ?? false, ...(res.ui ? { ui: res.ui } : {}) });
+    const res = await execute(sb, uid, toolName, entryValue, today, token);
+    return Response.json({ resposta: res.text, mudou: res.changed ?? false, ...(res.ui ? { ui: res.ui } : {}) });
   }
 
-  const { imagens, invalida } = imagensValidas(body as Record<string, unknown>);
-  if (invalida) {
+  const { pictures, hasInvalid } = validImages(body as Record<string, unknown>);
+  if (hasInvalid) {
     return Response.json(
       { erro: 'Uma das imagens não pôde ser lida. Tente outra foto ou um print.' },
       { status: 400 },
     );
   }
-  if (imagens.reduce((soma, img) => soma + img.length, 0) > MAX_TOTAL_IMAGENS) {
+  if (pictures.reduce((total, img) => total + img.length, 0) > MAX_TOTAL_IMAGES) {
     return Response.json(
       { erro: 'As imagens estão muito grandes. Tente outra foto ou envie menos imagens.' },
       { status: 413 },
     );
   }
 
-  const recebidas: Msg[] = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
-  const resumoAnterior = typeof body.resumo === 'string' ? body.resumo.slice(0, 2000) : '';
-  const historico = recebidas
+  const received: Msg[] = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
+  const previousSummary = typeof body.resumo === 'string' ? body.resumo.slice(0, 2000) : '';
+  const history = received
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MSG) }));
-  while (historico.length && historico[0].role !== 'user') historico.shift();
-  if (!historico.length) return Response.json({ erro: 'Mensagem vazia.' }, { status: 400 });
-  if (historico[historico.length - 1].role !== 'user') return Response.json({ erro: 'Mensagem inválida.' }, { status: 400 });
+  while (history.length && history[0].role !== 'user') history.shift();
+  if (!history.length) return Response.json({ erro: 'Mensagem vazia.' }, { status: 400 });
+  if (history[history.length - 1].role !== 'user') return Response.json({ erro: 'Mensagem inválida.' }, { status: 400 });
 
   // limite de uso por usuário (atômico, com advisory lock no banco)
-  let rpcUso = await sb.rpc('registrar_uso_assistente', {
-    p_imagem: imagens.length > 0,
-    p_imagens: imagens.length,
+  let usageRpc = await sb.rpc('registrar_uso_assistente', {
+    p_imagem: pictures.length > 0,
+    p_imagens: pictures.length,
   });
-  const codigoErro = rpcUso.error?.code;
-  if (codigoErro === 'PGRST202' || codigoErro === 'PGRST203' || codigoErro === '42883') {
-    rpcUso = await sb.rpc('registrar_uso_assistente', { p_imagem: imagens.length > 0 });
+  const errorCode = usageRpc.error?.code;
+  if (errorCode === 'PGRST202' || errorCode === 'PGRST203' || errorCode === '42883') {
+    usageRpc = await sb.rpc('registrar_uso_assistente', { p_imagem: pictures.length > 0 });
   }
-  const { data: uso, error: eUso } = rpcUso;
-  if (eUso) return Response.json({ erro: 'Não consegui registrar o uso do assistente. Tente de novo.' }, { status: 500 });
-  const erroUso = (uso as { erro?: string } | null)?.erro;
-  if (erroUso === 'hora') {
+  const { data: usage, error: usageFailure } = usageRpc;
+  if (usageFailure) return Response.json({ erro: 'Não consegui registrar o uso do assistente. Tente de novo.' }, { status: 500 });
+  const usageError = (usage as { erro?: string } | null)?.erro;
+  if (usageError === 'hora') {
     return Response.json({ erro: 'Você chegou ao limite de mensagens por hora no assistente. Tente de novo daqui a pouco.' }, { status: 429 });
   }
-  if (erroUso === 'dia') {
+  if (usageError === 'dia') {
     return Response.json({ erro: 'Você chegou ao limite diário de mensagens no assistente. Volte amanhã.' }, { status: 429 });
   }
-  if (erroUso === 'imagens') {
+  if (usageError === 'imagens') {
     return Response.json({ erro: 'Você chegou ao limite de imagens por hora. Tente de novo mais tarde ou digite os dados.' }, { status: 429 });
   }
-  if (erroUso) {
+  if (usageError) {
     return Response.json({ erro: 'Sessão inválida. Entre de novo.' }, { status: 401 });
   }
 
-  const ultimo = historico.length - 1;
-  const msgs: MsgIA[] = [
-    { role: 'system', content: sistema(hoje) },
-    ...(resumoAnterior ? [{ role: 'system', content: `Resumo da conversa anterior (contexto auxiliar): ${resumoAnterior}` }] : []),
-    ...historico.map((m, i) => ({
+  const last = history.length - 1;
+  const msgs: AiMessage[] = [
+    { role: 'system', content: system(today) },
+    ...(previousSummary ? [{ role: 'system', content: `Resumo da conversa anterior (contexto auxiliar): ${previousSummary}` }] : []),
+    ...history.map((m, i) => ({
       role: m.role,
-      content: i === ultimo && imagens.length
+      content: i === last && pictures.length
         ? [
             { type: 'text', text: m.content },
-            ...imagens.map((url) => ({ type: 'image_url', image_url: { url } })),
+            ...pictures.map((url) => ({ type: 'image_url', image_url: { url } })),
           ]
         : m.content,
     })),
@@ -322,23 +322,23 @@ export async function POST(req: Request) {
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      let mudou = false;
-      const blocos: Bloco[] = [];
+      let changed = false;
+      const blocks: Block[] = [];
 
-      const finalizar = async (texto: string) => {
-        const resposta = blocos.length ? resumoCurto(texto) : texto;
-        await falar(controller, resposta);
-        enviarEvento(controller, { tipo: 'fim', resposta, mudou, ...(blocos.length ? { ui: blocos } : {}) });
+      const finalize = async (text: string) => {
+        const reply = blocks.length ? shortSummary(text) : text;
+        await speak(controller, reply);
+        sendEvent(controller, { tipo: 'fim', resposta: reply, mudou: changed, ...(blocks.length ? { ui: blocks } : {}) });
         try { controller.close(); } catch { /* já fechado */ }
       };
 
       try {
-        enviarEvento(controller, { tipo: 'etapa', texto: 'Pensando…' });
+        sendEvent(controller, { tipo: 'etapa', texto: 'Pensando…' });
 
         for (let i = 0; i < 16; i++) {
           if (req.signal.aborted) { try { controller.close(); } catch {} return; }
-          const r = await chamarDeepSeek(deepseek, {
-            messages: msgs, tools: FERRAMENTAS, temperature: 0, max_tokens: 1024,
+          const r = await callDeepSeek(deepseek, {
+            messages: msgs, tools: TOOL_DEFINITIONS, temperature: 0, max_tokens: 1024,
           });
           if (!r.ok) {
             const t = await r.text();
@@ -349,46 +349,46 @@ export async function POST(req: Request) {
           const m = j.choices?.[0]?.message;
           if (!m) throw new Error('IA indisponível');
 
-          const chamadas: Chamada[] = m.tool_calls ?? [];
-          if (!chamadas.length) {
-            await finalizar(String(m.content ?? '').trim() || 'Pronto.');
+          const toolCalls: ToolCall[] = m.tool_calls ?? [];
+          if (!toolCalls.length) {
+            await finalize(String(m.content ?? '').trim() || 'Pronto.');
             return;
           }
 
-          if (chamadas.some((c) => c.function.name === 'fora_do_escopo')) {
-            await finalizar(FORA_DO_ESCOPO);
+          if (toolCalls.some((c) => c.function.name === 'fora_do_escopo')) {
+            await finalize(OUT_OF_SCOPE);
             return;
           }
 
-          msgs.push({ role: 'assistant', content: m.content ?? '', tool_calls: chamadas });
-          for (const c of chamadas) {
+          msgs.push({ role: 'assistant', content: m.content ?? '', tool_calls: toolCalls });
+          for (const c of toolCalls) {
             if (req.signal.aborted) { try { controller.close(); } catch {} return; }
-            enviarEvento(controller, { tipo: 'etapa', texto: ETAPAS[c.function.name] ?? 'Consultando…' });
+            sendEvent(controller, { tipo: 'etapa', texto: STEPS[c.function.name] ?? 'Consultando…' });
             let args: Record<string, unknown> = {};
-            let texto: string;
+            let text: string;
             try {
               args = JSON.parse(c.function.arguments || '{}');
-              const res = await executar(sb, uid, c.function.name, args, hoje, token);
-              if (res.mudou) mudou = true;
-              if (res.ui) blocos.push(...res.ui);
-              texto = res.texto;
+              const res = await execute(sb, uid, c.function.name, args, today, token);
+              if (res.changed) changed = true;
+              if (res.ui) blocks.push(...res.ui);
+              text = res.text;
             } catch {
-              texto = 'Argumentos invalidos na chamada da ferramenta.';
+              text = 'Argumentos invalidos na chamada da ferramenta.';
             }
-            msgs.push({ role: 'tool', tool_call_id: c.id, content: texto });
+            msgs.push({ role: 'tool', tool_call_id: c.id, content: text });
           }
         }
 
         // esgotou as rodadas: tenta um resumo final sem ferramentas
         try {
-          const r = await chamarDeepSeek(deepseek, {
+          const r = await callDeepSeek(deepseek, {
             messages: msgs, temperature: 0, max_tokens: 300, tool_choice: 'none',
           });
           if (r.ok) {
             const j = await r.json();
             const t = String(j.choices?.[0]?.message?.content ?? '').trim();
             if (t) {
-              await finalizar(t);
+              await finalize(t);
               return;
             }
           }
@@ -396,14 +396,14 @@ export async function POST(req: Request) {
           // segue para o fallback abaixo
         }
 
-        if (mudou || blocos.length) {
-          await finalizar('As operações foram registradas, mas não consegui montar o resumo. Confira o painel.');
+        if (changed || blocks.length) {
+          await finalize('As operações foram registradas, mas não consegui montar o resumo. Confira o painel.');
           return;
         }
-        await finalizar('Não consegui concluir. Tente de novo.');
+        await finalize('Não consegui concluir. Tente de novo.');
       } catch (e) {
         console.error('chat:', e);
-        enviarEvento(controller, { tipo: 'erro', mensagem: erroAmigavel(e) });
+        sendEvent(controller, { tipo: 'erro', mensagem: friendlyError(e) });
         try { controller.close(); } catch { /* já fechado */ }
       }
     },

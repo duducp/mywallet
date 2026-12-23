@@ -7,10 +7,10 @@ export const admin = createClient(
 );
 
 // Segredos ficam criptografados no Vault; a RPC é exclusiva da service role.
-export async function getAppSecret(nome: string): Promise<string | null> {
-  const { data, error } = await admin.rpc('get_app_secret', { p_nome: nome });
+export async function getAppSecret(name: string): Promise<string | null> {
+  const { data, error } = await admin.rpc('get_app_secret', { p_nome: name });
   if (error) {
-    console.error('get_app_secret', nome, error.message);
+    console.error('get_app_secret', name, error.message);
     return null;
   }
   return typeof data === 'string' ? data : null;

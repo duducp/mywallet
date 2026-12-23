@@ -3,45 +3,45 @@ import { supabase } from '@/lib/supabase';
 import type { FinancialEntry } from '@/lib/finance';
 import { clearFinanceCache } from '@/lib/finance-cache';
 
-const normalizar = (linha: Record<string, unknown>): FinancialEntry => ({
-  ...(linha as unknown as FinancialEntry),
-  amount: Number(linha.amount),
+const normalize = (row: Record<string, unknown>): FinancialEntry => ({
+  ...(row as unknown as FinancialEntry),
+  amount: Number(row.amount),
 });
 
 // O resumo do mês precisa do histórico completo, então busca em páginas.
-export async function fetchFinancialEntries(cliente: SupabaseClient = supabase): Promise<FinancialEntry[]> {
-  const todas: FinancialEntry[] = [];
+export async function fetchFinancialEntries(client: SupabaseClient = supabase): Promise<FinancialEntry[]> {
+  const allItems: FinancialEntry[] = [];
   for (let de = 0; ; de += 1000) {
-    const { data, error } = await cliente
+    const { data, error } = await client
       .from('financial_entries').select('*')
       .order('occurred_on', { ascending: false })
       .order('created_at', { ascending: false })
       .range(de, de + 999);
     if (error) throw new Error(error.message);
-    todas.push(...(data ?? []).map(normalizar));
+    allItems.push(...(data ?? []).map(normalize));
     if (!data || data.length < 1000) break;
   }
-  return todas;
+  return allItems;
 }
 
 /** Uma movimentação isolada: o formulário de edição não precisa da lista inteira. */
-export async function fetchFinancialEntry(id: string, cliente: SupabaseClient = supabase): Promise<FinancialEntry | null> {
-  const { data, error } = await cliente
+export async function fetchFinancialEntry(id: string, client: SupabaseClient = supabase): Promise<FinancialEntry | null> {
+  const { data, error } = await client
     .from('financial_entries').select('*').eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? normalizar(data) : null;
+  return data ? normalize(data) : null;
 }
 
 /** Contas já usadas, para as sugestões do formulário. */
-export async function fetchFinancialAccounts(cliente: SupabaseClient = supabase): Promise<string[]> {
-  const { data, error } = await cliente
+export async function fetchFinancialAccounts(client: SupabaseClient = supabase): Promise<string[]> {
+  const { data, error } = await client
     .from('financial_entries').select('account, account_to')
     .limit(500);
   if (error) throw new Error(error.message);
-  const contas = (data ?? [])
-    .flatMap((linha) => [linha.account, linha.account_to])
-    .filter((conta): conta is string => typeof conta === 'string' && conta.trim() !== '');
-  return [...new Set(contas)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const accounts = (data ?? [])
+    .flatMap((row) => [row.account, row.account_to])
+    .filter((account): account is string => typeof account === 'string' && account.trim() !== '');
+  return [...new Set(accounts)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
 /** Campos gravados de uma movimentação; id e created_at vêm do banco. */
@@ -51,23 +51,23 @@ export type FinancialEntryInput = Omit<FinancialEntry, 'id' | 'created_at' | 'ac
 
 // Toda escrita limpa o cache: a próxima tela (Home, Carteira) precisa buscar
 // de novo, e o realtime não alcança telas desmontadas.
-async function gravar<T>(operacao: PromiseLike<{ error: { message: string } | null; data?: T }>) {
-  const { error } = await operacao;
+async function write<T>(operation: PromiseLike<{ error: { message: string } | null; data?: T }>) {
+  const { error } = await operation;
   if (error) throw new Error(error.message);
   clearFinanceCache();
 }
 
 /** Cria a movimentação ou, com `id`, atualiza a existente. */
-export function saveFinancialEntry(dados: FinancialEntryInput, id?: string): Promise<void> {
-  return gravar(id
-    ? supabase.from('financial_entries').update(dados).eq('id', id)
-    : supabase.from('financial_entries').insert(dados));
+export function saveFinancialEntry(payloadData: FinancialEntryInput, id?: string): Promise<void> {
+  return write(id
+    ? supabase.from('financial_entries').update(payloadData).eq('id', id)
+    : supabase.from('financial_entries').insert(payloadData));
 }
 
 export function updateFinancialEntryDescription(id: string, description: string): Promise<void> {
-  return gravar(supabase.from('financial_entries').update({ description }).eq('id', id));
+  return write(supabase.from('financial_entries').update({ description }).eq('id', id));
 }
 
 export function deleteFinancialEntry(id: string): Promise<void> {
-  return gravar(supabase.from('financial_entries').delete().eq('id', id));
+  return write(supabase.from('financial_entries').delete().eq('id', id));
 }

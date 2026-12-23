@@ -2,7 +2,7 @@ export type BrandContext = 'account' | 'platform';
 
 export type Brand = {
   name: string;
-  /** Arquivo em `public/marcas/<slug>.png`. */
+  /** Arquivo em `public/brands/<slug>.png`. */
   slug: string;
   contexts: BrandContext[];
   aliases?: string[];
@@ -10,7 +10,7 @@ export type Brand = {
 
 /**
  * Bancos, fintechs e plataformas de cripto oferecidos como sugestão nos campos
- * Conta e Plataforma. Os ícones são locais (`public/marcas`), com fallback de
+ * Conta e Plataforma. Os ícones são locais (`public/brands`), com fallback de
  * iniciais quando o nome é livre.
  */
 export const BRANDS: Brand[] = [
@@ -56,7 +56,7 @@ export const BRANDS: Brand[] = [
 ];
 
 /** Chave de comparação: sem acento, caixa baixa e só letras/números. */
-export const brandKey = (valor: string) => valor
+export const brandKey = (value: string) => value
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '')
   .toLowerCase()
@@ -66,11 +66,11 @@ export function brandsFor(context: BrandContext): Brand[] {
   return BRANDS.filter((brand) => brand.contexts.includes(context));
 }
 
-export function brandByName(nome: string): Brand | undefined {
-  const alvo = brandKey(nome);
-  if (!alvo) return undefined;
+export function brandByName(name: string): Brand | undefined {
+  const target = brandKey(name);
+  if (!target) return undefined;
   return BRANDS.find((brand) =>
-    [brand.name, ...(brand.aliases ?? [])].some((variacao) => brandKey(variacao) === alvo),
+    [brand.name, ...(brand.aliases ?? [])].some((variation) => brandKey(variation) === target),
   );
 }
 
@@ -79,9 +79,9 @@ export function brandByName(nome: string): Brand | undefined {
  * primeiro, depois o catálogo, sem repetir a mesma marca com grafias
  * diferentes (a chave é `brandKey`).
  */
-export function opcoesDeMarca(usadas: string[], catalogo: Brand[]): { value: string; label: string; brand: string }[] {
-  const porNome = new Map<string, { value: string; label: string; brand: string }>();
-  for (const nome of usadas) porNome.set(brandKey(nome), { value: nome, label: nome, brand: nome });
-  for (const brand of catalogo) porNome.set(brandKey(brand.name), { value: brand.name, label: brand.name, brand: brand.name });
-  return [...porNome.values()];
+export function brandOptions(used: string[], catalog: Brand[]): { value: string; label: string; brand: string }[] {
+  const byName = new Map<string, { value: string; label: string; brand: string }>();
+  for (const name of used) byName.set(brandKey(name), { value: name, label: name, brand: name });
+  for (const brand of catalog) byName.set(brandKey(brand.name), { value: brand.name, label: brand.name, brand: brand.name });
+  return [...byName.values()];
 }

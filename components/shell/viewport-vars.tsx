@@ -10,77 +10,77 @@ export function ViewportVars() {
     const vv = window.visualViewport;
     if (!vv) return;
 
-    let focoTimer = 0;
+    let focusTimer = 0;
     let resizeTimer = 0;
 
-    const aplicar = () => {
+    const apply = () => {
       if (vv.height <= 0) return;
-      const raiz = document.documentElement;
-      raiz.style.setProperty('--vv-height', `${vv.height}px`);
-      raiz.style.setProperty('--vv-top', `${vv.offsetTop}px`);
+      const rootEl = document.documentElement;
+      rootEl.style.setProperty('--vv-height', `${vv.height}px`);
+      rootEl.style.setProperty('--vv-top', `${vv.offsetTop}px`);
       // Diferença entre o layout e o viewport visível. Só conta como teclado
       // acima de um limite para não confundir com a barra de endereço do iOS.
-      const sobra = window.innerHeight - vv.height - vv.offsetTop;
-      const teclado = sobra > 120;
-      raiz.style.setProperty('--vv-keyboard', `${teclado ? sobra : 0}px`);
+      const leftover = window.innerHeight - vv.height - vv.offsetTop;
+      const keyboard = leftover > 120;
+      rootEl.style.setProperty('--vv-keyboard', `${keyboard ? leftover : 0}px`);
       // O CSS esconde a barra fixa dos formulários enquanto a pessoa digita.
-      if (teclado) raiz.dataset.keyboard = 'true';
-      else delete raiz.dataset.keyboard;
+      if (keyboard) rootEl.dataset.keyboard = 'true';
+      else delete rootEl.dataset.keyboard;
     };
 
     // O overlay do formulário é a área que rola. Com o teclado aberto, o campo
     // focado no fim da tela ficaria atrás dele se o navegador não rolasse.
-    const rolarCampo = () => {
+    const scrollField = () => {
       if (!window.matchMedia('(max-width: 1023px)').matches) return;
-      const campo = document.activeElement;
-      if (!(campo instanceof HTMLElement) || !campo.matches('input, textarea, select')) return;
-      const area = campo.closest('.tela-app');
+      const field = document.activeElement;
+      if (!(field instanceof HTMLElement) || !field.matches('input, textarea, select')) return;
+      const area = field.closest('.app-screen');
       if (!(area instanceof HTMLElement)) return;
 
-      const campoBox = campo.getBoundingClientRect();
+      const fieldBox = field.getBoundingClientRect();
       const areaBox = area.getBoundingClientRect();
-      const margem = 24;
-      const visivel = campoBox.top >= areaBox.top + margem && campoBox.bottom <= areaBox.bottom - margem;
-      if (visivel) return;
+      const margin = 24;
+      const visible = fieldBox.top >= areaBox.top + margin && fieldBox.bottom <= areaBox.bottom - margin;
+      if (visible) return;
 
-      const alvo = area.scrollTop + (campoBox.top - areaBox.top) - (area.clientHeight - campoBox.height) / 2;
-      const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      area.scrollTo({ top: Math.max(0, alvo), behavior: reduzir ? 'auto' : 'smooth' });
+      const target = area.scrollTop + (fieldBox.top - areaBox.top) - (area.clientHeight - fieldBox.height) / 2;
+      const shrink = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      area.scrollTo({ top: Math.max(0, target), behavior: shrink ? 'auto' : 'smooth' });
     };
 
-    const agendarRolagem = (atraso: number) => {
-      window.clearTimeout(focoTimer);
-      focoTimer = window.setTimeout(rolarCampo, atraso);
+    const scheduleScroll = (delay: number) => {
+      window.clearTimeout(focusTimer);
+      focusTimer = window.setTimeout(scrollField, delay);
     };
 
-    const aoFocar = (event: FocusEvent) => {
-      const alvo = event.target;
-      if (!(alvo instanceof HTMLElement) || !alvo.matches('input, textarea, select')) return;
-      if (!alvo.closest('.tela-app')) return;
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.matches('input, textarea, select')) return;
+      if (!target.closest('.app-screen')) return;
       // Espera o teclado terminar de encolher o viewport antes de rolar.
-      agendarRolagem(350);
+      scheduleScroll(350);
     };
 
-    const aoRedimensionar = () => {
-      aplicar();
+    const onResize = () => {
+      apply();
       if (document.documentElement.dataset.keyboard) {
         window.clearTimeout(resizeTimer);
-        resizeTimer = window.setTimeout(rolarCampo, 180);
+        resizeTimer = window.setTimeout(scrollField, 180);
       }
     };
 
-    aplicar();
-    vv.addEventListener('resize', aoRedimensionar);
-    vv.addEventListener('scroll', aplicar);
-    window.addEventListener('orientationchange', aplicar);
-    document.addEventListener('focusin', aoFocar);
+    apply();
+    vv.addEventListener('resize', onResize);
+    vv.addEventListener('scroll', apply);
+    window.addEventListener('orientationchange', apply);
+    document.addEventListener('focusin', onFocusIn);
     return () => {
-      window.clearTimeout(focoTimer);
+      window.clearTimeout(focusTimer);
       window.clearTimeout(resizeTimer);
-      vv.removeEventListener('resize', aoRedimensionar);
-      vv.removeEventListener('scroll', aplicar);
-      window.removeEventListener('orientationchange', aplicar);
-      document.removeEventListener('focusin', aoFocar);
+      vv.removeEventListener('resize', onResize);
+      vv.removeEventListener('scroll', apply);
+      window.removeEventListener('orientationchange', apply);
+      document.removeEventListener('focusin', onFocusIn);
     };
   }, []);
 

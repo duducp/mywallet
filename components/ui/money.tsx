@@ -1,106 +1,106 @@
 'use client';
 
 import { cx } from '@/utils/cx';
-import { useValores } from '@/lib/privacidade';
-import { Mascaravel, useEspiar } from '@/components/ui/valor';
+import { useValues } from '@/lib/privacy';
+import { Maskable, usePeek } from '@/components/ui/masked-value';
 
 /** Cor de uma variação: verde sobe, vermelho cai, `neutro` quando zero. */
-export function tomVariacao(valor: number, neutro = 'text-text-secondary') {
-  return valor > 0 ? 'text-state-success-text' : valor < 0 ? 'text-text-error-primary' : neutro;
+export function changeTone(value: number, neutral = 'text-text-secondary') {
+  return value > 0 ? 'text-state-success-text' : value < 0 ? 'text-text-error-primary' : neutral;
 }
 
-export function Money({ valor, tom = 'auto', className }: {
-  valor: number | null;
-  tom?: 'auto' | 'neutro' | 'sucesso' | 'erro';
+export function Money({ value, tone = 'auto', className }: {
+  value: number | null;
+  tone?: 'auto' | 'neutro' | 'sucesso' | 'erro';
   className?: string;
 }) {
-  const { oculto, brl, brlMercado } = useValores();
+  const { hidden, brl, marketBrl } = useValues();
   // Só há máscara (e gesto) quando existir valor real para esconder.
-  const mascaravel = oculto && valor != null && Number.isFinite(valor);
-  const { espiando, props } = useEspiar(mascaravel);
-  const mascarado = mascaravel && !espiando;
+  const maskable = hidden && value != null && Number.isFinite(value);
+  const { peeking, props } = usePeek(maskable);
+  const masked = maskable && !peeking;
   // Oculto: sempre neutro para não vazar o sinal (lucro/prejuízo). Mesmo
   // espiando, mantém neutro para evitar um flash de cor.
-  const cor = oculto || tom === 'neutro'
+  const color = hidden || tone === 'neutro'
     ? 'text-text-primary'
-    : tom === 'sucesso'
+    : tone === 'sucesso'
       ? 'text-state-success-text'
-      : tom === 'erro'
+      : tone === 'erro'
         ? 'text-text-error-primary'
-        : valor == null
+        : value == null
           ? 'text-text-primary'
-          : valor > 0
+          : value > 0
             ? 'text-state-success-text'
-            : valor < 0
+            : value < 0
               ? 'text-text-error-primary'
               : 'text-text-secondary';
 
   return (
-    <Mascaravel
-      mascaravel={mascaravel}
-      mascarado={mascarado}
+    <Maskable
+      maskable={maskable}
+      masked={masked}
       props={props}
-      rotulo='Valor oculto'
-      className={cx(cor, className)}
+      label='Valor oculto'
+      className={cx(color, className)}
     >
-      {espiando ? brlMercado(valor) : brl(valor)}
-    </Mascaravel>
+      {peeking ? marketBrl(value) : brl(value)}
+    </Maskable>
   );
 }
 
-export function Delta({ valor, className }: { valor: number | null; className?: string }) {
-  const { oculto, pct, pctMercado } = useValores();
-  const mascaravel = oculto && valor != null && Number.isFinite(valor);
-  const { espiando, props } = useEspiar(mascaravel);
-  if (valor == null) return <span className={cx('text-text-tertiary', className)}>-</span>;
-  const mascarado = mascaravel && !espiando;
+export function Delta({ value, className }: { value: number | null; className?: string }) {
+  const { hidden, pct, marketPct } = useValues();
+  const maskable = hidden && value != null && Number.isFinite(value);
+  const { peeking, props } = usePeek(maskable);
+  if (value == null) return <span className={cx('text-text-tertiary', className)}>-</span>;
+  const masked = maskable && !peeking;
   return (
-    <Mascaravel
-      mascaravel={mascaravel}
-      mascarado={mascarado}
+    <Maskable
+      maskable={maskable}
+      masked={masked}
       props={props}
-      rotulo='Percentual oculto'
+      label='Percentual oculto'
       className={cx(
-        oculto ? 'text-text-primary' : tomVariacao(valor),
+        hidden ? 'text-text-primary' : changeTone(value),
         className,
       )}
     >
-      {espiando ? pctMercado(valor) : pct(valor)}
-    </Mascaravel>
+      {peeking ? marketPct(value) : pct(value)}
+    </Maskable>
   );
 }
 
-export function DeltaPill({ valor, className }: { valor: number | null; className?: string }) {
-  const { oculto, pct, pctMercado } = useValores();
-  const mascaravel = oculto && valor != null && Number.isFinite(valor);
-  const { espiando, props } = useEspiar(mascaravel);
+export function DeltaPill({ value, className }: { value: number | null; className?: string }) {
+  const { hidden, pct, marketPct } = useValues();
+  const maskable = hidden && value != null && Number.isFinite(value);
+  const { peeking, props } = usePeek(maskable);
 
-  if (valor == null) {
+  if (value == null) {
     return <span className={cx('inline-flex rounded-full border border-border-button-default bg-background-tertiary-default px-2 py-0.5 text-caption-1-semibold text-text-tertiary', className)}>-</span>;
   }
 
-  const positivo = valor > 0;
-  const neutro = valor === 0;
-  const mascarado = mascaravel && !espiando;
+  const positive = value > 0;
+  const neutral = value === 0;
+  const masked = maskable && !peeking;
   return (
-    <Mascaravel
-      mascaravel={mascaravel}
-      mascarado={mascarado}
+    <Maskable
+      maskable={maskable}
+      masked={masked}
       props={props}
-      rotulo='Percentual oculto'
+      label='Percentual oculto'
       className={cx(
         'inline-flex items-center rounded-full px-2 py-0.5 text-caption-1-semibold',
-        oculto
+        hidden
           ? 'border border-border-button-default bg-background-tertiary-default text-text-primary'
-          : neutro
+          : neutral
             ? 'border border-border-button-default bg-background-tertiary-default text-text-secondary'
-            : positivo
+            : positive
               ? 'bg-state-success-base text-state-success-text'
               : 'bg-background-tertiary-error text-text-error-primary',
         className,
       )}
     >
-      {espiando ? pctMercado(valor) : pct(valor)}
-    </Mascaravel>
+      {peeking ? marketPct(value) : pct(value)}
+    </Maskable>
   );
 }
