@@ -1,11 +1,12 @@
-import { calcularCarteira, EPS } from './carteira.ts';
-import { MOEDAS, mercado, resolverId } from '../_shared/coingecko.ts';
+import { calcularCarteira, EPS, normalizarLancamento, resumoCarteira, type Cotacao, type Lancamento } from '../_shared/dominio/carteira.ts';
+import { categoryLabel, currentMonth, isCaixinha, monthKey, monthLabel, shiftMonth } from '../_shared/dominio/financas.ts';
+import { MOEDAS } from '../_shared/dominio/moedas.ts';
+import { mercado, resolverId } from '../_shared/coingecko.ts';
 import { admin, getAppSecret } from '../_shared/supabase.ts';
 import { cors, json } from '../_shared/http.ts';
-import type { AnaliseMercado, AtivoAnalise, Cotacao, DestaqueCripto, DestaqueDinheiro, DinheiroAnalise, Lancamento, Risco, SaudeDinheiro, Sugestao, Tendencia } from './tipos.ts';
+import { chamarDeepSeek } from '../_shared/deepseek.ts';
+import type { AnaliseMercado, AtivoAnalise, DestaqueCripto, DestaqueDinheiro, DinheiroAnalise, Risco, SaudeDinheiro, Sugestao, Tendencia } from '../_shared/dominio/analise.ts';
 
-const BASE_URL = Deno.env.get('DEEPSEEK_BASE_URL') || 'https://api.deepseek.com';
-const MODELO = Deno.env.get('DEEPSEEK_MODEL') || 'deepseek-flash';
 const AVISO =
   'Conteúdo educativo gerado por IA a partir de dados históricos. Não é recomendação de investimento. Criptomoedas são voláteis e podem perder valor; a decisão é sua.';
 const INTERVALO_MIN = 50;
@@ -34,12 +35,12 @@ function rsi(precos: number[], periodo = 14): number | null {
   return 100 - 100 / (1 + ganhos / perdas);
 }
 
-async function serie(id: string): Promise<Ponto[] | null> {
+async function serie(id: string, chave: string | null): Promise<Ponto[] | null> {
   const agora = Date.now();
   const salvo = cacheSeries.get(id);
   if (salvo && salvo.expira > agora) return salvo.pontos;
   try {
-    const r = await mercado(id, 30);
+    const r = await mercado(id, 30, chave);
     if (!r.ok) return null;
     const j = await r.json();
     const pontos = (Array.isArray(j.prices) ? j.prices : [])
@@ -92,26 +93,6 @@ function normalizarSaude(v: unknown): SaudeDinheiro {
   return v === 'boa' || v === 'critica' || v === 'atencao' ? v : 'atencao';
 }
 
-const MESES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-
-const CATEGORIAS_PT: Record<string, string> = {
-  salary: 'Salário',
-  freelance: 'Freelance',
-  investment: 'Investimentos',
-  gift: 'Presente',
-  refund: 'Reembolso',
-  housing: 'Moradia',
-  food: 'Alimentação',
-  transport: 'Transporte',
-  health: 'Saúde',
-  education: 'Educação',
-  leisure: 'Lazer',
-  shopping: 'Compras',
-  bills: 'Contas',
-  taxes: 'Impostos',
-  other: 'Outros',
-};
-
 type EntradaDinheiro = {
   type: string;
   amount: number;
@@ -121,19 +102,6 @@ type EntradaDinheiro = {
   occurred_on: string;
   description: string;
 };
-
-const mesDe = (iso: string) => (iso ?? '').slice(0, 7);
-
-function mesAnteriorDe(mes: string): string {
-  const [ano, numero] = mes.split('-').map(Number);
-  const data = new Date(ano, (numero ?? 1) - 2, 1);
-  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function rotuloMes(mes: string): string {
-  const [ano, numero] = mes.split('-').map(Number);
-  return `${MESES_PT[(numero ?? 1) - 1] ?? ''} de ${ano}`;
-}
 
 /**
  * Retrato do dinheiro do usuário: mês atual, mês anterior, categorias de saída
@@ -159,8 +127,8 @@ async function dinheiroDoUsuario(userId: string) {
   if (!linhas.length) return null;
 
   const agora = new Date();
-  const mesAtual = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
-  const mesAnterior = mesAnteriorDe(mesAtual);
+  const mesAtual = currentMonth();
+  const mesAnterior = shiftMonth(mesAtual, -1);
 
   const somas = new Map<string, { entradas: number; saidas: number }>();
   const categorias = new Map<string, number>();
@@ -175,7 +143,10 @@ async function dinheiroDoUsuario(userId: string) {
   };
 
   for (const linha of linhas) {
-    const mes = mesDe(linha.occurred_on);
+    // Caixinha só guarda dinheiro: fica fora de entradas, saídas e categorias,
+    // como no resumo do app (summaryOf). O saldo por conta ainda a desconta.
+    const caixinha = isCaixinha(linha);
+    const mes = monthKey(linha.occurred_on);
     const chave = linha.type === 'income' ? 'income' : linha.type === 'expense' ? 'expense' : 'transfer';
     const valor = Number(linha.amount) || 0;
 
@@ -185,15 +156,16 @@ async function dinheiroDoUsuario(userId: string) {
       continue;
     }
 
+    somar(contas, linha.account, chave === 'income' ? valor : -valor);
+    if (caixinha) continue;
+
     const registro = somas.get(mes) ?? { entradas: 0, saidas: 0 };
     if (chave === 'income') registro.entradas += valor;
     else registro.saidas += valor;
     somas.set(mes, registro);
 
-    somar(contas, linha.account, chave === 'income' ? valor : -valor);
-
     if (chave === 'expense' && (mes === mesAtual || mes === mesAnterior)) {
-      const rotulo = CATEGORIAS_PT[linha.category] ?? linha.category;
+      const rotulo = categoryLabel('expense', linha.category);
       if (mes === mesAtual) {
         categorias.set(rotulo, (categorias.get(rotulo) ?? 0) + valor);
         if (!maiorSaida || valor > maiorSaida.valor) {
@@ -245,7 +217,7 @@ async function dinheiroDoUsuario(userId: string) {
       tipo: 'categoria_variacao',
       rotulo: subiu.rotulo,
       variacaoPct: subiu.variacaoPct,
-      mesAnterior: rotuloMes(mesAnterior),
+      mesAnterior: monthLabel(mesAnterior),
     });
   }
 
@@ -253,12 +225,12 @@ async function dinheiroDoUsuario(userId: string) {
     destaques.push({
       tipo: 'saidas',
       variacaoPct: variacao(atual.saidas, anterior.saidas),
-      mesAnterior: rotuloMes(mesAnterior),
+      mesAnterior: monthLabel(mesAnterior),
     });
     destaques.push({
       tipo: 'entradas',
       variacaoPct: variacao(atual.entradas, anterior.entradas),
-      mesAnterior: rotuloMes(mesAnterior),
+      mesAnterior: monthLabel(mesAnterior),
     });
   }
 
@@ -288,7 +260,7 @@ async function dinheiroDoUsuario(userId: string) {
 
   return {
     mes: {
-      rotulo: rotuloMes(mesAtual),
+      rotulo: monthLabel(mesAtual),
       entradas: r2(atual.entradas),
       saidas: r2(atual.saidas),
       saldo,
@@ -296,7 +268,7 @@ async function dinheiroDoUsuario(userId: string) {
     },
     anterior: anterior
       ? {
-          rotulo: rotuloMes(mesAnterior),
+          rotulo: monthLabel(mesAnterior),
           entradas: r2(anterior.entradas),
           saidas: r2(anterior.saidas),
           saldo: r2(anterior.entradas - anterior.saidas),
@@ -305,17 +277,6 @@ async function dinheiroDoUsuario(userId: string) {
     categorias: categoriasOrdenadas,
     destaques,
     contas: contasOrdenadas,
-  };
-}
-
-function normalizarLancamento(l: Record<string, unknown>): Lancamento {
-  return {
-    ...(l as unknown as Lancamento),
-    numero: Number(l.numero),
-    quantidade: Number(l.quantidade),
-    valor: Number(l.valor),
-    taxa: Number(l.taxa ?? 0),
-    cotacao: Number(l.cotacao),
   };
 }
 
@@ -358,6 +319,8 @@ async function cotacoesGlobais(): Promise<Cotacao[]> {
 async function gerarPara(userId: string, manual = true): Promise<AnaliseMercado> {
   const chave = await getAppSecret('deepseek_api_key');
   if (!chave) throw new Error('A análise ainda não foi configurada (falta a chave DeepSeek no Vault).');
+  // Mesma chave que a função `precos` usa; sem ela a CoinGecko limita mais cedo.
+  const chaveCoinGecko = await getAppSecret('coingecko_api_key');
 
   const { data: anterior } = await admin
     .from('analises_mercado')
@@ -405,9 +368,9 @@ async function gerarPara(userId: string, manual = true): Promise<AnaliseMercado>
       cots.find((c) => c.simbolo.toUpperCase() === p.simbolo.toUpperCase())?.coingecko_id ??
       lancs.find((l) => l.simbolo.toUpperCase() === p.simbolo.toUpperCase())?.coingecko_id ??
       MOEDAS[p.simbolo.toUpperCase()]?.id ??
-      (await resolverId({ coingecko_id: null, simbolo: p.simbolo }));
+      (await resolverId({ coingecko_id: null, simbolo: p.simbolo }, chaveCoinGecko));
 
-    const pontos = id ? await serie(id) : null;
+    const pontos = id ? await serie(id, chaveCoinGecko) : null;
     const ultimoPonto = pontos?.[pontos.length - 1] ?? null;
     const ultimo = ultimoPonto?.p ?? null;
     const preco7 = pontos && ultimoPonto ? precoPerto(pontos, ultimoPonto.t - 7 * 86400000) : null;
@@ -469,12 +432,12 @@ async function gerarPara(userId: string, manual = true): Promise<AnaliseMercado>
     });
   }
   if (metricas.length) {
-    const lucroTotal = metricas.reduce((soma, m) => soma + (m.lucro ?? 0), 0);
-    const custoTotal = metricas.reduce((soma, m) => soma + m.precoMedio * m.saldo, 0);
+    // Resultado da carteira inteira, não só das 10 posições enviadas à IA.
+    const { naoReal, investido } = resumoCarteira(posicoes);
     destaquesCripto.push({
       tipo: 'resultado',
-      valor: Number(lucroTotal.toFixed(2)),
-      pct: custoTotal > 0 ? Number(((lucroTotal / custoTotal) * 100).toFixed(2)) : null,
+      valor: Number(naoReal.toFixed(2)),
+      pct: investido > 0 ? Number(((naoReal / investido) * 100).toFixed(2)) : null,
     });
   }
   if (maiorPos && metricas.length > 1 && maiorPos.peso >= 50) {
@@ -551,20 +514,17 @@ Inclua exatamente um item em "ativos" para cada símbolo recebido.`;
 
   const usuario = `Dados da carteira (JSON):\n${JSON.stringify(resumoDados)}\n\nDados de dinheiro (JSON):\n${JSON.stringify(dinheiro)}\n\nGere a análise.`;
 
-  const r = await fetch(`${BASE_URL}/chat/completions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', Authorization: `Bearer ${chave}` },
-    body: JSON.stringify({
-      model: MODELO,
+  const r = await chamarDeepSeek(
+    { chave, baseUrl: Deno.env.get('DEEPSEEK_BASE_URL'), modelo: Deno.env.get('DEEPSEEK_MODEL') },
+    {
       messages: [
         { role: 'system', content: sistema },
         { role: 'user', content: usuario },
       ],
       temperature: 0.4,
       max_tokens: 2200,
-      thinking: { type: 'disabled' },
-    }),
-  });
+    },
+  );
   if (!r.ok) {
     const t = await r.text();
     console.error('analise: IA', r.status, t.slice(0, 300));

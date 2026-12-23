@@ -1,40 +1,7 @@
-export type Lancamento = {
-  id: string;
-  numero?: number;
-  tipo: 'compra' | 'venda' | 'ganho';
-  simbolo: string;
-  nome: string;
-  coingecko_id: string | null;
-  plataforma: string;
-  data: string;
-  quantidade: number;
-  valor: number;
-  taxa: number;
-  cotacao: number;
-  created_at: string;
-};
+// Módulo puro compartilhado entre o app (Next) e as Edge Functions (Deno).
+// Não importe nada aqui: o Deno exige extensão .ts e o Next usa o alias @/.
 
-export type Cotacao = {
-  simbolo: string;
-  cotacao: number;
-  data_cotacao: string;
-  coingecko_id: string | null;
-};
-
-export type Posicao = {
-  simbolo: string;
-  nome: string;
-  plataforma: string;
-  saldo: number;
-  custo: number;
-  medio: number;
-  cotacao: number | null;
-  valorAtual: number | null;
-  lucro: number | null;
-  pct: number | null;
-  realizado: number;
-};
-
+// Contrato do JSON salvo em analises_mercado.analise.
 export type Tendencia = 'alta' | 'baixa' | 'lateral';
 export type Sugestao = 'manter' | 'comprar_aos_poucos' | 'vender_parcial' | 'aguardar';
 export type Risco = 'baixo' | 'medio' | 'alto';
@@ -86,6 +53,7 @@ export type AtivoAnalise = {
   cenario_positivo: string;
   cenario_negativo: string;
   motivo: string;
+  // métricas calculadas no servidor
   saldo: number;
   precoMedio: number;
   precoAtual: number | null;
@@ -107,6 +75,7 @@ export type AnaliseMercado = {
   diversificacao: string;
   alertas: string[];
   ativos: AtivoAnalise[];
+  /** Destaques calculados no servidor a partir das métricas dos ativos. */
   destaques?: DestaqueCripto[];
   /** Ausente quando o usuário ainda não registrou dinheiro. */
   dinheiro?: DinheiroAnalise;

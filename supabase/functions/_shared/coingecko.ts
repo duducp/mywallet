@@ -1,23 +1,6 @@
-const BASE = 'https://api.coingecko.com/api/v3';
+import { MOEDAS, escolherId } from './dominio/moedas.ts';
 
-export const MOEDAS: Record<string, { id: string; nome: string }> = {
-  BTC: { id: 'bitcoin', nome: 'Bitcoin' },
-  ETH: { id: 'ethereum', nome: 'Ethereum' },
-  SOL: { id: 'solana', nome: 'Solana' },
-  USDT: { id: 'tether', nome: 'Tether' },
-  XAUT: { id: 'tether-gold', nome: 'Tether Gold' },
-  USDC: { id: 'usd-coin', nome: 'USD Coin' },
-  BNB: { id: 'binancecoin', nome: 'BNB' },
-  XRP: { id: 'ripple', nome: 'XRP' },
-  ADA: { id: 'cardano', nome: 'Cardano' },
-  DOGE: { id: 'dogecoin', nome: 'Dogecoin' },
-  DOT: { id: 'polkadot', nome: 'Polkadot' },
-  LTC: { id: 'litecoin', nome: 'Litecoin' },
-  LINK: { id: 'chainlink', nome: 'Chainlink' },
-  AVAX: { id: 'avalanche-2', nome: 'Avalanche' },
-  TRX: { id: 'tron', nome: 'TRON' },
-  SHIB: { id: 'shiba-inu', nome: 'Shiba Inu' },
-};
+const BASE = 'https://api.coingecko.com/api/v3';
 
 function chavePadrao(): string | null {
   return Deno.env.get('COINGECKO_API_KEY')?.trim() || null;
@@ -47,9 +30,7 @@ export async function resolverId(
   try {
     const r = await buscar(simbolo, chave);
     if (!r.ok) return null;
-    const j = await r.json();
-    const achado = (j.coins ?? []).find((c: { symbol?: string }) => c.symbol?.toUpperCase() === simbolo);
-    return achado?.id ?? null;
+    return escolherId(await r.json(), simbolo);
   } catch {
     return null;
   }
