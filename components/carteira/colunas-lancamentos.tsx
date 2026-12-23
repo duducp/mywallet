@@ -1,15 +1,16 @@
 'use client';
 
 import { totalLancamento } from '@/lib/carteira';
-import type { Lancamento } from '@/lib/supabase';
+import type { Lancamento } from '@/lib/carteira';
 import { badgeTipo, rotuloTipo } from '@/lib/lancamento';
-import { fmtData } from '@/lib/util';
+import { fmtData } from '@/lib/formato';
 import { useValores } from '@/lib/privacidade';
 import type { Coluna } from '@/components/ui/data-view';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
 import IconeCripto from '@/components/ui/IconeCripto';
+import { Badge } from '@/components/ui/badge';
 
 /** Colunas da visão desktop da lista de lançamentos. */
 export function useColunasLancamentos(resultado: Map<string, number>): Coluna<Lancamento>[] {
@@ -40,9 +41,9 @@ export function useColunasLancamentos(resultado: Map<string, number>): Coluna<La
       chave: 'tipo',
       titulo: 'Tipo',
       render: (l) => (
-        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-caption-1-semibold ${badgeTipo(l.tipo)}`}>
+        <Badge className={badgeTipo(l.tipo)}>
           {rotuloTipo(l.tipo)}
-        </span>
+        </Badge>
       ),
     },
     { chave: 'quantidade', titulo: 'Quantidade', alinhamento: 'direita', render: (l) => <Valor tipo='qtd' valor={l.quantidade} /> },

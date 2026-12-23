@@ -1,7 +1,7 @@
 'use client';
 
 import { MaximizeSquareMinimalisticLinear, MoneyBagLinear, PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
-import type { Lancamento } from '@/lib/supabase';
+import type { Lancamento } from '@/lib/carteira';
 import type { Posicao } from '@/lib/carteira';
 import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';

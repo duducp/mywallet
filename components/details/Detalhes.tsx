@@ -1,15 +1,16 @@
 'use client';
 
 import { cx } from '@/utils/cx';
-import { fmtData } from '@/lib/util';
+import { fmtData, fmtDataHora } from '@/lib/formato';
 import { totalLancamento, type Posicao } from '@/lib/carteira';
 import { badgeTipo, rotuloTipo } from '@/lib/lancamento';
-import type { Lancamento } from '@/lib/supabase';
+import type { Lancamento } from '@/lib/carteira';
 import { useValores } from '@/lib/privacidade';
 import { Money, Delta, DeltaPill } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { CampoDado } from '@/components/ui/campo-dado';
 import IconeCripto from '@/components/ui/IconeCripto';
+import { Badge } from '@/components/ui/badge';
 
 export function DadosLancamento({ lancamento, resultado, pagina = false }: {
   lancamento: Lancamento;
@@ -27,9 +28,9 @@ export function DadosLancamento({ lancamento, resultado, pagina = false }: {
             {lancamento.simbolo} · {lancamento.plataforma}
           </p>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold ${badgeTipo(lancamento.tipo)}`}>
+        <Badge className={badgeTipo(lancamento.tipo)}>
           {rotuloTipo(lancamento.tipo)}
-        </span>
+        </Badge>
       </div>
 
       <dl className={cx(
@@ -46,9 +47,7 @@ export function DadosLancamento({ lancamento, resultado, pagina = false }: {
           <CampoDado rotulo='Resultado'><Money valor={resultado} /></CampoDado>
         ) : null}
         <CampoDado rotulo='Registrado em'>
-          {new Date(lancamento.created_at).toLocaleString('pt-BR', {
-            day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-          })}
+          {fmtDataHora(lancamento.created_at)}
         </CampoDado>
       </dl>
     </>

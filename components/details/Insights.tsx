@@ -2,11 +2,13 @@
 
 import type { ReactNode } from 'react';
 import { LightbulbLinear } from 'solar-icon-set';
-import type { Lancamento } from '@/lib/supabase';
+import type { Lancamento } from '@/lib/carteira';
 import { totalLancamento, type Posicao } from '@/lib/carteira';
 import { useValores } from '@/lib/privacidade';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
+import { IconeDestaque } from '@/components/ui/icone-destaque';
+import { cx } from '@/utils/cx';
 
 type Insight = { texto: ReactNode; alerta?: boolean };
 
@@ -38,9 +40,9 @@ function CartaoInsights({ insights }: { insights: Insight[] }) {
   return (
     <>
       <div className='flex items-start gap-3'>
-        <span className='grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
+        <IconeDestaque tamanho={10}>
           <LightbulbLinear size={18} aria-hidden />
-        </span>
+        </IconeDestaque>
         <div className='min-w-0'>
           <p className='text-body-medium text-text-primary'>Você sabia?</p>
           <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
@@ -53,7 +55,7 @@ function CartaoInsights({ insights }: { insights: Insight[] }) {
           <li key={i} className='flex gap-2 text-body-2-regular text-text-secondary'>
             <span
               aria-hidden
-              className={`mt-1.5 size-1.5 shrink-0 rounded-full ${item.alerta ? 'bg-state-warning-text' : 'bg-accent-500'}`}
+              className={cx('mt-1.5 size-1.5 shrink-0 rounded-full', item.alerta ? 'bg-state-warning-text' : 'bg-accent-500')}
             />
             <span className='min-w-0'>{item.texto}</span>
           </li>

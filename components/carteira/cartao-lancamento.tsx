@@ -1,16 +1,19 @@
 'use client';
 
+import { cx } from '@/utils/cx';
 import { AltArrowRightLinear } from 'solar-icon-set';
 import { totalLancamento } from '@/lib/carteira';
-import type { Lancamento } from '@/lib/supabase';
+import type { Lancamento } from '@/lib/carteira';
 import { badgeTipo, rotuloTipo } from '@/lib/lancamento';
-import { fmtData } from '@/lib/util';
+import { fmtData } from '@/lib/formato';
 import { useValores } from '@/lib/privacidade';
 import { CampoDado } from '@/components/ui/campo-dado';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
 import IconeCripto from '@/components/ui/IconeCripto';
+import { Badge } from '@/components/ui/badge';
+import { classeSurface } from '@/components/ui/surface';
 
 /** Card de um lançamento na lista do mobile. */
 export function CartaoLancamento({ lancamento, resultado }: {
@@ -21,7 +24,7 @@ export function CartaoLancamento({ lancamento, resultado }: {
   const total = totalLancamento(lancamento);
 
   return (
-    <article className='rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card'>
+    <article className={cx(classeSurface, 'p-4')}>
       <div className='flex items-center justify-between gap-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
           <IconeCripto simbolo={lancamento.simbolo} />
@@ -36,9 +39,9 @@ export function CartaoLancamento({ lancamento, resultado }: {
           </div>
         </div>
         <span className='flex shrink-0 items-center gap-2'>
-          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-caption-1-semibold ${badgeTipo(lancamento.tipo)}`}>
+          <Badge className={badgeTipo(lancamento.tipo)}>
             {rotuloTipo(lancamento.tipo)}
-          </span>
+          </Badge>
           <AltArrowRightLinear size={16} className='text-text-tertiary' aria-hidden />
         </span>
       </div>

@@ -3,20 +3,20 @@
 import { useMemo } from 'react';
 import { ChartSquareLinear } from 'solar-icon-set';
 import { totalLancamento } from '@/lib/carteira';
-import { monthLabel } from '@/lib/finance';
-import type { Lancamento } from '@/lib/supabase';
-import { hoje } from '@/lib/util';
+import { currentMonth, monthLabel } from '@/lib/finance';
+import type { Lancamento } from '@/lib/carteira';
 import { Surface } from '@/components/ui/surface';
 import { Stat } from '@/components/ui/stat';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
+import { CabecalhoCartao } from '@/components/ui/cabecalho-cartao';
 
 /** Panorama do mês atual na Cripto: compras, vendas e resultado realizado. */
 export function CryptoMonthSummary({ lancs, resultado }: {
   lancs: Lancamento[];
   resultado: Map<string, number>;
 }) {
-  const mes = hoje().slice(0, 7);
+  const mes = currentMonth();
 
   const resumo = useMemo(() => {
     let compras = 0;
@@ -39,18 +39,7 @@ export function CryptoMonthSummary({ lancs, resultado }: {
 
   return (
     <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5 lg:p-5'>
-      <div className='flex items-center gap-2.5'>
-        <span
-          className='grid size-8 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-          aria-hidden
-        >
-          <ChartSquareLinear size={16} />
-        </span>
-        <div className='min-w-0'>
-          <p className='truncate text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>Resumo do mês</p>
-          <p className='truncate text-caption-1-regular capitalize text-text-tertiary'>{monthLabel(mes)}</p>
-        </div>
-      </div>
+      <CabecalhoCartao icone={ChartSquareLinear} titulo='Resumo do mês' subtitulo={monthLabel(mes)} subtituloCapitalizado />
 
       <div className='mt-4 grid grid-cols-2 gap-4 border-t border-separator-border pt-4 sm:grid-cols-3'>
         <Stat rotulo='Compras' valor={<Valor tipo='brl' valor={resumo.compras} />} />

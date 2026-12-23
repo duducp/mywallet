@@ -5,17 +5,14 @@ import { RefreshLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
 import { diaCurto, type PontoPatrimonio } from '@/lib/historico-carteira';
+import { milharCompacto } from '@/lib/formato';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/base/buttons/button';
 
 const GUTTER = 52;
 
-function compacto(n: number): string {
-  const abs = Math.abs(n);
-  if (abs >= 1_000_000) return `${(n / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`;
-  if (abs >= 1_000) return `${(n / 1_000).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} mil`;
-  return n.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
-}
+// Eixo do gráfico: milhar sem casas para o rótulo caber no gutter.
+const compacto = (n: number) => milharCompacto(n, 0) ?? n.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
 
 // Catmull-Rom → cubic Bézier: mantém a linha suave sem perder os pontos reais.
 function caminhoSuave(pontos: { x: number; y: number }[]): string {

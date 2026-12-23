@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { AltArrowRightLinear, MoneyBagLinear, WalletLinear } from 'solar-icon-set';
-import type { Lancamento } from '@/lib/supabase';
+import type { Lancamento } from '@/lib/carteira';
 import { totalLancamento, type Posicao } from '@/lib/carteira';
 import { badgeTipo, rotuloTipo } from '@/lib/lancamento';
-import { fmtData } from '@/lib/util';
+import { fmtData } from '@/lib/formato';
 import { Valor } from '@/components/ui/valor';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Badge } from '@/components/ui/badge';
+import { IconeDestaque } from '@/components/ui/icone-destaque';
 
 function hrefLancamento(id: string, de?: string) {
   const params = new URLSearchParams({ tipo: 'lancamento', id });
@@ -35,9 +37,9 @@ function LinhaLancamento({ lancamento, de }: { lancamento: Lancamento; de?: stri
       className='flex items-center justify-between gap-3 rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2.5 outline-none transition-colors hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring'
     >
       <span className='flex min-w-0 items-center gap-2.5'>
-        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-caption-1-semibold ${badgeTipo(lancamento.tipo)}`}>
+        <Badge className={badgeTipo(lancamento.tipo)}>
           {rotuloTipo(lancamento.tipo)}
-        </span>
+        </Badge>
         <span className='min-w-0'>
           <span className='block truncate text-body-2-medium text-text-primary'>
             #{lancamento.numero ?? '-'} · {fmtData(lancamento.data)}
@@ -92,9 +94,9 @@ export function RelacionadosLancamento({ lancamento, lancs, posicao, de }: {
           className='mt-3 flex items-center justify-between gap-3 rounded-2xl border border-border-button-default bg-background-primary-default p-3.5 outline-none transition-colors hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring'
         >
           <span className='flex min-w-0 items-center gap-2.5'>
-            <span className='grid size-10 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
+            <IconeDestaque tamanho={10}>
               <WalletLinear size={18} aria-hidden />
-            </span>
+            </IconeDestaque>
             <span className='min-w-0'>
               <span className='block truncate text-body-medium text-text-primary'>
                 Posição em {posicao.simbolo}

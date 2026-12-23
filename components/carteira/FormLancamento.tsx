@@ -2,17 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
-import { calcularCarteira, EPS } from '@/lib/carteira';
+import type { Lancamento } from '@/lib/carteira';
+import { buscarLancamentos, salvarLancamento, temPreco } from '@/lib/lancamentos-data';
+import { calcularCarteira, completarCompra, EPS } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
-import { atualizarPrecos } from '@/lib/precos';
-import { hoje, MOEDAS, lerNumero, paraCampo, soNumeros, fmtData, canonPlataforma, resolverId } from '@/lib/util';
+import { atualizarPrecosEmSegundoPlano } from '@/lib/precos';
+import { MOEDAS, lerNumero, paraCampo, soNumeros, canonPlataforma, resolverId } from '@/lib/util';
+import { hoje, fmtData } from '@/lib/formato';
 import { fetchComSessao } from '@/lib/api';
 import { useSessao } from '@/lib/useSessao';
-import { brandKey, brandsFor } from '@/lib/brands';
+import { brandsFor, opcoesDeMarca } from '@/lib/brands';
 import { destinoRetorno } from '@/lib/retorno';
 import IconeCripto from '@/components/ui/IconeCripto';
-import CampoData from '@/components/ui/CampoData';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import {
@@ -38,10 +39,12 @@ import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { FilterSelect, type FilterOption } from '@/components/ui/filter-select';
-import { Spinner } from '@/components/ui/spinner';
-import { Skeleton } from '@/components/ui/skeleton';
+import { RotuloCarregando } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import { useValores } from '@/lib/privacidade';
+import { SelectNativo } from '@/components/ui/select-nativo';
+import { AlertaErro } from '@/components/ui/alerta-erro';
+import { AcoesFormulario, useAvisoSujo, CampoDataRotulado, LayoutFormulario, LinhaResumo, SkeletonFormulario, TituloSecao } from '@/components/ui/formulario';
 
 type Tipo = 'compra' | 'venda' | 'ganho';
 type Campo = 'valor' | 'quantidade' | 'cotacao';
@@ -113,9 +116,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
     f.simbolo.trim() || f.plataforma.trim() || vals.valor || vals.quantidade || vals.cotacao ||
     taxa.trim() || (f.data && f.data !== hoje()),
   );
-  useEffect(() => {
-    onSujoChange?.(sujo);
-  }, [sujo, onSujoChange]);
+  useAvisoSujo(sujo, onSujoChange);
 
   function aplicar(ls: Lancamento[], fresco: boolean) {
     setLancs(ls);
@@ -207,18 +208,11 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
   }, [existentes.ativos]);
 
   const opcoesPlataformas = useMemo<FilterOption[]>(() => {
-    const porNome = new Map<string, FilterOption>();
-    for (const plataforma of existentes.plataformas) {
-      porNome.set(brandKey(plataforma), { value: plataforma, label: plataforma, brand: plataforma });
-    }
     // Exchanges primeiro; Nubank, Inter e afins (que também são contas) depois.
     const catalogo = brandsFor('platform');
     const exchanges = catalogo.filter((brand) => brand.contexts.length === 1);
     const compartilhadas = catalogo.filter((brand) => brand.contexts.length > 1);
-    for (const brand of [...exchanges, ...compartilhadas]) {
-      porNome.set(brandKey(brand.name), { value: brand.name, label: brand.name, brand: brand.name });
-    }
-    return [...porNome.values()];
+    return opcoesDeMarca(existentes.plataformas, [...exchanges, ...compartilhadas]);
   }, [existentes.plataformas]);
 
   const original = id ? lancs.find((l) => l.id === id) : undefined;
@@ -258,7 +252,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
       const [a, m, d] = f.data.split('-');
       const r = await fetchComSessao(`/api/coingecko/history?id=${encodeURIComponent(id)}&date=${d}-${m}-${a}`);
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? 'Falha ao buscar a cotação na data.');
+      if (!r.ok) throw new Error(j.erro ?? 'Falha ao buscar a cotação na data.');
       const p = Number(j.preco);
       if (!isFinite(p) || p <= 0) throw new Error('Cotação não encontrada.');
       editarCampo('cotacao', paraCampo(p));
@@ -311,29 +305,23 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
       plataforma: novo.plataforma, data: novo.data,
       quantidade: novo.quantidade, valor: novo.valor, taxa: novo.taxa, cotacao: novo.cotacao,
     };
-    const { error } = id
-      ? await supabase.from('lancamentos').update(registro).eq('id', id)
-      : await supabase.from('lancamentos').insert(registro);
-    if (error) { setAviso(error.message); setSalvando(false); return; }
+    try {
+      await salvarLancamento(registro, id);
+    } catch (e) {
+      setAviso((e as Error).message);
+      setSalvando(false);
+      return;
+    }
 
     // Se ainda não existe preço para esse ativo, dispara a atualização
-    // compartilhada (as funções SQL incluem o lançamento recém-salvo).
-    if (coingeckoId) {
-      const { data: preco } = await supabase
-        .from('precos_mercado')
-        .select('simbolo')
-        .eq('simbolo', novo.simbolo)
-        .maybeSingle();
-      if (!preco) {
-        const { data: sessao } = await supabase.auth.getSession();
-        const token = sessao.session?.access_token;
-        if (token) void atualizarPrecos(token);
-      }
-    }
+    // compartilhada (a função inclui o lançamento recém-salvo).
+    if (coingeckoId && !(await temPreco(novo.simbolo))) atualizarPrecosEmSegundoPlano();
 
     mostrar('Lançamento salvo.', 'sucesso');
     router.push('/carteira?aba=cripto');
   }
+
+  const rotuloTotal = tipo === 'compra' ? 'Total pago' : tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição';
 
   const titulo = id
     ? `${tipo === 'venda' ? 'Editar venda' : tipo === 'ganho' ? 'Editar ganho' : 'Editar compra'}${original?.numero ? ' #' + original.numero : ''}`
@@ -365,14 +353,11 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
       )}
 
       {erroCarga ? (
-        <div role='alert' className='rounded-2xl bg-background-tertiary-error px-4 py-3 text-body-2-regular text-text-error-primary'>{erroCarga}</div>
+        <AlertaErro className='rounded-2xl px-4 py-3'>{erroCarga}</AlertaErro>
       ) : !carregado ? (
-        <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]'>
-          <div className='space-y-3'><Skeleton className='h-10 w-full' /><Skeleton className='h-36 w-full rounded-3xl' /></div>
-          <Skeleton className='h-48 w-full rounded-3xl' />
-        </div>
+        <SkeletonFormulario />
       ) : (
-        <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]'>
+        <LayoutFormulario>
           <div className='space-y-4'>
             <Surface className='p-5'>
               {!id && (
@@ -416,8 +401,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
                   ) : (
                     <div>
                       <label className='mb-1 block text-body-2-medium text-text-secondary'>Ativo e plataforma</label>
-                      <select
-                        className='h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent transition-colors focus-visible:ring-border-focus-ring'
+                      <SelectNativo
                         value={selIdx}
                         onChange={(ev) => {
                           const p = opcoes[Number(ev.target.value)];
@@ -428,7 +412,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
                         {opcoes.map((p, i) => (
                           <option key={i} value={i}>{p.simbolo} · {p.plataforma} (saldo {v.qtd(p.saldo)})</option>
                         ))}
-                      </select>
+                      </SelectNativo>
                     </div>
                   )
                 ) : (
@@ -456,18 +440,14 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
             </Surface>
 
             <Surface className='p-5'>
-              <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
-                <DollarMinimalisticLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
-                Valores
-              </h2>
+              <TituloSecao icone={DollarMinimalisticLinear}>Valores</TituloSecao>
               <div className='mt-4 grid gap-4 sm:grid-cols-2'>
-                <div className='sm:col-span-2'>
-                  <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
-                    <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                    {tipo === 'ganho' ? 'Data do ganho' : `Data da ${tipo}`}
-                  </span>
-                  <CampoData value={f.data} onChange={(iso) => setF((p) => ({ ...p, data: iso }))} />
-                </div>
+                <CampoDataRotulado
+                  className='sm:col-span-2'
+                  rotulo={tipo === 'ganho' ? 'Data do ganho' : `Data da ${tipo}`}
+                  value={f.data}
+                  onChange={(iso) => setF((p) => ({ ...p, data: iso }))}
+                />
                 {campoNum('valor', tipo === 'compra' ? 'Valor da operação (R$) — sem taxa' : tipo === 'venda' ? 'Valor bruto da venda (R$) — sem taxa' : 'Valor de aquisição (R$)', '0,00')}
                 {campoNum('quantidade', 'Quantidade', '0,00000000')}
                 {campoNum('cotacao', tipo === 'ganho' ? 'Cotação no recebimento (R$)' : 'Cotação (R$)', '0,00')}
@@ -490,7 +470,7 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
 
               {tipo === 'ganho' && (
                 <Button variant='secondary' size='small' leadingIcon={RefreshCircleLinear} onClick={buscarCotacao} disabled={buscando || !simboloU} className='mt-3'>
-                  {buscando ? <><Spinner className='me-1.5' /> Buscando</> : 'Buscar cotação na data'}
+                  <RotuloCarregando carregando={buscando} texto='Buscando'>Buscar cotação na data</RotuloCarregando>
                 </Button>
               )}
               {tipo === 'venda' && (
@@ -504,58 +484,25 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
                 Preencha 2 dos 3 campos: o terceiro é calculado na hora.
               </p>
 
-              {aviso && <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+              {aviso && <AlertaErro className='mt-4'>{aviso}</AlertaErro>}
             </Surface>
           </div>
 
           <Surface className='p-5 lg:sticky lg:top-6'>
-            <h2 className='flex items-center gap-2 text-title-3-semibold text-text-primary'>
-              <BillListLinear className='size-5 text-foreground-icon-tertiary' aria-hidden />
-              Resumo
-            </h2>
+            <TituloSecao icone={BillListLinear}>Resumo</TituloSecao>
             <div className='mt-4 space-y-3'>
-              <div className='flex items-center justify-between gap-3'>
-                <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
-                  <WalletLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                  Ativo
-                </span>
-                <span className='text-body-2-medium text-text-primary'>{simboloU || '-'}</span>
-              </div>
-              <div className='flex items-center justify-between gap-3'>
-                <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
-                  <BuildingsLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                  Plataforma
-                </span>
-                <span className='truncate text-body-2-medium text-text-primary'>{plataformaC || '-'}</span>
-              </div>
-              <div className='flex items-center justify-between gap-3'>
-                <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
-                  <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                  Data
-                </span>
-                <span className='text-body-2-medium text-text-primary'>{fmtData(f.data)}</span>
-              </div>
+              <LinhaResumo icone={WalletLinear} rotulo='Ativo'>{simboloU || '-'}</LinhaResumo>
+              <LinhaResumo icone={BuildingsLinear} rotulo='Plataforma'>{plataformaC || '-'}</LinhaResumo>
+              <LinhaResumo icone={CalendarLinear} rotulo='Data'>{fmtData(f.data)}</LinhaResumo>
               {tipo === 'venda' && (
-                <div className='flex items-center justify-between gap-3'>
-                  <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
-                    <WalletLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                    Saldo atual
-                  </span>
-                  <span className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='qtd' valor={saldoAtual} /></span>
-                </div>
+                <LinhaResumo icone={WalletLinear} rotulo='Saldo atual' className='tabular-nums'><Valor tipo='qtd' valor={saldoAtual} /></LinhaResumo>
               )}
               {tipo !== 'ganho' && taxaFinal > 0 ? (
-                <div className='flex items-center justify-between gap-3'>
-                  <span className='inline-flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-tertiary'>
-                    <SaleLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
-                    Taxa
-                  </span>
-                  <span className='text-body-2-medium tabular-nums text-text-primary'><Valor tipo='brl' valor={taxaFinal} /></span>
-                </div>
+                <LinhaResumo icone={SaleLinear} rotulo='Taxa' className='tabular-nums'><Valor tipo='brl' valor={taxaFinal} /></LinhaResumo>
               ) : null}
               <div className='border-t border-separator-border pt-3'>
                 <Stat
-                  rotulo={tipo === 'compra' ? 'Total pago' : tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição'}
+                  rotulo={rotuloTotal}
                   valor={<span className='tabular-nums'>{tipo === 'compra' ? (totalCompra != null ? <Valor tipo='brl' valor={totalCompra} /> : '-') : tipo === 'venda' ? (!taxaAcimaDoValor && totalVenda != null ? <Valor tipo='brl' valor={totalVenda} /> : '-') : (calc ? <Valor tipo='brl' valor={calc.valor} /> : '-')}</span>}
                 />
               </div>
@@ -571,30 +518,17 @@ export default function FormLancamento({ id, ocultarCabecalho = false, onSujoCha
               )}
             </div>
 
-            <div className='mt-5 hidden flex-col gap-2 lg:flex'>
-              <Button onClick={salvar} disabled={salvando} leadingIcon={CheckCircleLinear} className='w-full'>
-                {salvando ? <><Spinner className='me-1.5' /> Salvando</> : id ? 'Salvar alterações' : tipo === 'compra' ? 'Salvar compra' : tipo === 'venda' ? 'Salvar venda' : 'Salvar ganho'}
-              </Button>
-              <Button variant='secondary' onClick={fechar} disabled={salvando} className='w-full'>Cancelar</Button>
-            </div>
-
-            <div className='barra-formulario fixed inset-x-0 bottom-[var(--vv-keyboard,0px)] z-30 border-t border-separator-border bg-background-primary-default/95 px-4 pb-[calc(var(--spacing)*3_+_env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden'>
-              <div className='mx-auto flex max-w-[560px] items-center gap-3'>
-                <div className='min-w-0 flex-1'>
-                  <p className='text-caption-1-medium text-text-tertiary'>
-                    {tipo === 'compra' ? 'Total pago' : tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição'}
-                  </p>
-                  <p className='text-title-3-semibold tabular-nums text-text-primary'>
-                    {tipo === 'compra' ? (totalCompra != null ? <Valor tipo='brl' valor={totalCompra} /> : '—') : tipo === 'venda' ? (!taxaAcimaDoValor && totalVenda != null ? <Valor tipo='brl' valor={totalVenda} /> : '—') : (calc ? <Valor tipo='brl' valor={calc.valor} /> : '—')}
-                  </p>
-                </div>
-                <Button onClick={salvar} disabled={salvando}>
-                  {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar'}
-                </Button>
-              </div>
-            </div>
+            <AcoesFormulario
+              salvando={salvando}
+              iconeSalvar={CheckCircleLinear}
+              rotuloSalvar={id ? 'Salvar alterações' : tipo === 'compra' ? 'Salvar compra' : tipo === 'venda' ? 'Salvar venda' : 'Salvar ganho'}
+              onSalvar={salvar}
+              onCancelar={fechar}
+              rotuloTotal={rotuloTotal}
+              total={<>{tipo === 'compra' ? (totalCompra != null ? <Valor tipo='brl' valor={totalCompra} /> : '—') : tipo === 'venda' ? (!taxaAcimaDoValor && totalVenda != null ? <Valor tipo='brl' valor={totalVenda} /> : '—') : (calc ? <Valor tipo='brl' valor={calc.valor} /> : '—')}</>}
+            />
           </Surface>
-        </div>
+        </LayoutFormulario>
       )}
     </div>
   );

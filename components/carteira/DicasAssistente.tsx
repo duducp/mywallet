@@ -15,11 +15,14 @@ import {
 } from '@/lib/analise';
 import type { Posicao } from '@/lib/carteira';
 import { EPS } from '@/lib/carteira';
+import { ehHoje, fmtDiaMesHora, fmtHora } from '@/lib/formato';
 import { Surface } from '@/components/ui/surface';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/base/buttons/button';
 import IconeCripto from '@/components/ui/IconeCripto';
 import { cx } from '@/utils/cx';
+import { Badge } from '@/components/ui/badge';
+import { IconeDestaque } from '@/components/ui/icone-destaque';
 
 const ORDEM: Record<Sugestao, number> = {
   vender_parcial: 0,
@@ -35,11 +38,7 @@ const ICONE_TENDENCIA = {
 } as const;
 
 function rotuloData(iso: string) {
-  const data = new Date(iso);
-  const hoje = new Date();
-  const hora = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  if (data.toDateString() === hoje.toDateString()) return `hoje, ${hora}`;
-  return `${data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, ${hora}`;
+  return ehHoje(iso) ? `hoje, ${fmtHora(iso)}` : fmtDiaMesHora(iso);
 }
 
 export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
@@ -94,9 +93,9 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
     return (
       <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5'>
         <div className='flex items-start gap-3'>
-          <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>
+          <IconeDestaque tamanho={9}>
             <MagicStickLinear size={17} />
-          </span>
+          </IconeDestaque>
           <div className='min-w-0 flex-1'>
             <p className='text-body-medium text-text-primary'>Dicas do assistente</p>
             <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
@@ -115,9 +114,9 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
     <Surface className='mb-4 p-4 max-md:mb-6 max-md:p-5 lg:p-5'>
       <div className='flex items-center justify-between gap-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
-          <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>
+          <IconeDestaque tamanho={9}>
             <MagicStickLinear size={17} />
-          </span>
+          </IconeDestaque>
           <div className='min-w-0'>
             <p className='truncate text-body-medium text-text-primary'>Dicas do assistente</p>
             <p className='truncate text-caption-1-regular text-text-tertiary'>
@@ -147,9 +146,9 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
                 const IconeTendencia = ICONE_TENDENCIA[a.tendencia];
                 return (
                   <li key={a.simbolo} className='flex items-center gap-2.5 py-2.5'>
-                    <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold', ESTILO_SUGESTAO[a.sugestao])}>
+                    <Badge compacto className={ESTILO_SUGESTAO[a.sugestao]}>
                       {ROTULO_SUGESTAO_CURTO[a.sugestao]}
-                    </span>
+                    </Badge>
                     <IconeCripto simbolo={a.simbolo} tamanho={18} />
                     <span className='min-w-0 truncate text-body-2-semibold text-text-primary'>{a.simbolo}</span>
                     <span className='ms-auto flex shrink-0 items-center gap-1.5'>
@@ -183,9 +182,9 @@ export function DicasAssistente({ analise, carregando, posicoes, onAbrir }: {
           <div className='min-w-0'>
             <p className='flex items-center gap-2 text-caption-1-semibold text-text-secondary'>
               Dinheiro
-              <span className={cx('rounded-full px-2 py-0.5 text-caption-1-semibold', ESTILO_SAUDE[analise.dinheiro.saude])}>
+              <Badge compacto className={ESTILO_SAUDE[analise.dinheiro.saude]}>
                 {ROTULO_SAUDE[analise.dinheiro.saude]}
-              </span>
+              </Badge>
             </p>
             <p className='mt-0.5 line-clamp-2 text-caption-1-regular text-text-tertiary'>{analise.dinheiro.resumo}</p>
           </div>

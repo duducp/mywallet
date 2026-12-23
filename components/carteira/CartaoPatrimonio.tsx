@@ -1,17 +1,10 @@
 'use client';
 
-import { useMemo, useState, type ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 import { ChartSquareLinear, CheckCircleLinear, MoneyBagLinear, WalletLinear } from 'solar-icon-set';
-import type { Cotacao, Lancamento } from '@/lib/supabase';
-import {
-  janelaDoPeriodo,
-  montarSeriePatrimonio,
-  PERIODOS,
-  variacaoDaSerie,
-  type Periodo,
-} from '@/lib/historico-carteira';
-import { coberturaTotal, montarSerieTotal } from '@/lib/patrimonio';
-import { caixinhaBalance, type FinancialEntry } from '@/lib/finance';
+import type { Cotacao, Lancamento } from '@/lib/carteira';
+import { PERIODOS, type Periodo } from '@/lib/historico-carteira';
+import type { FinancialEntry } from '@/lib/finance';
 import { usePatrimonioOpcoes } from '@/lib/patrimonio-opcoes';
 import { cx } from '@/utils/cx';
 import { Surface } from '@/components/ui/surface';
@@ -19,8 +12,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Money, Delta, DeltaPill } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { GraficoPatrimonio } from '@/components/carteira/GraficoPatrimonio';
-import { useSeriesPrecos } from '@/lib/use-series-precos';
+import { useSeriePatrimonio } from '@/components/carteira/use-serie-patrimonio';
 import { useDensidade } from '@/lib/densidade';
+import { CabecalhoCartao } from '@/components/ui/cabecalho-cartao';
 
 const ROTULO_CURTO: Record<Periodo, string> = {
   '24h': '24h',
@@ -162,55 +156,15 @@ export function CartaoPatrimonio({
   const compacto = densidade !== 'confortavel';
   const enxuto = densidade === 'enxuto';
 
-  const precosAtuais = useMemo(
-    () => new Map(cots.map((c) => [c.simbolo.toUpperCase(), c.cotacao])),
-    [cots],
-  );
-
-  const janela = useMemo(() => janelaDoPeriodo(periodo, lancs), [periodo, lancs]);
-  const { series, carregando: historicoCarregando, falhou, recarregar } = useSeriesPrecos(ids, janela.dias);
-
-  const { pontos, cobertura } = useMemo(
-    () => montarSeriePatrimonio({
-      lancs,
-      series,
-      precosAtuais,
-      inicio: janela.inicio,
-    }),
-    [lancs, series, precosAtuais, janela.inicio],
-  );
-
   const { opcoes, alternar } = usePatrimonioOpcoes();
-  const caixinha = useMemo(() => caixinhaBalance(entries), [entries]);
+  const {
+    janela, caixinha, total, pontosTotal, coberturaConsolidada, variacao, semSerie, temPeriodo,
+    historicoCarregando, falhou, recarregar,
+  } = useSeriePatrimonio({ lancs, cots, ids, entries, periodo, opcoes, atual, dinheiro });
   const temCripto = lancs.length > 0 || atual !== 0;
   const temDinheiro = entries.length > 0;
   const temCaixinha = caixinha > 0;
   const semDadosCard = semDados && !temDinheiro;
-
-  const pontosTotal = useMemo(
-    () => montarSerieTotal({
-      pontos,
-      entries,
-      inicio: janela.inicio,
-      componentes: opcoes,
-    }),
-    [pontos, entries, janela.inicio, opcoes],
-  );
-  const total =
-    (opcoes.cripto ? atual : 0) +
-    (opcoes.dinheiro ? dinheiro : 0) +
-    (opcoes.caixinha ? caixinha : 0);
-  const coberturaConsolidada = coberturaTotal({
-    coberturaCripto: opcoes.cripto && pontos.length ? cobertura : 0,
-    crypto: atual,
-    cash: dinheiro,
-    caixinha,
-    componentes: opcoes,
-  });
-
-  const variacao = useMemo(() => variacaoDaSerie(pontosTotal), [pontosTotal]);
-  const semSerie = falhou && opcoes.cripto;
-  const temPeriodo = !historicoCarregando && pontosTotal.length >= 2 && coberturaConsolidada >= 0.999 && !semSerie;
 
   return (
     <Surface className='relative mb-4 overflow-hidden p-5 max-md:mb-6 lg:p-6'>
@@ -232,17 +186,12 @@ export function CartaoPatrimonio({
         </div>
       ) : (
         <>
-          <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-            <div className='flex items-center gap-2.5'>
-              <span className='grid size-8 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300' aria-hidden>
-                <ChartSquareLinear size={16} />
-              </span>
-              <p className='text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>
-                Patrimônio total
-              </p>
-            </div>
-            <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
-          </div>
+          <CabecalhoCartao
+            icone={ChartSquareLinear}
+            titulo='Patrimônio total'
+            lado={<SeletorPeriodo valor={periodo} onChange={setPeriodo} />}
+            className='flex-col items-stretch sm:flex-row sm:items-center'
+          />
 
           <p className='mt-4 text-[clamp(1.9rem,10.5vw,3.25rem)] font-semibold leading-none tracking-tight tabular-nums text-text-primary'>
             {semDadosCard ? '—' : <Valor tipo='brl' valor={total} />}

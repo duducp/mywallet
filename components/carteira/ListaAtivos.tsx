@@ -11,6 +11,9 @@ import IconeCripto from '@/components/ui/IconeCripto';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
 import { CompositionDonut } from '@/components/ui/composition-donut';
 import { Sparkline } from '@/components/carteira/Sparkline';
+import { classeSurface } from '@/components/ui/surface';
+import { ChipAlternar } from '@/components/ui/chip-alternar';
+import { CabecalhoLista, contar } from '@/components/ui/cabecalho-lista';
 
 function CartaoComposicao({
   titulo,
@@ -26,7 +29,8 @@ function CartaoComposicao({
   return (
     <div
       className={cx(
-        'rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card',
+        classeSurface,
+        'p-4',
         className,
       )}
     >
@@ -177,15 +181,7 @@ export function ListaAtivos({
 
   return (
     <section aria-label='Seus ativos'>
-      <div className='mb-3 flex items-center justify-between gap-3'>
-        <div className='min-w-0'>
-          <h2 className='text-title-3-semibold text-text-primary'>Seus ativos</h2>
-          <p className='text-caption-1-regular text-text-tertiary'>
-            {posicoes.length} {posicoes.length === 1 ? 'ativo' : 'ativos'}
-          </p>
-        </div>
-        {acoes ? <div className='flex shrink-0 items-center gap-2'>{acoes}</div> : null}
-      </div>
+      <CabecalhoLista titulo='Seus ativos' contagem={contar(posicoes.length, 'ativo', 'ativos')} acoes={acoes} />
 
       {(temComposicao || temComposicaoPlataformas) ? (
         <div className={cx('mb-3 grid gap-3', duasComposicoes && 'lg:grid-cols-2')}>
@@ -214,17 +210,17 @@ export function ListaAtivos({
           aria-label='Filtrar ativos por plataforma'
           className='ticker-scroll -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0'
         >
-          <Filtro ativo={!plataformaAtiva} onClick={() => onFiltrarPlataforma('')}>Todos</Filtro>
+          <ChipAlternar ativo={!plataformaAtiva} onClick={() => onFiltrarPlataforma('')}>Todos</ChipAlternar>
           {plataformas.map((nome) => (
-            <Filtro key={nome} ativo={plataformaAtiva === nome} onClick={() => onFiltrarPlataforma(nome)}>
+            <ChipAlternar key={nome} ativo={plataformaAtiva === nome} onClick={() => onFiltrarPlataforma(nome)}>
               <BrandAvatar name={nome} size={16} />
               {nome}
-            </Filtro>
+            </ChipAlternar>
           ))}
         </div>
       ) : null}
 
-      <ul className='divide-y divide-separator-border rounded-3xl border border-border-button-default bg-background-secondary-default p-1.5 shadow-card lg:p-1'>
+      <ul className={cx(classeSurface, 'divide-y divide-separator-border p-1.5 lg:p-1')}>
         {posicoes.map((p) => (
           <LinhaAtivo
             key={p.simbolo + '|' + p.plataforma}
@@ -235,23 +231,5 @@ export function ListaAtivos({
         ))}
       </ul>
     </section>
-  );
-}
-
-function Filtro({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type='button'
-      aria-pressed={ativo}
-      onClick={onClick}
-      className={cx(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-caption-1-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-        ativo
-          ? 'bg-accent-600 text-text-white'
-          : 'bg-background-tertiary-default text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
-      )}
-    >
-      {children}
-    </button>
   );
 }

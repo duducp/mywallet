@@ -8,8 +8,11 @@ import {
   type AtivoAnalise,
 } from '@/lib/analise';
 import { useValores } from '@/lib/privacidade';
+import { fmtDiaMesHora } from '@/lib/formato';
 import { Button } from '@/components/base/buttons/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import { IconeDestaque } from '@/components/ui/icone-destaque';
 
 function rotuloRsi(rsi: number | null) {
   if (rsi == null) return null;
@@ -41,9 +44,9 @@ export function DicaAtivo({ ativo, geradoEm, carregando, onAbrir }: {
     return (
       <>
         <div className='flex items-start gap-3'>
-          <span className='grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
+          <IconeDestaque tamanho={10}>
             <MagicStickLinear size={18} />
-          </span>
+          </IconeDestaque>
           <div className='min-w-0'>
             <p className='text-body-medium text-text-primary'>Dicas do assistente</p>
             <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
@@ -66,14 +69,14 @@ export function DicaAtivo({ ativo, geradoEm, carregando, onAbrir }: {
     <>
       <div className='flex items-start justify-between gap-3'>
         <div className='flex min-w-0 items-center gap-3'>
-          <span className='grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'>
+          <IconeDestaque tamanho={10}>
             <MagicStickLinear size={18} />
-          </span>
+          </IconeDestaque>
           <div className='min-w-0'>
             <p className='text-body-medium text-text-primary'>Dicas do assistente</p>
             <p className='truncate text-caption-1-regular text-text-tertiary'>
               {geradoEm
-                ? `Análise de ${new Date(geradoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${desatualizada ? ' · pode estar desatualizada' : ''}`
+                ? `Análise de ${fmtDiaMesHora(geradoEm)}${desatualizada ? ' · pode estar desatualizada' : ''}`
                 : 'Última análise salva'}
             </p>
           </div>
@@ -85,9 +88,9 @@ export function DicaAtivo({ ativo, geradoEm, carregando, onAbrir }: {
 
       <div className='mt-4 rounded-2xl border border-border-button-default bg-background-primary-default p-4'>
         <div className='flex flex-wrap items-center gap-2'>
-          <span className={`rounded-full px-2.5 py-0.5 text-caption-1-semibold ${ESTILO_SUGESTAO[ativo.sugestao]}`}>
+          <Badge className={ESTILO_SUGESTAO[ativo.sugestao]}>
             {ROTULO_SUGESTAO[ativo.sugestao]}
-          </span>
+          </Badge>
           <span className='text-body-medium text-text-primary'>{ativo.simbolo}</span>
           {ativo.precoAtual != null ? (
             <span className='ms-auto text-body-2-medium tabular-nums text-text-primary'>

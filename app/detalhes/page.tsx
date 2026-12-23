@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { InfoCircleLinear, MoneyBagLinear, PenLinear, RefreshLinear } from 'solar-icon-set';
-import { buscarCotacoes, buscarLancamentos, type Cotacao, type Lancamento } from '@/lib/supabase';
+import type { Cotacao, Lancamento } from '@/lib/carteira';
+import { buscarCotacoes, buscarLancamentos } from '@/lib/lancamentos-data';
 import { calcularCarteira } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
 import { useSessao } from '@/lib/useSessao';
