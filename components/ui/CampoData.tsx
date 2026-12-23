@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { CalendarLinear } from 'solar-icon-set';
-import { fmtData } from '@/lib/util';
+import { fmtData } from '@/lib/formato';
+import { cx } from '@/utils/cx';
 
 // Data digitada no formato brasileiro (dd/mm/aaaa). O valor que sai daqui é sempre AAAA-MM-DD ou vazio.
 const paraTexto = (iso: string) => (iso && iso.length === 10 ? fmtData(iso) : '');
@@ -40,7 +41,7 @@ export default function CampoData({ value, onChange }: { value: string; onChange
   return (
     <div className='relative'>
       <input
-        className={`h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 pr-11 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent transition placeholder:text-text-placeholder focus-visible:ring-border-focus-ring ${invalido ? 'ring-border-error-default' : ''}`}
+        className={cx('h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 pr-11 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent transition placeholder:text-text-placeholder focus-visible:ring-border-focus-ring', invalido ? 'ring-border-error-default' : '')}
         type='text'
         inputMode='numeric'
         autoComplete='off'

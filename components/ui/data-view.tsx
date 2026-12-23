@@ -3,6 +3,7 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { AltArrowRightLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
+import { classeSurface } from '@/components/ui/surface';
 
 export type Coluna<T> = {
   chave: string;
@@ -129,7 +130,8 @@ export function DataView<T>({ itens, colunas, chave, acoes, card, className, onI
             <div
               {...comum}
               className={cx(
-                'rounded-3xl border border-border-button-default bg-background-secondary-default p-4 shadow-card',
+                classeSurface,
+                'p-4',
                 clicavel && 'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
               )}
             >

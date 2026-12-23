@@ -1,4 +1,4 @@
-import type { Lancamento } from '@/lib/supabase';
+import type { Lancamento } from '@/lib/carteira';
 
 // Histórico do patrimônio montado a partir de duas fontes reais:
 // - os lançamentos do usuário (quantidade em posse em cada dia);

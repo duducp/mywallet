@@ -10,7 +10,7 @@ import type { Bloco, BlocoConfirmacao } from '@/lib/chat-blocos';
 import { fetchComSessao } from '@/lib/api';
 import { comprimirImagem, reduzirImagem } from '@/lib/imagem';
 import { lembrarPrevia } from '@/lib/chat-preview';
-import { hoje } from '@/lib/util';
+import { hoje } from '@/lib/formato';
 
 type Evento = Record<string, unknown>;
 

@@ -1,15 +1,5 @@
 import { fetchComSessao } from '@/lib/api';
 
-export const hoje = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
-
-export const fmtData = (d: string | null) => (d ? d.split('-').reverse().join('/') : '-');
-
-export const fmtQtd = (n: number) =>
-  Number(n.toFixed(8)).toLocaleString('pt-BR', { maximumFractionDigits: 8 });
-
 // Usa a grafia que já existe (Binance e binance viram a mesma plataforma).
 export function canonPlataforma(nome: string, existentes: string[]): string {
   const limpo = nome.trim().split(' ').filter(Boolean).join(' ');
@@ -37,32 +27,8 @@ export function paraCampo(n: number): string {
 // Deixa só dígitos, vírgula e ponto enquanto a pessoa digita.
 export const soNumeros = (v: string) => v.replace(/[^0-9.,]/g, '');
 
-export const MOEDAS: Record<string, { id: string; nome: string }> = {
-  BTC: { id: 'bitcoin', nome: 'Bitcoin' },
-  ETH: { id: 'ethereum', nome: 'Ethereum' },
-  SOL: { id: 'solana', nome: 'Solana' },
-  USDT: { id: 'tether', nome: 'Tether' },
-  XAUT: { id: 'tether-gold', nome: 'Tether Gold' },
-  USDC: { id: 'usd-coin', nome: 'USD Coin' },
-  BNB: { id: 'binancecoin', nome: 'BNB' },
-  XRP: { id: 'ripple', nome: 'XRP' },
-  ADA: { id: 'cardano', nome: 'Cardano' },
-  DOGE: { id: 'dogecoin', nome: 'Dogecoin' },
-  DOT: { id: 'polkadot', nome: 'Polkadot' },
-  LTC: { id: 'litecoin', nome: 'Litecoin' },
-  LINK: { id: 'chainlink', nome: 'Chainlink' },
-  AVAX: { id: 'avalanche-2', nome: 'Avalanche' },
-  TRX: { id: 'tron', nome: 'TRON' },
-  SHIB: { id: 'shiba-inu', nome: 'Shiba Inu' },
-};
-
-type BuscaCoinGecko = { coins?: { id?: string; symbol?: string }[] };
-
-// Extrai o id da moeda cujo símbolo bate exatamente (ex.: BTC -> bitcoin).
-export function escolherId(json: BuscaCoinGecko, simbolo: string): string | null {
-  const achado = (json.coins ?? []).find((c) => c.symbol?.toUpperCase() === simbolo);
-  return achado?.id ?? null;
-}
+export { MOEDAS, escolherId } from '@/supabase/functions/_shared/dominio/moedas';
+import { MOEDAS, escolherId } from '@/supabase/functions/_shared/dominio/moedas';
 
 export async function resolverId(o: { coingecko_id: string | null; simbolo: string }): Promise<string | null> {
   if (o.coingecko_id) return o.coingecko_id;

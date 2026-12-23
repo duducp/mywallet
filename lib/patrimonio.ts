@@ -1,5 +1,6 @@
 import { isCaixinha, type FinancialEntry } from '@/lib/finance';
 import type { PontoPatrimonio } from '@/lib/historico-carteira';
+import { diaLocal } from '@/lib/formato';
 
 // Patrimônio total = valor de mercado das criptos + saldo de dinheiro.
 // O dinheiro vem de `financial_entries` (entradas − saídas, acumulado), na
@@ -7,16 +8,6 @@ import type { PontoPatrimonio } from '@/lib/historico-carteira';
 // zero.
 
 const DIA_MS = 86_400_000;
-
-/**
- * Data local (AAAA-MM-DD) de um timestamp. As movimentações são gravadas no
- * calendário local, então o caixa é comparado por dia local — diferente dos
- * preços, que seguem o dia UTC da CoinGecko.
- */
-function diaLocal(t: number): string {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 /** Quais partes do patrimônio entram no total e no gráfico. */
 export type PatrimonioComponentes = { cripto: boolean; dinheiro: boolean; caixinha: boolean };
@@ -115,29 +106,6 @@ export function montarSerieTotal({
       (componentes.dinheiro ? (caixa.disponiveis[i] ?? 0) : 0) +
       (componentes.caixinha ? (caixa.caixinhas[i] ?? 0) : 0),
   }));
-}
-
-/**
- * Série diária só de dinheiro, para quem ainda não tem série de cripto (ou só
- * tem dinheiro). O gráfico deixa de ficar vazio quando existe histórico de
- * caixa.
- */
-export function montarSerieCaixa({
-  entries,
-  inicio,
-  fim = Date.now(),
-}: {
-  entries: FinancialEntry[];
-  inicio: number;
-  fim?: number;
-}): PontoPatrimonio[] {
-  return montarSerieTotal({
-    pontos: [],
-    entries,
-    inicio,
-    fim,
-    componentes: { cripto: false, dinheiro: true, caixinha: false },
-  });
 }
 
 /**

@@ -9,8 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { brl as brlOriginal } from '@/lib/supabase';
-import { fmtQtd } from '@/lib/util';
+import { brl as brlOriginal, fmtQtd } from '@/lib/formato';
 
 const CHAVE_VALORES = 'mywallet:valores-ocultos';
 

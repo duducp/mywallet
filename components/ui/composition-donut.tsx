@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
+import { milharCompacto } from '@/lib/formato';
 import { Valor } from '@/components/ui/valor';
 
 export type DonutItem = { rotulo: string; valor: number };
@@ -48,10 +49,8 @@ export function CompositionDonut({ itens, rotulo, className }: {
 
   const totalCurto = (() => {
     if (v.oculto) return v.brl(total);
-    const abs = Math.abs(total);
-    if (abs >= 1_000_000) return `R$ ${(total / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`;
-    if (abs >= 1000) return `R$ ${(total / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`;
-    return v.brl(total);
+    const curto = milharCompacto(total);
+    return curto ? `R$ ${curto}` : v.brl(total);
   })();
 
   let acumulado = 0;
