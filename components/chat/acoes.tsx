@@ -3,7 +3,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAui } from '@assistant-ui/react';
-import { supabase } from '@/lib/supabase';
+import { deleteFinancialEntry } from '@/lib/finance-data';
+import { apagarLancamento } from '@/lib/lancamentos-data';
 import { useToast } from '@/components/ui/toast';
 import { limparHistorico } from '@/lib/chat-store';
 import type { BlocoConfirmacao } from '@/lib/chat-blocos';
@@ -86,9 +87,10 @@ export function AcoesProvider({
       });
     },
     desfazer: async (id, tabela) => {
-      const { error } = await supabase.from(tabela).delete().eq('id', id);
-      if (error) {
-        mostrar('Não consegui desfazer: ' + error.message, 'erro');
+      try {
+        await (tabela === 'financial_entries' ? deleteFinancialEntry(id) : apagarLancamento(id));
+      } catch (e) {
+        mostrar('Não consegui desfazer: ' + (e as Error).message, 'erro');
         return;
       }
       mostrar(tabela === 'financial_entries' ? 'Movimentação desfeita.' : 'Lançamento desfeito.', 'sucesso');

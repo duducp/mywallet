@@ -10,7 +10,6 @@ import {
   ThreadPrimitive,
   useAuiState,
   type AssistantState,
-  type Attachment,
 } from '@assistant-ui/react';
 import {
   ArrowDownLinear,
@@ -19,13 +18,14 @@ import {
   RefreshCircleLinear,
 } from 'solar-icon-set';
 import { TextoRico } from '@/components/ui/texto-rico';
-import { Dialog } from '@/components/ui/dialog';
 import { cx } from '@/utils/cx';
 import { useAcoes } from '@/components/chat/acoes';
 import { Composer } from '@/components/chat/composer';
 import { Erro } from '@/components/chat/erro';
 import { ParteBloco, ParteEtapa } from '@/components/chat/blocos-ui';
+import { AnexosUsuario, ComprovanteAmpliado, type ParteLike } from '@/components/chat/anexos';
 import type { Bloco } from '@/lib/chat-blocos';
+import { fmtHora } from '@/lib/formato';
 
 const SUGESTOES = [
   'Como estou de lucro?',
@@ -35,14 +35,6 @@ const SUGESTOES = [
 
 const vazio = (s: AssistantState) =>
   s.thread.messages.length === 0 && (!s.thread.isLoading || s.threads.isLoading);
-
-type ParteLike = {
-  type: string;
-  text?: string;
-  image?: string;
-  name?: string;
-  data?: { texto?: string; blocos?: unknown };
-};
 
 const eBloco = (p: ParteLike) => p.type === 'data' && p.name === 'ui';
 
@@ -115,91 +107,6 @@ function RolarParaFim() {
   );
 }
 
-function ImagemAmpliavel({
-  src,
-  onAbrir,
-  cobrir = false,
-}: {
-  src: string;
-  onAbrir: (src: string) => void;
-  cobrir?: boolean;
-}) {
-  return (
-    <button
-      type='button'
-      onClick={() => onAbrir(src)}
-      aria-label='Ampliar comprovante'
-      title='Ampliar comprovante'
-      className='block overflow-hidden rounded-xl border border-border-button-default outline-none transition focus-visible:ring-2 focus-visible:ring-border-focus-ring'
-    >
-      <img
-        src={src}
-        alt='Comprovante enviado'
-        className={cx(
-          'block max-h-[220px] w-full cursor-zoom-in',
-          cobrir ? 'object-cover' : 'object-contain',
-        )}
-      />
-    </button>
-  );
-}
-
-function AnexoImagem({
-  anexo,
-  onAbrir,
-  cobrir = false,
-}: {
-  anexo: Attachment;
-  onAbrir: (src: string) => void;
-  cobrir?: boolean;
-}) {
-  const src = anexo.content?.find(
-    (p): p is { type: 'image'; image: string } => p.type === 'image',
-  )?.image;
-
-  if (!src) {
-    return anexo.file ? (
-      <span className='text-body-2-regular text-text-tertiary'>{anexo.name}</span>
-    ) : null;
-  }
-
-  return <ImagemAmpliavel src={src} onAbrir={onAbrir} cobrir={cobrir} />;
-}
-
-function AnexosUsuario({ onAbrir }: { onAbrir: (src: string) => void }) {
-  const imagens = useAuiState((s) => s.message.content.reduce(
-    (total, p) => total + (p.type === 'image' ? 1 : 0),
-    0,
-  ));
-  const anexos = useAuiState((s) => (s.message.attachments ?? []).filter(
-    (a) => a.content?.some((p) => p.type === 'image'),
-  ).length);
-
-  if (imagens === 0 && anexos === 0) return null;
-
-  const grade = Math.max(imagens, anexos) > 1;
-
-  return (
-    <div className={cx('grid max-w-full gap-1.5', grade ? 'grid-cols-2' : 'grid-cols-1')}>
-      {imagens > 0 ? (
-        <MessagePrimitive.Parts>
-          {({ part }) => {
-            const p = part as unknown as ParteLike;
-            if (p.type !== 'image' || !p.image) return null;
-            return <ImagemAmpliavel src={p.image} onAbrir={onAbrir} cobrir={grade} />;
-          }}
-        </MessagePrimitive.Parts>
-      ) : (
-        <MessagePrimitive.Attachments>
-          {({ attachment }) => (
-            <AnexoImagem anexo={attachment} onAbrir={onAbrir} cobrir={grade} />
-          )}
-        </MessagePrimitive.Attachments>
-      )}
-    </div>
-  );
-}
-
 function MensagemUsuario() {
   const hora = useAuiState((s) => s.message.createdAt);
   const ultima = useAuiState((s) => s.message.isLast);
@@ -225,22 +132,9 @@ function MensagemUsuario() {
           !ultima && 'opacity-0 group-hover:opacity-100 any-pointer-coarse:opacity-100',
         )}
       >
-        {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+        {fmtHora(hora)}
       </time>
-      {ampliada !== null ? (
-        <Dialog
-          aberto
-          onFechar={() => setAmpliada(null)}
-          titulo='Comprovante'
-          className='sm:max-w-3xl'
-        >
-          <img
-            src={ampliada}
-            alt='Comprovante enviado'
-            className='mt-3 max-h-[70dvh] w-full object-contain'
-          />
-        </Dialog>
-      ) : null}
+      <ComprovanteAmpliado src={ampliada} onFechar={() => setAmpliada(null)} />
     </MessagePrimitive.Root>
   );
 }
@@ -282,7 +176,7 @@ function MensagemAssistente() {
         )}
       >
         <time dateTime={hora.toISOString()}>
-          {hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          {fmtHora(hora)}
         </time>
         <ActionBarPrimitive.Root
           hideWhenRunning
