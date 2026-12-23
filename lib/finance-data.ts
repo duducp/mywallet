@@ -1,8 +1,7 @@
-'use client';
-
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { FinancialEntry } from '@/lib/finance';
+import { clearFinanceCache } from '@/lib/finance-cache';
 
 const normalizar = (linha: Record<string, unknown>): FinancialEntry => ({
   ...(linha as unknown as FinancialEntry),
@@ -43,4 +42,32 @@ export async function fetchFinancialAccounts(cliente: SupabaseClient = supabase)
     .flatMap((linha) => [linha.account, linha.account_to])
     .filter((conta): conta is string => typeof conta === 'string' && conta.trim() !== '');
   return [...new Set(contas)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+/** Campos gravados de uma movimentação; id e created_at vêm do banco. */
+export type FinancialEntryInput = Omit<FinancialEntry, 'id' | 'created_at' | 'account_to'> & {
+  account_to?: string | null;
+};
+
+// Toda escrita limpa o cache: a próxima tela (Home, Carteira) precisa buscar
+// de novo, e o realtime não alcança telas desmontadas.
+async function gravar<T>(operacao: PromiseLike<{ error: { message: string } | null; data?: T }>) {
+  const { error } = await operacao;
+  if (error) throw new Error(error.message);
+  clearFinanceCache();
+}
+
+/** Cria a movimentação ou, com `id`, atualiza a existente. */
+export function saveFinancialEntry(dados: FinancialEntryInput, id?: string): Promise<void> {
+  return gravar(id
+    ? supabase.from('financial_entries').update(dados).eq('id', id)
+    : supabase.from('financial_entries').insert(dados));
+}
+
+export function updateFinancialEntryDescription(id: string, description: string): Promise<void> {
+  return gravar(supabase.from('financial_entries').update({ description }).eq('id', id));
+}
+
+export function deleteFinancialEntry(id: string): Promise<void> {
+  return gravar(supabase.from('financial_entries').delete().eq('id', id));
 }

@@ -1,9 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { buscarCotacoes, buscarLancamentos, completarCompra, type Lancamento } from '@/lib/supabase';
-import { calcularCarteira, ordenar, EPS } from '@/lib/carteira';
-import { categoriesOf, categoryLabel, type EntryType } from '@/lib/finance';
+import type { Lancamento } from '@/lib/carteira';
+import { buscarCotacoes, buscarLancamentos } from '@/lib/lancamentos-data';
+import { calcularCarteira, compraCompleta, ordenar, EPS } from '@/lib/carteira';
+import {
+  accountBalances, CAIXINHA_CATEGORY, caixinhaBalance, cashBalance, categoriesOf, categoryLabel, summaryOf,
+  type EntryType, type FinancialEntry,
+} from '@/lib/finance';
+import { fetchFinancialEntries } from '@/lib/finance-data';
 import { atualizarPrecos } from '@/lib/precos';
-import { MOEDAS } from '@/lib/util';
+import { canonPlataforma, MOEDAS } from '@/lib/util';
 import { historico, precos as precosCoinGecko, resolverIdNoServidor } from '@/lib/coingecko';
 import type { Bloco } from '@/lib/chat-blocos';
 
@@ -15,6 +20,7 @@ const num = (v: unknown): number | null =>
 export const txt = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 export const dataOk = (d: string) => d.length === 10 && !isNaN(Date.parse(d));
 const r2 = (v: number) => v.toFixed(2);
+const n2 = (v: number) => Number(v.toFixed(2));
 const q8 = (v: number) => Number(v.toFixed(8));
 
 const semAcento = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -37,94 +43,48 @@ const tabelaAusente = (e: { code?: string; message?: string } | null) =>
   e?.code === '42P01' || e?.code === 'PGRST205' || /relation .* does not exist/i.test(e?.message ?? '');
 
 /**
- * Histórico de dinheiro em uma passada: totais (global e do mês), saldo por
- * conta e as transferências mais recentes. Transferência não é receita nem
- * despesa: só move o saldo entre contas.
+ * Retrato do dinheiro com as mesmas regras do app (lib/finance): totais sem
+ * caixinha, saldo disponível, caixinha, saldo por conta e as transferências
+ * mais recentes. Tabela ausente ou erro de leitura devolve null.
  */
 async function historicoDinheiro(sb: SupabaseClient, mes?: string) {
-  let totalEntradas = 0;
-  let totalSaidas = 0;
-  let entradasMes = 0;
-  let saidasMes = 0;
-  let caixinha = 0;
-  let disponivel = 0;
-  const contas = new Map<string, number>();
-  const transferencias: {
-    id?: string; descricao?: string; de: string | null; para: string | null; valor: number; data?: string;
-  }[] = [];
-
-  const somarConta = (nome: string | null | undefined, valor: number) => {
-    const conta = nome?.trim();
-    if (!conta) return;
-    contas.set(conta, (contas.get(conta) ?? 0) + valor);
-  };
-
-  for (let de = 0; ; de += 1000) {
-    // Ordem fixa: páginas sem ORDER BY podem repetir ou pular linhas.
-    const { data, error } = await sb
-      .from('financial_entries')
-      .select('id, type, amount, category, account, account_to, description, occurred_on')
-      .order('occurred_on', { ascending: false })
-      .order('created_at', { ascending: false })
-      .range(de, de + 999);
-    if (error) return null;
-
-    for (const linha of data ?? []) {
-      const e = linha as {
-        id?: string; type?: string; amount?: number; category?: string; account?: string | null;
-        account_to?: string | null; description?: string; occurred_on?: string;
-      };
-      const valor = Number(e.amount ?? 0);
-      const noMes = !mes || (e.occurred_on ?? '').startsWith(mes);
-      const ehCaixinha = e.category === 'savings';
-      if (e.type === 'income') {
-        disponivel += valor;
-        if (ehCaixinha) caixinha -= valor;
-        if (!ehCaixinha) {
-          totalEntradas += valor;
-          if (noMes) entradasMes += valor;
-        }
-        somarConta(e.account, valor);
-      } else if (e.type === 'expense') {
-        disponivel -= valor;
-        if (ehCaixinha) caixinha += valor;
-        if (!ehCaixinha) {
-          totalSaidas += valor;
-          if (noMes) saidasMes += valor;
-        }
-        somarConta(e.account, -valor);
-      } else if (e.type === 'transfer') {
-        somarConta(e.account, -valor);
-        somarConta(e.account_to, valor);
-        transferencias.push({
-          id: e.id,
-          descricao: e.description,
-          de: e.account ?? null,
-          para: e.account_to ?? null,
-          valor: Number(r2(valor)),
-          data: e.occurred_on,
-        });
-      }
-    }
-    if (!data || data.length < 1000) break;
+  let entries: FinancialEntry[];
+  try {
+    entries = await fetchFinancialEntries(sb);
+  } catch {
+    return null;
   }
-
+  const total = summaryOf(entries);
+  const doMes = mes ? summaryOf(entries, mes) : null;
   return {
     global: {
-      entradas: Number(r2(totalEntradas)),
-      saidas: Number(r2(totalSaidas)),
-      saldo: Number(r2(disponivel)),
-      caixinha: Number(r2(caixinha)),
+      entradas: n2(total.income),
+      saidas: n2(total.expense),
+      saldo: n2(cashBalance(entries)),
+      caixinha: n2(caixinhaBalance(entries)),
     },
-    mes: mes
-      ? { entradas: Number(r2(entradasMes)), saidas: Number(r2(saidasMes)), saldo: Number(r2(entradasMes - saidasMes)) }
-      : null,
-    contas: [...contas]
-      .map(([conta, saldo]) => ({ conta, saldo: Number(r2(saldo)) }))
-      .sort((a, b) => b.saldo - a.saldo || a.conta.localeCompare(b.conta, 'pt-BR')),
-    transferencias: transferencias.slice(0, 5),
+    mes: doMes ? { entradas: n2(doMes.income), saidas: n2(doMes.expense), saldo: n2(doMes.balance) } : null,
+    contas: accountBalances(entries).map(({ account, balance }) => ({ conta: account, saldo: n2(balance) })),
+    // fetchFinancialEntries já vem da mais recente para a mais antiga.
+    transferencias: entries
+      .filter((e) => e.type === 'transfer')
+      .slice(0, 5)
+      .map((e) => ({ id: e.id, descricao: e.description, de: e.account, para: e.account_to, valor: n2(e.amount), data: e.occurred_on })),
   };
 }
+
+const ERRO_SEM_TABELA_DINHEIRO =
+  'O controle de dinheiro ainda nao foi configurado no banco (falta rodar o SQL de financial_entries).';
+
+/** Grava uma movimentação e traduz a falta da tabela numa mensagem útil. */
+async function inserirMovimentacao(sb: SupabaseClient, linha: Record<string, unknown>) {
+  const { data, error } = await sb.from('financial_entries').insert(linha).select('id').single();
+  if (error) return { erro: tabelaAusente(error) ? ERRO_SEM_TABELA_DINHEIRO : 'Erro: ' + error.message };
+  return { id: data?.id as string | undefined };
+}
+
+const nomeDoAtivo = (simbolo: string, ls: Lancamento[]) =>
+  MOEDAS[simbolo]?.nome ?? ls.find((l) => l.simbolo === simbolo)?.nome ?? simbolo;
 
 const TOOLS = [
   {
@@ -280,9 +240,9 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
         texto: JSON.stringify({
           posicoes_em_carteira: abertas,
           lucro_realizado_total: realizado,
-          patrimonio_total: Number(r2(valorCripto + saldoDinheiro)),
-          caixinha: Number(r2(saldoCaixinha)),
-          patrimonio_com_caixinha: Number(r2(valorCripto + saldoDinheiro + saldoCaixinha)),
+          patrimonio_total: n2(valorCripto + saldoDinheiro),
+          caixinha: n2(saldoCaixinha),
+          patrimonio_com_caixinha: n2(valorCripto + saldoDinheiro + saldoCaixinha),
           dinheiro_em_conta: dinheiro?.global ?? null,
           saldo_por_conta: dinheiro?.contas ?? [],
           transferencias_recentes: dinheiro?.transferencias ?? [],
@@ -339,21 +299,21 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
       const faltam = [!simbolo && 'simbolo', !plataformaDigitada && 'plataforma'].filter(Boolean);
       if (faltam.length) return { texto: 'Faltam dados: ' + faltam.join(', ') };
       if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
-      const c = completarCompra(num(input.valor_investido), num(input.quantidade), num(input.cotacao));
-      if (!c || !isFinite(c.valor) || !isFinite(c.qtd) || !isFinite(c.cot) || c.valor <= 0 || c.qtd <= 0) {
+      const c = compraCompleta(num(input.valor_investido), num(input.quantidade), num(input.cotacao));
+      if (!c) {
         return { texto: 'Preciso de pelo menos 2 entre valor investido, quantidade e cotacao (valores positivos).' };
       }
-      const taxa = Number(r2(Math.max(0, num(input.taxa) ?? 0)));
+      const taxa = n2(Math.max(0, num(input.taxa) ?? 0));
       const ls = await buscarLancamentos(sb);
       // usa a grafia que o usuario ja tem (Binance e binance sao a mesma plataforma)
-      const plataforma = ls.find((l) => l.plataforma.toLowerCase() === plataformaDigitada.toLowerCase())?.plataforma ?? plataformaDigitada;
+      const plataforma = canonPlataforma(plataformaDigitada, ls.map((l) => l.plataforma));
       const m = MOEDAS[simbolo];
-      const nomeAtivo = m ? m.nome : ls.find((l) => l.simbolo === simbolo)?.nome ?? simbolo;
+      const nomeAtivo = nomeDoAtivo(simbolo, ls);
       const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'compra', plataforma, nome: nomeAtivo, simbolo,
         ...(m ? { coingecko_id: m.id } : {}),
         ...(input.confirmacao_id ? { confirmacao_id: String(input.confirmacao_id) } : {}),
-        data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), taxa, cotacao: q8(c.cot),
+        data, quantidade: q8(c.qtd), valor: n2(c.valor), taxa, cotacao: q8(c.cot),
       }).select('id').single();
       if (error) return { texto: 'Erro: ' + error.message };
       const detalheTaxa = taxa > 0 ? `, taxa R$ ${r2(taxa)}` : '';
@@ -368,7 +328,7 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
           plataforma,
           data,
           quantidade: q8(c.qtd),
-          valor: Number(r2(c.valor)),
+          valor: n2(c.valor),
           taxa,
           cotacao: q8(c.cot),
         }],
@@ -385,7 +345,7 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
       const { posicoes } = calcularCarteira(ls, []);
       const doAtivo = posicoes.filter((p) => p.simbolo === simbolo);
       const resumo = (ps: typeof doAtivo) => JSON.stringify(ps.map((p) => ({ plataforma: p.plataforma, saldo: q8(p.saldo) })));
-      const nomeAtivo = MOEDAS[simbolo]?.nome ?? ls.find((l) => l.simbolo === simbolo)?.nome ?? simbolo;
+      const nomeAtivo = nomeDoAtivo(simbolo, ls);
       const vazio = (plataforma: string) => ({
         simbolo, nome: nomeAtivo, plataforma, saldo: 0, custo: 0, medio: 0,
         cotacao: null, valorAtual: null, lucro: null, pct: null, realizado: 0,
@@ -405,16 +365,16 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
       }
 
       const qtdInformada = input.vender_tudo === true ? q8(pos.saldo) : num(input.quantidade);
-      const c = completarCompra(num(input.valor_recebido), qtdInformada, num(input.cotacao_venda));
-      if (!c || !isFinite(c.valor) || !isFinite(c.qtd) || !isFinite(c.cot) || c.valor <= 0 || c.qtd <= 0) {
+      const c = compraCompleta(num(input.valor_recebido), qtdInformada, num(input.cotacao_venda));
+      if (!c) {
         return { texto: 'Preciso da quantidade vendida (ou vender_tudo) e do valor recebido ou da cotacao de venda.' };
       }
-      const taxa = Number(r2(Math.max(0, num(input.taxa) ?? 0)));
-      if (taxa >= Number(r2(c.valor))) return { texto: 'A taxa nao pode ser maior ou igual ao valor da venda.' };
+      const taxa = n2(Math.max(0, num(input.taxa) ?? 0));
+      if (taxa >= n2(c.valor)) return { texto: 'A taxa nao pode ser maior ou igual ao valor da venda.' };
       const coingecko = MOEDAS[simbolo]?.id ?? ls.find((l) => l.simbolo === simbolo)?.coingecko_id ?? null;
       const novo: Lancamento = {
         id: '__novo__', tipo: 'venda', simbolo, nome: pos.nome, coingecko_id: coingecko, plataforma: pos.plataforma,
-        data, quantidade: q8(c.qtd), valor: Number(r2(c.valor)), taxa, cotacao: q8(c.cot), created_at: new Date().toISOString(),
+        data, quantidade: q8(c.qtd), valor: n2(c.valor), taxa, cotacao: q8(c.cot), created_at: new Date().toISOString(),
       };
 
       const lucro = calcularCarteira([...ls, novo], []).resultado.get('__novo__') ?? 0;
@@ -477,11 +437,11 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
       if (cotacao == null || cotacao <= 0) cotacao = valor! / qtd;
       if (valor == null || valor <= 0) valor = qtd * cotacao;
       const ls = await buscarLancamentos(sb);
-      const plataforma = ls.find((l) => l.plataforma.toLowerCase() === plataformaDigitada.toLowerCase())?.plataforma ?? plataformaDigitada;
+      const plataforma = canonPlataforma(plataformaDigitada, ls.map((l) => l.plataforma));
       const m = MOEDAS[simbolo];
-      const nomeAtivo = m ? m.nome : ls.find((l) => l.simbolo === simbolo)?.nome ?? simbolo;
+      const nomeAtivo = nomeDoAtivo(simbolo, ls);
       const quantidade = q8(qtd);
-      const valorFinal = Number(r2(valor));
+      const valorFinal = n2(valor);
       const cotacaoFinal = q8(cotacao);
       const { data: criado, error } = await sb.from('lancamentos').insert({
         tipo: 'ganho', plataforma, nome: nomeAtivo, simbolo,
@@ -510,28 +470,22 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
       const data = txt(input.data) || hoje;
       if (valor == null || !isFinite(valor) || valor <= 0) return { texto: 'Preciso de um valor maior que zero.' };
       if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
-      const valorFinal = Number(r2(valor));
+      const valorFinal = n2(valor);
       const conta = txt(input.conta) || txt(input.conta_origem);
 
       if (caixinha) {
         if (!conta) return { texto: 'Preciso da conta de onde o dinheiro saiu (guardar) ou vai entrar (resgatar).' };
         const descricao = (txt(input.descricao) || (guardarCaixinha ? 'Caixinha' : 'Resgate da caixinha')).slice(0, 120);
-        const { data: criado, error } = await sb.from('financial_entries').insert({
+        const criado = await inserirMovimentacao(sb, {
           type: guardarCaixinha ? 'expense' : 'income',
           description: descricao,
           amount: valorFinal,
-          category: 'savings',
+          category: CAIXINHA_CATEGORY,
           account: conta,
           account_to: null,
           occurred_on: data,
-        }).select('id').single();
-        if (error) {
-          return {
-            texto: tabelaAusente(error)
-              ? 'O controle de dinheiro ainda nao foi configurado no banco (falta rodar o SQL de financial_entries).'
-              : 'Erro: ' + error.message,
-          };
-        }
+        });
+        if ('erro' in criado) return { texto: criado.erro! };
         return {
           texto: `${guardarCaixinha ? 'Guardado' : 'Resgatado'} na caixinha: R$ ${r2(valorFinal)} (${conta}) em ${data}. A caixinha fica fora do patrimonio por padrao.`,
           mudou: true,
@@ -540,7 +494,7 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
             id: criado?.id,
             movimento: guardarCaixinha ? 'guardar_caixinha' : 'resgatar_caixinha',
             descricao,
-            categoria: 'savings',
+            categoria: CAIXINHA_CATEGORY,
             conta,
             valor: valorFinal,
             data,
@@ -556,7 +510,7 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
           return { texto: 'A conta de origem e a de destino precisam ser diferentes.' };
         }
         const descricao = (txt(input.descricao) || `Transferencia de ${conta} para ${destino}`).slice(0, 120);
-        const { data: criado, error } = await sb.from('financial_entries').insert({
+        const criado = await inserirMovimentacao(sb, {
           type: 'transfer',
           description: descricao,
           amount: valorFinal,
@@ -564,14 +518,8 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
           account: conta,
           account_to: destino,
           occurred_on: data,
-        }).select('id').single();
-        if (error) {
-          return {
-            texto: tabelaAusente(error)
-              ? 'O controle de dinheiro ainda nao foi configurado no banco (falta rodar o SQL de financial_entries).'
-              : 'Erro: ' + error.message,
-          };
-        }
+        });
+        if ('erro' in criado) return { texto: criado.erro! };
         return {
           texto: `Transferencia registrada: ${descricao} em ${data}, R$ ${r2(valorFinal)} (de ${conta} para ${destino}).`,
           mudou: true,
@@ -593,21 +541,15 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
       const descricao = txt(input.descricao).slice(0, 120);
       if (!descricao) return { texto: 'Preciso de uma descricao para a movimentacao.' };
       const categoria = categoriaValida(type, txt(input.categoria));
-      const { data: criado, error } = await sb.from('financial_entries').insert({
+      const criado = await inserirMovimentacao(sb, {
         type,
         description: descricao,
         amount: valorFinal,
         category: categoria,
         account: conta || null,
         occurred_on: data,
-      }).select('id').single();
-      if (error) {
-        return {
-          texto: tabelaAusente(error)
-            ? 'O controle de dinheiro ainda nao foi configurado no banco (falta rodar o SQL de financial_entries).'
-            : 'Erro: ' + error.message,
-        };
-      }
+      });
+      if ('erro' in criado) return { texto: criado.erro! };
       const rotulo = movimento === 'entrada' ? 'Entrada' : 'Saida';
       return {
         texto: `${rotulo} registrada: ${descricao} em ${data}, R$ ${r2(valorFinal)} (categoria: ${categoryLabel(type, categoria)}${conta ? `, conta: ${conta}` : ''}).`,
@@ -635,12 +577,12 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
       const data = txt(input.data) || hoje;
       if (!simbolo || !plataforma) return { texto: 'Faltam o ativo ou a plataforma.' };
       if (!dataOk(data)) return { texto: 'Data invalida: ' + data };
-      const c = completarCompra(num(input.valor), num(input.quantidade), num(input.cotacao));
-      if (!c || !isFinite(c.valor) || !isFinite(c.qtd) || !isFinite(c.cot) || c.valor <= 0 || c.qtd <= 0 || c.cot <= 0) {
+      const c = compraCompleta(num(input.valor), num(input.quantidade), num(input.cotacao));
+      if (!c) {
         return { texto: 'Preciso de pelo menos 2 entre valor, quantidade e cotacao (positivos).' };
       }
-      const taxa = operacao === 'ganho' ? 0 : Number(r2(Math.max(0, num(input.taxa) ?? 0)));
-      if (operacao === 'venda' && taxa >= Number(r2(c.valor))) {
+      const taxa = operacao === 'ganho' ? 0 : n2(Math.max(0, num(input.taxa) ?? 0));
+      if (operacao === 'venda' && taxa >= n2(c.valor)) {
         return { texto: 'A taxa nao pode ser maior ou igual ao valor da venda.' };
       }
       const id = crypto.randomUUID();
@@ -654,7 +596,7 @@ export async function executar(sb: SupabaseClient, uid: string, nome: string, in
           plataforma,
           data,
           quantidade: q8(c.qtd),
-          valor: Number(r2(c.valor)),
+          valor: n2(c.valor),
           taxa,
           cotacao: q8(c.cot),
         }],

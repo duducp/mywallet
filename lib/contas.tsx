@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { isAuthApiError, isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { limparSessaoLocal } from '@/lib/cache';
+import { limparSessaoLocal } from '@/lib/sessao-local';
 import { useToast } from '@/components/ui/toast';
 
 const CHAVE_CONTAS = 'mywallet:contas:v1';

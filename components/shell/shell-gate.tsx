@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { limparSessaoLocal } from '@/lib/cache';
+import { limparSessaoLocal } from '@/lib/sessao-local';
 import { sairDaConta, useContas } from '@/lib/contas';
 import { precisaSegundoFator } from '@/lib/mfa';
 import { lerMeuPerfil } from '@/lib/usuarios';

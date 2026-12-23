@@ -1,24 +1,11 @@
 import type { FinancialEntry } from '@/lib/finance';
+import { criarCacheMemoria } from '@/lib/cache-memoria';
 
-// Cache em memória separado do cache da carteira: gravar lançamentos não
-// pode apagar as movimentações financeiras.
-let entries: FinancialEntry[] | null = null;
-let atualizadoEm = 0;
+// Cache separado do cache da carteira: gravar lançamentos não pode apagar as
+// movimentações financeiras. Recente (troca de tela), evita baixar tudo de novo.
+const cache = criarCacheMemoria<FinancialEntry[]>(60_000);
 
-/** Janela em que o cache evita uma nova busca ao montar a tela. */
-export const FRESCOR_CACHE_MS = 60_000;
-
-export const readFinanceCache = () => entries;
-
-export const financeCacheFresco = () =>
-  entries != null && Date.now() - atualizadoEm < FRESCOR_CACHE_MS;
-
-export const writeFinanceCache = (novas: FinancialEntry[]) => {
-  entries = novas;
-  atualizadoEm = Date.now();
-};
-
-export const clearFinanceCache = () => {
-  entries = null;
-  atualizadoEm = 0;
-};
+export const readFinanceCache = cache.ler;
+export const writeFinanceCache = cache.gravar;
+export const financeCacheFresco = cache.fresco;
+export const clearFinanceCache = cache.limpar;

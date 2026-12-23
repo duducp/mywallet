@@ -1,41 +1,6 @@
-export type Tendencia = 'alta' | 'baixa' | 'lateral';
-export type Sugestao = 'manter' | 'comprar_aos_poucos' | 'vender_parcial' | 'aguardar';
-export type Risco = 'baixo' | 'medio' | 'alto';
-export type SaudeDinheiro = 'boa' | 'atencao' | 'critica';
-
-export type DestaqueDinheiro =
-  | { tipo: 'maior_categoria'; rotulo: string; valor: number; pct: number }
-  | { tipo: 'categoria_variacao'; rotulo: string; variacaoPct: number; mesAnterior: string }
-  | { tipo: 'saidas'; variacaoPct: number | null; mesAnterior: string }
-  | { tipo: 'entradas'; variacaoPct: number | null; mesAnterior: string }
-  | { tipo: 'economia'; saldo: number; pct: number | null }
-  | { tipo: 'media_diaria'; valor: number; dias: number }
-  | { tipo: 'maior_saida'; descricao: string; valor: number; data: string }
-  | { tipo: 'conta_negativa'; nome: string; valor: number };
-
-export type DestaqueCripto =
-  | { tipo: 'ativo_variacao'; simbolo: string; nome: string; variacaoPct: number; janela: '7d' | '30d'; positivo: boolean }
-  | { tipo: 'maior_posicao'; simbolo: string; nome: string; pesoPct: number }
-  | { tipo: 'resultado'; valor: number; pct: number | null }
-  | { tipo: 'concentracao'; simbolo: string; pesoPct: number };
-
-export type DinheiroAnalise = {
-  resumo: string;
-  saude: SaudeDinheiro;
-  alertas: string[];
-  sugestoes: string[];
-  destaques: DestaqueDinheiro[];
-  mes: {
-    rotulo: string;
-    entradas: number;
-    saidas: number;
-    saldo: number;
-    economiaPct: number | null;
-  };
-  anterior: { rotulo: string; entradas: number; saidas: number; saldo: number } | null;
-  categorias: { rotulo: string; valor: number; pct: number }[];
-  contas: { nome: string; saldo: number }[];
-};
+export type { Tendencia, Sugestao, Risco, SaudeDinheiro, DestaqueDinheiro, DestaqueCripto, DinheiroAnalise, AtivoAnalise, AnaliseMercado } from '@/supabase/functions/_shared/dominio/analise';
+import { chamarFuncaoDaSessao } from '@/lib/funcoes';
+import type { AnaliseMercado, Risco, SaudeDinheiro, Sugestao, Tendencia } from '@/supabase/functions/_shared/dominio/analise';
 
 export const ROTULO_SAUDE: Record<SaudeDinheiro, string> = {
   boa: 'Saudável',
@@ -102,47 +67,6 @@ export function rotuloTendencia(t: Tendencia) {
   return 'Tendência lateral';
 }
 
-export type AtivoAnalise = {
-  simbolo: string;
-  nome: string;
-  plataforma: string;
-  tendencia: Tendencia;
-  sugestao: Sugestao;
-  confianca: number;
-  suporte: number | null;
-  resistencia: number | null;
-  cenario_positivo: string;
-  cenario_negativo: string;
-  motivo: string;
-  // métricas calculadas no servidor
-  saldo: number;
-  precoMedio: number;
-  precoAtual: number | null;
-  valorAtual: number | null;
-  lucro: number | null;
-  lucroPct: number | null;
-  peso: number;
-  variacao7d: number | null;
-  variacao30d: number | null;
-  rsi14: number | null;
-  minimo30: number | null;
-  maximo30: number | null;
-};
-
-export type AnaliseMercado = {
-  geradoEm: string;
-  resumo: string;
-  risco: Risco;
-  diversificacao: string;
-  alertas: string[];
-  ativos: AtivoAnalise[];
-  /** Destaques calculados no servidor a partir das métricas dos ativos. */
-  destaques?: DestaqueCripto[];
-  /** Ausente quando o usuário ainda não registrou dinheiro. */
-  dinheiro?: DinheiroAnalise;
-  aviso: string;
-};
-
 // Última análise salva do usuário (RLS filtra por user_id). Usada pelas telas
 // que só querem exibir a dica já gerada, sem disparar uma nova análise.
 export async function buscarAnaliseSalva(): Promise<AnaliseMercado | null> {
@@ -153,4 +77,12 @@ export async function buscarAnaliseSalva(): Promise<AnaliseMercado | null> {
     .maybeSingle();
   if (error) throw new Error(error.message);
   return (data?.analise as AnaliseMercado | undefined) ?? null;
+}
+
+/** Pede uma análise nova à Edge Function (sujeita a cooldown e limite diário). */
+export async function gerarAnalise(): Promise<AnaliseMercado> {
+  const r = await chamarFuncaoDaSessao('analises');
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro ?? 'Não consegui gerar a análise.');
+  return j as AnaliseMercado;
 }

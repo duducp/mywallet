@@ -1,18 +1,9 @@
-import type { Cotacao, Lancamento } from '@/lib/supabase';
-import { limparHistoricoPrecos } from '@/lib/historico-precos';
-import { clearFinanceCache } from '@/lib/finance-cache';
+import type { Cotacao, Lancamento } from '@/lib/carteira';
+import { criarCacheMemoria } from '@/lib/cache-memoria';
 
-// Guarda em memória o que já foi carregado, para as telas de cadastro abrirem na hora.
-// Some ao sair da conta.
-let dados: { lancs: Lancamento[]; cots: Cotacao[] } | null = null;
+// Guarda o que já foi carregado da carteira, para as telas de cadastro e de
+// detalhes abrirem na hora. A carteira sempre revalida ao montar.
+export const cacheCarteira = criarCacheMemoria<{ lancs: Lancamento[]; cots: Cotacao[] }>();
 
-export const lerCache = () => dados;
-export const guardarCache = (lancs: Lancamento[], cots: Cotacao[]) => { dados = { lancs, cots }; };
-const limparCache = () => { dados = null; };
-
-// Limpa tudo o que é local da conta: cache em memória e histórico da sessão.
-export const limparSessaoLocal = () => {
-  limparCache();
-  clearFinanceCache();
-  limparHistoricoPrecos();
-};
+export const lerCache = cacheCarteira.ler;
+export const guardarCache = (lancs: Lancamento[], cots: Cotacao[]) => cacheCarteira.gravar({ lancs, cots });

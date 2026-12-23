@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { registrarAtualizacao } from '@/lib/atualizar';
 
-type Subscription = { table: string; onlyUser?: boolean };
+export type Subscription = { table: string; onlyUser?: boolean };
 
 /**
  * Mantém a tela sincronizada: realtime, evento global de atualização,

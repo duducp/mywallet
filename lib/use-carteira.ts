@@ -1,68 +1,53 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { buscarCotacoes, buscarLancamentos, supabase, type Cotacao, type Lancamento } from '@/lib/supabase';
+import { useMemo, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import type { Cotacao, Lancamento } from '@/lib/carteira';
+import { buscarCotacoes, buscarLancamentos } from '@/lib/lancamentos-data';
 import { calcularCarteira } from '@/lib/carteira';
 import { guardarCache, lerCache } from '@/lib/cache';
-import { useAutoRefresh } from '@/lib/use-auto-refresh';
+import { useCargaRemota } from '@/lib/use-carga-remota';
 import { MOEDAS } from '@/lib/util';
 import { idsDosAtivos } from '@/lib/historico-carteira';
 import { useSeriesPrecos } from '@/lib/use-series-precos';
-import { useToast } from '@/components/ui/toast';
+
+const TABELAS_CARTEIRA = [{ table: 'lancamentos', onlyUser: true }, { table: 'precos_mercado' }];
+
+async function buscarDadosCarteira() {
+  const [lancs, cots, ultima] = await Promise.all([
+    buscarLancamentos(),
+    buscarCotacoes(),
+    supabase
+      .from('precos_mercado')
+      .select('atualizado_em')
+      .order('atualizado_em', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  return { lancs, cots, atualizadoEm: ultima.data?.atualizado_em ? String(ultima.data.atualizado_em) : null };
+}
 
 // Dados compartilhados por Início e Carteira: busca, cache em memória,
 // realtime, recarga por foco e cálculo das posições.
 export function useDadosCarteira() {
-  const { mostrar } = useToast();
   const [lancs, setLancs] = useState<Lancamento[]>(() => lerCache()?.lancs ?? []);
   const [cots, setCots] = useState<Cotacao[]>(() => lerCache()?.cots ?? []);
-  const [carregando, setCarregando] = useState(() => !lerCache());
-  const [erroCarga, setErroCarga] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
   const [versao, setVersao] = useState(0);
 
-  const requisicaoRef = useRef(0);
-
-  const carregar = useCallback(async (comSkeleton = false) => {
-    const id = ++requisicaoRef.current;
-    if (comSkeleton) setCarregando(true);
-    setErroCarga(false);
-    try {
-      const [l, c, ultima] = await Promise.all([
-        buscarLancamentos(),
-        buscarCotacoes(),
-        supabase
-          .from('precos_mercado')
-          .select('atualizado_em')
-          .order('atualizado_em', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ]);
-      if (id !== requisicaoRef.current) return;
-      if (ultima.data?.atualizado_em) setAtualizadoEm(String(ultima.data.atualizado_em));
-      setLancs(l);
-      setCots(c);
+  const { carregando, erroCarga, carregar } = useCargaRemota({
+    buscar: buscarDadosCarteira,
+    aplicar: (dados) => {
+      if (dados.atualizadoEm) setAtualizadoEm(dados.atualizadoEm);
+      setLancs(dados.lancs);
+      setCots(dados.cots);
       setVersao((n) => n + 1);
-      guardarCache(l, c);
-    } catch (e) {
-      if (id !== requisicaoRef.current) return;
-      setErroCarga(true);
-      mostrar('Erro ao carregar: ' + (e as Error).message, 'erro');
-    } finally {
-      if (id === requisicaoRef.current) setCarregando(false);
-    }
-  }, [mostrar]);
-
-  // Resposta atrasada não pode tocar em estado nem em toast depois da saída.
-  useEffect(() => () => { requisicaoRef.current += 1; }, []);
-
-  useEffect(() => { void carregar(); }, [carregar]);
-
-  // Tempo real: lançamentos do usuário e preços globais.
-  useAutoRefresh(
-    useCallback(() => { void carregar(); }, [carregar]),
-    [{ table: 'lancamentos', onlyUser: true }, { table: 'precos_mercado' }],
-  );
+      guardarCache(dados.lancs, dados.cots);
+    },
+    tabelas: TABELAS_CARTEIRA,
+    carregadoDoCache: !!lerCache(),
+    mensagemErro: 'Erro ao carregar',
+  });
 
   const { posicoes, resultado } = useMemo(() => calcularCarteira(lancs, cots), [lancs, cots]);
   const idsAtivos = useMemo(
