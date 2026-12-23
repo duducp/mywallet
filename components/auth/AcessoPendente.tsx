@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { Surface } from '@/components/ui/surface';
-import { TelaAcesso } from '@/components/ui/tela-acesso';
+import { TelaAcesso } from '@/components/auth/tela-acesso';
 import { Spinner } from '@/components/ui/spinner';
 
 export function AcessoPendente({ email, status, onVerificar, onSair, saindo }: {

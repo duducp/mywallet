@@ -7,7 +7,7 @@ import type { PontoPreco } from '@/lib/historico-carteira';
 import { cx } from '@/utils/cx';
 import { Valor } from '@/components/ui/valor';
 import { Money, Delta } from '@/components/ui/money';
-import IconeCripto from '@/components/IconeCripto';
+import IconeCripto from '@/components/ui/IconeCripto';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
 import { CompositionDonut } from '@/components/ui/composition-donut';
 import { Sparkline } from '@/components/carteira/Sparkline';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuiState } from '@assistant-ui/react';
-import ChatBlocos from '@/components/ChatBlocos';
+import ChatBlocos from '@/components/chat/ChatBlocos';
 import { useAcoes } from '@/components/chat/acoes';
 import type { Bloco } from '@/lib/chat-blocos';
 

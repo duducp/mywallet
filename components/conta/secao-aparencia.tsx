@@ -1,8 +1,8 @@
 'use client';
 
 import { Surface } from '@/components/ui/surface';
-import { TemaControl } from '@/components/ui/tema-control';
-import { DensidadeControl } from '@/components/ui/densidade-control';
+import { TemaControl } from '@/components/conta/tema-control';
+import { DensidadeControl } from '@/components/conta/densidade-control';
 
 export function SecaoAparencia() {
   return (

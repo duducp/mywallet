@@ -10,7 +10,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Money } from '@/components/ui/money';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
-import CampoData from '@/components/CampoData';
+import CampoData from '@/components/ui/CampoData';
 
 /** Ajusta o saldo de uma conta com uma entrada/saída de categoria “Ajuste”. */
 export function DialogoAjustarSaldo({ conta, saldoAtual, onFechar, onAjustado }: {

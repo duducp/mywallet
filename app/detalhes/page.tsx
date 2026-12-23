@@ -12,10 +12,10 @@ import { Surface } from '@/components/ui/surface';
 import { Button } from '@/components/base/buttons/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { DadosLancamento, DadosPosicao } from '@/components/Detalhes';
-import { DicaAtivo } from '@/components/DicaAtivo';
-import { RelacionadosLancamento, RelacionadosPosicao } from '@/components/Relacionados';
-import { InsightsLancamento, InsightsPosicao } from '@/components/Insights';
+import { DadosLancamento, DadosPosicao } from '@/components/details/Detalhes';
+import { DicaAtivo } from '@/components/details/DicaAtivo';
+import { RelacionadosLancamento, RelacionadosPosicao } from '@/components/details/Relacionados';
+import { InsightsLancamento, InsightsPosicao } from '@/components/details/Insights';
 import { buscarAnaliseSalva, type AnaliseMercado } from '@/lib/analise';
 import { comRetorno, destinoRetorno } from '@/lib/retorno';
 

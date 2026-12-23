@@ -33,7 +33,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Money } from '@/components/ui/money';
 import { Stat } from '@/components/ui/stat';
 import { useToast } from '@/components/ui/toast';
-import CampoData from '@/components/CampoData';
+import CampoData from '@/components/ui/CampoData';
 import { categoryIcon, entryTypeIcon } from '@/components/finance/icons';
 
 const MAX_DESCRICAO = 120;

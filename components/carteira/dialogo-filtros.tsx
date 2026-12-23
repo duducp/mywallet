@@ -3,7 +3,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
-import CampoData from '@/components/CampoData';
+import CampoData from '@/components/ui/CampoData';
 
 export type FiltroCarteira = { ativo: string; plataforma: string; de: string; ate: string };
 

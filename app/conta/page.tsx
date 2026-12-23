@@ -16,7 +16,7 @@ import { Button } from '@/components/base/buttons/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { classeNavSecao, classeNavSecoes } from '@/components/ui/nav-secoes';
 import { Surface } from '@/components/ui/surface';
-import { useShell } from '@/components/ui/shell-context';
+import { useShell } from '@/components/shell/shell-context';
 import { SecaoContas } from '@/components/conta/secao-contas';
 import { SecaoPerfil } from '@/components/conta/secao-perfil';
 import { SecaoSenha } from '@/components/conta/secao-senha';

@@ -10,7 +10,7 @@ import { CampoDado } from '@/components/ui/campo-dado';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
-import IconeCripto from '@/components/IconeCripto';
+import IconeCripto from '@/components/ui/IconeCripto';
 
 /** Card de um lançamento na lista do mobile. */
 export function CartaoLancamento({ lancamento, resultado }: {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType } from 'react';
-import IconeCripto from '@/components/IconeCripto';
+import IconeCripto from '@/components/ui/IconeCripto';
 import { Input } from '@/components/base/input/input';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
 import { brandKey } from '@/lib/brands';

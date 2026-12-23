@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Money, Delta, DeltaPill } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { GraficoPatrimonio } from '@/components/carteira/GraficoPatrimonio';
-import { useSeriesPrecos } from '@/components/carteira/use-historico';
+import { useSeriesPrecos } from '@/lib/use-series-precos';
 import { useDensidade } from '@/lib/densidade';
 
 const ROTULO_CURTO: Record<Periodo, string> = {

@@ -9,8 +9,8 @@ import { Input } from '@/components/base/input/input';
 import { Surface } from '@/components/ui/surface';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
-import { SegurancaTotp } from '@/components/SegurancaTotp';
-import { SegurancaPasskeys } from '@/components/SegurancaPasskeys';
+import { SegurancaTotp } from '@/components/auth/SegurancaTotp';
+import { SegurancaPasskeys } from '@/components/auth/SegurancaPasskeys';
 
 export function SecaoSenha() {
   const { mostrar } = useToast();

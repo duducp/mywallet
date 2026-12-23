@@ -8,12 +8,12 @@ import { limparSessaoLocal } from '@/lib/cache';
 import { sairDaConta, useContas } from '@/lib/contas';
 import { precisaSegundoFator } from '@/lib/mfa';
 import { lerMeuPerfil } from '@/lib/usuarios';
-import { AppShell } from '@/components/ui/app-shell';
-import { AcessoPendente } from '@/components/AcessoPendente';
+import { AppShell } from '@/components/shell/app-shell';
+import { AcessoPendente } from '@/components/auth/AcessoPendente';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Surface } from '@/components/ui/surface';
 import { Button } from '@/components/base/buttons/button';
-import { Verificacao2FA } from '@/components/Verificacao2FA';
+import { Verificacao2FA } from '@/components/auth/Verificacao2FA';
 
 const SEM_SHELL = ['/redefinir-senha'];
 type Estado = 'carregando' | 'anonimo' | 'mfa' | 'pendente' | 'rejeitado' | 'pronto' | 'indefinido';

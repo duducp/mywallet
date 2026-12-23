@@ -18,7 +18,7 @@ import { EPS } from '@/lib/carteira';
 import { Surface } from '@/components/ui/surface';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/base/buttons/button';
-import IconeCripto from '@/components/IconeCripto';
+import IconeCripto from '@/components/ui/IconeCripto';
 import { cx } from '@/utils/cx';
 
 const ORDEM: Record<Sugestao, number> = {

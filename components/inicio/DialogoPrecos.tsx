@@ -5,7 +5,7 @@ import { DURACOES_SILENCIO } from '@/lib/alertas-precos';
 import type { MudancaPreco } from '@/lib/historico-precos';
 import { useValores } from '@/lib/privacidade';
 import { cx } from '@/utils/cx';
-import IconeCripto from '@/components/IconeCripto';
+import IconeCripto from '@/components/ui/IconeCripto';
 import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
 import { ComTooltip } from '@/components/ui/icone-botao';

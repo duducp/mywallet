@@ -5,7 +5,7 @@ import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Dialog } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { CodigosRecuperacao } from '@/components/CodigosRecuperacao';
+import { CodigosRecuperacao } from '@/components/auth/CodigosRecuperacao';
 import {
   codigosJaExistem,
   confirmarTotp,

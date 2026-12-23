@@ -1,6 +1,6 @@
 'use client';
 
-import { FormAcesso } from '@/components/FormAcesso';
+import { FormAcesso } from '@/components/auth/FormAcesso';
 import { Button } from '@/components/base/buttons/button';
 
 /** Formulário de adicionar conta salva, usado no Dialog de contas e em /conta. */

@@ -12,8 +12,8 @@ import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
 import { ComTooltip } from '@/components/ui/icone-botao';
 import { LogoMyWallet } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
-import { useShell } from '@/components/ui/shell-context';
-import { SidebarAlca } from '@/components/ui/sidebar-alca';
+import { useShell } from '@/components/shell/shell-context';
+import { SidebarAlca } from '@/components/shell/sidebar-alca';
 
 // Conta continua na barra inferior do mobile e no bloco de conta do rodapé,
 // mas não é um item do menu lateral no desktop.

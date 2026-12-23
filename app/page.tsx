@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import Login from '@/components/Login';
-import Inicio from '@/components/Inicio';
+import Login from '@/components/auth/Login';
+import Inicio from '@/components/inicio/Inicio';
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);

@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Surface } from '@/components/ui/surface';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
-import { CodigosRecuperacao } from '@/components/CodigosRecuperacao';
+import { CodigosRecuperacao } from '@/components/auth/CodigosRecuperacao';
 import {
   codigosJaExistem,
   gerarCodigosRecuperacao,
@@ -20,7 +20,7 @@ import {
   type FatorTotp,
   type StatusRecuperacao,
 } from '@/lib/mfa';
-import { DialogTotp } from '@/components/DialogTotp';
+import { DialogTotp } from '@/components/auth/DialogTotp';
 import { cx } from '@/utils/cx';
 
 function dataCurta(iso: string) {

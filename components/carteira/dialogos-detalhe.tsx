@@ -6,7 +6,7 @@ import type { Posicao } from '@/lib/carteira';
 import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
 import { IconeBotao } from '@/components/ui/icone-botao';
-import { DadosLancamento, DadosPosicao } from '@/components/Detalhes';
+import { DadosLancamento, DadosPosicao } from '@/components/details/Detalhes';
 
 /** Detalhe rápido de um lançamento, com atalhos de expandir, editar e apagar. */
 export function DialogoDetalheLancamento({ lancamento, resultado, onFechar, onExpandir, onEditar, onApagar }: {

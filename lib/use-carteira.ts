@@ -7,7 +7,7 @@ import { guardarCache, lerCache } from '@/lib/cache';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import { MOEDAS } from '@/lib/util';
 import { idsDosAtivos } from '@/lib/historico-carteira';
-import { useSeriesPrecos } from '@/components/carteira/use-historico';
+import { useSeriesPrecos } from '@/lib/use-series-precos';
 import { useToast } from '@/components/ui/toast';
 
 // Dados compartilhados por Início e Carteira: busca, cache em memória,

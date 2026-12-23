@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import Chat from '@/components/Chat';
+import Chat from '@/components/chat/Chat';
 import { useSessao } from '@/lib/useSessao';
 
 export default function Assistente() {

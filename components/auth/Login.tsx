@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useContas, type ContaSalva } from '@/lib/contas';
-import { FormAcesso } from '@/components/FormAcesso';
+import { FormAcesso } from '@/components/auth/FormAcesso';
 import { Surface } from '@/components/ui/surface';
-import { TelaAcesso } from '@/components/ui/tela-acesso';
+import { TelaAcesso } from '@/components/auth/tela-acesso';
 import { Spinner } from '@/components/ui/spinner';
 import { cx } from '@/utils/cx';
 

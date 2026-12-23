@@ -7,7 +7,7 @@ import { destinoRetorno } from '@/lib/retorno';
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ConfirmarDescarte } from '@/components/ui/confirmar-descarte';
-import FormLancamento from '@/components/FormLancamento';
+import FormLancamento from '@/components/carteira/FormLancamento';
 import EntryForm from '@/components/finance/EntryForm';
 
 type Aba = 'cripto' | 'dinheiro';

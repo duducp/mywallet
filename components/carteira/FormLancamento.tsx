@@ -11,8 +11,8 @@ import { fetchComSessao } from '@/lib/api';
 import { useSessao } from '@/lib/useSessao';
 import { brandKey, brandsFor } from '@/lib/brands';
 import { destinoRetorno } from '@/lib/retorno';
-import IconeCripto from '@/components/IconeCripto';
-import CampoData from '@/components/CampoData';
+import IconeCripto from '@/components/ui/IconeCripto';
+import CampoData from '@/components/ui/CampoData';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import {

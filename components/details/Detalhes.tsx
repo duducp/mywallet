@@ -9,7 +9,7 @@ import { useValores } from '@/lib/privacidade';
 import { Money, Delta, DeltaPill } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { CampoDado } from '@/components/ui/campo-dado';
-import IconeCripto from '@/components/IconeCripto';
+import IconeCripto from '@/components/ui/IconeCripto';
 
 export function DadosLancamento({ lancamento, resultado, pagina = false }: {
   lancamento: Lancamento;

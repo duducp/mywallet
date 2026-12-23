@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Surface } from '@/components/ui/surface';
-import { TelaAcesso } from '@/components/ui/tela-acesso';
+import { TelaAcesso } from '@/components/auth/tela-acesso';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 

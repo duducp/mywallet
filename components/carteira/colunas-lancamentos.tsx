@@ -9,7 +9,7 @@ import type { Coluna } from '@/components/ui/data-view';
 import { Money } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
-import IconeCripto from '@/components/IconeCripto';
+import IconeCripto from '@/components/ui/IconeCripto';
 
 /** Colunas da visão desktop da lista de lançamentos. */
 export function useColunasLancamentos(resultado: Map<string, number>): Coluna<Lancamento>[] {

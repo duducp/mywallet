@@ -1,6 +1,6 @@
 'use client';
 
-import Carteira from '@/components/Carteira';
+import Carteira from '@/components/carteira/Carteira';
 import { Skeleton, SkeletonLinhas } from '@/components/ui/skeleton';
 import { useSessao } from '@/lib/useSessao';
 

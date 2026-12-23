@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Stat } from '@/components/ui/stat';
 import { Delta, Money } from '@/components/ui/money';
 import { Button } from '@/components/base/buttons/button';
-import IconeCripto from '@/components/IconeCripto';
+import IconeCripto from '@/components/ui/IconeCripto';
 import { useToast } from '@/components/ui/toast';
 import { classeNavSecao, classeNavSecoes } from '@/components/ui/nav-secoes';
 import { chamarFuncao } from '@/lib/funcoes';

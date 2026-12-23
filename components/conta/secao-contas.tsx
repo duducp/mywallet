@@ -5,8 +5,8 @@ import { AddCircleLinear } from 'solar-icon-set';
 import { LIMITE_CONTAS, useContas } from '@/lib/contas';
 import { Button } from '@/components/base/buttons/button';
 import { Surface } from '@/components/ui/surface';
-import { LinhaConta } from '@/components/ui/lista-contas';
-import { FormAdicionarConta } from '@/components/ui/form-adicionar-conta';
+import { LinhaConta } from '@/components/auth/lista-contas';
+import { FormAdicionarConta } from '@/components/auth/form-adicionar-conta';
 
 export function SecaoContas() {
   const { contas, ativa, trocar: trocarContaSalva } = useContas();

@@ -14,18 +14,18 @@ import { useContas } from '@/lib/contas';
 import { iniciais as iniciaisUsuario } from '@/lib/usuarios';
 import { cx } from '@/utils/cx';
 import { Button } from '@/components/base/buttons/button';
-import { PullToRefresh } from '@/components/ui/pull-to-refresh';
+import { PullToRefresh } from '@/components/shell/pull-to-refresh';
 import { IconeMais } from '@/components/ui/logo';
 import { ComTooltip } from '@/components/ui/icone-botao';
 import { Dialog } from '@/components/ui/dialog';
-import { LinhaConta } from '@/components/ui/lista-contas';
-import { FormAdicionarConta } from '@/components/ui/form-adicionar-conta';
+import { LinhaConta } from '@/components/auth/lista-contas';
+import { FormAdicionarConta } from '@/components/auth/form-adicionar-conta';
 import { useToast } from '@/components/ui/toast';
-import { ShellProvider } from '@/components/ui/shell-context';
-import { Sidebar } from '@/components/ui/sidebar';
-import { AtalhosProvider } from '@/components/ui/atalhos-provider';
+import { ShellProvider } from '@/components/shell/shell-context';
+import { Sidebar } from '@/components/shell/sidebar';
+import { AtalhosProvider } from '@/components/shell/atalhos-provider';
 
-const ChatDinamico = dynamic(() => import('@/components/Chat'), {
+const ChatDinamico = dynamic(() => import('@/components/chat/Chat'), {
   ssr: false,
   loading: () => (
     <div data-no-ptr className='fixed inset-0 z-[60] grid place-items-center bg-background-primary-default sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:rounded-3xl sm:border sm:border-border-button-default sm:shadow-xl'>
@@ -36,7 +36,7 @@ const ChatDinamico = dynamic(() => import('@/components/Chat'), {
 
 // `next/dynamic` no App Router não expõe `preload`; preaquecemos pelo mesmo
 // módulo (mesmos chunks) num import direto que nunca quebra a abertura.
-const carregarChat = () => import('@/components/Chat').catch(() => {});
+const carregarChat = () => import('@/components/chat/Chat').catch(() => {});
 const preaquecerChat = () => {
   void carregarChat();
 };

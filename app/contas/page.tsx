@@ -6,9 +6,9 @@ import { AddCircleLinear, Logout3Linear } from 'solar-icon-set';
 import { supabase } from '@/lib/supabase';
 import { useContas } from '@/lib/contas';
 import { Button } from '@/components/base/buttons/button';
-import { LinhaConta } from '@/components/ui/lista-contas';
+import { LinhaConta } from '@/components/auth/lista-contas';
 import { Surface } from '@/components/ui/surface';
-import { TelaAcesso } from '@/components/ui/tela-acesso';
+import { TelaAcesso } from '@/components/auth/tela-acesso';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Contas() {

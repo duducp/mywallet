@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircleLinear, CloseCircleLinear, RefreshLinear } from 'solar-icon-set';
 import { useSessao } from '@/lib/useSessao';
-import { useShell } from '@/components/ui/shell-context';
+import { useShell } from '@/components/shell/shell-context';
 import { useContas } from '@/lib/contas';
 import {
   definirStatusUsuario,
