@@ -1,13 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AddCircleLinear, BellOffLinear, GraphUpLinear, RefreshLinear } from 'solar-icon-set';
-import { supabase } from '@/lib/supabase';
 import { EPS, resumoCarteira } from '@/lib/carteira';
-import { MOEDAS } from '@/lib/util';
-import { fetchComSessao } from '@/lib/api';
-import { registrarAtualizacao } from '@/lib/atualizar';
 import { IconeBotao } from '@/components/ui/icone-botao';
 import TickerPrecos from '@/components/inicio/TickerPrecos';
 import { Button } from '@/components/base/buttons/button';
@@ -27,19 +23,16 @@ import { useDadosCarteira } from '@/lib/use-carteira';
 import { useFinancialEntries } from '@/lib/use-finance';
 import { cashBalance } from '@/lib/finance';
 import { variacao24h } from '@/lib/historico-carteira';
-import type { AnaliseMercado } from '@/lib/analise';
-
-// Ativos sempre presentes na faixa de preços, além dos que estão em carteira.
-const DESTAQUES = ['BTC', 'ETH', 'XAUT', 'USDT', 'SOL'] as const;
+import { useAnaliseSalva } from '@/components/inicio/use-analise-salva';
+import { DESTAQUES, usePrecosDestaque } from '@/components/inicio/use-precos-destaque';
+import { ehHoje, fmtDiaMes, fmtHora } from '@/lib/formato';
 
 // Versão compacta: só a hora quando é de hoje, senão data + hora.
 function atualizacaoCurta(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '-';
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  if (d.toDateString() === new Date().toDateString()) return `às ${hora}`;
-  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  return `${dia} ${hora}`;
+  const hora = fmtHora(d);
+  return ehHoje(d) ? `às ${hora}` : `${fmtDiaMes(d)} ${hora}`;
 }
 
 export default function Inicio() {
@@ -47,13 +40,10 @@ export default function Inicio() {
   const { abrirChat, nome, assistenteAberto } = useShell();
   const { lancs, cots, posicoes, atualizadoEm, idsAtivos, series7d, carregando, erroCarga, versao, carregar } = useDadosCarteira();
   const { entries: entriesFin, loading: finCarregando } = useFinancialEntries({ silencioso: true });
-  const [precosDestaque, setPrecosDestaque] = useState<Record<string, { preco: number; variacao: number | null }>>({});
   const [visivel, setVisivel] = useState(true);
-  const [analise, setAnalise] = useState<AnaliseMercado | null>(null);
-  const [analiseNova, setAnaliseNova] = useState<AnaliseMercado | null>(null);
-  const [analiseCarregando, setAnaliseCarregando] = useState(true);
+  const { analise, nova: analiseNova, carregando: analiseCarregando, descartarNova } = useAnaliseSalva();
   const [modalAnaliseAberto, setModalAnaliseAberto] = useState(false);
-  const geradoAnaliseRef = useRef<string | null>(null);
+  const precosDestaque = usePrecosDestaque(versao);
 
   const alertas = useAlertasPrecos({
     lancs,
@@ -73,29 +63,6 @@ export default function Inicio() {
     return () => document.removeEventListener('visibilitychange', aoMudar);
   }, []);
 
-  // Carrega a última análise salva para mostrar dicas na tela principal.
-  // A edge function `analises` atualiza a tabela de hora em hora; aqui só
-  // relemos o registro de tempos em tempos (o RLS já filtra pelo usuário).
-  const carregarAnalise = useCallback(async () => {
-    try {
-      const { data } = await supabase.from('analises_mercado').select('analise').maybeSingle();
-      if (!data?.analise) return;
-      const nova = data.analise as AnaliseMercado;
-      setAnalise(nova);
-      const anterior = geradoAnaliseRef.current;
-      if (anterior && nova.geradoEm !== anterior) setAnaliseNova(nova);
-      geradoAnaliseRef.current = nova.geradoEm;
-    } finally {
-      setAnaliseCarregando(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void carregarAnalise();
-    const timer = window.setInterval(() => { void carregarAnalise(); }, 5 * 60_000);
-    return () => window.clearInterval(timer);
-  }, [carregarAnalise]);
-
   useEffect(() => {
     if (!analiseNova || modalAnaliseAberto || assistenteAberto) return;
     if (!visivel || alertas.modalAberto) return;
@@ -104,56 +71,8 @@ export default function Inicio() {
 
   function fecharAnaliseNova() {
     setModalAnaliseAberto(false);
-    setAnaliseNova(null);
+    descartarNova();
   }
-
-  // Preços de destaque da faixa de rolagem, mesmo sem o ativo em carteira.
-  const ultimoDestaqueRef = useRef(0);
-  const buscarDestaques = useCallback(async () => {
-    ultimoDestaqueRef.current = Date.now();
-    const ids = DESTAQUES.map((s) => MOEDAS[s]?.id).filter(Boolean) as string[];
-    try {
-      const r = await fetchComSessao(`/api/coingecko/prices?ids=${ids.join(',')}`);
-      if (!r.ok) return;
-      const j = await r.json();
-      const proximo: Record<string, { preco: number; variacao: number | null }> = {};
-      for (const s of DESTAQUES) {
-        const id = MOEDAS[s]?.id;
-        if (!id) continue;
-        const preco = Number(j[id]?.brl);
-        const variacao = Number(j[id]?.brl_24h_change);
-        if (isFinite(preco) && preco > 0) {
-          proximo[s] = { preco, variacao: isFinite(variacao) ? variacao : null };
-        }
-      }
-      setPrecosDestaque(proximo);
-    } catch {
-      // Sem preços extras: a faixa segue com os ativos em carteira.
-    }
-  }, []);
-
-  useEffect(() => {
-    void buscarDestaques();
-    const timer = window.setInterval(buscarDestaques, 5 * 60_000);
-    return () => window.clearInterval(timer);
-  }, [buscarDestaques]);
-
-  useEffect(() => registrarAtualizacao(buscarDestaques), [buscarDestaques]);
-
-  // Realtime/60s também revalida os destaques, com folga de 30 s.
-  useEffect(() => {
-    if (!versao) return;
-    if (Date.now() - ultimoDestaqueRef.current < 30_000) return;
-    void buscarDestaques();
-  }, [versao, buscarDestaques]);
-
-  // Recarga disparada pelo pull-to-refresh/online: a carteira é recarregada
-  // pelo próprio hook de dados, aqui só a análise e os destaques.
-  useEffect(() => {
-    const atualizar = () => { void carregarAnalise(); void buscarDestaques(); };
-    window.addEventListener('mywallet:atualizar-dados', atualizar);
-    return () => window.removeEventListener('mywallet:atualizar-dados', atualizar);
-  }, [carregarAnalise, buscarDestaques]);
 
   // Deixa as telas mais usadas pré-carregadas para a navegação parecer instantânea.
   useEffect(() => {
@@ -215,7 +134,7 @@ export default function Inicio() {
             {alertas.silencioAte > Date.now() ? (
               <IconeBotao
                 icone={BellOffLinear}
-                rotulo={`Alertas silenciados até ${new Date(alertas.silencioAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Reativar`}
+                rotulo={`Alertas silenciados até ${fmtHora(alertas.silencioAte)}. Reativar`}
                 onClick={alertas.reativar}
                 tamanho={18}
               />

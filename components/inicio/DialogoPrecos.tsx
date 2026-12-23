@@ -9,7 +9,7 @@ import IconeCripto from '@/components/ui/IconeCripto';
 import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
 import { ComTooltip } from '@/components/ui/icone-botao';
-import { DeltaPill, Money } from '@/components/ui/money';
+import { DeltaPill, Money, tomVariacao } from '@/components/ui/money';
 import { Valor } from '@/components/ui/valor';
 import type { AlertasPrecos } from '@/components/inicio/use-alertas-precos';
 
@@ -27,7 +27,7 @@ function LinhaMudanca({ m }: { m: MudancaPreco }) {
       <div className='shrink-0 text-right'>
         <p className='text-caption-1-regular text-text-tertiary line-through'>{v.brlMercado(m.anterior)}</p>
         <p className='text-body-2-semibold tabular-nums text-text-primary'>{v.brlMercado(m.novo)}</p>
-        <p className={`text-caption-1-semibold tabular-nums ${m.variacao > 0 ? 'text-state-success-text' : m.variacao < 0 ? 'text-text-error-primary' : 'text-text-tertiary'}`}>
+        <p className={cx('text-caption-1-semibold tabular-nums', tomVariacao(m.variacao, 'text-text-tertiary'))}>
           {v.pctMercado(m.variacao)}
         </p>
       </div>

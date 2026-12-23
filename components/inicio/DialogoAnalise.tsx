@@ -1,8 +1,10 @@
 'use client';
 
 import { ESTILO_RISCO, ROTULO_RISCO, type AnaliseMercado } from '@/lib/analise';
+import { fmtDiaMesHora } from '@/lib/formato';
 import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
+import { cx } from '@/utils/cx';
 
 export function DialogoAnalise({ aberto, analise, onFechar, onVerAnalise }: {
   aberto: boolean;
@@ -15,13 +17,11 @@ export function DialogoAnalise({ aberto, analise, onFechar, onVerAnalise }: {
       {analise ? (
         <div className='mt-3'>
           <p className='text-caption-1-regular text-text-tertiary'>
-            Gerada em {new Date(analise.geradoEm).toLocaleString('pt-BR', {
-              day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
-            })}
+            Gerada em {fmtDiaMesHora(analise.geradoEm)}
           </p>
 
           <div className='mt-3 flex flex-wrap items-center gap-2'>
-            <span className={`rounded-full px-2.5 py-1 text-caption-1-semibold ${ESTILO_RISCO[analise.risco]}`}>
+            <span className={cx('rounded-full px-2.5 py-1 text-caption-1-semibold', ESTILO_RISCO[analise.risco])}>
               {ROTULO_RISCO[analise.risco]}
             </span>
             <span className='text-caption-1-regular text-text-tertiary'>

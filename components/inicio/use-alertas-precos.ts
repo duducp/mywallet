@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Cotacao, Lancamento } from '@/lib/supabase';
+import type { Cotacao, Lancamento } from '@/lib/carteira';
 import { calcularCarteira, EPS, resumoCarteira } from '@/lib/carteira';
 import { MOEDAS } from '@/lib/util';
 import {

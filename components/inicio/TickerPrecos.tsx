@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { AltArrowDownLinear, AltArrowUpLinear } from 'solar-icon-set';
 import { useValores } from '@/lib/privacidade';
 import { cx } from '@/utils/cx';
+import { tomVariacao } from '@/components/ui/money';
 
 type ItemTicker = {
   simbolo: string;
@@ -130,7 +131,7 @@ export default function TickerPrecos({ itens }: { itens: ItemTicker[] }) {
             <span className='text-body-2-semibold text-text-primary'>{it.simbolo}</span>
             <span className='text-caption-1-regular tabular-nums text-text-secondary'>{v.brlMercado(it.preco)}</span>
             {it.variacao != null ? (
-              <span className={`inline-flex items-center gap-0.5 text-caption-1-semibold tabular-nums ${it.variacao > 0 ? 'text-state-success-text' : it.variacao < 0 ? 'text-text-error-primary' : 'text-text-tertiary'}`}>
+              <span className={cx('inline-flex items-center gap-0.5 text-caption-1-semibold tabular-nums', tomVariacao(it.variacao, 'text-text-tertiary'))}>
                 {it.variacao > 0
                   ? <AltArrowUpLinear size={12} aria-hidden />
                   : it.variacao < 0
