@@ -1,23 +1,16 @@
-import { NextResponse } from 'next/server';
-import { ID_COINGECKO, precos } from '@/lib/coingecko';
-import { exigirUsuario, repassarCoinGecko } from '@/lib/api-auth';
+import { erroJson } from '@/lib/api-auth';
+import { ID_COINGECKO, precos, repassarCoinGecko, rotaCoinGecko } from '@/lib/coingecko';
 
-export async function GET(req: Request) {
-  const auth = await exigirUsuario(req);
-  if (auth instanceof NextResponse) return auth;
+export function GET(req: Request) {
+  return rotaCoinGecko(req, async () => {
+    const ids = (new URL(req.url).searchParams.get('ids') ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
 
-  const ids = (new URL(req.url).searchParams.get('ids') ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  if (!ids.length || ids.length > 250 || ids.some((id) => !ID_COINGECKO.test(id))) {
-    return NextResponse.json({ error: 'ids inválidos' }, { status: 400 });
-  }
-
-  try {
-    return await repassarCoinGecko(await precos(ids));
-  } catch {
-    return NextResponse.json({ error: 'CoinGecko indisponível' }, { status: 502 });
-  }
+    if (!ids.length || ids.length > 250 || ids.some((id) => !ID_COINGECKO.test(id))) {
+      return erroJson('ids inválidos', 400);
+    }
+    return repassarCoinGecko(await precos(ids));
+  });
 }

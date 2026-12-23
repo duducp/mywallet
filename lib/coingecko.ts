@@ -1,4 +1,7 @@
-import { MOEDAS, escolherId } from '@/lib/util';
+import { NextResponse } from 'next/server';
+import { erroJson, exigirUsuario } from '@/lib/api-auth';
+// Direto do módulo puro: '@/lib/util' arrastaria o cliente Supabase do browser.
+import { MOEDAS, escolherId } from '@/supabase/functions/_shared/dominio/moedas';
 
 const BASE = 'https://api.coingecko.com/api/v3';
 
@@ -43,4 +46,39 @@ export async function resolverIdNoServidor(o: { coingecko_id: string | null; sim
   } catch {
     return null;
   }
+}
+
+/**
+ * Casca das rotas /api/coingecko/*: exige o usuário (com limite) e transforma
+ * qualquer exceção da chamada em 502.
+ */
+export async function rotaCoinGecko(req: Request, responder: () => Promise<Response>): Promise<Response> {
+  const auth = await exigirUsuario(req);
+  if (auth instanceof NextResponse) return auth;
+  try {
+    return await responder();
+  } catch {
+    return erroJson('CoinGecko indisponível', 502);
+  }
+}
+
+/** Encaminha a resposta da CoinGecko preservando status e content-type. */
+export async function repassarCoinGecko(r: Response): Promise<NextResponse> {
+  return new NextResponse(await r.text(), {
+    status: r.status,
+    headers: { 'content-type': r.headers.get('content-type') ?? 'application/json' },
+  });
+}
+
+/** Mensagem amigável para os erros de histórico da CoinGecko. */
+export function erroCoinGecko(texto: string, padrao = 'CoinGecko indisponível'): string {
+  try {
+    const j = JSON.parse(texto);
+    const st = j?.status ?? j?.error?.status;
+    if (st?.error_code === 10012) return 'Histórico só está disponível nos últimos 365 dias no plano Demo.';
+    if (st?.error_message) return String(st.error_message).slice(0, 200);
+  } catch {
+    // mantém a mensagem padrão
+  }
+  return padrao;
 }

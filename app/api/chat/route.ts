@@ -1,13 +1,10 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { FERRAMENTAS, dataOk, executar, txt } from '@/lib/chat-ferramentas';
+import { acessoLiberado, autenticar, erroJson } from '@/lib/api-auth';
+import { chamarDeepSeek, type ConfigDeepSeek } from '@/supabase/functions/_shared/deepseek';
 import type { Bloco } from '@/lib/chat-blocos';
 
 export const maxDuration = 60;
 
-// IA: DeepSeek (API compatível com OpenAI). 'deepseek-flash' lê texto e imagem.
-// Os nomes antigos (deepseek-chat / deepseek-reasoner) foram desativados em 24/07/2026.
-const BASE_URL = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com';
-const MODELO = process.env.DEEPSEEK_MODEL || 'deepseek-flash';
 
 // limites por usuário (protegem o custo da IA)
 const LIMITE_HORA = 40;
@@ -142,32 +139,12 @@ function erroAmigavel(e: unknown): string {
   return 'Não consegui concluir agora. Tente de novo em instantes.';
 }
 
-async function acessoLiberado(sb: SupabaseClient, uid: string) {
-  const { data, error } = await sb
-    .from('usuarios')
-    .select('status')
-    .eq('id', uid)
-    .maybeSingle();
-  // Tabela ausente (código antes do SQL) mantém o comportamento antigo.
-  if (error) return true;
-  return data?.status === 'aprovado';
-}
-
 export async function GET(req: Request) {
-  const auth = req.headers.get('authorization') ?? '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!token) return Response.json({ erro: 'Não autenticado.' }, { status: 401 });
+  const sessao = await autenticar(req);
+  if (!sessao) return erroJson('Sessão inválida. Entre de novo.', 401);
+  const { sb } = sessao;
 
-  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: u, error } = await sb.auth.getUser(token);
-  if (error || !u.user) return Response.json({ erro: 'Sessão inválida.' }, { status: 401 });
-
-  if (!(await acessoLiberado(sb, u.user.id))) {
-    return Response.json({ erro: 'Cadastro aguardando aprovação.' }, { status: 403 });
-  }
+  if (!(await acessoLiberado(sb, sessao.userId))) return erroJson('Cadastro aguardando aprovação.', 403);
 
   const agora = Date.now();
   const umaHora = new Date(agora - 3600000).toISOString();
@@ -227,25 +204,18 @@ function imagensValidas(body: Record<string, unknown>): { imagens: string[]; inv
 
 export async function POST(req: Request) {
   const chave = process.env.DEEPSEEK_API_KEY;
-  if (!chave) {
-    return Response.json({ erro: 'A IA ainda não foi configurada: falta a variável DEEPSEEK_API_KEY na Vercel.' }, { status: 503 });
-  }
+  if (!chave) return erroJson('A IA ainda não foi configurada: falta a variável DEEPSEEK_API_KEY na Vercel.', 503);
+  const deepseek: ConfigDeepSeek = {
+    chave,
+    baseUrl: process.env.DEEPSEEK_BASE_URL,
+    modelo: process.env.DEEPSEEK_MODEL,
+  };
 
-  const auth = req.headers.get('authorization') ?? '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!token) return Response.json({ erro: 'Não autenticado.' }, { status: 401 });
+  const sessao = await autenticar(req);
+  if (!sessao) return erroJson('Sessão inválida. Entre de novo.', 401);
+  const { sb, token, userId: uid } = sessao;
 
-  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: u, error: eu } = await sb.auth.getUser(token);
-  if (eu || !u.user) return Response.json({ erro: 'Sessão inválida. Entre de novo.' }, { status: 401 });
-  const uid = u.user.id;
-
-  if (!(await acessoLiberado(sb, uid))) {
-    return Response.json({ erro: 'Cadastro aguardando aprovação.' }, { status: 403 });
-  }
+  if (!(await acessoLiberado(sb, uid))) return erroJson('Cadastro aguardando aprovação.', 403);
 
   const body = (await req.json().catch(() => ({}))) ?? {};
   const hoje: string = typeof body.hoje === 'string' && dataOk(body.hoje) ? body.hoje : new Date().toISOString().slice(0, 10);
@@ -367,13 +337,8 @@ export async function POST(req: Request) {
 
         for (let i = 0; i < 16; i++) {
           if (req.signal.aborted) { try { controller.close(); } catch {} return; }
-          const r = await fetch(`${BASE_URL}/chat/completions`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', Authorization: `Bearer ${chave}` },
-            body: JSON.stringify({
-              model: MODELO, messages: msgs, tools: FERRAMENTAS, temperature: 0, max_tokens: 1024,
-              thinking: { type: 'disabled' },
-            }),
+          const r = await chamarDeepSeek(deepseek, {
+            messages: msgs, tools: FERRAMENTAS, temperature: 0, max_tokens: 1024,
           });
           if (!r.ok) {
             const t = await r.text();
@@ -416,13 +381,8 @@ export async function POST(req: Request) {
 
         // esgotou as rodadas: tenta um resumo final sem ferramentas
         try {
-          const r = await fetch(`${BASE_URL}/chat/completions`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', Authorization: `Bearer ${chave}` },
-            body: JSON.stringify({
-              model: MODELO, messages: msgs, temperature: 0, max_tokens: 300,
-              tool_choice: 'none', thinking: { type: 'disabled' },
-            }),
+          const r = await chamarDeepSeek(deepseek, {
+            messages: msgs, temperature: 0, max_tokens: 300, tool_choice: 'none',
           });
           if (r.ok) {
             const j = await r.json();

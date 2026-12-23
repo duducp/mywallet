@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 
 const LIMITE = 60;
@@ -8,11 +8,14 @@ const JANELA_MS = 5 * 60_000;
 // principal. Evita rajadas simples de um mesmo usuário.
 const janelas = new Map<string, { inicio: number; total: number }>();
 
-export async function usuarioDoRequest(req: Request): Promise<string | null> {
-  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
-  if (!token) return null;
+/** Corpo de erro único das rotas da API: o cliente sempre lê `erro`. */
+export function erroJson(erro: string, status: number, headers?: HeadersInit): NextResponse {
+  return NextResponse.json({ erro }, { status, headers });
+}
 
-  const sb = createClient(
+/** Cliente Supabase que age como o usuário do token (RLS aplicada). */
+function clienteDoUsuario(token: string): SupabaseClient {
+  return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -20,11 +23,37 @@ export async function usuarioDoRequest(req: Request): Promise<string | null> {
       auth: { persistSession: false, autoRefreshToken: false },
     },
   );
-  const { data, error } = await sb.auth.getUser(token);
-  return error || !data.user ? null : data.user.id;
 }
 
-export function dentroDoLimite(userId: string): boolean {
+/** Valida o Bearer do Supabase e devolve o cliente do usuário, ou null. */
+export async function autenticar(req: Request): Promise<{ userId: string; token: string; sb: SupabaseClient } | null> {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+  const sb = clienteDoUsuario(token);
+  const { data, error } = await sb.auth.getUser(token);
+  return error || !data.user ? null : { userId: data.user.id, token, sb };
+}
+
+// Aprovação muda raramente (admin aprova/revoga); 60 s por instância poupa uma
+// consulta por requisição de preço sem atrasar muito uma revogação.
+const APROVACAO_TTL_MS = 60_000;
+const aprovacoes = new Map<string, { expira: number; liberado: boolean }>();
+
+/**
+ * Cadastro aprovado? Mesma regra da RLS restritiva (`usuario_aprovado()`).
+ * Tabela ausente (código antes do SQL) mantém o comportamento antigo: libera.
+ */
+export async function acessoLiberado(sb: SupabaseClient, uid: string): Promise<boolean> {
+  const salvo = aprovacoes.get(uid);
+  if (salvo && salvo.expira > Date.now()) return salvo.liberado;
+  const { data, error } = await sb.from('usuarios').select('status').eq('id', uid).maybeSingle();
+  if (error) return true;
+  const liberado = data?.status === 'aprovado';
+  aprovacoes.set(uid, { expira: Date.now() + APROVACAO_TTL_MS, liberado });
+  return liberado;
+}
+
+function dentroDoLimite(userId: string): boolean {
   const agora = Date.now();
   const atual = janelas.get(userId);
   if (!atual || agora - atual.inicio > JANELA_MS) {
@@ -37,38 +66,13 @@ export function dentroDoLimite(userId: string): boolean {
 }
 
 /**
- * Autentica a requisição e aplica o limite por usuário. Devolve a resposta de
- * erro pronta ou o id do usuário liberado.
+ * Autentica a requisição, exige cadastro aprovado e aplica o limite por
+ * usuário. Devolve a resposta de erro pronta ou o id do usuário liberado.
  */
 export async function exigirUsuario(req: Request): Promise<{ userId: string } | NextResponse> {
-  const userId = await usuarioDoRequest(req);
-  if (!userId) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-  if (!dentroDoLimite(userId)) {
-    return NextResponse.json(
-      { error: 'Muitas requisições' },
-      { status: 429, headers: { 'Retry-After': '300' } },
-    );
-  }
-  return { userId };
-}
-
-/** Encaminha a resposta da CoinGecko preservando status e content-type. */
-export async function repassarCoinGecko(r: Response): Promise<NextResponse> {
-  return new NextResponse(await r.text(), {
-    status: r.status,
-    headers: { 'content-type': r.headers.get('content-type') ?? 'application/json' },
-  });
-}
-
-/** Mensagem amigável para os erros de histórico da CoinGecko. */
-export function erroCoinGecko(texto: string, padrao = 'CoinGecko indisponível'): string {
-  try {
-    const j = JSON.parse(texto);
-    const st = j?.status ?? j?.error?.status;
-    if (st?.error_code === 10012) return 'Histórico só está disponível nos últimos 365 dias no plano Demo.';
-    if (st?.error_message) return String(st.error_message).slice(0, 200);
-  } catch {
-    // mantém a mensagem padrão
-  }
-  return padrao;
+  const sessao = await autenticar(req);
+  if (!sessao) return erroJson('Não autenticado', 401);
+  if (!(await acessoLiberado(sessao.sb, sessao.userId))) return erroJson('Cadastro aguardando aprovação.', 403);
+  if (!dentroDoLimite(sessao.userId)) return erroJson('Muitas requisições', 429, { 'Retry-After': '300' });
+  return { userId: sessao.userId };
 }
