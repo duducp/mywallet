@@ -4,6 +4,11 @@ import { cx } from '@/utils/cx';
 import { useValores } from '@/lib/privacidade';
 import { Mascaravel, useEspiar } from '@/components/ui/valor';
 
+/** Cor de uma variação: verde sobe, vermelho cai, `neutro` quando zero. */
+export function tomVariacao(valor: number, neutro = 'text-text-secondary') {
+  return valor > 0 ? 'text-state-success-text' : valor < 0 ? 'text-text-error-primary' : neutro;
+}
+
 export function Money({ valor, tom = 'auto', className }: {
   valor: number | null;
   tom?: 'auto' | 'neutro' | 'sucesso' | 'erro';
@@ -56,7 +61,7 @@ export function Delta({ valor, className }: { valor: number | null; className?: 
       props={props}
       rotulo='Percentual oculto'
       className={cx(
-        oculto ? 'text-text-primary' : valor > 0 ? 'text-state-success-text' : valor < 0 ? 'text-text-error-primary' : 'text-text-secondary',
+        oculto ? 'text-text-primary' : tomVariacao(valor),
         className,
       )}
     >

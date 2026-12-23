@@ -206,6 +206,8 @@
   --color-project-board-empty-back: #ededed;
   --color-project-board-empty-detail: var(--color-white);
   --color-background-primary-default:   #ffffff;
+  /* MyWallet: véu atrás de modais e do assistente (não vem do Figma). */
+  --color-background-overlay:           rgb(0 0 0 / 0.55);
   --color-background-inner-default:     #ffffff;
   --color-background-primary-hover:     #f3f4f7;
   --color-background-primary-active:    #e9ebf0;
@@ -476,6 +478,7 @@
   --color-project-board-empty-back: color-mix(in srgb, var(--color-neutral-600) 35%, var(--color-neutral-700));
   --color-project-board-empty-detail: var(--color-neutral-500);
   --color-background-primary-default:   #171a22;
+  --color-background-overlay:           rgb(0 0 0 / 0.65);
   --color-background-inner-default:     #202430;
   --color-background-primary-hover:     #202430;
   --color-background-primary-active:    #23262d;
@@ -684,6 +687,7 @@
   --color-ticket-detail-resource-text: var(--color-ticket-detail-resource-text);
   --color-ticket-detail-favorite: var(--color-ticket-detail-favorite);
   --color-background-primary-default:   var(--color-background-primary-default);
+  --color-background-overlay:           var(--color-background-overlay);
   --color-background-inner-default:     var(--color-background-inner-default);
   --color-background-primary-hover:     var(--color-background-primary-hover);
   --color-background-primary-active:    var(--color-background-primary-active);

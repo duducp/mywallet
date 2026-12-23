@@ -235,3 +235,6 @@ export async function verificarCodigoRecuperacao(codigo: string) {
     throw erroMfa(erro);
   }
 }
+
+/** Código TOTP: só dígitos, no máximo 6 (o app autenticador mostra 6). */
+export const limparCodigoTotp = (valor: string) => valor.replace(/\D/g, '').slice(0, 6);

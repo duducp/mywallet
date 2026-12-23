@@ -19,3 +19,13 @@ export function SkeletonLinhas({ linhas = 4 }: { linhas?: number }) {
     </div>
   );
 }
+
+/** Carregamento de uma tela de lista: bloco de resumo + linhas. */
+export function SkeletonLista() {
+  return (
+    <div className='flex flex-col gap-3' aria-busy>
+      <Skeleton className='h-16 w-full rounded-3xl' />
+      <SkeletonLinhas linhas={5} />
+    </div>
+  );
+}

@@ -73,3 +73,15 @@ export function brandByName(nome: string): Brand | undefined {
     [brand.name, ...(brand.aliases ?? [])].some((variacao) => brandKey(variacao) === alvo),
   );
 }
+
+/**
+ * Opções de um campo de marca (conta ou plataforma): o que a pessoa já usou
+ * primeiro, depois o catálogo, sem repetir a mesma marca com grafias
+ * diferentes (a chave é `brandKey`).
+ */
+export function opcoesDeMarca(usadas: string[], catalogo: Brand[]): { value: string; label: string; brand: string }[] {
+  const porNome = new Map<string, { value: string; label: string; brand: string }>();
+  for (const nome of usadas) porNome.set(brandKey(nome), { value: nome, label: nome, brand: nome });
+  for (const brand of catalogo) porNome.set(brandKey(brand.name), { value: brand.name, label: brand.name, brand: brand.name });
+  return [...porNome.values()];
+}
