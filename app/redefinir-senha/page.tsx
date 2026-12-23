@@ -8,8 +8,9 @@ import { Input } from '@/components/base/input/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Surface } from '@/components/ui/surface';
 import { TelaAcesso } from '@/components/auth/tela-acesso';
-import { Spinner } from '@/components/ui/spinner';
+import { RotuloCarregando } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
+import { AlertaErro } from '@/components/ui/alerta-erro';
 
 export default function RedefinirSenha() {
   const router = useRouter();
@@ -74,10 +75,10 @@ export default function RedefinirSenha() {
               <Input ref={confRef} label='Repita a nova senha' type='password' autoComplete='new-password' placeholder='Repita a senha' />
             </div>
 
-            {aviso && <div role='alert' className='mt-4 rounded-xl border border-border-error-default/40 bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{aviso}</div>}
+            {aviso && <AlertaErro className='mt-4'>{aviso}</AlertaErro>}
 
             <Button onClick={salvar} disabled={salvando} className='mt-6 w-full'>
-              {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar nova senha'}
+              <RotuloCarregando carregando={salvando} texto='Salvando'>Salvar nova senha</RotuloCarregando>
             </Button>
           </Surface>
         )}

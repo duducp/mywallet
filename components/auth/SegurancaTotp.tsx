@@ -6,7 +6,6 @@ import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Surface } from '@/components/ui/surface';
-import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import { CodigosRecuperacao } from '@/components/auth/CodigosRecuperacao';
 import {
@@ -20,12 +19,11 @@ import {
   type FatorTotp,
   type StatusRecuperacao,
 } from '@/lib/mfa';
+import { fmtDataDoInstante } from '@/lib/formato';
 import { DialogTotp } from '@/components/auth/DialogTotp';
 import { cx } from '@/utils/cx';
-
-function dataCurta(iso: string) {
-  return new Date(iso).toLocaleDateString('pt-BR');
-}
+import { AlertaErro } from '@/components/ui/alerta-erro';
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar';
 
 export function SegurancaTotp({ className }: { className?: string }) {
   const { mostrar } = useToast();
@@ -127,7 +125,7 @@ export function SegurancaTotp({ className }: { className?: string }) {
         </div>
       ) : (
         <>
-          {erro && <div role='alert' className='mt-3 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>{erro}</div>}
+          {erro && <AlertaErro className='mt-3'>{erro}</AlertaErro>}
 
           {fatores.length === 0 ? (
             carregado ? (
@@ -147,8 +145,8 @@ export function SegurancaTotp({ className }: { className?: string }) {
                     <div className='min-w-0'>
                       <p className='truncate text-body-2-medium text-text-primary'>{fator.nome}</p>
                       <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
-                        Criado em {dataCurta(fator.criadoEm)}
-                        {fator.atualizadoEm ? ` · Atualizado em ${dataCurta(fator.atualizadoEm)}` : ''}
+                        Criado em {fmtDataDoInstante(fator.criadoEm)}
+                        {fator.atualizadoEm ? ` · Atualizado em ${fmtDataDoInstante(fator.atualizadoEm)}` : ''}
                       </p>
                     </div>
                     <Button variant='ghost' size='small' onClick={() => setRemoverAlvo(fator)}>
@@ -202,41 +200,28 @@ export function SegurancaTotp({ className }: { className?: string }) {
         }}
       />
 
-      <Dialog
+      <DialogoConfirmar
         aberto={!!removerAlvo}
-        onFechar={() => { if (!removendo) setRemoverAlvo(null); }}
         titulo='Remover o segundo fator?'
-      >
-        <p className='mt-2 text-body-2-regular text-text-tertiary'>
-          O autenticador e os códigos de recuperação serão removidos. Os próximos logins vão pedir apenas a senha ou o passkey.
-        </p>
-        <div className='mt-5 flex gap-2'>
-          <Button variant='secondary' className='flex-1' onClick={() => setRemoverAlvo(null)} disabled={removendo}>
-            Cancelar
-          </Button>
-          <Button variant='danger' className='flex-1' onClick={confirmarRemocao} disabled={removendo}>
-            {removendo ? <><Spinner className='me-1.5' /> Removendo…</> : 'Remover'}
-          </Button>
-        </div>
-      </Dialog>
+        descricao='O autenticador e os códigos de recuperação serão removidos. Os próximos logins vão pedir apenas a senha ou o passkey.'
+        rotuloAcao='Remover'
+        rotuloCarregando='Removendo…'
+        carregando={removendo}
+        onConfirmar={confirmarRemocao}
+        onFechar={() => setRemoverAlvo(null)}
+      />
 
-      <Dialog
+      <DialogoConfirmar
         aberto={gerarAberto}
-        onFechar={() => { if (!gerando) setGerarAberto(false); }}
         titulo={recuperacao?.situacao === 'sem_codigos' ? 'Gerar códigos de recuperação?' : 'Gerar novos códigos?'}
-      >
-        <p className='mt-2 text-body-2-regular text-text-tertiary'>
-          Se já existir um conjunto, ele deixa de funcionar na hora. Os novos códigos aparecem uma única vez.
-        </p>
-        <div className='mt-5 flex gap-2'>
-          <Button variant='secondary' className='flex-1' onClick={() => setGerarAberto(false)} disabled={gerando}>
-            Cancelar
-          </Button>
-          <Button className='flex-1' onClick={gerarCodigos} disabled={gerando}>
-            {gerando ? <><Spinner className='me-1.5' /> Gerando…</> : 'Gerar'}
-          </Button>
-        </div>
-      </Dialog>
+        descricao='Se já existir um conjunto, ele deixa de funcionar na hora. Os novos códigos aparecem uma única vez.'
+        rotuloAcao='Gerar'
+        rotuloCarregando='Gerando…'
+        variante='primary'
+        carregando={gerando}
+        onConfirmar={gerarCodigos}
+        onFechar={() => setGerarAberto(false)}
+      />
 
       <Dialog
         aberto={mostrarCodigos}

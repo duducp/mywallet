@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { sairDaConta, useContas } from '@/lib/contas';
 import {
+  limparCodigoTotp,
   confirmarTotp,
   listarFatores,
   statusRecuperacao,
@@ -15,8 +16,9 @@ import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Surface } from '@/components/ui/surface';
 import { TelaAcesso } from '@/components/auth/tela-acesso';
-import { Spinner } from '@/components/ui/spinner';
+import { RotuloCarregando, Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
+import { AlertaErro } from '@/components/ui/alerta-erro';
 
 export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) {
   const router = useRouter();
@@ -120,7 +122,7 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
                     maxLength={modo === 'totp' ? 6 : 32}
                     value={codigo}
                     onChange={(valor) => setCodigo(
-                      modo === 'totp' ? valor.replace(/\D/g, '').slice(0, 6) : valor
+                      modo === 'totp' ? limparCodigoTotp(valor) : valor
                     )}
                     placeholder={modo === 'totp' ? '000000' : 'xxxx-xxxx-xxxx-xxxx'}
                     autoFocus
@@ -130,15 +132,15 @@ export function Verificacao2FA({ onVerificado }: { onVerificado?: () => void }) 
                     disabled={verificando || (modo === 'totp' ? codigo.length !== 6 : !codigo.trim())}
                     className='w-full'
                   >
-                    {verificando ? <><Spinner className='me-1.5' /> Verificando…</> : 'Verificar'}
+                    <RotuloCarregando carregando={verificando} texto='Verificando…'>Verificar</RotuloCarregando>
                   </Button>
                 </form>
               )}
 
               {aviso && (
-                <div role='alert' className='mt-4 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
+                <AlertaErro className='mt-4'>
                   {aviso}
-                </div>
+                </AlertaErro>
               )}
 
               <div className='mt-5 flex flex-col gap-3 border-t border-separator-border pt-4'>

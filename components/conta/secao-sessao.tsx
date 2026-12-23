@@ -6,8 +6,8 @@ import { Logout3Linear } from 'solar-icon-set';
 import { sairDaConta, useContas } from '@/lib/contas';
 import { Button } from '@/components/base/buttons/button';
 import { Surface } from '@/components/ui/surface';
-import { Dialog } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
+import { RotuloCarregando } from '@/components/ui/spinner';
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar';
 
 export function SecaoSessao() {
   const router = useRouter();
@@ -39,7 +39,7 @@ export function SecaoSessao() {
             <p className='mt-0.5 text-body-2-regular text-text-tertiary'>Encerrar a conta neste navegador.</p>
           </div>
           <Button variant='secondary' leadingIcon={Logout3Linear} onClick={sair} disabled={saindo}>
-            {saindo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair'}
+            <RotuloCarregando carregando={saindo} texto='Saindo…'>Sair</RotuloCarregando>
           </Button>
         </div>
 
@@ -54,23 +54,16 @@ export function SecaoSessao() {
         </div>
       </Surface>
 
-      <Dialog
+      <DialogoConfirmar
         aberto={sairTudoAberto}
-        onFechar={() => { if (!saindoTudo) setSairTudoAberto(false); }}
         titulo='Sair de todos os aparelhos?'
-      >
-        <p className='mt-2 text-body-2-regular text-text-tertiary'>
-          Você vai precisar entrar de novo em todos os aparelhos, inclusive neste.
-        </p>
-        <div className='mt-5 flex gap-2'>
-          <Button variant='secondary' className='flex-1' onClick={() => setSairTudoAberto(false)} disabled={saindoTudo}>
-            Cancelar
-          </Button>
-          <Button variant='danger' className='flex-1' onClick={sairDeTodos} disabled={saindoTudo}>
-            {saindoTudo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair de todos'}
-          </Button>
-        </div>
-      </Dialog>
+        descricao='Você vai precisar entrar de novo em todos os aparelhos, inclusive neste.'
+        rotuloAcao='Sair de todos'
+        rotuloCarregando='Saindo…'
+        carregando={saindoTudo}
+        onConfirmar={sairDeTodos}
+        onFechar={() => setSairTudoAberto(false)}
+      />
     </>
   );
 }

@@ -14,6 +14,7 @@ import {
   silenciadoAte,
   type ModoAlertaPrecos,
 } from '@/lib/alertas-precos';
+import { fmtHora } from '@/lib/formato';
 
 export function SecaoAlertas() {
   const { mostrar } = useToast();
@@ -88,7 +89,7 @@ export function SecaoAlertas() {
             <p className='text-caption-1-semibold text-text-secondary'>Silenciar por</p>
             {silencio > Date.now() ? (
               <span className='rounded-full bg-background-tertiary-default px-2 py-0.5 text-caption-1-regular text-text-tertiary'>
-                Até {new Date(silencio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                Até {fmtHora(silencio)}
               </span>
             ) : null}
           </div>

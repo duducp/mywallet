@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { Surface } from '@/components/ui/surface';
 import { TelaAcesso } from '@/components/auth/tela-acesso';
-import { Spinner } from '@/components/ui/spinner';
+import { RotuloCarregando } from '@/components/ui/spinner';
 
 export function AcessoPendente({ email, status, onVerificar, onSair, saindo }: {
   email: string;
@@ -41,7 +41,7 @@ export function AcessoPendente({ email, status, onVerificar, onSair, saindo }: {
 
           <Button className='mt-5 w-full' onClick={onVerificar}>Verificar de novo</Button>
           <Button variant='ghost' className='mt-2 w-full' onClick={onSair} disabled={saindo}>
-            {saindo ? <><Spinner className='me-1.5' /> Saindo…</> : 'Sair'}
+            <RotuloCarregando carregando={saindo} texto='Saindo…'>Sair</RotuloCarregando>
           </Button>
       </Surface>
     </TelaAcesso>

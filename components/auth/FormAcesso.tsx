@@ -8,7 +8,8 @@ import { entrarComPasskey, erroCancelado, suportaPasskey } from '@/lib/passkeys'
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { Input } from '@/components/base/input/input';
-import { Spinner } from '@/components/ui/spinner';
+import { RotuloCarregando } from '@/components/ui/spinner';
+import { AlertaErro } from '@/components/ui/alerta-erro';
 
 type Acao = 'entrar' | 'criar' | 'link' | 'passkey';
 
@@ -185,9 +186,9 @@ export function FormAcesso({ modo = 'entrar', aoEntrar, bloqueado = false, onOcu
       </div>
 
       {aviso && (
-        <div role='alert' className='mt-4 rounded-xl border border-border-error-default/40 bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
+        <AlertaErro className='mt-4'>
           {aviso}
-        </div>
+        </AlertaErro>
       )}
       {info && (
         <div role='status' className='mt-4 rounded-xl border border-border-button-default bg-background-tertiary-default px-3 py-2 text-body-2-regular text-text-secondary'>
@@ -198,7 +199,7 @@ export function FormAcesso({ modo = 'entrar', aoEntrar, bloqueado = false, onOcu
       {!criando ? (
         <>
           <Button onClick={entrar} disabled={ocupado} aria-busy={acao === 'entrar'} className='mt-6 w-full'>
-            {acao === 'entrar' ? <><Spinner className='me-1.5' /> Entrando…</> : 'Entrar'}
+            <RotuloCarregando carregando={acao === 'entrar'} texto='Entrando…'>Entrar</RotuloCarregando>
           </Button>
 
           {passkey && (
@@ -209,7 +210,7 @@ export function FormAcesso({ modo = 'entrar', aoEntrar, bloqueado = false, onOcu
               aria-busy={acao === 'passkey'}
               className='mt-3 w-full'
             >
-              {acao === 'passkey' ? <><Spinner className='me-1.5' /> Verificando…</> : 'Entrar com passkey'}
+              <RotuloCarregando carregando={acao === 'passkey'} texto='Verificando…'>Entrar com passkey</RotuloCarregando>
             </Button>
           )}
 
@@ -232,7 +233,7 @@ export function FormAcesso({ modo = 'entrar', aoEntrar, bloqueado = false, onOcu
       ) : (
         <>
           <Button onClick={criarConta} disabled={ocupado} aria-busy={acao === 'criar'} className='mt-6 w-full'>
-            {acao === 'criar' ? <><Spinner className='me-1.5' /> Criando…</> : 'Criar conta'}
+            <RotuloCarregando carregando={acao === 'criar'} texto='Criando…'>Criar conta</RotuloCarregando>
           </Button>
 
           <div className='mt-5 text-center'>

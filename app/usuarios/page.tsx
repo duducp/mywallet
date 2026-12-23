@@ -13,6 +13,7 @@ import {
   type StatusUsuario,
   type Usuario,
 } from '@/lib/usuarios';
+import { fmtDataDoInstante } from '@/lib/formato';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { PageHeader } from '@/components/ui/page-header';
@@ -21,6 +22,8 @@ import { Surface } from '@/components/ui/surface';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
+import { Badge } from '@/components/ui/badge';
+import { AlertaErro } from '@/components/ui/alerta-erro';
 
 type Filtro = 'pendentes' | 'aprovados' | 'rejeitados' | 'todos';
 
@@ -166,7 +169,7 @@ export default function Usuarios() {
           </div>
 
           {erro ? (
-            <div className='mt-4 rounded-xl border border-border-error-default/40 bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
+            <AlertaErro className='mt-4'>
               <p>{erro}</p>
               <p className='mt-2 text-caption-1-regular'>
                 Se a tabela ainda não existir, rode <code>scripts/usuarios.sql</code> no Supabase.
@@ -174,7 +177,7 @@ export default function Usuarios() {
               <Button variant='secondary' leadingIcon={RefreshLinear} className='mt-3' onClick={() => { void carregar(); }}>
                 Tentar de novo
               </Button>
-            </div>
+            </AlertaErro>
           ) : carregando ? (
             <div className='mt-4 space-y-2'>
               <Skeleton className='h-16 w-full rounded-xl' />
@@ -200,15 +203,15 @@ export default function Usuarios() {
                         <p className='truncate text-body-2-medium text-text-primary'>{nomeCompleto(u)}</p>
                         <p className='truncate text-caption-1-regular text-text-tertiary'>{u.email}</p>
                         <p className='text-caption-1-regular text-text-tertiary'>
-                          Desde {new Date(u.criado_em).toLocaleDateString('pt-BR')}
+                          Desde {fmtDataDoInstante(u.criado_em)}
                         </p>
                       </div>
                     </div>
 
                     <div className='flex flex-wrap items-center gap-2'>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold ${ESTILO_STATUS[u.status]}`}>
+                      <Badge compacto className={ESTILO_STATUS[u.status]}>
                         {ROTULO_STATUS[u.status]}
-                      </span>
+                      </Badge>
                       {eu ? (
                         <span className='text-caption-1-semibold text-text-tertiary'>Você</span>
                       ) : outroAdmin ? (

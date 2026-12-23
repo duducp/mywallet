@@ -18,11 +18,10 @@ import {
   suportaPasskey,
   type Passkey,
 } from '@/lib/passkeys';
+import { fmtDataDoInstante } from '@/lib/formato';
 import { cx } from '@/utils/cx';
-
-function dataCurta(iso: string) {
-  return new Date(iso).toLocaleDateString('pt-BR');
-}
+import { AlertaErro } from '@/components/ui/alerta-erro';
+import { DialogoConfirmar } from '@/components/ui/dialogo-confirmar';
 
 export function SegurancaPasskeys({ className }: { className?: string }) {
   const { mostrar } = useToast();
@@ -146,9 +145,9 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
           )}
 
           {erro && (
-            <div role='alert' className='mt-3 rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
+            <AlertaErro className='mt-3'>
               {erro}
-            </div>
+            </AlertaErro>
           )}
 
           {passkeys.length > 0 ? (
@@ -159,8 +158,8 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
                     <div className='min-w-0'>
                       <p className='truncate text-body-2-medium text-text-primary'>{passkey.nome}</p>
                       <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
-                        Criada em {dataCurta(passkey.criadaEm)}
-                        {passkey.ultimoUsoEm ? ` · Último uso em ${dataCurta(passkey.ultimoUsoEm)}` : ' · Ainda não usada'}
+                        Criada em {fmtDataDoInstante(passkey.criadaEm)}
+                        {passkey.ultimoUsoEm ? ` · Último uso em ${fmtDataDoInstante(passkey.ultimoUsoEm)}` : ' · Ainda não usada'}
                       </p>
                     </div>
                   </div>
@@ -248,31 +247,16 @@ export function SegurancaPasskeys({ className }: { className?: string }) {
         </form>
       </Dialog>
 
-      <Dialog
+      <DialogoConfirmar
         aberto={!!removerAlvo}
-        onFechar={() => {
-          if (!removendo) setRemoverAlvo(null);
-        }}
         titulo='Remover passkey?'
-      >
-        <p className='mt-2 text-body-2-regular text-text-tertiary'>
-          “{removerAlvo?.nome}” deixa de entrar nesta conta. Se for a única forma de login sem senha, você ainda pode usar e-mail e senha.
-        </p>
-        <div className='mt-5 flex gap-2'>
-          <Button variant='secondary' className='flex-1' onClick={() => setRemoverAlvo(null)} disabled={removendo}>
-            Cancelar
-          </Button>
-          <Button variant='danger' className='flex-1' onClick={confirmarRemocao} disabled={removendo}>
-            {removendo ? (
-              <>
-                <Spinner className='me-1.5' /> Removendo…
-              </>
-            ) : (
-              'Remover'
-            )}
-          </Button>
-        </div>
-      </Dialog>
+        descricao={`“${removerAlvo?.nome}” deixa de entrar nesta conta. Se for a única forma de login sem senha, você ainda pode usar e-mail e senha.`}
+        rotuloAcao='Remover'
+        rotuloCarregando='Removendo…'
+        carregando={removendo}
+        onConfirmar={confirmarRemocao}
+        onFechar={() => setRemoverAlvo(null)}
+      />
     </Surface>
   );
 }

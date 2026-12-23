@@ -9,7 +9,7 @@ import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Surface } from '@/components/ui/surface';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
+import { RotuloCarregando } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 
 export function SecaoPerfil() {
@@ -91,7 +91,7 @@ export function SecaoPerfil() {
             placeholder='Seu sobrenome'
           />
           <Button onClick={salvar} disabled={salvando} className='w-full sm:w-auto'>
-            {salvando ? <><Spinner className='me-1.5' /> Salvando</> : 'Salvar nome'}
+            <RotuloCarregando carregando={salvando} texto='Salvando'>Salvar nome</RotuloCarregando>
           </Button>
         </div>
       )}

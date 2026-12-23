@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Dialog } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
+import { RotuloCarregando, Spinner } from '@/components/ui/spinner';
 import { CodigosRecuperacao } from '@/components/auth/CodigosRecuperacao';
 import {
+  limparCodigoTotp,
   codigosJaExistem,
   confirmarTotp,
   gerarCodigosRecuperacao,
@@ -14,6 +15,7 @@ import {
   recuperacaoIndisponivel,
   removerFator,
 } from '@/lib/mfa';
+import { AlertaErro } from '@/components/ui/alerta-erro';
 
 type Inscricao = { id: string; qr: string; segredo: string };
 type Etapa = 'codigo' | 'recuperacao' | 'concluido' | 'indisponivel';
@@ -139,17 +141,17 @@ export function DialogTotp({ aberto, onFechar, onAtivado }: {
               autoFocus
               maxLength={6}
               value={codigo}
-              onChange={(valor) => setCodigo(valor.replace(/\D/g, '').slice(0, 6))}
+              onChange={(valor) => setCodigo(limparCodigoTotp(valor))}
               placeholder='000000'
               isDisabled={salvando}
             />
             {aviso && (
-              <div role='alert' className='rounded-lg bg-background-tertiary-error px-3 py-2 text-body-2-regular text-text-error-primary'>
+              <AlertaErro>
                 {aviso}
-              </div>
+              </AlertaErro>
             )}
             <Button type='submit' disabled={!inscricao || salvando || codigo.length !== 6} className='w-full'>
-              {salvando ? <><Spinner className='me-1.5' /> Ativando…</> : 'Ativar'}
+              <RotuloCarregando carregando={salvando} texto='Ativando…'>Ativar</RotuloCarregando>
             </Button>
           </form>
         </>
