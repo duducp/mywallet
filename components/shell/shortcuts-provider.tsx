@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { SHORTCUTS, SHORTCUT_GROUPS, isTextField } from '@/lib/shortcuts';
-import { withReturn, currentReturn } from '@/lib/return-to';
+import { newEntryHref, currentReturn } from '@/lib/return-to';
 import { saveTheme } from '@/lib/theme';
 import { usePrivacy } from '@/lib/privacy';
 import { Dialog } from '@/components/ui/dialog';
@@ -80,7 +80,7 @@ export function ShortcutsProvider({ onAssistant, blocked = false }: {
 
       if (keyName === 'n') {
         e.preventDefault();
-        router.push(withReturn('/new', currentReturn(pathname, searchParams.get('tab'), searchParams.get('from'))));
+        router.push(newEntryHref(currentReturn(pathname, searchParams.get('tab'), searchParams.get('from'))));
       } else if (keyName === 'a') {
         e.preventDefault();
         onAssistant();

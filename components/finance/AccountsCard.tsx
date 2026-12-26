@@ -15,13 +15,16 @@ const LIMIT = 5;
  * Saldo por conta derivado do histórico, na mesma estrutura de “Seus ativos”:
  * título de seção com contagem, card-lista e rodapé com o total.
  */
-export function AccountsCard({ balances, active, onOpen }: {
+export function AccountsCard({ balances, available, active, onOpen }: {
   balances: AccountBalanceRow[];
+  /** Saldo disponível; a diferença para as contas é o que foi lançado sem conta. */
+  available: number;
   active: string;
   onOpen: (account: string) => void;
 }) {
   const [expanded, setExpandido] = useState(false);
   const total = useMemo(() => balances.reduce((soma, account) => soma + account.balance, 0), [balances]);
+  const withoutAccount = available - total;
   const composition = useMemo(
     () => balances
       .filter((account) => account.balance > 0)
@@ -89,9 +92,19 @@ export function AccountsCard({ balances, active, onOpen }: {
           );
         })}
 
+        {Math.abs(withoutAccount) >= 0.005 ? (
+          <li className='flex items-center justify-between gap-3 px-3 py-3'>
+            <span className='min-w-0'>
+              <span className='block text-body-2-medium text-text-primary'>Sem conta</span>
+              <span className='block text-caption-1-regular text-text-tertiary'>Movimentações salvas sem informar a conta</span>
+            </span>
+            <Money value={withoutAccount} tone={withoutAccount < 0 ? 'erro' : 'neutro'} className='shrink-0 text-body-2-medium tabular-nums' />
+          </li>
+        ) : null}
+
         <li className='flex items-center justify-between gap-3 px-3 py-3'>
-          <span className='text-body-2-medium text-text-secondary'>Total nas contas</span>
-          <Money value={total} tone={total < 0 ? 'erro' : 'neutro'} className='text-body-2-semibold tabular-nums' />
+          <span className='text-body-2-medium text-text-secondary'>Total disponível</span>
+          <Money value={available} tone={available < 0 ? 'erro' : 'neutro'} className='text-body-2-semibold tabular-nums' />
         </li>
       </ul>
 
@@ -104,10 +117,6 @@ export function AccountsCard({ balances, active, onOpen }: {
           {expanded ? 'Mostrar menos' : `Ver todas (${balances.length})`}
         </button>
       ) : null}
-
-      <p className='mt-2 px-1 text-caption-1-regular text-text-tertiary'>
-        Lançamentos sem conta ficam de fora.
-      </p>
     </section>
   );
 }

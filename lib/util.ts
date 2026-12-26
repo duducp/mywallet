@@ -42,3 +42,13 @@ export async function resolveId(o: { coingecko_id: string | null; symbol: string
     return null;
   }
 }
+
+const foldText = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+/** Busca sem acento nem caixa: todas as palavras digitadas precisam aparecer. */
+export function matchesSearch(query: string, fields: (string | null | undefined)[]): boolean {
+  const words = foldText(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = foldText(fields.filter(Boolean).join(' '));
+  return words.every((word) => text.includes(word));
+}

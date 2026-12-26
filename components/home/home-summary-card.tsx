@@ -9,16 +9,17 @@ import { Surface } from '@/components/ui/surface';
 import { CardHeader } from '@/components/ui/card-header';
 
 /**
- * Casca dos cards de Cripto e Dinheiro na Home: cabeçalho com “Ver carteira”
+ * Casca do card de resumo da Home: cabeçalho com o atalho para a Carteira
  * e o corpo (métricas, vazio ou carregamento) por conta de quem usa.
  */
-export function HomeSummaryCard({ icon, title, subtitle, capitalizedSubtitle, destination, children }: {
+export function HomeSummaryCard({ icon, title, subtitle, capitalizedSubtitle, destination, actionLabel, children }: {
   icon: ComponentType<{ size?: number }>;
   title: string;
   subtitle: ReactNode;
   capitalizedSubtitle?: boolean;
   /** Aba da Carteira aberta pelo CTA. */
   destination: string;
+  actionLabel: string;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -32,13 +33,13 @@ export function HomeSummaryCard({ icon, title, subtitle, capitalizedSubtitle, de
         className='items-start'
         side={
           <Button
-            variant='primary'
+            variant='secondary'
             size='small'
             trailingIcon={ArrowRightLinear}
             onClick={() => router.push(destination)}
             className='shrink-0 rounded-full'
           >
-            Ver carteira
+            {actionLabel}
           </Button>
         }
       />

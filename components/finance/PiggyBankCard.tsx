@@ -29,9 +29,7 @@ export function PiggyBankCard({ entries }: { entries: FinancialEntry[] }) {
         }
       />
       <p className='mt-3 text-caption-1-regular text-text-tertiary'>
-        Use <strong className='font-semibold text-text-secondary'>Cofre → Guardar</strong> para colocar dinheiro na
-        caixinha e <strong className='font-semibold text-text-secondary'>Cofre → Resgatar</strong> para trazer de
-        volta. É um lançamento por movimento.
+        Dinheiro guardado, fora do disponível. Para guardar ou resgatar, crie uma movimentação do tipo Caixinha.
       </p>
       <button
         type='button'

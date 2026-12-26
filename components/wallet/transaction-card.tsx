@@ -2,71 +2,49 @@
 
 import { cx } from '@/utils/cx';
 import { AltArrowRightLinear } from 'solar-icon-set';
-import { transactionTotal } from '@/lib/wallet';
-import type { Transaction } from '@/lib/wallet';
+import { transactionTotal, type Transaction } from '@/lib/wallet';
 import { kindBadge, kindLabel } from '@/lib/transaction';
 import { fmtDate } from '@/lib/format';
-import { useValues } from '@/lib/privacy';
-import { DataField } from '@/components/ui/data-field';
 import { Money } from '@/components/ui/money';
 import { MaskedValue } from '@/components/ui/masked-value';
-import { BrandAvatar } from '@/components/ui/brand-avatar';
 import CryptoIcon from '@/components/ui/CryptoIcon';
 import { Badge } from '@/components/ui/badge';
 import { surfaceClass } from '@/components/ui/surface';
 
-/** Card de um lançamento na lista do mobile. */
+/**
+ * Lançamento na lista do mobile, em linhas curtas para caber mais por tela.
+ * Número, cotação e taxa ficam no detalhe, a um toque.
+ */
 export function TransactionCard({ transaction, result }: {
   transaction: Transaction;
   result: number | null;
 }) {
-  const v = useValues();
-  const total = transactionTotal(transaction);
-
   return (
-    <article className={cx(surfaceClass, 'p-4')}>
-      <div className='flex items-center justify-between gap-3'>
-        <div className='flex min-w-0 items-center gap-2.5'>
-          <CryptoIcon symbol={transaction.simbolo} />
-          <div className='min-w-0'>
-            <p className='truncate text-body-medium text-text-primary'>{transaction.nome}</p>
-            <p className='flex min-w-0 items-center gap-1 truncate text-caption-1-regular text-text-tertiary'>
-              <span className='truncate'>#{transaction.numero ?? '-'} · {transaction.simbolo}</span>
-              <span aria-hidden>·</span>
-              <BrandAvatar name={transaction.plataforma} size={14} />
-              <span className='truncate'>{transaction.plataforma}</span>
-            </p>
-          </div>
-        </div>
-        <span className='flex shrink-0 items-center gap-2'>
-          <Badge className={kindBadge(transaction.tipo)}>
-            {kindLabel(transaction.tipo)}
-          </Badge>
-          <AltArrowRightLinear size={16} className='text-text-tertiary' aria-hidden />
-        </span>
-      </div>
-
-      <div className='mt-4 flex items-end justify-between gap-3'>
-        <div className='min-w-0'>
-          <p className='text-caption-1-medium text-text-tertiary'>
-            {transaction.tipo === 'compra' ? 'Total pago' : transaction.tipo === 'venda' ? 'Total recebido' : 'Valor de aquisição'}
+    <article className={cx(surfaceClass, 'flex items-center gap-3 p-3')}>
+      <CryptoIcon symbol={transaction.simbolo} />
+      <div className='min-w-0 flex-1'>
+        <div className='flex items-center justify-between gap-3'>
+          <p className='flex min-w-0 items-center gap-1.5 text-body-2-medium text-text-primary'>
+            <span className='truncate'>{transaction.nome}</span>
+            <Badge compact className={cx('shrink-0', kindBadge(transaction.tipo))}>{kindLabel(transaction.tipo)}</Badge>
           </p>
-          <p className='text-title-2-semibold tabular-nums text-text-primary'><MaskedValue kind='brl' value={total} /></p>
+          <p className='shrink-0 text-body-2-semibold tabular-nums text-text-primary'>
+            <MaskedValue kind='brl' value={transactionTotal(transaction)} />
+          </p>
+        </div>
+        <div className='mt-0.5 flex items-baseline justify-between gap-3 text-caption-1-regular text-text-tertiary'>
+          <p className='min-w-0 truncate'>
+            <MaskedValue kind='qtd' value={transaction.quantidade} /> {transaction.simbolo} · {transaction.plataforma}
+          </p>
+          <p className='shrink-0 tabular-nums'>{fmtDate(transaction.data)}</p>
         </div>
         {transaction.tipo === 'venda' && result != null ? (
-          <div className='shrink-0 text-right'>
-            <p className='text-caption-1-medium text-text-tertiary'>Resultado</p>
-            <Money value={result} className='text-body-medium' />
-          </div>
+          <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
+            Resultado <Money value={result} className='text-caption-1-semibold' />
+          </p>
         ) : null}
       </div>
-
-      <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-separator-border pt-3'>
-        <DataField label='Data'>{fmtDate(transaction.data)}</DataField>
-        <DataField label='Quantidade'><MaskedValue kind='qtd' value={transaction.quantidade} /></DataField>
-        <DataField label='Cotação'>{v.marketBrl(transaction.cotacao)}</DataField>
-        {transaction.taxa > 0 ? <DataField label='Taxa'><MaskedValue kind='brl' value={transaction.taxa} /></DataField> : null}
-      </dl>
+      <AltArrowRightLinear size={16} className='shrink-0 text-text-tertiary' aria-hidden />
     </article>
   );
 }

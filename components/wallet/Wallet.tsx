@@ -20,7 +20,9 @@ import { WalletLoadError } from '@/components/wallet/wallet-load-error';
 import { useShell } from '@/components/shell/shell-context';
 import Finance from '@/components/finance/Finance';
 import { AssetList } from '@/components/wallet/AssetList';
-import { CryptoMonthSummary } from '@/components/wallet/CryptoMonthSummary';
+import { CryptoSummary } from '@/components/wallet/CryptoSummary';
+import { CryptoDistribution } from '@/components/wallet/CryptoDistribution';
+import { SearchField } from '@/components/ui/search-field';
 import { TransactionCard } from '@/components/wallet/transaction-card';
 import { useTransactionColumns } from '@/components/wallet/transaction-columns';
 import { FiltersDialog } from '@/components/wallet/filters-dialog';
@@ -33,10 +35,18 @@ type Tab = 'crypto' | 'money';
 const tabFrom = (url: string | null): Tab =>
   url === 'crypto' ? 'crypto' : 'money';
 
+// A seção fica na URL para o voltar dos detalhes e da edição cair no mesmo lugar.
+type CryptoSection = 'assets' | 'transactions' | 'distribution';
+const sectionFrom = (url: string | null): CryptoSection =>
+  url === 'transactions' || url === 'distribution' ? url : 'assets';
+const cryptoHref = (section: CryptoSection) =>
+  section === 'assets' ? '/wallet?tab=crypto' : `/wallet?tab=crypto&section=${section}`;
+
 export default function Wallet() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlTab = searchParams.get('tab');
+  const section = sectionFrom(searchParams.get('section'));
   const { openChat } = useShell();
   const { transactions, posicoes: positions, result, series7d, loading, loadError, load } = useWalletData();
   const [tab, setAba] = useState<Tab>(() => tabFrom(urlTab));
@@ -45,7 +55,7 @@ export default function Wallet() {
   const [transactionDetail, setDetalheLanc] = useState<Transaction | null>(null);
   const [positionDetail, setDetalhePos] = useState<Position | null>(null);
   const {
-    filter, setFiltro, filterCount, ativos: assets, platforms,
+    filter, setFiltro, search, setSearch, filterCount, ativos: assets, platforms,
     list, visibleList, hasMore, loadMore, openPositions, withoutQuote,
     setSecaoOrdem, sortOptions, currentOrder, changeSortField, changeDirection,
   } = useWalletList(transactions, positions, result);
@@ -63,7 +73,7 @@ export default function Wallet() {
     router.prefetch('/');
   }, [router]);
 
-  const currentFrom = tab === 'money' ? '/wallet?tab=money' : '/wallet?tab=crypto';
+  const currentFrom = tab === 'money' ? '/wallet?tab=money' : cryptoHref(section);
 
   function changeTab(newItem: Tab) {
     if (newItem === tab) return;
@@ -73,10 +83,11 @@ export default function Wallet() {
 
   const hasBalance = positions.some((p) => Math.abs(p.balance) > EPS);
   const noData = loadError && transactions.length === 0;
+  const clearList = () => { setFiltro(EMPTY_FILTER); setSearch(''); };
   const newTransaction = () => router.push(withReturn('/new?tab=crypto', currentFrom));
 
   const goSell = (symbol: string, platform: string) => {
-    const q = new URLSearchParams({ type: 'sale', symbol: symbol, platform: platform, from: currentFrom });
+    const q = new URLSearchParams({ tab: 'crypto', type: 'sale', symbol: symbol, platform: platform, from: currentFrom });
     router.push(`/new?${q.toString()}`);
   };
 
@@ -107,15 +118,15 @@ export default function Wallet() {
   }
 
   const transactionColumns = useTransactionColumns(result);
-  const actionsFor = (section: SortSection) => (
-    <FiltersButton assets={filterCount} onClick={() => { setSecaoOrdem(section); setFiltrosAbertos(true); }} />
+  const actionsFor = (target: SortSection) => (
+    <FiltersButton assets={filterCount} onClick={() => { setSecaoOrdem(target); setFiltrosAbertos(true); }} />
   );
 
   return (
     <div className='pb-4'>
       <PageHeader
         title='Carteira'
-        subtitle='Suas posições de cripto e o seu dinheiro em um só lugar'
+        subtitle='Seu dinheiro e suas criptos'
         actions={
           <IconButton
             icon={DocumentTextLinear}
@@ -124,12 +135,6 @@ export default function Wallet() {
           />
         }
       />
-
-      {!loading && !noData && withoutQuote > 0 && tab !== 'money' && (
-        <p className='mb-3 text-body-2-regular text-text-tertiary'>
-          {withoutQuote} ativo(s) sem cotação. O preço aparece quando a CoinGecko reconhece o identificador do ativo.
-        </p>
-      )}
 
       <div className='mb-3'>
         <SegmentedControl
@@ -143,15 +148,6 @@ export default function Wallet() {
           ]}
         />
       </div>
-
-      {filterCount > 0 && tab !== 'money' && (
-        <ActiveFilters onClearAll={() => setFiltro(EMPTY_FILTER)}>
-          {filter.asset && <FilterChip onClear={() => setFiltro((p) => ({ ...p, asset: '' }))}>{filter.asset}</FilterChip>}
-          {filter.platform && <FilterChip onClear={() => setFiltro((p) => ({ ...p, platform: '' }))}>{filter.platform}</FilterChip>}
-          {filter.de && <FilterChip onClear={() => setFiltro((p) => ({ ...p, de: '' }))}>de {fmtDate(filter.de)}</FilterChip>}
-          {filter.until && <FilterChip onClear={() => setFiltro((p) => ({ ...p, until: '' }))}>até {fmtDate(filter.until)}</FilterChip>}
-        </ActiveFilters>
-      )}
 
       {tab === 'money' ? (
         <Finance embedded />
@@ -169,10 +165,39 @@ export default function Wallet() {
           <Button variant='secondary' onClick={openChat}>Falar com o assistente</Button>
         </EmptyState>
       ) : (
-        <div className='space-y-6'>
-          <CryptoMonthSummary transactions={transactions} result={result} />
+        <div className='space-y-4'>
+          <CryptoSummary transactions={transactions} positions={positions} result={result} />
 
-          {openPositions.length === 0 ? (
+          <SegmentedControl
+            label='Seções de Cripto'
+            value={section}
+            onChange={(next) => router.replace(cryptoHref(next), { scroll: false })}
+            expand
+            options={[
+              { value: 'assets', label: 'Ativos' },
+              { value: 'transactions', label: 'Lançamentos' },
+              { value: 'distribution', label: 'Distribuição' },
+            ]}
+          />
+
+          {filterCount > 0 ? (
+            <ActiveFilters onClearAll={() => setFiltro(EMPTY_FILTER)}>
+              {filter.asset && <FilterChip onClear={() => setFiltro((p) => ({ ...p, asset: '' }))}>{filter.asset}</FilterChip>}
+              {filter.platform && <FilterChip onClear={() => setFiltro((p) => ({ ...p, platform: '' }))}>{filter.platform}</FilterChip>}
+              {filter.de && <FilterChip onClear={() => setFiltro((p) => ({ ...p, de: '' }))}>de {fmtDate(filter.de)}</FilterChip>}
+              {filter.until && <FilterChip onClear={() => setFiltro((p) => ({ ...p, until: '' }))}>até {fmtDate(filter.until)}</FilterChip>}
+            </ActiveFilters>
+          ) : null}
+
+          {section === 'assets' && !noData && withoutQuote > 0 ? (
+            <p className='text-body-2-regular text-text-tertiary'>
+              {withoutQuote} {withoutQuote === 1 ? 'ativo' : 'ativos'} sem cotação. O preço aparece quando a CoinGecko reconhece o identificador do ativo.
+            </p>
+          ) : null}
+
+          {section === 'distribution' ? <CryptoDistribution positions={openPositions} /> : null}
+
+          {section !== 'assets' ? null : openPositions.length === 0 ? (
             <EmptyState
               icon={FilterLinear}
               title={hasBalance ? 'Nada com esses filtros' : 'Você não tem saldo em nenhum ativo'}
@@ -192,15 +217,23 @@ export default function Wallet() {
             />
           )}
 
-          <section aria-label='Lançamentos'>
+          {section === 'transactions' ? <section aria-label='Lançamentos'>
             <ListHeader
               title='Lançamentos'
               count={countLabel(list.length, 'lançamento', 'lançamentos')}
               actions={<>{actionsFor('lancamentos')}<NewButton label='Novo lançamento' onClick={newTransaction} /></>}
             />
 
+            <SearchField
+              label='Buscar lançamentos'
+              placeholder='Buscar por ativo, plataforma ou tipo'
+              value={search}
+              onChange={setSearch}
+              className='mb-3'
+            />
+
             {list.length === 0 ? (
-              <EmptyFiltered description='Ajuste ou limpe os filtros para ver seus lançamentos.' onClear={() => setFiltro(EMPTY_FILTER)} />
+              <EmptyFiltered description='Ajuste ou limpe a busca e os filtros para ver seus lançamentos.' onClear={clearList} />
             ) : (
               <>
                 <DataView
@@ -226,7 +259,7 @@ export default function Wallet() {
                 ) : null}
               </>
             )}
-          </section>
+          </section> : null}
         </div>
       )}
 

@@ -128,7 +128,7 @@ export function AssistantTips({ analysis, loading, positions, onOpen }: {
           </div>
         </div>
         <Button
-          variant='primary'
+          variant='secondary'
           size='small'
           trailingIcon={ArrowRightLinear}
           onClick={onOpen}

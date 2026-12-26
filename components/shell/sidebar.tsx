@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear, MagicStickLinear, UsersGroupTwoRoundedLinear, WalletLinear } from 'solar-icon-set';
+import { AddCircleLinear, AltArrowLeftLinear, AltArrowRightLinear, DocumentTextLinear, MagicStickLinear, UsersGroupTwoRoundedLinear, WalletLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { useAccounts } from '@/lib/accounts';
 import { useSidebar } from '@/lib/sidebar';
 import { NAV, isNavActive, type NavKey } from '@/lib/navigation';
-import { withReturn, currentReturn } from '@/lib/return-to';
+import { newEntryHref, currentReturn } from '@/lib/return-to';
 import { initials as userInitials } from '@/lib/users';
 import { WithTooltip } from '@/components/ui/icon-button';
 import { LogoMyWallet } from '@/components/ui/logo';
@@ -191,6 +191,15 @@ export function Sidebar({ email, name, switchingAccount, accountsOpen, onClickAc
         className='mt-1'
       />
 
+      <SideLink
+        href='/report'
+        label='Relatório anual'
+        IconComponent={DocumentTextLinear}
+        isSelected={pathname.startsWith('/report')}
+        collapsed={collapsed}
+        className='mt-1'
+      />
+
       {admin ? (
         <SideLink
           href='/users'
@@ -205,7 +214,7 @@ export function Sidebar({ email, name, switchingAccount, accountsOpen, onClickAc
       {collapsed ? (
         <WithTooltip label='Novo lançamento'>
           <Link
-            href={withReturn('/new', currentFrom)}
+            href={newEntryHref(currentFrom)}
             aria-label='Novo lançamento'
             className='mx-auto mt-4 grid size-11 place-items-center rounded-xl bg-button-primary text-text-white shadow-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring'
           >
@@ -214,7 +223,7 @@ export function Sidebar({ email, name, switchingAccount, accountsOpen, onClickAc
         </WithTooltip>
       ) : (
         <Link
-          href={withReturn('/new', currentFrom)}
+          href={newEntryHref(currentFrom)}
           className='mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-button-primary px-3 py-2.5 text-body-2-medium text-text-white shadow-xs'
         >
           <AddCircleLinear size={18} aria-hidden />

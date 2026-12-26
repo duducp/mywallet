@@ -3,11 +3,8 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  BellLinear,
   LockKeyholeLinear,
-  Logout3Linear,
   PaletteLinear,
-  UserCircleLinear,
   UsersGroupTwoRoundedLinear,
 } from 'solar-icon-set';
 import { useAccounts } from '@/lib/accounts';
@@ -26,19 +23,22 @@ import { SessionSection } from '@/components/account/session-section';
 
 const SECTIONS = [
   { id: 'contas', rotulo: 'Contas', icon: UsersGroupTwoRoundedLinear },
-  { id: 'perfil', rotulo: 'Perfil', icon: UserCircleLinear },
-  { id: 'senha', rotulo: 'Conta e segurança', icon: LockKeyholeLinear },
-  { id: 'aparencia', rotulo: 'Aparência', icon: PaletteLinear },
-  { id: 'alertas', rotulo: 'Alertas de preço', icon: BellLinear },
-  { id: 'sessao', rotulo: 'Sessão', icon: Logout3Linear },
+  { id: 'perfil', rotulo: 'Perfil e segurança', icon: LockKeyholeLinear },
+  { id: 'preferencias', rotulo: 'Preferências', icon: PaletteLinear },
   { id: 'admin', rotulo: 'Administração', icon: UsersGroupTwoRoundedLinear },
 ] as const;
 
 type Section = (typeof SECTIONS)[number]['id'];
 
+// Links salvos das seções antigas abrem a seção que as absorveu.
+const MERGED_SECTIONS: Record<string, Section> = {
+  senha: 'perfil', aparencia: 'preferencias', alertas: 'preferencias', sessao: 'contas',
+};
+
 function sectionFromUrl(): Section {
   if (typeof window === 'undefined') return 'contas';
   const id = new URLSearchParams(window.location.search).get('secao');
+  if (id && MERGED_SECTIONS[id]) return MERGED_SECTIONS[id];
   return SECTIONS.some((s) => s.id === id) ? (id as Section) : 'contas';
 }
 
@@ -118,12 +118,21 @@ export default function Account() {
           tabIndex={0}
           className='outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
         >
-          {section === 'contas' ? <AccountsSection /> : null}
-          {section === 'perfil' ? <ProfileSection /> : null}
-          {section === 'senha' ? <PasswordSection /> : null}
-          {section === 'aparencia' ? <AppearanceSection /> : null}
-          {section === 'alertas' ? <AlertsSection /> : null}
-          {section === 'sessao' ? <SessionSection /> : null}
+          {section === 'contas' ? (
+            <div className='space-y-4'>
+              <AccountsSection />
+              <Surface className='flex items-center justify-between gap-4 p-6 lg:hidden'>
+                <div className='min-w-0'>
+                  <p className='text-body-medium text-text-primary'>Relatório anual</p>
+                  <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>Dinheiro e cripto do ano, com PDF.</p>
+                </div>
+                <Button variant='secondary' onClick={() => router.push('/report')} className='shrink-0'>Abrir</Button>
+              </Surface>
+              <SessionSection />
+            </div>
+          ) : null}
+          {section === 'perfil' ? <div className='space-y-4'><ProfileSection /><PasswordSection /></div> : null}
+          {section === 'preferencias' ? <div className='space-y-4'><AppearanceSection /><AlertsSection /></div> : null}
           {section === 'admin' && admin ? (
             <Surface className='flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between'>
               <div className='min-w-0'>

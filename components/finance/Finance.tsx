@@ -2,15 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AddCircleLinear, BillListLinear } from 'solar-icon-set';
+import { AddCircleLinear, BillListLinear, CardLinear } from 'solar-icon-set';
 import { useFinancialEntries } from '@/lib/use-finance';
-import { accountBalances, currentMonth, monthKey, summaryOf, type EntryKind, type FinancialEntry } from '@/lib/finance';
+import { accountBalances, cashBalance, categoryLabel, currentMonth, monthKey, type EntryKind, type FinancialEntry } from '@/lib/finance';
 import { fmtDate } from '@/lib/format';
+import { matchesSearch } from '@/lib/util';
 import { withReturn } from '@/lib/return-to';
 import { Button } from '@/components/base/buttons/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { Surface } from '@/components/ui/surface';
-import { Money } from '@/components/ui/money';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListSkeleton } from '@/components/ui/skeleton';
@@ -22,18 +21,34 @@ import { PiggyBankCard } from '@/components/finance/PiggyBankCard';
 import { AccountDetailDialog } from '@/components/finance/AccountDetailDialog';
 import { AdjustBalanceDialog } from '@/components/finance/AdjustBalanceDialog';
 import { useEntryColumns } from '@/components/finance/entry-columns';
+import { SearchField } from '@/components/ui/search-field';
+import { ToggleChip } from '@/components/ui/toggle-chip';
+import { CategoriesCard } from '@/components/finance/CategoriesCard';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { FiltersButton, NewButton, ListHeader, countLabel, ActiveFilters, EmptyFiltered } from '@/components/ui/list-header';
 import { MonthSummary } from '@/components/finance/MonthSummary';
 import { MoneyFiltersDialog, type MoneyOrder } from '@/components/finance/money-filters-dialog';
 
 type Filter = 'all' | EntryKind;
+type Section = 'entries' | 'accounts' | 'categories';
+
+const TYPE_FILTERS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'income', label: 'Entradas' },
+  { value: 'expense', label: 'Saídas' },
+  { value: 'transfer', label: 'Transferências' },
+];
+// Sem busca a lista é só do mês; com busca ela varre o histórico inteiro.
+const MAX_VISIBLE = 100;
 
 export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const { entries, loading, loadError, reload } = useFinancialEntries();
   const [filter, setFiltro] = useState<Filter>('all');
+  const [section, setSection] = useState<Section>('entries');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
   const [account, setConta] = useState('');
   const [order, setOrdem] = useState<MoneyOrder>('recentes');
   const [filtersOpen, setFiltrosAbertos] = useState(false);
@@ -51,7 +66,12 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
 
   const rawMonth = params.get('month');
   const month = rawMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth) ? rawMonth : currentMonth();
-  const accumulated = useMemo(() => summaryOf(entries).balance, [entries]);
+  const available = useMemo(() => cashBalance(entries), [entries]);
+  const categories = useMemo(
+    () => [...new Set(entries.map((e) => categoryLabel(e.type, e.category)))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    [entries],
+  );
+  const searching = search.trim() !== '';
   const balances = useMemo(() => accountBalances(entries), [entries]);
 
   function goToMonth(next: string) {
@@ -59,18 +79,21 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
     router.replace(url, { scroll: false });
   }
 
-  // O diálogo de filtros só tem a conta; o tipo fica no controle segmentado.
-  const filterCount = account ? 1 : 0;
-  const hasFilter = !!account || filter !== 'all';
-  const clearFilters = () => { setFiltro('all'); setConta(''); };
+  const filterCount = [account, category].filter(Boolean).length;
+  const hasFilter = filterCount > 0 || filter !== 'all' || searching;
+  const clearFilters = () => { setFiltro('all'); setConta(''); setCategory(''); setSearch(''); };
 
-  const visibleItems = useMemo(() => {
+  const matchingEntries = useMemo(() => {
     const list = entries
-      .filter((e) => monthKey(e.occurred_on) === month)
+      .filter((e) => (searching
+        ? matchesSearch(search, [e.description, e.account, e.account_to, categoryLabel(e.type, e.category)])
+        : monthKey(e.occurred_on) === month))
       .filter((e) => filter === 'all' || e.type === filter)
+      .filter((e) => !category || categoryLabel(e.type, e.category) === category)
       .filter((e) => !account || (e.type === 'transfer' ? e.account === account || e.account_to === account : e.account === account));
     return order === 'antigas' ? [...list].reverse() : list;
-  }, [entries, month, filter, account, order]);
+  }, [entries, month, filter, account, category, search, searching, order]);
+  const visibleItems = searching ? matchingEntries.slice(0, MAX_VISIBLE) : matchingEntries;
 
   // Número de exibição: posição da movimentação no histórico, do mais antigo
   // para o mais novo (não muda com filtro nem com o mês aberto).
@@ -102,84 +125,120 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         />
       )}
 
-      <MonthSummary entries={entries} month={month} onChangeMonth={goToMonth} />
+      {loading && !entries.length ? (
+        <ListSkeleton />
+      ) : loadError && !entries.length ? (
+        <EmptyState
+          icon={BillListLinear}
+          title='Não foi possível carregar suas movimentações'
+          description='Verifique a conexão e tente de novo.'
+        >
+          <Button variant='secondary' onClick={() => reload(true)}>Tentar de novo</Button>
+        </EmptyState>
+      ) : (
+        <>
+          <MonthSummary entries={entries} month={month} onChangeMonth={goToMonth} />
 
-      <PiggyBankCard entries={entries} />
+          <SegmentedControl
+            label='Seções de Dinheiro'
+            value={section}
+            onChange={setSection}
+            expand
+            className='mb-4'
+            options={[
+              { value: 'entries', label: 'Extrato' },
+              { value: 'accounts', label: 'Contas' },
+              { value: 'categories', label: 'Categorias' },
+            ]}
+          />
 
-      {balances.length ? <AccountsCard balances={balances} active={account} onOpen={setDetalheConta} /> : null}
+          {section === 'accounts' ? (
+            <>
+              {balances.length ? (
+                <AccountsCard balances={balances} available={available} active={account} onOpen={setDetalheConta} />
+              ) : (
+                <EmptyState
+                  icon={CardLinear}
+                  title='Nenhuma conta ainda'
+                  description='Informe a conta ao registrar uma movimentação para ver o saldo de cada uma.'
+                />
+              )}
+              <PiggyBankCard entries={entries} />
+            </>
+          ) : null}
 
-      <ListHeader
-        title='Movimentações'
-        count={countLabel(visibleItems.length, 'movimentação', 'movimentações')}
-        actions={
-          <>
-            <FiltersButton assets={filterCount} onClick={() => setFiltrosAbertos(true)} />
-            <NewButton label='Nova movimentação' onClick={() => router.push(newEntryHref)} />
-          </>
-        }
-      />
+          {section === 'categories' ? <CategoriesCard entries={entries} month={month} /> : null}
 
-      {account ? (
-        <ActiveFilters onClearAll={filter !== 'all' ? clearFilters : undefined}>
-          <FilterChip onClear={() => setConta('')}>{account}</FilterChip>
-        </ActiveFilters>
-      ) : null}
+          {section === 'entries' ? (
+            <section aria-label='Movimentações'>
+              <ListHeader
+                title='Movimentações'
+                count={`${countLabel(matchingEntries.length, 'movimentação', 'movimentações')}${searching ? ' no histórico' : ''}`}
+                actions={
+                  <>
+                    <FiltersButton assets={filterCount} onClick={() => setFiltrosAbertos(true)} />
+                    <NewButton label='Nova movimentação' onClick={() => router.push(newEntryHref)} />
+                  </>
+                }
+              />
 
-      <SegmentedControl
-        label='Filtrar por tipo'
-        value={filter}
-        onChange={setFiltro}
-        expand
-        className='w-full sm:w-auto'
-        options={[
-          { value: 'all', label: 'Todas' },
-          { value: 'income', label: 'Entradas' },
-          { value: 'expense', label: 'Saídas' },
-          { value: 'transfer', label: 'Transf.', ariaText: 'Transferências' },
-        ]}
-      />
+              <SearchField
+                label='Buscar movimentações'
+                placeholder='Buscar em todos os meses'
+                value={search}
+                onChange={setSearch}
+                className='mb-3'
+              />
 
-      <div className='mt-4'>
-        {loading && !entries.length ? (
-          <ListSkeleton />
-        ) : loadError && !entries.length ? (
-          <EmptyState
-            icon={BillListLinear}
-            title='Não foi possível carregar suas movimentações'
-            description='Verifique a conexão e tente de novo.'
-          >
-            <Button variant='secondary' onClick={() => reload(true)}>Tentar de novo</Button>
-          </EmptyState>
-        ) : !visibleItems.length ? (
-          hasFilter ? (
-            <EmptyFiltered description='Ajuste ou limpe os filtros para ver suas movimentações.' onClear={clearFilters} />
-          ) : (
-            <EmptyState
-              icon={BillListLinear}
-              title='Nenhuma movimentação neste mês'
-              description='Registre uma entrada, saída ou transferência para acompanhar o saldo.'
-            >
-              <Button leadingIcon={AddCircleLinear} onClick={() => router.push(newEntryHref)}>Nova movimentação</Button>
-            </EmptyState>
-          )
-        ) : (
-          <div className='flex flex-col gap-4'>
-            <DataView
-              items={visibleItems}
-              columns={columns}
-              itemKey={(e) => e.id}
-              onItemClick={(e) => setAberta(e)}
-              itemLabel={(e) => `Ver detalhes da movimentação #${entryNumbers.get(e.id) ?? '-'} de ${fmtDate(e.occurred_on)}`}
-              card={(e) => <EntryCard entry={e} num={entryNumbers.get(e.id)} />}
-            />
+              <div
+                role='group'
+                aria-label='Filtrar por tipo'
+                className='ticker-scroll -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0'
+              >
+                {TYPE_FILTERS.map(({ value, label }) => (
+                  <ToggleChip key={value} active={filter === value} onClick={() => setFiltro(value)}>{label}</ToggleChip>
+                ))}
+              </div>
 
-            <Surface className='flex items-center justify-between gap-2 px-4 py-3'>
-              <span className='text-caption-1-regular text-text-tertiary'>Saldo acumulado</span>
-              <Money value={accumulated} className='text-body-2-medium tabular-nums' />
-            </Surface>
-          </div>
-        )}
-      </div>
+              {filterCount > 0 ? (
+                <ActiveFilters onClearAll={clearFilters}>
+                  {account ? <FilterChip onClear={() => setConta('')}>{account}</FilterChip> : null}
+                  {category ? <FilterChip onClear={() => setCategory('')}>{category}</FilterChip> : null}
+                </ActiveFilters>
+              ) : null}
+
+              {!visibleItems.length ? (
+                hasFilter ? (
+                  <EmptyFiltered description='Ajuste ou limpe a busca e os filtros para ver suas movimentações.' onClear={clearFilters} />
+                ) : (
+                  <EmptyState
+                    icon={BillListLinear}
+                    title='Nenhuma movimentação neste mês'
+                    description='Registre uma entrada, saída ou transferência para acompanhar o saldo.'
+                  >
+                    <Button leadingIcon={AddCircleLinear} onClick={() => router.push(newEntryHref)}>Nova movimentação</Button>
+                  </EmptyState>
+                )
+              ) : (
+                <DataView
+                  items={visibleItems}
+                  columns={columns}
+                  itemKey={(e) => e.id}
+                  onItemClick={(e) => setAberta(e)}
+                  itemLabel={(e) => `Ver detalhes da movimentação #${entryNumbers.get(e.id) ?? '-'} de ${fmtDate(e.occurred_on)}`}
+                  card={(e) => <EntryCard entry={e} />}
+                />
+              )}
+
+              {matchingEntries.length > visibleItems.length ? (
+                <p className='mt-3 text-center text-caption-1-regular text-text-tertiary'>
+                  Mostrando {visibleItems.length} de {matchingEntries.length}. Refine a busca para ver as demais.
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+        </>
+      )}
 
       <EntryDialog
         entry={openEntry}
@@ -198,6 +257,9 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         account={account}
         setConta={setConta}
         accounts={accounts}
+        category={category}
+        setCategory={setCategory}
+        categories={categories}
         order={order}
         setOrdem={setOrdem}
       />
@@ -206,7 +268,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
         account={accountDetail}
         entries={entries}
         onClose={() => setDetalheConta(null)}
-        onViewEntries={(name) => { setConta(name); setDetalheConta(null); }}
+        onViewEntries={(name) => { clearFilters(); setConta(name); setSection('entries'); setDetalheConta(null); }}
         onAdjust={(name) => { setAjusteConta(name); setDetalheConta(null); }}
       />
 

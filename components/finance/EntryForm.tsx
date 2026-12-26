@@ -115,7 +115,7 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
   const accountOptions = useMemo<FilterOption[]>(() => brandOptions(accounts, brandsFor('account')), [accounts]);
   const [saving, setSaving] = useState(false);
   const [loading, setCarregando] = useState(!!id);
-  const [errors, setErrors] = useState<{ description?: string; amount?: string; category?: string; account?: string; accountTo?: string }>({});
+  const [errors, setErrors] = useState<{ amount?: string; category?: string; account?: string; accountTo?: string }>({});
 
   // Saída pedida pelo pai (a data padrão e o tipo inicial não contam).
   const dirty = Boolean(
@@ -189,7 +189,6 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
       ? (savingsDirection === 'guardar' ? 'expense' : 'income')
       : formType;
     const nextItems: typeof errors = {};
-    if (!description.trim()) nextItems.description = 'Informe uma descrição.';
     if (!value || value <= 0) nextItems.amount = 'Informe um valor maior que zero.';
     if (isTransfer) {
       if (!account.trim()) nextItems.account = 'Informe a conta de origem.';
@@ -204,12 +203,14 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
     if (Object.keys(nextItems).length) return;
 
     setSaving(true);
+    // Transferência e caixinha usam códigos fixos; a categoria não se aplica.
+    const savedCategory = isTransfer ? 'transfer' : piggyBank ? PIGGY_BANK_CATEGORY : category;
     const payloadData = {
       type: typeDb,
-      description: description.trim(),
+      // O banco exige descrição; em branco, vale o nome da categoria.
+      description: description.trim() || categoryLabel(typeDb, savedCategory),
       amount: Number((value ?? 0).toFixed(2)),
-      // Transferência e caixinha usam códigos fixos; a categoria não se aplica.
-      category: isTransfer ? 'transfer' : piggyBank ? PIGGY_BANK_CATEGORY : category,
+      category: savedCategory,
       account: account.trim() || null,
       account_to: isTransfer ? accountTo.trim() : null,
       occurred_on: occurredOn || today(),
@@ -257,6 +258,32 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
             ? 'Salvar entrada'
             : 'Salvar saída';
 
+  const example = isTransfer
+    ? 'Transferência para a poupança'
+    : piggyBank
+      ? 'Caixinha Viagem'
+      : entryValue
+        ? 'Salário de novembro'
+        : category === 'transfer'
+          ? 'Pix para Maria'
+          : 'Mercado da semana';
+  const descriptionField = (
+    <Input
+      label='Descrição (opcional)'
+      leadingIcon={NotesLinear}
+      value={description}
+      onChange={setDescription}
+      maxLength={MAX_DESCRIPTION}
+      autoComplete='off'
+      placeholder={example}
+      hint={
+        !isTransfer && !piggyBank && !entryValue && category === 'transfer'
+          ? 'Inclua o nome de quem recebeu.'
+          : 'Em branco, usa o nome da categoria.'
+      }
+    />
+  );
+
   return (
     <div className='pb-44 lg:pb-4'>
       {hideHeader ? null : (
@@ -282,47 +309,10 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
                 { value: 'income', label: 'Entrada' },
                 { value: 'expense', label: 'Saída' },
                 { value: 'transfer', label: 'Transf.', ariaText: 'Transferir' },
-                { value: 'savings', label: 'Cofre', ariaText: 'Caixinha' },
+                { value: 'savings', label: 'Caixinha' },
               ]}
             />
-            <div className='grid gap-4 sm:grid-cols-2'>
-              <div className='sm:col-span-2'>
-                <Input
-                  label='Descrição'
-                  leadingIcon={NotesLinear}
-                  value={description}
-                  onChange={(v) => {
-                    setDescription(v);
-                    if (errors.description) setErrors((current) => ({ ...current, description: undefined }));
-                  }}
-                  maxLength={MAX_DESCRIPTION}
-                  autoComplete='off'
-                  placeholder={
-                    isTransfer
-                      ? 'Transferência para a poupança'
-                      : piggyBank
-                        ? savingsDirection === 'resgatar'
-                          ? 'Resgate da caixinha Viagem'
-                          : 'Caixinha Viagem'
-                        : entryValue
-                          ? 'Salário de novembro'
-                          : category === 'transfer'
-                            ? 'Pix para Maria'
-                            : 'Mercado da semana'
-                  }
-                  hint={
-                    piggyBank
-                      ? savingsDirection === 'guardar'
-                        ? 'Sai do saldo disponível; fica guardado na caixinha.'
-                        : 'Volta ao saldo disponível; não conta como entrada.'
-                      : !isTransfer && !entryValue && category === 'transfer'
-                        ? 'Inclua o nome de quem recebeu.'
-                        : undefined
-                  }
-                  isInvalid={!!errors.description}
-                  errorMessage={errors.description}
-                />
-              </div>
+            <div className='grid gap-4'>
               <Input
                 label={isTransfer ? 'Valor transferido (R$)' : 'Valor (R$)'}
                 leadingIcon={DollarMinimalisticLinear}
@@ -382,6 +372,7 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
                   error={errors.account}
                 />
                 <LabeledDateField value={occurredOn} onChange={setOccurredOn} />
+                {descriptionField}
               </div>
             </Surface>
           ) : isTransfer ? (
@@ -417,6 +408,7 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
                   />
                 </div>
                 <LabeledDateField value={occurredOn} onChange={setOccurredOn} />
+                {descriptionField}
               </div>
             </Surface>
           ) : (
@@ -442,6 +434,7 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
                   hint='De onde o dinheiro saiu ou entrou.'
                 />
                 <LabeledDateField value={occurredOn} onChange={setOccurredOn} />
+                {descriptionField}
               </div>
             </Surface>
           )}

@@ -2,13 +2,15 @@ const DESTINATIONS = new Set([
   '/',
   '/wallet',
   '/wallet?tab=crypto',
+  '/wallet?tab=crypto&section=transactions',
+  '/wallet?tab=crypto&section=distribution',
   '/wallet?tab=money',
   '/analysis',
   '/account',
 ]);
 
 // A aba Dinheiro guarda o mês aberto na URL; o retorno precisa preservá-lo.
-const MONEY_IN_MONTH = /^\/carteira\?tab=money&month=\d{4}-\d{2}$/;
+const MONEY_IN_MONTH = /^\/wallet\?tab=money&month=\d{4}-\d{2}$/;
 
 /** Destino de volta validado; valor ausente ou fora da allowlist usa `padrao`. */
 export function returnDestination(raw: string | null, fallback = '/'): string {
@@ -21,6 +23,11 @@ export function withReturn(href: string, de: string): string {
   const params = new URLSearchParams(search);
   params.set('from', de);
   return `${path}?${params.toString()}`;
+}
+
+/** Cadastro no mesmo assunto da tela atual: Cripto abre cripto, o resto dinheiro. */
+export function newEntryHref(de: string): string {
+  return withReturn(de.startsWith('/wallet?tab=crypto') ? '/new?tab=crypto' : '/new', de);
 }
 
 /** Rota atual como destino de retorno (com a aba da Carteira). */

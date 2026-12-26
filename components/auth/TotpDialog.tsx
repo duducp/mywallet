@@ -166,7 +166,7 @@ export function TotpDialog({ isOpen, onClose, onActivated }: {
           <p className='mt-2 text-body-2-regular text-text-tertiary'>
             {codesFailure === 'existem'
               ? 'Segundo fator ativado. Você já tinha códigos de recuperação salvos, então eles continuam valendo.'
-              : 'Segundo fator ativado, mas não foi possível gerar os códigos de recuperação agora. Gere em Conta → Segundo fator.'}
+              : 'Segundo fator ativado, mas não foi possível gerar os códigos de recuperação agora. Gere em Conta → Perfil e segurança.'}
           </p>
           <Button onClick={onActivated} className='mt-5 w-full'>Concluir</Button>
         </>

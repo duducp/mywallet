@@ -81,17 +81,17 @@ components/
                  rolagem, tema-provider, pwa-register, use-abertura-chat
   home/          Inicio (Home), TickerPrecos, use-alertas-precos,
                  use-precos-destaque, use-analise-salva, PricesDialog,
-                 AnalysisDialog, FinanceOverview e CryptoOverview (sobre
-                 cartao-resumo-home)
+                 AnalysisDialog e FinanceOverview (sobre
+                 home-summary-card)
   wallet/        Carteira (/wallet), TransactionForm, NewEntry (/new
                  com as abas Dinheiro | Cripto), NetWorthCard (+ hook
-                 use-serie-patrimonio), CryptoMonthSummary, NetWorthChart,
+                 use-serie-patrimonio), CryptoSummary, CryptoDistribution, NetWorthChart,
                  AssistantTips, AssetList, Sparkline, use-lista-carteira
                  (filtros/ordem da aba Cripto), erro-carga-carteira e as peças
                  da lista de lançamentos (cartao-lancamento,
                  colunas-lancamentos, dialogo-filtros, dialogo-apagar,
                  dialogos-detalhe)
-  finance/       Finance (aba Dinheiro), MonthSummary, EntryForm, EntryDialog,
+  finance/       Finance (aba Dinheiro), MonthSummary, CategoriesCard, EntryForm, EntryDialog,
                  icons (ícone de categoria e EntryIcon),
                  colunas-movimentacoes, cartao-movimentacao, AccountsCard,
                  PiggyBankCard, BalanceLineChart, AccountDetailDialog,
@@ -303,19 +303,19 @@ protegendo por `user_id`.
 
 ## Carteira
 
-- A **Carteira** em `/wallet` é `components/wallet/Wallet.tsx` e concentra o
-  dinheiro do usuário, com as abas `Dinheiro | Cripto` (**Dinheiro** abre por
-  padrão; `/wallet?tab=money` é o mesmo destino): o fluxo financeiro
-  (`components/finance/Finance.tsx` em modo `embedded`) e, em **Cripto**
-  (`/wallet?tab=crypto`), “Seus ativos” e “Lançamentos” empilhados (posições e
-  histórico), com filtros,
-  ordenação, detalhes e exclusão. Cada seção de
-  Cripto tem seu próprio botão **Filtros** — o diálogo edita filtros, campo e
-  direção da ordenação da seção que o abriu — e a seção **Lançamentos** traz
-  também o botão **Nova**
-- No topo de **Cripto**, o **Resumo do mês** (`CryptoMonthSummary`) mostra
-  compras, vendas e resultado realizado do mês atual; sem lançamentos no mês,
-  o card não aparece
+- A **Carteira** em `/wallet` é `components/wallet/Wallet.tsx`, com as abas
+  `Dinheiro | Cripto` (**Dinheiro** é a padrão). As duas seguem o mesmo desenho:
+  card de resumo no topo, um seletor de seções e a seção escolhida logo abaixo,
+  para a lista nunca ficar no fim de uma tela longa
+- **Dinheiro** (`components/finance/Finance.tsx` em modo `embedded`) tem as
+  seções **Extrato**, **Contas** e **Categorias** (estado local). **Cripto**
+  tem **Ativos**, **Lançamentos** e **Distribuição**, na URL em
+  `?tab=crypto&section=transactions|distribution` para o voltar dos detalhes e
+  da edição cair na mesma seção (allowlist em `lib/return-to.ts`)
+- No topo de **Cripto**, `CryptoSummary` mostra valor de mercado, não realizado,
+  investido, realizado e, quando houver, o movimento do mês
+- Cada número tem um lugar: investido e realizado ficam só em Cripto; o Início
+  mostra apenas uma linha “Resultado em cripto”, que leva para lá
 - O **Início** em `/` é `components/home/HomeScreen.tsx`: saudação, ações rápidas
   (“Novo lançamento”, “Ver carteira”), faixa de cotações, “Atualizado em”, card
   de patrimônio, dicas do assistente e alertas de preço
@@ -331,21 +331,20 @@ protegendo por `user_id`.
   soma o caixa (`buildTotalSeries`) e calcula a cobertura consolidada;
   `usePriceSeries` (em `lib/use-price-series.ts`) busca e cacheia
   por 10 min no cliente
-- Os períodos não alteram os cálculos de posição: "Capital investido" e
-  "Lucro realizado" continuam vindo de `calculateWallet`, e o resultado não
-  realizado segue visível no rodapé do card
+- Os períodos não alteram os cálculos de posição: “Investido” e “Realizado”
+  (em Cripto) vêm de `calculateWallet`
 - A variação mostrada no período é a diferença de patrimônio entre o primeiro e
   o último ponto (inclui aportes e vendas do período)
 - "Seus ativos" (`AssetList`, na Carteira) usa a mesma lista de posições,
   com chips de plataforma (dados reais), sparkline de 7 dias quando há série e
   acesso ao Dialog de detalhes; o desktop mantém saldo, preço médio e resultado.
-  Acima da lista, a rosca `CompositionDonut` mostra a distribuição por ativo
-  (respeita o filtro de plataforma e agrupa o resto em “Outros”)
+  As roscas por ativo e por plataforma ficam na seção **Distribuição**
+  (`CryptoDistribution`), respeitam os filtros e agrupam o resto em “Outros”
 - O filtro de ativo/plataforma e a ordenação valem para as posições e os
   lançamentos dentro da Carteira (`/wallet`), com os filtros também expostos
   no Dialog “Filtros e ordenação”. A seção Lançamentos renderiza 50 por vez
   (“Carregar mais”), mas os cálculos usam todos os lançamentos
-- A densidade fica em **Conta → Aparência** e vale para **todo o site**:
+- A densidade fica em **Conta → Preferências** e vale para **todo o site**:
   `DensityProvider` (montado no `app/layout.tsx`) grava
   `mywallet:densidade` em `localStorage` e aplica `data-densidade` no `<html>`.
   Os níveis são Confortável, Compacto e Enxuto, com **Enxuto como padrão**; o
@@ -372,7 +371,7 @@ protegendo por `user_id`.
   texto livre; na saída, a categoria `transfer` (“Transferência”) registra
   dinheiro enviado a outra pessoa e entra nas despesas — não confundir com o
   `type = transfer` entre contas. A caixinha é um modo próprio do formulário
-  (**Cofre**, com **Guardar**/**Resgatar**): um lançamento só, gravado como
+  (**Caixinha**, com **Guardar**/**Resgatar**): um lançamento só, gravado como
   `savings` para não aparecer nas categorias comuns. Ela sai do saldo disponível
   e não entra no resumo do mês; por padrão também fica fora do patrimônio, e o
   total guardado aparece no card **Caixinha** (`piggyBankBalance`) da aba
@@ -401,26 +400,22 @@ protegendo por `user_id`.
 - `lib/use-finance.ts` busca em páginas de 1000, guarda o cache próprio em
   `lib/finance-cache.ts` (separado de `lib/cache.ts` para salvar um lançamento
   não apagar as movimentações) e limpa no `clearLocalSession()`
-- A aba **Dinheiro** (`/wallet?tab=money`, `Finance` embutido) mostra o
-  mês em `?month=AAAA-MM` (padrão o atual) no card **Resumo do mês** (badge,
-  setas de mês, “Voltar para este mês”, entradas/saídas/saldo e o gráfico de
-  **saídas por categoria** — top 4 + Outros, barras em `accent-500` — e a
-  **linha do saldo acumulado do mês** (`BalanceLineChart`, que reusa o
-  `NetWorthChart` da Home com altura 80, começa no saldo anterior ao mês,
-  ignora transferências e mostra entradas/saídas/variação na legenda); abaixo vêm
-  o card **Saldo por conta** (logo da conta, iniciais quando não houver, total
-  no rodapé e detalhe em diálogo ao tocar) e a seção **Movimentações**, com contagem no cabeçalho,
-  botões **Filtros** (conta e ordem no diálogo) e **Nova**, filtro de tipo,
-  tabela `DataView` no padrão do cripto (`# · Data · Descrição · Tipo ·
-  Categoria · Valor`, com o logo da conta junto da descrição e card equivalente
-  no mobile; o `#` é a posição no
-  histórico, calculada na hora) e “Saldo acumulado”; clicar numa linha abre
-  `EntryDialog` no mesmo desenho do detalhe de lançamento (título com número,
-  cabeçalho com ícone e badge, campos num bloco próprio e “Registrado em”), com
-  Editar e Apagar, além de editar a descrição no próprio diálogo; apagar pede
-  confirmação num diálogo separado. O cabeçalho e
-  as ações seguem o padrão da aba Cripto; `/finance` apenas redireciona para
-  essa aba (preservando `?month=`)
+- A aba **Dinheiro** mostra no topo o **Dinheiro disponível** (`cashBalance`) e
+  o fluxo do mês em `?month=AAAA-MM` (padrão o atual). O disponível é o mesmo
+  número do chip “Dinheiro” do Início, do “Total disponível” em Contas e do fim
+  da linha em Categorias; não use `summaryOf(entries).balance` como saldo, pois
+  ele ignora a caixinha. O que foi lançado sem conta aparece como **Sem conta**
+- **Extrato**: busca, chips de tipo, diálogo de filtros (conta, categoria e
+  ordem) e a `DataView`. Sem busca a lista é a do mês; com busca varre o
+  histórico inteiro (até 100 resultados). A busca (`matchesSearch` em
+  `lib/util.ts`) ignora acento e caixa e também existe em Lançamentos
+- **Contas**: saldo por conta com rosca, detalhe em diálogo (“Ver movimentações”
+  abre o Extrato filtrado) e o card Caixinha. **Categorias**: saídas do mês por
+  categoria e a linha do saldo disponível
+- Clicar numa movimentação abre `EntryDialog` (editar, apagar e mudar a
+  descrição); `/finance` redireciona para a aba, preservando `?month=`
+- No formulário o valor vem primeiro e a **descrição é opcional**: em branco,
+  grava o nome da categoria (o banco exige de 1 a 120 caracteres)
 - `/finance/new` (aceita `?type=income|expense`) apenas redireciona para
   `/new?tab=money`; `/finance/edit/[id]` usa `EntryForm`. A edição busca só
   a movimentação pedida (sem montar a lista nem assinar realtime) e salvar
@@ -444,12 +439,8 @@ protegendo por `user_id`.
   esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
   mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
   dinheiro em `components/finance/icons.tsx`
-- A Home mostra, entre o card de patrimônio e as dicas, o **FinanceOverview**
-  (saldo do mês, entradas/saídas e “Ver carteira”) e o **CryptoOverview**
-  (valor de mercado, investido e resultado não realizado, com “Ver carteira”);
-  os dois seguem o mesmo desenho: badge, título em caption, CTA em pill,
-  divisória e métricas. Esses valores são dados do usuário e obedecem ao olho
-  (`Money`). O saldo acumulado também entra no patrimônio total do card acima
+- A Home mostra patrimônio → **Seu mês** (`FinanceOverview`: saldo, entradas e
+  saídas, com “Ver dinheiro”) → dicas. Os valores obedecem ao olho (`Money`)
 - O assistente registra entradas, saídas e transferências de dinheiro; consultar
   a carteira devolve também saldo por conta, transferências recentes e o
   patrimônio total (cripto + dinheiro)
@@ -465,7 +456,7 @@ protegendo por `user_id`.
   em rem encolhem juntos), força fundo branco/texto escuro e margem de 12mm.
   Aviso fixo: relatório informativo, não substitui a apuração oficial nem
   contador
-- Entrada pelo atalho no cabeçalho da Carteira; a página não tem ação de
+- Entrada pela sidebar, pelo cabeçalho da Carteira e por Conta (mobile); a página não tem ação de
   escrita
 
 ## Análise de mercado
@@ -573,15 +564,17 @@ protegendo por `user_id`.
 - Rotas autenticadas renderizam dentro de `AppShell` (`components/shell/app-shell.tsx`):
   sidebar no desktop e barra inferior no mobile
 - No desktop a sidebar tem Início (`/`), Carteira (`/wallet`), Análises
-  (`/analysis`), Assistente, o item admin Usuários e o bloco de conta no rodapé;
+  (`/analysis`), Assistente, Relatório anual, o item admin Usuários e o bloco de conta no rodapé;
   Conta (`/account`) não é item do menu lateral. No mobile a barra inferior tem
   Início, Carteira, “+”, Análises e Conta (o ícone do “+” fica maior e o rótulo
-  menor). O “+” vai direto para `/new` (com `from`), onde as abas escolhem entre
-  cripto e dinheiro
+  menor). O “+” abre `/new` no assunto da tela atual (`newEntryHref`): cripto a
+  partir da aba Cripto, dinheiro no resto
 - Finanças não é item de menu: é a aba `Dinheiro` da Carteira, em
   `/wallet?tab=money`; `/finance` redireciona para lá
-- Ativos e Lançamentos não são itens de menu nem abas separadas: as duas seções
-  ficam empilhadas na aba `Cripto` da Carteira (`/wallet?tab=crypto`)
+- Ativos e Lançamentos não são itens de menu: são seções da aba `Cripto`
+- `/account` tem quatro seções: Contas (com sessão e, no mobile, o relatório
+  anual), Perfil e segurança, Preferências (aparência e alertas) e
+  Administração; os `?secao=` antigos caem na seção que os absorveu
 - No desktop, a sidebar abre em 272px e pode ser arrastada entre 216px e 360px
   (teto de 40% da viewport) pela alça da borda direita; duplo clique na alça
   restaura 272px, setas ←/→ ajustam 16px (Shift: 48px) e Home/End vão aos
@@ -637,7 +630,7 @@ protegendo por `user_id`.
   header mobile não tem avatar de conta
 - A seção “Contas” de `/account` mantém o cartão da conta atual, o contador e a
   lista “Trocar conta” (caminho de troca no mobile), além de “Adicionar conta”
-  inline; “Sair” da conta ativa continua em **Conta → Sessão**
+  inline; “Sair” da conta ativa continua em **Conta → Contas**
 - Item “Usuários” na sidebar (só admin) e seção “Administração” em Minha conta
   (mobile) levam a `/users`
 - Até 5 contas salvas por navegador; a troca é instantânea e remonta o conteúdo
@@ -653,8 +646,8 @@ protegendo por `user_id`.
 - Fonte única em `lib/shortcuts.ts`; o handler e o modal de ajuda saem do mesmo
   registro (`components/shell/shortcuts-provider.tsx`, montado no `AppShell`)
 - `?` abre a lista; sequências `g` + `i`/`c`/`f`/`a`/`p` navegam (início,
-  carteira, dinheiro, análises, conta); `n` novo lançamento de cripto (com a
-  origem atual em `from`); `a` assistente; `t` tema; `v` mostrar/ocultar valores
+  carteira, dinheiro, análises, conta); `n` novo lançamento, no assunto da
+  tela atual; `a` assistente; `t` tema; `v` mostrar/ocultar valores
 - Ignorados em campos de texto, com diálogo aberto, com Ctrl/⌘/Alt e com o
   chat ou o diálogo de contas abertos
 - A sequência `g` expira em 1,5 s; não use letras soltas que conflitem com
@@ -671,7 +664,7 @@ protegendo por `user_id`.
 - Preferência em `localStorage` (`mywallet:tema`): `light`, `dark` ou `system`
 - `lib/theme.ts` resolve/aplica no `<html>`; o script inicial em `app/layout.tsx`
   evita flash e `components/shell/theme-provider.tsx` acompanha o sistema e outras abas
-- Controle `ThemeControl` aparece em **Conta → Aparência**; as telas de acesso (login e seletor de contas) não mostram o seletor de tema.
+- Controle `ThemeControl` aparece em **Conta → Preferências**; as telas de acesso (login e seletor de contas) não mostram o seletor de tema.
 
 ## Autenticação
 
@@ -688,12 +681,12 @@ protegendo por `user_id`.
 - Ao ativar o TOTP, o app mostra 10 códigos de recuperação uma única vez, num
   diálogo que não fecha por X, backdrop ou Esc até a pessoa confirmar que salvou
 - Na tela de 2FA, “Usar código de recuperação” sobe a sessão para AAL2 e permite
-  remover o autenticador perdido em Conta → Conta e segurança; gerar novos
+  remover o autenticador perdido em Conta → Perfil e segurança; gerar novos
   códigos invalida o conjunto anterior
 - Se o projeto não expuser `mfa.recoveryCodes`, a UI avisa e a recuperação é
   manual pelo dashboard do Supabase
 - `components/auth/TotpSecurity.tsx` e `components/auth/PasskeySecurity.tsx` ficam na
-  seção “Conta e segurança” de `/account`
+  seção “Perfil e segurança” de `/account`
 - `scripts/mfa-rls.sql` cria `public.mfa_ativo()`/`public.mfa_ok()` e
   políticas RLS **restritivas** em `lancamentos`, `analises_mercado` e
   `uso_assistente`, exigindo `aal2` de quem tem fator verificado.
@@ -708,7 +701,7 @@ protegendo por `user_id`.
   `definir_status_usuario`; a própria conta e outros admins não podem ser
   revogados
 - O cadastro pede nome e sobrenome, enviados no metadata do `signUp`
-- Nome/sobrenome podem ser alterados em **Conta → Perfil**; `auth.updateUser`
+- Nome/sobrenome podem ser alterados em **Conta → Perfil e segurança**; `auth.updateUser`
   grava no metadata e o trigger sincroniza `public.usuarios` (a lista admin)
 - Políticas restritivas em `lancamentos`, `analises_mercado` e
   `uso_assistente` exigem `usuario_aprovado()`; `/api/chat` e a análise
@@ -780,7 +773,7 @@ protegendo por `user_id`.
 - Os preços em destaque da faixa também são revalidados quando `versao` muda
   (realtime/60 s/foco), com folga de 30 s entre chamadas à CoinGecko
 - Alertas de preço ficam na Home: o **toast** é o padrão e pode ser trocado por
-  **modal** ou **desativado** em **Conta → Alertas de preço** (a preferência
+  **modal** ou **desativado** em **Conta → Preferências** (a preferência
   fica no `localStorage`, `mywallet:alertas-precos`, e é do dispositivo). No modo
   toast, um aviso curto abre o resumo ao tocar em “Ver”; no modal, o resumo abre
   sozinho. Desativado não mostra aviso nenhum, mas as cotações continuam

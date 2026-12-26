@@ -1,14 +1,15 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { FinancialEntry } from '@/lib/finance';
+import { isCaixinha, type FinancialEntry } from '@/lib/finance';
 import { today } from '@/lib/format';
 import { NetWorthChart } from '@/components/wallet/NetWorthChart';
 import { MaskedValue } from '@/components/ui/masked-value';
 
 /**
  * Saldo acumulado do mês no mesmo desenho do gráfico da Home (linha/área com
- * eixo e toque). Começa no saldo anterior ao mês e ignora transferências.
+ * eixo e toque). Começa no saldo anterior ao mês e ignora transferências. A
+ * caixinha mexe no saldo disponível, mas não conta como entrada nem saída.
  */
 export function BalanceLineChart({ entries, month }: { entries: FinancialEntry[]; month: string }) {
   const payloadData = useMemo(() => {
@@ -22,7 +23,7 @@ export function BalanceLineChart({ entries, month }: { entries: FinancialEntry[]
     const startsAt = `${month}-01`;
     let balance = 0;
     for (const entry of entries) {
-      if (entry.type === 'transfer' || entry.category === 'savings' || entry.occurred_on >= startsAt) continue;
+      if (entry.type === 'transfer' || entry.occurred_on >= startsAt) continue;
       balance += entry.type === 'income' ? entry.amount : -entry.amount;
     }
 
@@ -32,13 +33,13 @@ export function BalanceLineChart({ entries, month }: { entries: FinancialEntry[]
     for (let day = 1; day <= limit; day++) {
       const itemKey = `${month}-${String(day).padStart(2, '0')}`;
       for (const entry of entries) {
-        if (entry.type === 'transfer' || entry.category === 'savings' || entry.occurred_on !== itemKey) continue;
+        if (entry.type === 'transfer' || entry.occurred_on !== itemKey) continue;
         if (entry.type === 'income') {
           balance += entry.amount;
-          incomes += entry.amount;
+          if (!isCaixinha(entry)) incomes += entry.amount;
         } else {
           balance -= entry.amount;
-          expenses += entry.amount;
+          if (!isCaixinha(entry)) expenses += entry.amount;
         }
       }
       points.push({ day, balance });

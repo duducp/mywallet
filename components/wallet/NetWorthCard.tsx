@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, type ComponentType } from 'react';
-import { ChartSquareLinear, CheckCircleLinear, MoneyBagLinear, WalletLinear } from 'solar-icon-set';
+import { useState } from 'react';
+import Link from 'next/link';
+import { AltArrowRightLinear, ChartSquareLinear, CheckCircleLinear } from 'solar-icon-set';
 import type { Quote, Transaction } from '@/lib/wallet';
 import { RANGES, type Range } from '@/lib/wallet-history';
 import type { FinancialEntry } from '@/lib/finance';
@@ -89,40 +90,6 @@ function ComponentChip({ active, label, value, onToggle }: {
   );
 }
 
-function Metric({
-  icon: IconComponent,
-  tone,
-  label,
-  children,
-}: {
-  icon: ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
-  tone: 'accent' | 'success' | 'neutro';
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className='flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3'>
-      <span
-        className={cx(
-          'grid size-8 shrink-0 place-items-center rounded-xl',
-          tone === 'accent'
-            ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/60 dark:text-accent-300'
-            : tone === 'success'
-              ? 'bg-state-success-base text-state-success-text'
-              : 'bg-background-tertiary-default text-text-secondary',
-        )}
-        aria-hidden
-      >
-        <IconComponent size={16} />
-      </span>
-      <div className='min-w-0 w-full'>
-        <p className='truncate text-caption-1-regular text-text-tertiary'>{label}</p>
-        <p className='truncate text-body-medium tabular-nums text-text-primary'>{children}</p>
-      </div>
-    </div>
-  );
-}
-
 export function NetWorthCard({
   transactions,
   quotes,
@@ -130,8 +97,6 @@ export function NetWorthCard({
   current,
   money,
   entries,
-  invested,
-  realized,
   unrealized,
   unrealizedPct,
   noData,
@@ -144,8 +109,6 @@ export function NetWorthCard({
   /** Saldo acumulado de entradas e saídas de dinheiro. */
   money: number;
   entries: FinancialEntry[];
-  invested: number;
-  realized: number;
   unrealized: number;
   unrealizedPct: number;
   noData: boolean;
@@ -179,10 +142,7 @@ export function NetWorthCard({
           <Skeleton className='h-12 w-64' />
           <Skeleton className='h-5 w-52' />
           <Skeleton className='h-[176px] w-full rounded-2xl' />
-          <div className='grid grid-cols-2 gap-4 border-t border-separator-border pt-4'>
-            <div className='space-y-2'><Skeleton className='h-3 w-20' /><Skeleton className='h-5 w-28' /></div>
-            <div className='space-y-2'><Skeleton className='h-3 w-24' /><Skeleton className='h-5 w-28' /></div>
-          </div>
+          <Skeleton className='h-5 w-full' />
         </div>
       ) : (
         <>
@@ -239,12 +199,6 @@ export function NetWorthCard({
                   <Money value={variation.absolute} tone='auto' className='text-body-2-semibold' />
                   <span className='text-body-2-regular text-text-tertiary'>no período</span>
                 </>
-              ) : options.cripto && current > 0 ? (
-                <>
-                  <DeltaPill value={unrealizedPct} />
-                  <Money value={unrealized} tone='auto' className='text-body-2-semibold' />
-                  <span className='text-body-2-regular text-text-tertiary'>não realizado</span>
-                </>
               ) : null}
             </div>
           )}
@@ -267,27 +221,18 @@ export function NetWorthCard({
             </p>
           ) : null}
 
-          {options.cripto ? (
-            <>
-              <div className='mt-5 grid grid-cols-2 gap-4 border-t border-separator-border pt-4'>
-                <Metric icon={WalletLinear} tone='accent' label='Capital investido'>
-                  {noCardData ? '—' : <MaskedValue kind='brl' value={invested} />}
-                </Metric>
-                <Metric icon={MoneyBagLinear} tone='neutro' label='Lucro realizado'>
-                  {noCardData ? '—' : <Money value={realized} />}
-                </Metric>
-              </div>
-
-              {!noCardData ? (
-                <div className='mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-separator-border pt-3 text-caption-1-regular text-text-tertiary'>
-                  <span className='whitespace-nowrap'>Resultado não realizado</span>
-                  <span className='flex shrink-0 items-center gap-2'>
-                    <Money value={unrealized} tone='auto' className='text-caption-1-semibold' />
-                    <Delta value={unrealizedPct} className='text-caption-1-semibold' />
-                  </span>
-                </div>
-              ) : null}
-            </>
+          {hasCrypto && !noCardData ? (
+            <Link
+              href='/wallet?tab=crypto'
+              className='mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-separator-border pt-4 outline-none transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+            >
+              <span className='text-body-2-regular text-text-secondary'>Resultado em cripto</span>
+              <span className='flex shrink-0 items-center gap-2'>
+                <Money value={unrealized} tone='auto' className='text-body-2-semibold' />
+                <Delta value={unrealizedPct} className='text-caption-1-semibold' />
+                <AltArrowRightLinear size={16} className='text-text-tertiary' aria-hidden />
+              </span>
+            </Link>
           ) : null}
         </>
       )}

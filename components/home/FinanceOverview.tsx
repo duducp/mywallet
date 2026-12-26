@@ -17,10 +17,11 @@ export function FinanceOverview({ entries, loading }: { entries: FinancialEntry[
   return (
     <HomeSummaryCard
       icon={WadOfMoneyLinear}
-      title='Dinheiro'
+      title='Seu mês'
       subtitle={monthLabel(month)}
       capitalizedSubtitle
       destination='/wallet?tab=money'
+      actionLabel='Ver dinheiro'
     >
       {loading && !entries.length ? (
         <Skeleton className='mt-4 h-12 w-40' />

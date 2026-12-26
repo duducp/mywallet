@@ -318,7 +318,7 @@ export default function TransactionForm({ id, hideHeader = false, onDirtyChange,
     if (coingeckoId && !(await hasPrice(next.simbolo))) updatePricesInBackground();
 
     show('Lançamento salvo.', 'sucesso');
-    router.push('/wallet?tab=crypto');
+    router.push('/wallet?tab=crypto&section=transactions');
   }
 
   const totalLabel = kind === 'compra' ? 'Total pago' : kind === 'venda' ? 'Total recebido' : 'Valor de aquisição';

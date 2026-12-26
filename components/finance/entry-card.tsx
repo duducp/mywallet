@@ -3,65 +3,34 @@
 import { cx } from '@/utils/cx';
 import { AltArrowRightLinear } from 'solar-icon-set';
 import { categoryLabel, type FinancialEntry } from '@/lib/finance';
-import { entryBadge, accountText, entryLabel, entryAmount } from '@/lib/money-entry';
+import { accountText, entryAmount } from '@/lib/money-entry';
 import { fmtDate } from '@/lib/format';
-import { DataField } from '@/components/ui/data-field';
 import { Money } from '@/components/ui/money';
-import { BrandAvatar } from '@/components/ui/brand-avatar';
-import { Badge } from '@/components/ui/badge';
 import { EntryIcon } from '@/components/finance/icons';
 import { surfaceClass } from '@/components/ui/surface';
 
-/** Card de uma movimentação na lista do mobile, espelhando o lançamento do cripto. */
-export function EntryCard({ entry, num }: { entry: FinancialEntry; num?: number }) {
-  const isTransfer = entry.type === 'transfer';
-
+/**
+ * Movimentação na lista do mobile, em duas linhas para caber mais por tela.
+ * Número, tipo e demais campos ficam no detalhe, a um toque.
+ */
+export function EntryCard({ entry }: { entry: FinancialEntry }) {
+  const hasAccount = Boolean(entry.account || entry.account_to);
   return (
-    <article className={cx(surfaceClass, 'p-4')}>
-      <div className='flex items-center justify-between gap-3'>
-        <div className='flex min-w-0 items-center gap-2.5'>
-          <EntryIcon entry={entry} />
-          <div className='min-w-0'>
-            <p className='truncate text-body-medium text-text-primary'>{entry.description}</p>
-            <p className='flex min-w-0 items-center gap-1 truncate text-caption-1-regular text-text-tertiary'>
-              <span>#{num ?? '-'}</span>
-              {entry.account ? (
-                <>
-                  <span aria-hidden>·</span>
-                  <BrandAvatar name={entry.account} size={14} />
-                  <span className='truncate'>{entry.account}</span>
-                </>
-              ) : null}
-              {isTransfer && entry.account_to ? (
-                <>
-                  <span aria-hidden>→</span>
-                  <BrandAvatar name={entry.account_to} size={14} />
-                  <span className='truncate'>{entry.account_to}</span>
-                </>
-              ) : null}
-            </p>
-          </div>
+    <article className={cx(surfaceClass, 'flex items-center gap-3 p-3')}>
+      <EntryIcon entry={entry} />
+      <div className='min-w-0 flex-1'>
+        <div className='flex items-baseline justify-between gap-3'>
+          <p className='min-w-0 truncate text-body-2-medium text-text-primary'>{entry.description}</p>
+          <Money {...entryAmount(entry)} className='shrink-0 text-body-2-semibold tabular-nums' />
         </div>
-        <span className='flex shrink-0 items-center gap-2'>
-          <Badge className={entryBadge(entry)}>{entryLabel(entry)}</Badge>
-          <AltArrowRightLinear size={16} className='text-text-tertiary' aria-hidden />
-        </span>
-      </div>
-
-      <div className='mt-4 flex items-end justify-between gap-3'>
-        <div className='min-w-0'>
-          <p className='text-caption-1-medium text-text-tertiary'>Valor</p>
-          <p className='text-title-2-semibold tabular-nums text-text-primary'>
-            <Money {...entryAmount(entry)} />
+        <div className='mt-0.5 flex items-baseline justify-between gap-3 text-caption-1-regular text-text-tertiary'>
+          <p className='min-w-0 truncate'>
+            {categoryLabel(entry.type, entry.category)}{hasAccount ? ` · ${accountText(entry)}` : ''}
           </p>
+          <p className='shrink-0 tabular-nums'>{fmtDate(entry.occurred_on)}</p>
         </div>
       </div>
-
-      <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-separator-border pt-3'>
-        <DataField label='Data'>{fmtDate(entry.occurred_on)}</DataField>
-        <DataField label='Categoria'>{categoryLabel(entry.type, entry.category)}</DataField>
-        <DataField label='Conta'>{accountText(entry)}</DataField>
-      </dl>
+      <AltArrowRightLinear size={16} className='shrink-0 text-text-tertiary' aria-hidden />
     </article>
   );
 }

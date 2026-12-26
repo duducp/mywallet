@@ -63,7 +63,7 @@ export function TwoFactorCheck({ onVerified }: { onVerified?: () => void }) {
       } else {
         await verifyRecoveryCode(code);
         show(
-          'Você entrou com um código de recuperação. Remova o autenticador perdido em Conta → Segundo fator.',
+          'Você entrou com um código de recuperação. Remova o autenticador perdido em Conta → Perfil e segurança.',
           'info',
           { duration: 12000 },
         );

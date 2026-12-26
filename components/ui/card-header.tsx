@@ -26,7 +26,7 @@ export function CardHeader({ icon: IconComponent, title, subtitle, capitalizedSu
         <div className='min-w-0'>
           <p className='truncate text-caption-1-medium uppercase tracking-[0.08em] text-text-tertiary'>{title}</p>
           {subtitle != null ? (
-            <p className={cx('truncate text-caption-1-regular text-text-tertiary', capitalizedSubtitle && 'capitalize')}>{subtitle}</p>
+            <p className={cx('truncate text-caption-1-regular text-text-tertiary', capitalizedSubtitle && 'first-letter:uppercase')}>{subtitle}</p>
           ) : null}
         </div>
       </div>

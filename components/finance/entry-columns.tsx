@@ -37,7 +37,7 @@ export function useEntryColumns(entryNumbers: Map<string, number>): Column<Finan
             ) : null}
           </p>
           <p className='truncate text-caption-1-regular text-text-tertiary'>
-            #{entryNumbers.get(e.id) ?? '-'} · {categoryLabel(e.type, e.category)} · {accountText(e)}
+            {accountText(e)}
           </p>
         </div>
       ),

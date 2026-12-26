@@ -1,6 +1,5 @@
 'use client';
 
-import { useMemo } from 'react';
 import { AltArrowDownLinear, AltArrowRightLinear, AltArrowUpLinear } from 'solar-icon-set';
 import type { Position } from '@/lib/wallet';
 import type { PricePoint } from '@/lib/wallet-history';
@@ -9,38 +8,10 @@ import { MaskedValue } from '@/components/ui/masked-value';
 import { Money, Delta } from '@/components/ui/money';
 import CryptoIcon from '@/components/ui/CryptoIcon';
 import { BrandAvatar } from '@/components/ui/brand-avatar';
-import { CompositionDonut } from '@/components/ui/composition-donut';
 import { Sparkline } from '@/components/wallet/Sparkline';
 import { surfaceClass } from '@/components/ui/surface';
 import { ToggleChip } from '@/components/ui/toggle-chip';
 import { ListHeader, countLabel } from '@/components/ui/list-header';
-
-function CompositionCard({
-  title,
-  items,
-  label,
-  className,
-}: {
-  title: string;
-  items: { label: string; value: number }[];
-  label: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cx(
-        surfaceClass,
-        'p-4',
-        className,
-      )}
-    >
-      <h3 className='mb-3 text-caption-1-semibold uppercase tracking-[0.08em] text-text-tertiary'>
-        {title}
-      </h3>
-      <CompositionDonut items={items} label={label} />
-    </div>
-  );
-}
 
 function Cell({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -155,54 +126,9 @@ export function AssetList({
   onOpen: (p: Position) => void;
   actions?: React.ReactNode;
 }) {
-  const composition = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const positionItem of positions) {
-      map.set(positionItem.symbol, (map.get(positionItem.symbol) ?? 0) + (positionItem.currentValue ?? 0));
-    }
-    return [...map.entries()]
-      .map(([label, value]) => ({ label, value }))
-      .filter((item) => item.value > 0);
-  }, [positions]);
-
-  const platformComposition = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const positionItem of positions) {
-      map.set(positionItem.platform, (map.get(positionItem.platform) ?? 0) + (positionItem.currentValue ?? 0));
-    }
-    return [...map.entries()]
-      .map(([label, value]) => ({ label, value }))
-      .filter((item) => item.value > 0);
-  }, [positions]);
-
-  const hasComposition = composition.length >= 2;
-  const hasPlatformComposition = platformComposition.length >= 2;
-  const twoCompositions = hasComposition && hasPlatformComposition;
-
   return (
     <section aria-label='Seus ativos'>
       <ListHeader title='Seus ativos' count={countLabel(positions.length, 'ativo', 'ativos')} actions={actions} />
-
-      {(hasComposition || hasPlatformComposition) ? (
-        <div className={cx('mb-3 grid gap-3', twoCompositions && 'lg:grid-cols-2')}>
-          {hasComposition ? (
-            <CompositionCard
-              title='Por ativo'
-              items={composition}
-              label='Distribuição da carteira por ativo'
-              className={twoCompositions ? undefined : 'max-w-3xl'}
-            />
-          ) : null}
-          {hasPlatformComposition ? (
-            <CompositionCard
-              title='Por plataforma'
-              items={platformComposition}
-              label='Distribuição da carteira por plataforma'
-              className={twoCompositions ? undefined : 'max-w-3xl'}
-            />
-          ) : null}
-        </div>
-      ) : null}
 
       {platforms.length > 1 ? (
         <div

@@ -18,7 +18,6 @@ import { usePriceAlerts } from '@/components/home/use-price-alerts';
 import { PricesDialog } from '@/components/home/PricesDialog';
 import { AnalysisDialog } from '@/components/home/AnalysisDialog';
 import { FinanceOverview } from '@/components/home/FinanceOverview';
-import { CryptoOverview } from '@/components/home/CryptoOverview';
 import { useWalletData } from '@/lib/use-wallet';
 import { useFinancialEntries } from '@/lib/use-finance';
 import { cashBalance } from '@/lib/finance';
@@ -108,7 +107,6 @@ export default function HomeScreen() {
   }, [positions, featuredPrices, series7d]);
 
   const summary = walletSummary(positions);
-  const realized = positions.reduce((s, p) => s + p.realized, 0);
   const noData = loadError && transactions.length === 0;
   const hasBalance = positions.some((p) => Math.abs(p.balance) > EPS);
   // Saldo acumulado de dinheiro: entra no patrimônio total e no card do mês.
@@ -120,7 +118,7 @@ export default function HomeScreen() {
     <div className='pb-4'>
       <PageHeader
         title={firstName ? `Olá, ${firstName}` : 'Olá'}
-        subtitle='Veja como está sua carteira hoje'
+        subtitle='Seu patrimônio e o seu mês'
         actions={alerts.atualizacoes.length || alerts.silencioAte > Date.now() ? (
           <div className='flex items-center gap-2'>
             {alerts.atualizacoes.length ? (
@@ -180,8 +178,6 @@ export default function HomeScreen() {
             current={summary.atual}
             money={money}
             entries={moneyEntries}
-            invested={summary.invested}
-            realized={realized}
             unrealized={summary.naoReal}
             unrealizedPct={summary.pct}
             noData={noData}
@@ -189,16 +185,6 @@ export default function HomeScreen() {
           />
 
           <FinanceOverview entries={moneyEntries} loading={financeLoading} />
-
-          {transactions.length > 0 ? (
-            <CryptoOverview
-              assets={positions.filter((p) => p.balance > EPS).length}
-              current={summary.atual}
-              invested={summary.invested}
-              unrealized={summary.naoReal}
-              pct={summary.pct}
-            />
-          ) : null}
 
           {hasBalance || analysis?.dinheiro ? (
             <AssistantTips

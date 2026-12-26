@@ -7,12 +7,15 @@ import { NativeSelect } from '@/components/ui/native-select';
 export type MoneyOrder = 'recentes' | 'antigas';
 
 /** Filtros e ordenação da aba Dinheiro, no mesmo formato do diálogo da Cripto. */
-export function MoneyFiltersDialog({ isOpen, onClose, account, setConta, accounts, order, setOrdem }: {
+export function MoneyFiltersDialog({ isOpen, onClose, account, setConta, accounts, category, setCategory, categories, order, setOrdem }: {
   isOpen: boolean;
   onClose: () => void;
   account: string;
   setConta: (account: string) => void;
   accounts: string[];
+  category: string;
+  setCategory: (category: string) => void;
+  categories: string[];
   order: MoneyOrder;
   setOrdem: (order: MoneyOrder) => void;
 }) {
@@ -31,6 +34,13 @@ export function MoneyFiltersDialog({ isOpen, onClose, account, setConta, account
           </NativeSelect>
         </label>
         <label className='text-body-2-medium text-text-primary sm:col-span-2'>
+          Categoria
+          <NativeSelect className='mt-1' value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value=''>Todas</option>
+            {categories.map((name) => <option key={name} value={name}>{name}</option>)}
+          </NativeSelect>
+        </label>
+        <label className='text-body-2-medium text-text-primary sm:col-span-2'>
           Ordenar por
           <NativeSelect
             className='mt-1'
@@ -43,13 +53,13 @@ export function MoneyFiltersDialog({ isOpen, onClose, account, setConta, account
         </label>
       </div>
       <p className='mt-3 text-body-2-regular text-text-tertiary'>
-        Entradas, saídas e transferências ficam no seletor acima da lista.
+        Entradas, saídas e transferências ficam nos botões acima da lista.
       </p>
       <div className='mt-5 flex gap-2'>
         <Button
           variant='secondary'
           className='flex-1'
-          onClick={() => { setConta(''); setOrdem('recentes'); }}
+          onClick={() => { setConta(''); setCategory(''); setOrdem('recentes'); }}
         >
           Limpar
         </Button>

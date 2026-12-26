@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { EPS, transactionTotal, type Transaction, type Position } from '@/lib/wallet';
+import { matchesSearch } from '@/lib/util';
+import { kindLabel } from '@/lib/transaction';
 import type { WalletFilter } from '@/components/wallet/filters-dialog';
 
 export type SortSection = 'posicoes' | 'lancamentos';
@@ -44,6 +46,8 @@ function compare(a: number | string | null, b: number | string | null, dir: Dir)
  */
 export function useWalletList(transactions: Transaction[], positions: Position[], result: Map<string, number>) {
   const [filter, setFiltro] = useState<WalletFilter>(EMPTY_FILTER);
+  // A busca vale só para os lançamentos.
+  const [search, setSearch] = useState('');
   const [visibleTransactions, setVisiveisL] = useState(TRANSACTIONS_PAGE_SIZE);
   const [transactionOrder, setOrdemL] = useState<{ field: TransactionSortField; dir: Dir }>({ field: 'data', dir: 'desc' });
   const [positionOrder, setOrdemP] = useState<{ field: PositionSortField; dir: Dir }>({ field: 'custo', dir: 'desc' });
@@ -53,7 +57,7 @@ export function useWalletList(transactions: Transaction[], positions: Position[]
   // Filtro ou ordenação novos voltam para o primeiro bloco da lista.
   useEffect(() => {
     setVisiveisL(TRANSACTIONS_PAGE_SIZE);
-  }, [filter, transactionOrder]);
+  }, [filter, search, transactionOrder]);
 
   const assets = useMemo(() => [...new Set(transactions.map((l) => l.simbolo))].sort(), [transactions]);
   const platforms = useMemo(() => [...new Set(transactions.map((l) => l.plataforma))].sort(), [transactions]);
@@ -75,12 +79,13 @@ export function useWalletList(transactions: Transaction[], positions: Position[]
     };
     return transactions
       .filter((l) => matchesAssetPlatform(l.simbolo, l.plataforma) && (!filter.de || l.data >= filter.de) && (!filter.until || l.data <= filter.until))
+      .filter((l) => matchesSearch(search, [l.nome, l.simbolo, l.plataforma, kindLabel(l.tipo)]))
       .sort((a, b) =>
         compare(itemKey(a), itemKey(b), transactionOrder.dir) ||
         compare(a.data, b.data, 'desc') ||
         compare(a.numero ?? 0, b.numero ?? 0, 'desc'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, filter, transactionOrder, result]);
+  }, [transactions, filter, search, transactionOrder, result]);
 
   const visibleList = useMemo(
     () => list.slice(0, visibleTransactions),
@@ -115,7 +120,7 @@ export function useWalletList(transactions: Transaction[], positions: Position[]
   }
 
   return {
-    filter, setFiltro, filterCount, ativos: assets, platforms,
+    filter, setFiltro, search, setSearch, filterCount, ativos: assets, platforms,
     list, visibleList, hasMore: list.length > visibleTransactions, loadMore: () => setVisiveisL((n) => n + TRANSACTIONS_PAGE_SIZE),
     openPositions, withoutQuote,
     sortSection, setSecaoOrdem, sortOptions, currentOrder, changeSortField, changeDirection,

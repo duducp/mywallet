@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { NAV, isNavActive, type NavKey } from '@/lib/navigation';
-import { withReturn } from '@/lib/return-to';
+import { newEntryHref } from '@/lib/return-to';
 import { cx } from '@/utils/cx';
 import { PlusIcon } from '@/components/ui/logo';
 import { WithTooltip } from '@/components/ui/icon-button';
@@ -123,7 +123,7 @@ export function NavMobile({ initials, currentFrom, inert, onSwitchAccount }: {
         <WithTooltip label='Novo'>
           <button
             type='button'
-            onClick={() => router.push(withReturn('/new', currentFrom))}
+            onClick={() => router.push(newEntryHref(currentFrom))}
             aria-label='Novo lançamento'
             className='flex flex-col items-center pb-1'
           >
