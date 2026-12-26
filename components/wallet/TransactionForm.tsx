@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CartLargeLinear, CashOutLinear, GiftLinear, RefreshCircleLinear, TransferHorizontalLinear } from 'solar-icon-set';
 import { isPlatformTransfer, type Transaction } from '@/lib/wallet';
 import { createTransactions, fetchTransactions, hasPrice, updateTransaction } from '@/lib/transactions-data';
-import { fetchFinancialAccounts } from '@/lib/finance-data';
+import { fetchEntryHabits } from '@/lib/finance-data';
 import { draftOf, emptyDraft, isMove, recordsOf, resolveTransaction, usesBalance, withKind, type TransactionDraft, type TransactionKind } from '@/lib/transaction-form';
 import { readCache, saveCache } from '@/lib/cache';
 import { updatePricesInBackground } from '@/lib/prices';
@@ -135,7 +135,7 @@ export default function TransactionForm({ id, hideHeader = false, onDirtyChange,
   useEffect(() => {
     if (!sessionReady) return;
     let alive = true;
-    fetchFinancialAccounts().then((list) => { if (alive) setAccounts(list); }).catch(() => {});
+    fetchEntryHabits().then((habits) => { if (alive) setAccounts(habits.accounts); }).catch(() => {});
     return () => { alive = false; };
   }, [sessionReady]);
 
@@ -219,6 +219,7 @@ export default function TransactionForm({ id, hideHeader = false, onDirtyChange,
           subtitle={id ? 'Edite os valores e salve' : 'Compra, venda, troca, transferência ou ganho'}
           back={!!id}
           onBack={close}
+          assistant={false}
         />
       )}
 

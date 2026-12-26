@@ -12,12 +12,17 @@ import {
   TransferHorizontalLinear,
 } from 'solar-icon-set';
 import { categoriesOf, categoryLabel, monthKey } from '@/lib/finance';
-import { fetchFinancialAccounts, fetchFinancialEntry, saveFinancialEntry } from '@/lib/finance-data';
+import { fetchEntryHabits, fetchFinancialEntry, saveFinancialEntry } from '@/lib/finance-data';
+import { readFinanceCache } from '@/lib/finance-cache';
+import { byUse, EMPTY_HABITS, habitsOf, type EntryHabits } from '@/lib/entry-habits';
+import { saveRecurringEntry } from '@/lib/planning-data';
+import { firstRecurrence } from '@/lib/planning';
+import { usePlanning } from '@/lib/use-planning';
 import {
   emptyEntryDraft, entryDraftOf, MAX_DESCRIPTION, resolveEntry, withEntryType, type EntryDraft, type EntryFormType,
 } from '@/lib/entry-form';
 import { onlyNumbers } from '@/lib/util';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, today } from '@/lib/format';
 import { brandsFor, brandOptions } from '@/lib/brands';
 import { returnDestination } from '@/lib/return-to';
 import { useFormCheck } from '@/lib/use-form-check';
@@ -65,12 +70,27 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
   const de = params.get('from');
   const backTo = returnDestination(de, DEFAULT_DESTINATION);
 
-  const [draft, setDraft] = useState<EntryDraft>(() => emptyEntryDraft(params));
+  // Modelo do “Repetir”: preenche o cadastro novo com os dados dela.
+  const repeatId = id ? null : params.get('repeat');
+  const sourceId = id ?? repeatId;
+
+  // Vindo da Carteira ou do Início, o histórico já está em memória e o
+  // formulário abre pronto, sem os chips mudarem de lugar depois.
+  const [habits, setHabits] = useState<EntryHabits>(() => {
+    const cached = readFinanceCache();
+    return cached ? habitsOf(cached) : EMPTY_HABITS;
+  });
+  const { accounts } = habits;
+  const [draft, setDraft] = useState<EntryDraft>(() => ({
+    ...emptyEntryDraft(params),
+    ...(sourceId ? {} : { account: habits.lastAccount }),
+  }));
   // O que a tela trouxe preenchido não conta como dado digitado.
   const [initial, setInitial] = useState(draft);
-  const [accounts, setAccounts] = useState<string[]>([]);
+  const [monthly, setMonthly] = useState(false);
+  const { planning } = usePlanning();
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(!!id);
+  const [loading, setLoading] = useState(!!sourceId);
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
 
@@ -84,7 +104,7 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
 
   // Numa edição, trocar o tipo é uma alteração; num cadastro, não há o que perder.
   const dirty = (Object.keys(draft) as (keyof EntryDraft)[])
-    .some((key) => (id || (key !== 'formType' && key !== 'withdrawing')) && draft[key] !== initial[key]);
+    .some((key) => (id || (key !== 'formType' && key !== 'withdrawing')) && draft[key] !== initial[key]) || monthly;
   useDirtyNotice(dirty, onDirtyChange);
 
   const change = (patch: Partial<EntryDraft>) => setDraft((current) => ({ ...current, ...patch }));
@@ -96,20 +116,29 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
 
   // Só sugestões: sem elas o campo de conta continua livre.
   useEffect(() => {
+    if (readFinanceCache()) return;
     let alive = true;
-    fetchFinancialAccounts()
-      .then((list) => { if (alive) setAccounts(list); })
+    fetchEntryHabits()
+      .then((loaded) => {
+        if (!alive) return;
+        setHabits(loaded);
+        if (sourceId) return;
+        const suggest = (current: EntryDraft) =>
+          (current.account ? current : { ...current, account: loaded.lastAccount });
+        setDraft(suggest);
+        setInitial(suggest);
+      })
       .catch(() => {});
     return () => { alive = false; };
-  }, []);
+  }, [sourceId]);
 
-  // Edição: busca apenas a movimentação pedida, sem assinar realtime.
+  // Edição e “Repetir”: busca apenas a movimentação pedida, sem assinar realtime.
   useEffect(() => {
-    if (!id) return;
+    if (!sourceId) return;
     let alive = true;
     setLoading(true);
     setLoadError('');
-    fetchFinancialEntry(id)
+    fetchFinancialEntry(sourceId)
       .then((original) => {
         if (!alive) return;
         if (!original) {
@@ -117,8 +146,9 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
           router.replace(backTo);
           return;
         }
-        setDraft(entryDraftOf(original));
-        setInitial(entryDraftOf(original));
+        const loaded = id ? entryDraftOf(original) : { ...entryDraftOf(original), occurredOn: today() };
+        setDraft(loaded);
+        setInitial(loaded);
         setLoading(false);
       })
       .catch((e: Error) => {
@@ -128,7 +158,7 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
         setLoading(false);
       });
     return () => { alive = false; };
-  }, [id, show, router, backTo, attempt]);
+  }, [id, sourceId, show, router, backTo, attempt]);
 
   async function save() {
     if (saving || !check() || !record) return;
@@ -140,7 +170,17 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
       setSaving(false);
       return;
     }
-    show(id ? 'Movimentação atualizada.' : 'Movimentação salva.', 'sucesso');
+    if (monthly && !id) {
+      try {
+        await saveRecurringEntry(record);
+        show('Movimentação salva. Ela se repete todo mês.', 'sucesso');
+      } catch (e) {
+        // A movimentação já existe: ficar na tela levaria a salvá-la de novo.
+        show('Movimentação salva, mas a repetição falhou: ' + (e as Error).message, 'erro');
+      }
+    } else {
+      show(id ? 'Movimentação atualizada.' : 'Movimentação salva.', 'sucesso');
+    }
     router.push(de ? backTo : `${DEFAULT_DESTINATION}&month=${monthKey(record.occurred_on)}`);
   }
 
@@ -149,6 +189,9 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
   const mode: Mode = draft.formType === 'savings' ? (draft.withdrawing ? 'withdraw' : 'deposit') : draft.formType;
   const copy = COPY[mode];
   const categoryType = type === 'income' ? 'income' : 'expense';
+  // “Ajuste” nasce do detalhe da conta; aqui só aparece ao editar um.
+  const categoryOptions = byUse(categoriesOf(categoryType), categoryType, habits)
+    .filter(({ value }) => value !== 'adjustment' || draft.category === 'adjustment');
   const toSomeone = mode === 'expense' && draft.category === 'transfer';
   const neutral = isTransfer || piggyBank;
   const total = (
@@ -179,6 +222,7 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
           back
           onBack={exit}
           privacy={false}
+          assistant={false}
         />
       )}
 
@@ -211,6 +255,7 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
                 onChange={(next) => change({ amount: onlyNumbers(next) })}
                 inputMode='decimal'
                 autoComplete='off'
+                autoFocus={!sourceId}
                 placeholder='0,00'
                 isInvalid={!!shown.amount}
                 errorMessage={shown.amount}
@@ -258,7 +303,7 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
                     <ChoiceChips
                       label='Categoria'
                       value={draft.category}
-                      options={categoriesOf(categoryType).map((category) => ({
+                      options={categoryOptions.map((category) => ({
                         ...category, icon: categoryIcon(categoryType, category.value),
                       }))}
                       onChange={(category) => change({ category })}
@@ -272,6 +317,26 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
                   onChange={(occurredOn) => change({ occurredOn })}
                   error={shown.occurredOn}
                 />
+                {planning && !id ? (
+                  <div>
+                    <p className='mb-1.5 text-body-medium text-text-primary'>Repetição</p>
+                    <SegmentedControl
+                      label='Repetição'
+                      value={monthly ? 'monthly' : 'once'}
+                      onChange={(value) => setMonthly(value === 'monthly')}
+                      expand
+                      options={[
+                        { value: 'once', label: 'Só desta vez' },
+                        { value: 'monthly', label: 'Todo mês' },
+                      ]}
+                    />
+                    {monthly && draft.occurredOn ? (
+                      <p className='mt-1.5 text-caption-1-regular text-text-tertiary'>
+                        Próxima em {fmtDate(firstRecurrence(draft.occurredOn, today()))}. Para mudar ou parar, veja Carteira → Contas.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 <Input
                   label='Descrição (opcional)'
                   leadingIcon={NotesLinear}

@@ -39,7 +39,7 @@ export default function NewEntry() {
       if (newItem === 'crypto') nextItem.set('tab', 'crypto');
       else nextItem.delete('tab');
       // Valem só para o formulário que está saindo (`type` existe nos dois).
-      for (const key of ['type', 'direction', 'symbol', 'platform']) nextItem.delete(key);
+      for (const key of ['type', 'direction', 'symbol', 'platform', 'repeat']) nextItem.delete(key);
       const search = nextItem.toString();
       router.replace(`/new${search ? `?${search}` : ''}`, { scroll: false });
     });
@@ -53,6 +53,7 @@ export default function NewEntry() {
         back
         backOnDesktop={!cameFromWallet}
         onBack={exit}
+        assistant={false}
       />
 
       <div className='mb-4'>

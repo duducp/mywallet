@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AltArrowRightLinear, PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { AltArrowRightLinear, PenLinear, RestartLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { updateFinancialEntryDescription } from '@/lib/finance-data';
 import { categoryLabel, isCryptoMove, transactionIdOf, type FinancialEntry } from '@/lib/finance';
 import { entryBadge, accountText, entryLabel, entryAmount } from '@/lib/money-entry';
@@ -158,10 +158,16 @@ export function EntryDialog({ entry, num, returnTo, onClose, onUpdated }: {
               >
                 Ver lançamento de cripto
               </Button>
-            ) : <div className='mt-5 flex flex-col gap-2 sm:flex-row'>
+            ) : <div className='mt-5 grid grid-cols-2 gap-2'>
+              <Button
+                className='col-span-2'
+                leadingIcon={RestartLinear}
+                onClick={() => router.push(withReturn(`/new?tab=money&repeat=${encodeURIComponent(entry.id)}`, returnTo))}
+              >
+                Repetir com a data de hoje
+              </Button>
               <Button
                 variant='secondary'
-                className='flex-1'
                 leadingIcon={PenLinear}
                 onClick={() => router.push(withReturn(`/finance/edit/${entry.id}`, returnTo))}
               >
@@ -169,7 +175,6 @@ export function EntryDialog({ entry, num, returnTo, onClose, onUpdated }: {
               </Button>
               <Button
                 variant='danger'
-                className='flex-1'
                 leadingIcon={TrashBinTrashLinear}
                 onClick={() => setApagarAlvo(entry)}
               >

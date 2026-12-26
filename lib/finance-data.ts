@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { cryptoCashEntry, type FinancialEntry } from '@/lib/finance';
+import { habitsOf, type EntryHabits } from '@/lib/entry-habits';
 import { clearFinanceCache } from '@/lib/finance-cache';
 
 const normalize = (row: Record<string, unknown>): FinancialEntry => ({
@@ -65,18 +66,15 @@ export async function fetchFinancialEntry(id: string, client: SupabaseClient = s
   return data ? normalize(data) : null;
 }
 
-/** Contas já usadas, para as sugestões do formulário. */
-export async function fetchFinancialAccounts(client: SupabaseClient = supabase): Promise<string[]> {
+/** Contas e categorias mais usadas, para as sugestões dos formulários. */
+export async function fetchEntryHabits(client: SupabaseClient = supabase): Promise<EntryHabits> {
   const { data, error } = await client
-    .from('financial_entries').select('account, account_to')
+    .from('financial_entries').select('type, category, account, account_to, created_at')
     .order('created_at', { ascending: false })
     .limit(1000);
   if (error) throw new Error(error.message);
   const crypto = await fetchCryptoCash(client).catch(() => []);
-  const accounts = [...(data ?? []), ...crypto]
-    .flatMap((row) => [row.account, row.account_to])
-    .filter((account): account is string => typeof account === 'string' && account.trim() !== '');
-  return [...new Set(accounts)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return habitsOf([...(data ?? []), ...crypto]);
 }
 
 /** Campos gravados de uma movimentação; id e created_at vêm do banco. */
