@@ -1,4 +1,4 @@
-import type { Quote, Transaction } from '@/lib/wallet';
+import { isPurchase, isSale, transactionTotal, type Quote, type Transaction } from '@/lib/wallet';
 
 // Histórico do patrimônio montado a partir de duas fontes reais:
 // - os lançamentos do usuário (quantidade em posse em cada dia);
@@ -151,7 +151,10 @@ export function buildNetWorthSeries({
       let i = indexes.get(symbol) ?? 0;
       while (i + 1 < prices.length && prices[i + 1][0] <= t) i++;
       indexes.set(symbol, i);
-      if (prices[i][0] <= t) value += quantity * prices[i][1];
+      // Cada moeda começa a série num horário um pouco diferente. Antes da
+      // primeira amostra vale o primeiro preço conhecido: contar zero criava
+      // uma alta falsa logo no começo do gráfico.
+      value += quantity * prices[i][1];
     }
     points.push({ t, value });
   }
@@ -195,6 +198,24 @@ export function seriesVariation(points: NetWorthPoint[]): { absolute: number; pe
   const last = points[points.length - 1].value;
   const absolute = last - first;
   return { absolute, percentage: first > 0 ? (absolute / first) * 100 : null };
+}
+
+/**
+ * Parte da variação que veio do preço das criptos: tira do valor o que foi
+ * comprado e devolve o que foi vendido depois do primeiro ponto.
+ */
+export function marketChange(points: NetWorthPoint[], transactions: Transaction[]): number {
+  if (points.length < 2) return 0;
+  // Mesmo corte de `buildNetWorthSeries`: o dia do primeiro ponto já está nele.
+  const from = utcDay(points[0].t);
+  const until = utcDay(points[points.length - 1].t);
+  let change = points[points.length - 1].value - points[0].value;
+  for (const transaction of transactions) {
+    if (!transaction.data || transaction.data <= from || transaction.data > until) continue;
+    if (isPurchase(transaction)) change -= transactionTotal(transaction);
+    else if (isSale(transaction)) change += transactionTotal(transaction);
+  }
+  return change;
 }
 
 /** Mensagem curta usada nos eixos e dicas do gráfico. */

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { Quote, Transaction } from '@/lib/wallet';
-import { periodWindow, buildNetWorthSeries, seriesVariation, type Range } from '@/lib/wallet-history';
+import { periodWindow, buildNetWorthSeries, marketChange, seriesVariation, type Range } from '@/lib/wallet-history';
 import { consolidatedCoverage, buildTotalSeries, type NetWorthParts } from '@/lib/net-worth';
 import { piggyBankBalance, type FinancialEntry } from '@/lib/finance';
 import { usePriceSeries } from '@/lib/use-price-series';
@@ -64,8 +64,13 @@ export function useNetWorthSeries({ transactions, quotes, ids, entries, range, o
   });
 
   const variation = useMemo(() => seriesVariation(totalPoints), [totalPoints]);
+  // O resto da variação é dinheiro que entrou ou saiu (salário, gastos, aportes).
+  const market = useMemo(
+    () => (options.cripto ? marketChange(points, transactions) : 0),
+    [options.cripto, points, transactions],
+  );
   const noSeries = failed && options.cripto;
   const hasRange = !historyLoading && totalPoints.length >= 2 && totalCoverage >= 0.999 && !noSeries;
 
-  return { janela: period, caixinha: piggyBank, total, totalPoints, totalCoverage, variacao: variation, noSeries, hasRange, historyLoading, failed, reload };
+  return { janela: period, caixinha: piggyBank, total, totalPoints, totalCoverage, variacao: variation, market, noSeries, hasRange, historyLoading, failed, reload };
 }

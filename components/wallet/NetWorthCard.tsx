@@ -10,7 +10,7 @@ import { useNetWorthOptions } from '@/lib/net-worth-options';
 import { cx } from '@/utils/cx';
 import { Surface } from '@/components/ui/surface';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Money, Delta, DeltaPill } from '@/components/ui/money';
+import { Money, Delta } from '@/components/ui/money';
 import { MaskedValue } from '@/components/ui/masked-value';
 import { NetWorthChart } from '@/components/wallet/NetWorthChart';
 import { useNetWorthSeries } from '@/components/wallet/use-net-worth-series';
@@ -41,7 +41,7 @@ function RangeSelector({ value, onChange }: { value: Range; onChange: (p: Range)
             aria-pressed={active}
             onClick={() => onChange(p.value)}
             className={cx(
-              'flex h-9 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-1 text-caption-1-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:flex-none',
+              'touch-area flex h-9 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-1 text-caption-1-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:flex-none',
               active
                 ? 'bg-background-primary-default text-text-primary shadow-xs'
                 : 'text-text-secondary hover:text-text-primary',
@@ -69,7 +69,7 @@ function ComponentChip({ active, label, value, onToggle }: {
       aria-label={`${active ? 'Ocultar' : 'Mostrar'} ${label} no patrimônio`}
       onClick={onToggle}
       className={cx(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-caption-1-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+        'touch-area inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-caption-1-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
         active
           ? 'border-accent-200 bg-accent-50 text-accent-700 dark:border-accent-800 dark:bg-accent-900/60 dark:text-accent-300'
           : 'border-border-button-default text-text-tertiary hover:text-text-primary',
@@ -121,9 +121,11 @@ export function NetWorthCard({
 
   const { opcoes: options, alternar: toggle } = useNetWorthOptions();
   const {
-    janela: period, caixinha: piggyBank, total, totalPoints, totalCoverage, variacao: variation, noSeries, hasRange,
+    janela: period, caixinha: piggyBank, total, totalPoints, totalCoverage, variacao: variation, market, noSeries, hasRange,
     historyLoading, failed, reload,
   } = useNetWorthSeries({ transactions, quotes, ids, entries, range, options, current, money });
+  // Separados porque salário não é rendimento: juntos, pareciam lucro.
+  const flow = variation ? variation.absolute - market : 0;
   const hasCrypto = transactions.length > 0 || current !== 0;
   const hasMoney = entries.length > 0;
   const hasPiggyBank = piggyBank > 0;
@@ -158,7 +160,7 @@ export function NetWorthCard({
           </p>
 
           {!noCardData ? (
-            <div className='mt-3 flex flex-wrap items-center gap-1.5'>
+            <div className='mt-3 flex flex-wrap items-center gap-1.5 max-lg:gap-y-3'>
               {hasCrypto ? (
                 <ComponentChip
                   active={options.cripto}
@@ -190,14 +192,19 @@ export function NetWorthCard({
             <p className='mt-3 text-body-2-regular text-text-tertiary'>Sem dados para exibir</p>
           ) : (
             <div
-              className='mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5'
-              title={hasRange ? 'Variação do patrimônio no período, incluindo aportes e vendas' : undefined}
+              className='mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1'
+              title={hasRange ? 'Mercado é a variação de preço das criptos; o resto é dinheiro que entrou ou saiu no período' : undefined}
             >
-              {hasRange && variation?.percentage != null ? (
+              {hasRange && variation ? (
                 <>
-                  <DeltaPill value={variation.percentage} />
-                  <Money value={variation.absolute} tone='auto' className='text-body-2-semibold' />
-                  <span className='text-body-2-regular text-text-tertiary'>no período</span>
+                  {hasCrypto && options.cripto ? (
+                    <span className='text-body-2-regular text-text-tertiary'>
+                      Mercado <Money value={market} tone='auto' className='text-body-2-semibold' />
+                    </span>
+                  ) : null}
+                  <span className='text-body-2-regular text-text-tertiary'>
+                    {flow < 0 ? 'Saiu' : 'Entrou'} <Money value={Math.abs(flow)} tone='neutro' className='text-body-2-semibold' />
+                  </span>
                 </>
               ) : null}
             </div>
@@ -224,7 +231,7 @@ export function NetWorthCard({
           {hasCrypto && !noCardData ? (
             <Link
               href='/wallet?tab=crypto'
-              className='mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-separator-border pt-4 outline-none transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+              className='touch-area mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-separator-border pt-4 outline-none transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring'
             >
               <span className='text-body-2-regular text-text-secondary'>Resultado em cripto</span>
               <span className='flex shrink-0 items-center gap-2'>
