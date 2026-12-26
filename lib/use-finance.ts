@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { FinancialEntry } from '@/lib/finance';
 import { fetchFinancialEntries } from '@/lib/finance-data';
+import { postRecurringEntries } from '@/lib/planning-data';
 import { financeCacheFresco, readFinanceCache, writeFinanceCache } from '@/lib/finance-cache';
 import { useRemoteLoad } from '@/lib/use-remote-load';
 
@@ -17,7 +18,11 @@ const MONEY_TABLES = [
 export function useFinancialEntries({ silent = false }: { silent?: boolean } = {}) {
   const [entries, setEntries] = useState<FinancialEntry[]>(() => readFinanceCache() ?? []);
   const { loading, loadError, load } = useRemoteLoad({
-    fetchData: fetchFinancialEntries,
+    // Primeiro lança o que venceu, para a lista já vir completa.
+    fetchData: async () => {
+      await postRecurringEntries();
+      return fetchFinancialEntries();
+    },
     apply: (list) => {
       setEntries(list);
       writeFinanceCache(list);

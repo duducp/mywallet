@@ -40,7 +40,7 @@ export function entryAmount(e: MoneyEntry & Pick<FinancialEntry, 'amount'>) {
 }
 
 /** Origem e destino em transferências; a conta única nas entradas/saídas. */
-export function accountText(entry: FinancialEntry): string {
+export function accountText(entry: Pick<FinancialEntry, 'type' | 'account' | 'account_to'>): string {
   if (entry.type === 'transfer') {
     if (!entry.account && !entry.account_to) return '-';
     return `${entry.account ?? '-'} → ${entry.account_to ?? '-'}`;
