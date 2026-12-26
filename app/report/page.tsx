@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DocumentTextLinear, PrinterLinear } from 'solar-icon-set';
-import { EPS, walletSummary, transactionTotal } from '@/lib/wallet';
-import { cashBalance, expenseByCategory, isCaixinha, monthLabel } from '@/lib/finance';
+import { EPS, isPurchase, isSale, walletSummary, transactionTotal } from '@/lib/wallet';
+import { cashBalance, expenseByCategory, isInternalMove, monthLabel } from '@/lib/finance';
 import { useWalletData } from '@/lib/use-wallet';
 import { useFinancialEntries } from '@/lib/use-finance';
 import { useSession } from '@/lib/useSession';
@@ -86,7 +86,7 @@ export default function ReportPage() {
       if (!entry.occurred_on.startsWith(yearRef)) continue;
       const row = byMonth.get(entry.occurred_on.slice(0, 7));
       if (!row) continue;
-      if (isCaixinha(entry)) continue;
+      if (isInternalMove(entry)) continue;
       if (entry.type === 'income') row.incomes += entry.amount;
       else if (entry.type === 'expense') row.expenses += entry.amount;
     }
@@ -95,8 +95,8 @@ export default function ReportPage() {
       if (!transaction.data.startsWith(yearRef)) continue;
       const row = byMonth.get(transaction.data.slice(0, 7));
       if (!row) continue;
-      if (transaction.tipo === 'compra') row.purchases += transactionTotal(transaction);
-      else if (transaction.tipo === 'venda') {
+      if (isPurchase(transaction)) row.purchases += transactionTotal(transaction);
+      else if (isSale(transaction)) {
         row.sales += transactionTotal(transaction);
         row.result += result.get(transaction.id) ?? 0;
       }
@@ -120,7 +120,7 @@ export default function ReportPage() {
   const assets = useMemo(() => {
     const map = new Map<string, { symbol: string; name: string; quantity: number; sale: number; cost: number; result: number }>();
     for (const transaction of transactions) {
-      if (!transaction.data.startsWith(yearRef) || transaction.tipo !== 'venda') continue;
+      if (!transaction.data.startsWith(yearRef) || !isSale(transaction)) continue;
       const profit = result.get(transaction.id) ?? null;
       const total = transactionTotal(transaction);
       const current = map.get(transaction.simbolo) ?? {

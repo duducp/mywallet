@@ -2,8 +2,8 @@
 
 import { cx } from '@/utils/cx';
 import { AltArrowRightLinear } from 'solar-icon-set';
-import { transactionTotal, type Transaction } from '@/lib/wallet';
-import { kindBadge, kindLabel } from '@/lib/transaction';
+import { isSale, transactionTotal, type Transaction } from '@/lib/wallet';
+import { transactionBadge, transactionLabel } from '@/lib/transaction';
 import { fmtDate } from '@/lib/format';
 import { Money } from '@/components/ui/money';
 import { MaskedValue } from '@/components/ui/masked-value';
@@ -26,7 +26,7 @@ export function TransactionCard({ transaction, result }: {
         <div className='flex items-center justify-between gap-3'>
           <p className='flex min-w-0 items-center gap-1.5 text-body-2-medium text-text-primary'>
             <span className='truncate'>{transaction.nome}</span>
-            <Badge compact className={cx('shrink-0', kindBadge(transaction.tipo))}>{kindLabel(transaction.tipo)}</Badge>
+            <Badge compact className={cx('shrink-0', transactionBadge(transaction))}>{transactionLabel(transaction)}</Badge>
           </p>
           <p className='shrink-0 text-body-2-semibold tabular-nums text-text-primary'>
             <MaskedValue kind='brl' value={transactionTotal(transaction)} />
@@ -38,7 +38,7 @@ export function TransactionCard({ transaction, result }: {
           </p>
           <p className='shrink-0 tabular-nums'>{fmtDate(transaction.data)}</p>
         </div>
-        {transaction.tipo === 'venda' && result != null ? (
+        {isSale(transaction) && result != null ? (
           <p className='mt-0.5 text-caption-1-regular text-text-tertiary'>
             Resultado <Money value={result} className='text-caption-1-semibold' />
           </p>

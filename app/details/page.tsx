@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { InfoCircleLinear, MoneyBagLinear, PenLinear, RefreshLinear } from 'solar-icon-set';
 import type { Quote, Transaction } from '@/lib/wallet';
 import { fetchQuotes, fetchTransactions } from '@/lib/transactions-data';
-import { calculateWallet } from '@/lib/wallet';
+import { calculateWallet, isPlatformTransfer } from '@/lib/wallet';
 import { saveCache, readCache } from '@/lib/cache';
 import { useSession } from '@/lib/useSession';
 import { PageHeader } from '@/components/ui/page-header';
@@ -149,13 +149,15 @@ function Content() {
                   result={wallet.result.get(transaction.id) ?? null}
                   fullPage
                 />
-                <Button
-                  className='mt-6 w-full'
-                  leadingIcon={PenLinear}
-                  onClick={() => router.push(withReturn('/edit/' + transaction.id, returnTo))}
-                >
-                  Editar lançamento
-                </Button>
+                {isPlatformTransfer(transaction) ? null : (
+                  <Button
+                    className='mt-6 w-full'
+                    leadingIcon={PenLinear}
+                    onClick={() => router.push(withReturn('/edit/' + transaction.id, returnTo))}
+                  >
+                    Editar lançamento
+                  </Button>
+                )}
               </>
             ) : positionItem ? (
               <>

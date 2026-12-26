@@ -2,532 +2,259 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Transaction } from '@/lib/wallet';
-import { fetchTransactions, saveTransaction, hasPrice } from '@/lib/transactions-data';
-import { calculateWallet, completePurchase, EPS } from '@/lib/wallet';
-import { saveCache, readCache } from '@/lib/cache';
+import { CartLargeLinear, CashOutLinear, GiftLinear, RefreshCircleLinear, TransferHorizontalLinear } from 'solar-icon-set';
+import { isPlatformTransfer, type Transaction } from '@/lib/wallet';
+import { createTransactions, fetchTransactions, hasPrice, updateTransaction } from '@/lib/transactions-data';
+import { fetchFinancialAccounts } from '@/lib/finance-data';
+import { draftOf, emptyDraft, isMove, recordsOf, resolveTransaction, usesBalance, withKind, type TransactionDraft, type TransactionKind } from '@/lib/transaction-form';
+import { readCache, saveCache } from '@/lib/cache';
 import { updatePricesInBackground } from '@/lib/prices';
-import { COINS, parseNumber, toFieldValue, onlyNumbers, canonicalPlatform, resolveId } from '@/lib/util';
-import { today, fmtDate } from '@/lib/format';
+import { resolveId, toFieldValue } from '@/lib/util';
 import { fetchComSessao } from '@/lib/api';
-import { useSession } from '@/lib/useSession';
-import { brandsFor, brandOptions } from '@/lib/brands';
+import { brandOptions, brandsFor } from '@/lib/brands';
 import { returnDestination } from '@/lib/return-to';
-import CryptoIcon from '@/components/ui/CryptoIcon';
+import { useFormCheck } from '@/lib/use-form-check';
+import { useSession } from '@/lib/useSession';
 import { Button } from '@/components/base/buttons/button';
-import { Input } from '@/components/base/input/input';
-import {
-  BillListLinear,
-  BuildingsLinear,
-  CalendarLinear,
-  CartLargeLinear,
-  CashOutLinear,
-  CheckCircleLinear,
-  DollarMinimalisticLinear,
-  GiftLinear,
-  HashtagLinear,
-  InfoCircleLinear,
-  RefreshCircleLinear,
-  SaleLinear,
-  TagPriceLinear,
-  WalletLinear,
-} from 'solar-icon-set';
+import { ChoiceChips } from '@/components/ui/choice-chips';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { FormLayout, FormSkeleton, useDirtyNotice } from '@/components/ui/form-layout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
-import { Stat } from '@/components/ui/stat';
-import { Money } from '@/components/ui/money';
-import { MaskedValue } from '@/components/ui/masked-value';
-import { SegmentedControl } from '@/components/ui/segmented-control';
-import { FilterSelect, type FilterOption } from '@/components/ui/filter-select';
-import { LoadingLabel } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
-import { useValues } from '@/lib/privacy';
-import { NativeSelect } from '@/components/ui/native-select';
-import { ErrorAlert } from '@/components/ui/error-alert';
-import { FormActions, useDirtyNotice, LabeledDateField, FormLayout, SummaryLine, FormSkeleton, SectionTitle } from '@/components/ui/form-layout';
+import { AssetFields, MoveFields, TradeFields, useWalletOptions } from '@/components/wallet/transaction-fields';
+import { TransactionSummary } from '@/components/wallet/transaction-summary';
 
-type Kind = 'compra' | 'venda' | 'ganho';
-type Field = 'valor' | 'quantidade' | 'cotacao';
+const KIND_OPTIONS = [
+  { value: 'compra' as const, label: 'Compra', icon: CartLargeLinear },
+  { value: 'venda' as const, label: 'Venda', icon: CashOutLinear },
+  { value: 'swap' as const, label: 'Troca', icon: RefreshCircleLinear },
+  { value: 'transfer' as const, label: 'Transferência', icon: TransferHorizontalLinear },
+  { value: 'ganho' as const, label: 'Ganho', icon: GiftLinear },
+];
 
-const FIELDS: Field[] = ['valor', 'quantidade', 'cotacao'];
+const EDIT_TITLE: Record<Transaction['tipo'], string> = {
+  compra: 'Editar compra', venda: 'Editar venda', ganho: 'Editar ganho',
+};
 
-// Ícone por campo: ajuda a reconhecer o papel de cada número no formulário.
-const FIELD_ICONS = {
-  valor: DollarMinimalisticLinear,
-  quantidade: HashtagLinear,
-  cotacao: TagPriceLinear,
-} as const;
-
-const KIND_ICONS = {
-  compra: CartLargeLinear,
-  venda: CashOutLinear,
-  ganho: GiftLinear,
-} as const;
-const num = parseNumber;
-const rounded = (n: number, d: number) => Number(n.toFixed(d));
 const queryString = () => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null);
+
+async function fetchQuoteOn(coinId: string, date: string): Promise<number> {
+  const [year, month, day] = date.split('-');
+  const r = await fetchComSessao(`/api/coingecko/history?id=${encodeURIComponent(coinId)}&date=${day}-${month}-${year}`);
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.erro ?? 'Falha ao buscar a cotação na data.');
+  const price = Number(body.preco);
+  if (!Number.isFinite(price) || price <= 0) throw new Error('Cotação não encontrada.');
+  return price;
+}
 
 type Props = {
   id?: string;
-  /** Dentro de /nova a página já mostra o cabeçalho com as abas. */
+  /** Dentro de /new a página já mostra o cabeçalho com as abas. */
   hideHeader?: boolean;
-  /** Avisa o pai que há dados preenchidos (guarda de saída em /nova). */
+  /** Avisa o pai que há dados não salvos (useExitGuard). */
   onDirtyChange?: (dirty: boolean) => void;
   /** Saída pedida pelo pai (com confirmação); sem ela, navega direto. */
   onExit?: () => void;
 };
 
+/** Cadastro e edição de cripto. As regras ficam em lib/transaction-form.ts. */
 export default function TransactionForm({ id, hideHeader = false, onDirtyChange, onExit }: Props) {
   const router = useRouter();
-  const ready = useSession();
+  const sessionReady = useSession();
   const { show } = useToast();
-  const v = useValues();
+
+  const [draft, setDraft] = useState<TransactionDraft>(() => emptyDraft(queryString()));
+  // O que a tela trouxe preenchido não conta como dado digitado.
+  const [initial, setInitial] = useState(draft);
+  const [transactions, setTransactions] = useState<Transaction[]>(() => readCache()?.transactions ?? []);
+  const [ready, setReady] = useState(() => !!readCache());
+  const [accounts, setAccounts] = useState<string[]>([]);
+  const [filled, setFilled] = useState(!id);
+  const [loadError, setLoadError] = useState('');
+  /** Lançamento que não existe ou não pode ser editado: tentar de novo não resolve. */
+  const [blocked, setBlocked] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [fetchingQuote, setFetchingQuote] = useState(false);
+  const [quoteError, setQuoteError] = useState('');
+  const filledRef = useRef(!id);
+
+  const resolved = useMemo(
+    () => resolveTransaction(draft, { transactions, ready, id, accounts }),
+    [draft, transactions, ready, id, accounts],
+  );
+  const { formRef, shown, check, reset } = useFormCheck(resolved.errors);
+  const options = useWalletOptions(transactions);
+  const accountOptions = useMemo(() => brandOptions(accounts, brandsFor('account')), [accounts]);
+  const original = id ? transactions.find((l) => l.id === id) : undefined;
+
+  const dirty = (Object.keys(draft) as (keyof TransactionDraft)[])
+    .some((key) => key !== 'kind' && draft[key] !== initial[key]);
+  useDirtyNotice(dirty, onDirtyChange);
+
+  // Abre na hora com o cache da tela anterior e confirma com os dados atuais.
+  useEffect(() => {
+    let alive = true;
+
+    function apply(list: Transaction[], fresh: boolean) {
+      setTransactions(list);
+      setReady(true);
+      if (filledRef.current) return;
+      const found = list.find((l) => l.id === id);
+      if (!found) {
+        if (fresh) setBlocked('Lançamento não encontrado.');
+        return;
+      }
+      if (isPlatformTransfer(found)) {
+        setBlocked('Transferência não pode ser editada. Apague e registre de novo.');
+        return;
+      }
+      filledRef.current = true;
+      setDraft(draftOf(found));
+      setInitial(draftOf(found));
+      setFilled(true);
+    }
+
+    const cached = readCache();
+    if (cached) apply(cached.transactions, false);
+    if (!sessionReady) return;
+    fetchTransactions()
+      .then((list) => {
+        if (!alive) return;
+        const current = readCache();
+        if (current) saveCache(list, current.quotes);
+        apply(list, true);
+      })
+      .catch((e: Error) => { if (alive && !readCache()) setLoadError(e.message); });
+    return () => { alive = false; };
+  }, [sessionReady, id, attempt]);
+
+  // Só sugestões: sem elas o campo de conta continua livre.
+  useEffect(() => {
+    if (!sessionReady) return;
+    let alive = true;
+    fetchFinancialAccounts().then((list) => { if (alive) setAccounts(list); }).catch(() => {});
+    return () => { alive = false; };
+  }, [sessionReady]);
+
+  const change = (patch: Partial<TransactionDraft>) => {
+    setQuoteError('');
+    setDraft((current) => ({ ...current, ...patch }));
+  };
+
+  function changeKind(kind: TransactionKind) {
+    if (kind === draft.kind) return;
+    setQuoteError('');
+    reset();
+    setDraft(withKind({ ...draft, symbol: resolved.symbol, platform: resolved.platform }, kind, resolved.positions));
+  }
+
+  async function fetchQuote() {
+    const { symbol, quantity } = resolved;
+    if (!symbol || fetchingQuote) return;
+    if (!draft.date) { setQuoteError('Informe a data primeiro.'); return; }
+    setQuoteError('');
+    setFetchingQuote(true);
+    try {
+      const coinId = await resolveId({ coingecko_id: resolved.coinIdOf(symbol), symbol });
+      if (!coinId) throw new Error('Moeda não encontrada na CoinGecko.');
+      const price = await fetchQuoteOn(coinId, draft.date);
+      change(draft.kind === 'swap'
+        ? { amount: toFieldValue(Number((price * quantity).toFixed(2))) }
+        : { quote: toFieldValue(price) });
+    } catch (e) {
+      setQuoteError((e as Error).message);
+    } finally {
+      setFetchingQuote(false);
+    }
+  }
+
+  async function save() {
+    if (saving || !check() || !resolved.rows) return;
+    setSaving(true);
+    let entering: Transaction;
+    try {
+      // Ativo fora do catálogo: descobre o id na CoinGecko para o cache global
+      // conseguir buscar o preço.
+      const rows = await Promise.all(resolved.rows.map(async (row) => ({
+        ...row,
+        coingecko_id: row.coingecko_id ?? await resolveId({ coingecko_id: null, symbol: row.simbolo }),
+      })));
+      const records = recordsOf(rows);
+      await (id ? updateTransaction(id, records[0]) : createTransactions(records));
+      entering = rows[rows.length - 1];
+    } catch (e) {
+      show('Erro ao salvar: ' + (e as Error).message, 'erro');
+      setSaving(false);
+      return;
+    }
+
+    // Ativo ainda sem preço: a atualização já inclui o que acabou de ser salvo.
+    // Falha aqui não pode parecer erro ao salvar, senão a pessoa salva de novo.
+    if (entering.coingecko_id && !(await hasPrice(entering.simbolo).catch(() => true))) updatePricesInBackground();
+    show(id ? 'Lançamento atualizado.' : 'Lançamento salvo.', 'sucesso');
+    router.push('/wallet?tab=crypto&section=transactions');
+  }
+
   const close = () => {
     if (onExit) { onExit(); return; }
     router.push(returnDestination(queryString()?.get('from') ?? null));
   };
-  const [kind, setTipo] = useState<Kind>(() => {
-    const t = queryString()?.get('type');
-    return t === 'sale' ? 'venda' : t === 'gain' ? 'ganho' : 'compra';
-  });
-  const [f, setF] = useState(() => {
-    const q = queryString();
-    return {
-      symbol: (q?.get('symbol') ?? '').toUpperCase(),
-      platform: q?.get('platform') ?? '',
-      date: today(),
-    };
-  });
-  const [vals, setVals] = useState<Record<Field, string>>({ valor: '', quantidade: '', cotacao: '' });
-  const [fee, setTaxa] = useState('');
-  // os dois campos que a pessoa digitou por último; o terceiro é calculado
-  const [order, setOrdem] = useState<Field[]>([]);
-  const [transactions, setLancs] = useState<Transaction[]>(() => readCache()?.transactions ?? []);
-  const [dataReady, setDadosProntos] = useState(() => !!readCache());
-  const [notice, setAviso] = useState('');
-  const [saving, setSalvando] = useState(false);
-  const [searching, setBuscando] = useState(false);
-  const [loaded, setCarregado] = useState(!id);
-  const [loadError, setErroCarga] = useState('');
-  const filled = useRef(false);
 
-  // Dados preenchidos que seriam perdidos ao sair (a data padrão não conta).
-  const dirty = Boolean(
-    f.symbol.trim() || f.platform.trim() || vals.valor || vals.quantidade || vals.cotacao ||
-    fee.trim() || (f.date && f.date !== today()),
-  );
-  useDirtyNotice(dirty, onDirtyChange);
-
-  function apply(ls: Transaction[], fresh: boolean) {
-    setLancs(ls);
-    setDadosProntos(true);
-    if (!id || filled.current) return;
-    const l = ls.find((x) => x.id === id);
-    if (!l) { if (fresh) setErroCarga('Lançamento não encontrado.'); return; }
-    filled.current = true;
-    setTipo(l.tipo);
-    setF({ symbol: l.simbolo, platform: l.plataforma, date: l.data });
-    setVals({ valor: toFieldValue(l.valor), quantidade: toFieldValue(l.quantidade), cotacao: toFieldValue(l.cotacao) });
-    setTaxa(l.taxa > 0 ? toFieldValue(l.taxa) : '');
-    setOrdem(['valor', 'quantidade']);
-    setCarregado(true);
-  }
-
-  // abre na hora com o que já foi carregado na tela anterior
-  useEffect(() => {
-    const c = readCache();
-    if (c) apply(c.transactions, false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // e confirma com os dados atuais em segundo plano
-  useEffect(() => {
-    if (!ready) return;
-    fetchTransactions()
-      .then((ls) => {
-        const c = readCache();
-        if (c) saveCache(ls, c.quotes);
-        apply(ls, true);
-      })
-      .catch((e) => setErroCarga((e as Error).message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, id]);
-
-  // Preencheu 2 dos 3 campos: o terceiro é calculado e preenchido na hora.
-  function editField(k: Field, raw: string) {
-    const t = onlyNumbers(raw);
-    const upcoming: Record<Field, string> = { ...vals, [k]: t };
-    let ord = order.filter((x) => x !== k);
-    if (t !== '') ord = [...ord, k];
-    ord = ord.slice(-2);
-    FIELDS.forEach((x) => { if (!ord.includes(x)) upcoming[x] = ''; });
-    if (ord.length === 2) {
-      const a = FIELDS.find((x) => !ord.includes(x))!;
-      const v = num(upcoming.valor);
-      const q = num(upcoming.quantidade);
-      const c = num(upcoming.cotacao);
-      let r: number | null = null;
-      if (a === 'valor' && q != null && c != null) r = q * c;
-      if (a === 'quantidade' && v != null && c != null && c > 0) r = v / c;
-      if (a === 'cotacao' && v != null && q != null && q > 0) r = v / q;
-      upcoming[a] = r != null && isFinite(r) && r > 0 ? (a === 'valor' ? r.toFixed(2).replace('.', ',') : toFieldValue(r)) : '';
-    }
-    setOrdem(ord);
-    setVals(upcoming);
-  }
-
-  const auto: Field | null = order.length === 2 ? (FIELDS.find((x) => !order.includes(x)) ?? null) : null;
-
-  function changeKind(t: Kind) {
-    if (t === kind) return;
-    setTipo(t);
-    setAviso('');
-    setF((p) => ({ ...p, symbol: '', platform: '' }));
-    setVals({ valor: '', quantidade: '', cotacao: '' });
-    setTaxa('');
-    setOrdem([]);
-  }
-
-  const existingValues = useMemo(() => ({
-    assets: [...new Set(transactions.map((l) => l.simbolo))].sort(),
-    platforms: [...new Set(transactions.map((l) => l.plataforma))].sort(),
-  }), [transactions]);
-  // Listas dos campos: o catálogo conhecido primeiro e, no fim, o que a pessoa
-  // já usou (pode incluir um ativo/plataforma fora do catálogo).
-  const assetOptions = useMemo<FilterOption[]>(() => {
-    const bySymbol = new Map<string, FilterOption>();
-    for (const symbol of existingValues.assets) {
-      bySymbol.set(symbol, { value: symbol, label: symbol, detail: COINS[symbol]?.name, coin: symbol });
-    }
-    for (const [symbol, coinInfo] of Object.entries(COINS)) {
-      if (!bySymbol.has(symbol)) {
-        bySymbol.set(symbol, { value: symbol, label: symbol, detail: coinInfo.name, coin: symbol });
-      }
-    }
-    return [...bySymbol.values()];
-  }, [existingValues.assets]);
-
-  const platformOptions = useMemo<FilterOption[]>(() => {
-    // Exchanges primeiro; Nubank, Inter e afins (que também são contas) depois.
-    const catalog = brandsFor('platform');
-    const exchanges = catalog.filter((brand) => brand.contexts.length === 1);
-    const sharedBrands = catalog.filter((brand) => brand.contexts.length > 1);
-    return brandOptions(existingValues.platforms, [...exchanges, ...sharedBrands]);
-  }, [existingValues.platforms]);
-
-  const original = id ? transactions.find((l) => l.id === id) : undefined;
-  // lançamentos sem o que está sendo editado
-  const base = useMemo(() => (id ? transactions.filter((l) => l.id !== id) : transactions), [transactions, id]);
-  const options = useMemo(() => calculateWallet(base, []).positions.filter((p) => p.balance > EPS), [base]);
-
-  const upperSymbol = f.symbol.trim().toUpperCase();
-  const canonicalPlatformName = canonicalPlatform(f.platform, existingValues.platforms);
-  const selectedPosition = options.find((p) => p.symbol === upperSymbol && p.platform === canonicalPlatformName);
-  const selIdx = options.findIndex((p) => p.symbol === upperSymbol && p.platform === canonicalPlatformName);
-  const currentBalance = selectedPosition?.balance ?? 0;
-
-  const c = completePurchase(num(vals.valor), num(vals.quantidade), num(vals.cotacao));
-  const rawCalc = c && isFinite(c.valor) && isFinite(c.qty) && isFinite(c.quote)
-    ? { valor: rounded(c.valor, 2), qty: rounded(c.qty, 8), quote: rounded(c.quote, 8) } : null;
-  const calc = rawCalc && rawCalc.valor > 0 && rawCalc.qty > 0 && rawCalc.quote > 0 ? rawCalc : null;
-
-  const feeNumber = num(fee) ?? 0;
-  const finalFee = rounded(feeNumber, 2);
-  const invalidFee = fee.trim() !== '' && num(fee) == null;
-  const feePct = calc && calc.valor > 0 ? (finalFee / calc.valor) * 100 : null;
-  const feePctText = feePct == null ? null : feePct > 0 && feePct < 0.01 ? '< 0,01%' : `${feePct.toFixed(2).replace('.', ',')}%`;
-  const purchaseTotal = calc ? rounded(calc.valor + finalFee, 2) : null;
-  const saleTotal = calc ? rounded(calc.valor - finalFee, 2) : null;
-  const feeAboveValue = kind === 'venda' && calc != null && finalFee >= calc.valor;
-
-  const knownAsset = transactions.find((l) => l.simbolo === upperSymbol);
-
-  async function fetchQuote() {
-    if (!upperSymbol || searching) return;
-    setBuscando(true); setAviso('');
-    try {
-      const id = await resolveId({ coingecko_id: knownAsset?.coingecko_id ?? null, symbol: upperSymbol });
-      if (!id) throw new Error('Moeda não encontrada na CoinGecko.');
-      if (!f.date) throw new Error('Informe a data do ganho primeiro.');
-      const [a, m, d] = f.date.split('-');
-      const r = await fetchComSessao(`/api/coingecko/history?id=${encodeURIComponent(id)}&date=${d}-${m}-${a}`);
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.erro ?? 'Falha ao buscar a cotação na data.');
-      const p = Number(j.preco);
-      if (!isFinite(p) || p <= 0) throw new Error('Cotação não encontrada.');
-      editField('cotacao', toFieldValue(p));
-    } catch (e) {
-      setAviso((e as Error).message);
-    } finally {
-      setBuscando(false);
-    }
-  }
-
-  const next: Transaction | null = calc ? {
-    id: id ?? '__novo__', tipo: kind, simbolo: upperSymbol,
-    nome: COINS[upperSymbol]?.name ?? knownAsset?.nome ?? upperSymbol,
-    coingecko_id: COINS[upperSymbol]?.id ?? knownAsset?.coingecko_id ?? null,
-    plataforma: canonicalPlatformName, data: f.date, quantidade: calc.qty, valor: calc.valor, taxa: finalFee, cotacao: calc.quote,
-    created_at: original?.created_at ?? new Date().toISOString(),
-  } : null;
-  const saleResult = next && kind === 'venda'
-    ? (calculateWallet([...base, next], []).result.get(next.id) ?? null) : null;
-
-  function validate(): string | null {
-    if (!upperSymbol || !canonicalPlatformName) return kind === 'venda' ? 'Escolha o ativo e a plataforma.' : 'Preencha a cripto e a plataforma.';
-    if (kind === 'venda' && !dataReady) return 'Aguarde, estou carregando seus saldos.';
-    if (kind === 'venda' && !id && !selectedPosition) return 'Você não tem saldo desse ativo nessa plataforma.';
-    if (!f.date) return 'Informe uma data válida (dd/mm/aaaa).';
-    if (!calc) return 'Preencha pelo menos 2: valor, quantidade ou cotação.';
-    if (invalidFee) return 'Informe uma taxa válida.';
-    if (!isFinite(feeNumber) || feeNumber < 0) return 'A taxa não pode ser negativa.';
-    if (feeAboveValue) return 'A taxa não pode ser maior ou igual ao valor da venda.';
-    return null;
-  }
-
-  async function save() {
-    setAviso('');
-    const error = validate();
-    if (error) { setAviso(error); return; }
-    if (!next || saving) return;
-    setSalvando(true);
-
-    // Ativo novo/desconhecido: descobre o id na CoinGecko para o cache global
-    // conseguir buscar o preço.
-    let coingeckoId = next.coingecko_id;
-    if (!coingeckoId) {
-      coingeckoId = await resolveId({ coingecko_id: null, symbol: next.simbolo });
-    }
-
-    const record = {
-      tipo: kind, simbolo: next.simbolo, nome: next.nome,
-      ...(coingeckoId ? { coingecko_id: coingeckoId } : {}),
-      plataforma: next.plataforma, data: next.data,
-      quantidade: next.quantidade, valor: next.valor, taxa: next.taxa, cotacao: next.cotacao,
-    };
-    try {
-      await saveTransaction(record, id);
-    } catch (e) {
-      setAviso((e as Error).message);
-      setSalvando(false);
-      return;
-    }
-
-    // Se ainda não existe preço para esse ativo, dispara a atualização
-    // compartilhada (a função inclui o lançamento recém-salvo).
-    if (coingeckoId && !(await hasPrice(next.simbolo))) updatePricesInBackground();
-
-    show('Lançamento salvo.', 'sucesso');
-    router.push('/wallet?tab=crypto&section=transactions');
-  }
-
-  const totalLabel = kind === 'compra' ? 'Total pago' : kind === 'venda' ? 'Total recebido' : 'Valor de aquisição';
-
-  const title = id
-    ? `${kind === 'venda' ? 'Editar venda' : kind === 'ganho' ? 'Editar ganho' : 'Editar compra'}${original?.numero ? ' #' + original.numero : ''}`
-    : 'Novo lançamento';
-
-  const numberField = (k: Field, label: string, ph: string) => (
-    <Input
-      label={label}
-      leadingIcon={FIELD_ICONS[k]}
-      hint={auto === k ? 'Calculado automaticamente' : undefined}
-      type='text'
-      inputMode='decimal'
-      autoComplete='off'
-      placeholder={ph}
-      value={vals[k]}
-      onChange={(v) => editField(k, v)}
-    />
-  );
+  const fields = { draft, resolved, errors: shown, onChange: change };
+  const quoteProps = { onFetchQuote: fetchQuote, fetchingQuote, quoteError };
+  const retry = () => { setLoadError(''); setAttempt((n) => n + 1); };
+  // Compra e ganho não dependem do histórico; só o resto precisa dos saldos.
+  const showLoadError = loadError && (!filled || (!ready && usesBalance(draft.kind)));
 
   return (
     <div className='pb-44 lg:pb-4'>
       {hideHeader ? null : (
         <PageHeader
-          title={title}
-          subtitle={id ? 'Edite os valores e salve' : 'Compra, venda ou ganho em um só lugar'}
+          title={id
+            ? `${original ? EDIT_TITLE[original.tipo] : 'Editar lançamento'}${original?.numero ? ` #${original.numero}` : ''}`
+            : 'Novo lançamento'}
+          subtitle={id ? 'Edite os valores e salve' : 'Compra, venda, troca, transferência ou ganho'}
           back={!!id}
           onBack={close}
         />
       )}
 
-      {loadError ? (
-        <ErrorAlert className='rounded-2xl px-4 py-3'>{loadError}</ErrorAlert>
-      ) : !loaded ? (
-        <FormSkeleton />
-      ) : (
+      {blocked ? <ErrorAlert className='rounded-2xl px-4 py-3'>{blocked}</ErrorAlert> : null}
+      {showLoadError ? (
+        <ErrorAlert className='mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3'>
+          <span>{loadError}</span>
+          <Button variant='secondary' size='small' onClick={retry}>Tentar de novo</Button>
+        </ErrorAlert>
+      ) : null}
+
+      {!filled ? (loadError || blocked ? null : <FormSkeleton />) : (
         <FormLayout>
-          <div className='space-y-4'>
-            <Surface className='p-5'>
-              {!id && (
-                <SegmentedControl
-                  label='Tipo de lançamento'
-                  value={kind}
-                  onChange={changeKind}
-                  className='mb-5'
-                  expand
-                  options={[
-                    { value: 'compra', label: 'Compra', icon: KIND_ICONS.compra },
-                    { value: 'venda', label: 'Venda', icon: KIND_ICONS.venda },
-                    { value: 'ganho', label: 'Ganho', icon: KIND_ICONS.ganho },
-                  ]}
-                />
+          <div ref={formRef} className='space-y-4'>
+            <Surface className='space-y-5 p-5'>
+              {id ? null : (
+                <ChoiceChips label='Tipo de lançamento' value={draft.kind} options={KIND_OPTIONS} onChange={changeKind} />
               )}
-
-              {kind !== 'venda' ? (
-                <div className='grid gap-4 sm:grid-cols-2'>
-                  <FilterSelect
-                    label='Cripto (símbolo)'
-                    value={f.symbol}
-                    onChange={(v) => setF((p) => ({ ...p, symbol: v }))}
-                    options={assetOptions}
-                    placeholder='BTC'
-                  />
-                  <FilterSelect
-                    label='Plataforma'
-                    value={f.platform}
-                    onChange={(v) => setF((p) => ({ ...p, platform: v }))}
-                    options={platformOptions}
-                    placeholder='Binance'
-                  />
-                </div>
-              ) : !id ? (
-                dataReady ? (
-                  options.length === 0 ? (
-                    <p className='rounded-xl bg-background-tertiary-default px-3 py-2.5 text-body-2-regular text-text-secondary'>
-                      Você ainda não tem saldo em nenhum ativo para vender. Registre uma compra primeiro.
-                    </p>
-                  ) : (
-                    <div>
-                      <label className='mb-1 block text-body-2-medium text-text-secondary'>Ativo e plataforma</label>
-                      <NativeSelect
-                        value={selIdx}
-                        onChange={(ev) => {
-                          const p = options[Number(ev.target.value)];
-                          if (p) setF((prev) => ({ ...prev, symbol: p.symbol, platform: p.platform }));
-                        }}
-                      >
-                        <option value={-1}>Selecione...</option>
-                        {options.map((p, i) => (
-                          <option key={i} value={i}>{p.symbol} · {p.platform} (saldo {v.qty(p.balance)})</option>
-                        ))}
-                      </NativeSelect>
-                    </div>
-                  )
-                ) : (
-                  <p className='text-body-2-regular text-text-tertiary'>Carregando seus saldos...</p>
-                )
-              ) : (
-                <div className='flex items-center gap-3'>
-                  <CryptoIcon symbol={upperSymbol} />
-                  <div>
-                    <div className='text-body-medium text-text-primary'>{knownAsset?.nome ?? upperSymbol}</div>
-                    <div className='text-body-2-regular text-text-tertiary'>{upperSymbol} · {canonicalPlatformName}</div>
-                  </div>
-                </div>
-              )}
-
-              {upperSymbol && (kind !== 'venda' || (kind === 'venda' && !id && selectedPosition)) && (
-                <div className='mt-4 flex items-center gap-3'>
-                  <CryptoIcon symbol={upperSymbol} />
-                  <div>
-                    <div className='text-body-medium text-text-primary'>{COINS[upperSymbol]?.name ?? knownAsset?.nome ?? upperSymbol}</div>
-                    <div className='text-body-2-regular text-text-tertiary'>{upperSymbol}</div>
-                  </div>
-                </div>
-              )}
-            </Surface>
-
-            <Surface className='p-5'>
-              <SectionTitle icon={DollarMinimalisticLinear}>Valores</SectionTitle>
-              <div className='mt-4 grid gap-4 sm:grid-cols-2'>
-                <LabeledDateField
-                  className='sm:col-span-2'
-                  label={kind === 'ganho' ? 'Data do ganho' : `Data da ${kind}`}
-                  value={f.date}
-                  onChange={(iso) => setF((p) => ({ ...p, date: iso }))}
-                />
-                {numberField('valor', kind === 'compra' ? 'Valor da operação (R$) — sem taxa' : kind === 'venda' ? 'Valor bruto da venda (R$) — sem taxa' : 'Valor de aquisição (R$)', '0,00')}
-                {numberField('quantidade', 'Quantidade', '0,00000000')}
-                {numberField('cotacao', kind === 'ganho' ? 'Cotação no recebimento (R$)' : 'Cotação (R$)', '0,00')}
-                {kind !== 'ganho' ? (
-                  <Input
-                    label='Taxa (R$)'
-                    leadingIcon={SaleLinear}
-                    type='text'
-                    inputMode='decimal'
-                    autoComplete='off'
-                    value={fee}
-                    onChange={(v) => setTaxa(onlyNumbers(v))}
-                    placeholder='0,00'
-                    isInvalid={invalidFee || feeAboveValue}
-                    errorMessage={invalidFee ? 'Informe uma taxa válida.' : feeAboveValue ? 'A taxa não pode ser maior ou igual ao valor da venda.' : undefined}
-                    hint={feePctText != null && finalFee > 0 ? `Taxa cobrada pela corretora. ≈ ${feePctText} do valor.` : 'Taxa cobrada pela corretora. Deixe vazio se não houver.'}
-                  />
-                ) : null}
+              <div>
+                <AssetFields {...fields} options={options} ready={ready} editing={!!id} />
               </div>
-
-              {kind === 'ganho' && (
-                <Button variant='secondary' size='small' leadingIcon={RefreshCircleLinear} onClick={fetchQuote} disabled={searching || !upperSymbol} className='mt-3'>
-                  <LoadingLabel loading={searching} text='Buscando'>Buscar cotação na data</LoadingLabel>
-                </Button>
-              )}
-              {kind === 'venda' && (
-                <Button variant='secondary' size='small' leadingIcon={CashOutLinear} onClick={() => editField('quantidade', toFieldValue(currentBalance))} className='mt-3'>
-                  Vender tudo ({v.qty(currentBalance)})
-                </Button>
-              )}
-
-              <p className='mt-4 flex items-start gap-2 rounded-xl bg-background-tertiary-default px-3 py-2.5 text-body-2-regular text-text-secondary'>
-                <InfoCircleLinear className='mt-0.5 size-4 shrink-0 text-foreground-icon-tertiary' aria-hidden />
-                Preencha 2 dos 3 campos: o terceiro é calculado na hora.
-              </p>
-
-              {notice && <ErrorAlert className='mt-4'>{notice}</ErrorAlert>}
             </Surface>
+
+            {isMove(draft.kind)
+              ? <MoveFields {...fields} {...quoteProps} options={options} />
+              : <TradeFields {...fields} {...quoteProps} accountOptions={accountOptions} />}
           </div>
 
-          <Surface className='p-5 lg:sticky lg:top-6'>
-            <SectionTitle icon={BillListLinear}>Resumo</SectionTitle>
-            <div className='mt-4 space-y-3'>
-              <SummaryLine icon={WalletLinear} label='Ativo'>{upperSymbol || '-'}</SummaryLine>
-              <SummaryLine icon={BuildingsLinear} label='Plataforma'>{canonicalPlatformName || '-'}</SummaryLine>
-              <SummaryLine icon={CalendarLinear} label='Data'>{fmtDate(f.date)}</SummaryLine>
-              {kind === 'venda' && (
-                <SummaryLine icon={WalletLinear} label='Saldo atual' className='tabular-nums'><MaskedValue kind='qtd' value={currentBalance} /></SummaryLine>
-              )}
-              {kind !== 'ganho' && finalFee > 0 ? (
-                <SummaryLine icon={SaleLinear} label='Taxa' className='tabular-nums'><MaskedValue kind='brl' value={finalFee} /></SummaryLine>
-              ) : null}
-              <div className='border-t border-separator-border pt-3'>
-                <Stat
-                  label={totalLabel}
-                  value={<span className='tabular-nums'>{kind === 'compra' ? (purchaseTotal != null ? <MaskedValue kind='brl' value={purchaseTotal} /> : '-') : kind === 'venda' ? (!feeAboveValue && saleTotal != null ? <MaskedValue kind='brl' value={saleTotal} /> : '-') : (calc ? <MaskedValue kind='brl' value={calc.valor} /> : '-')}</span>}
-                />
-              </div>
-              <div className='grid grid-cols-2 gap-3'>
-                <Stat label='Quantidade' value={calc ? <MaskedValue kind='qtd' value={calc.qty} /> : '-'} />
-                <Stat label='Cotação' value={calc ? v.marketBrl(calc.quote) : '-'} />
-              </div>
-              {kind === 'venda' && !feeAboveValue && saleResult != null && (
-                <div className='flex items-center justify-between border-t border-separator-border pt-3'>
-                  <span className='text-body-2-regular text-text-tertiary'>Resultado estimado</span>
-                  <Money value={saleResult} className='text-body-medium' />
-                </div>
-              )}
-            </div>
-
-            <FormActions
-              saving={saving}
-              saveIcon={CheckCircleLinear}
-              saveLabel={id ? 'Salvar alterações' : kind === 'compra' ? 'Salvar compra' : kind === 'venda' ? 'Salvar venda' : 'Salvar ganho'}
-              onSave={save}
-              onCancel={close}
-              totalLabel={totalLabel}
-              total={<>{kind === 'compra' ? (purchaseTotal != null ? <MaskedValue kind='brl' value={purchaseTotal} /> : '—') : kind === 'venda' ? (!feeAboveValue && saleTotal != null ? <MaskedValue kind='brl' value={saleTotal} /> : '—') : (calc ? <MaskedValue kind='brl' value={calc.valor} /> : '—')}</>}
-            />
-          </Surface>
+          <TransactionSummary
+            draft={draft}
+            resolved={resolved}
+            editing={!!id}
+            saving={saving}
+            onSave={save}
+            onCancel={close}
+          />
         </FormLayout>
       )}
     </div>

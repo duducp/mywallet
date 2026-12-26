@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, BillListLinear, CardLinear } from 'solar-icon-set';
 import { useFinancialEntries } from '@/lib/use-finance';
-import { accountBalances, cashBalance, categoryLabel, currentMonth, monthKey, type EntryKind, type FinancialEntry } from '@/lib/finance';
+import { accountBalances, cashBalance, categoryLabel, currentMonth, isCryptoMove, monthKey, type EntryKind, type FinancialEntry } from '@/lib/finance';
 import { fmtDate } from '@/lib/format';
 import { matchesSearch } from '@/lib/util';
 import { withReturn } from '@/lib/return-to';
@@ -98,7 +98,9 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   // Número de exibição: posição da movimentação no histórico, do mais antigo
   // para o mais novo (não muda com filtro nem com o mês aberto).
   const entryNumbers = useMemo(() => {
-    const sorted = [...entries].sort(
+    // As derivadas de cripto não têm número próprio: apareceriam no meio e
+    // mudariam o das outras.
+    const sorted = entries.filter((e) => !isCryptoMove(e)).sort(
       (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
     );
     const map = new Map<string, number>();

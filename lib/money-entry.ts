@@ -1,4 +1,4 @@
-import { isCaixinha, type EntryKind, type FinancialEntry } from '@/lib/finance';
+import { isCaixinha, isCryptoMove, isInternalMove, type EntryKind, type FinancialEntry } from '@/lib/finance';
 
 // Rótulo, estilo e valor exibido de uma movimentação. Compartilhado pela
 // tabela, card, detalhe e diálogo de apagar para não divergir entre telas
@@ -18,10 +18,11 @@ const STYLE: Record<EntryKind, string> = {
   transfer: 'bg-background-tertiary-default text-text-secondary',
 };
 
-/** Transferência e caixinha só mudam o dinheiro de lugar: ficam neutras. */
-export const isNeutralEntry = (e: MoneyEntry) => e.type === 'transfer' || isCaixinha(e);
+/** Transferência, caixinha e cripto só mudam o dinheiro de lugar: ficam neutras. */
+export const isNeutralEntry = (e: MoneyEntry) => e.type === 'transfer' || isInternalMove(e);
 
-export const entryLabel = (e: MoneyEntry) => (isCaixinha(e) ? 'Caixinha' : LABEL[e.type]);
+export const entryLabel = (e: MoneyEntry) =>
+  isCaixinha(e) ? 'Caixinha' : isCryptoMove(e) ? 'Cripto' : LABEL[e.type];
 
 export const entryBadge = (e: MoneyEntry) => (isNeutralEntry(e) ? STYLE.transfer : STYLE[e.type]);
 

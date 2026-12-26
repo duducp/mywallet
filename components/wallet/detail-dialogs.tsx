@@ -1,7 +1,7 @@
 'use client';
 
 import { MaximizeSquareMinimalisticLinear, MoneyBagLinear, PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
-import type { Transaction } from '@/lib/wallet';
+import { isPlatformTransfer, type Transaction } from '@/lib/wallet';
 import type { Position } from '@/lib/wallet';
 import { Button } from '@/components/base/buttons/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -34,14 +34,17 @@ export function TransactionDetailDialog({ transaction, result, onClose, onExpand
         <>
           <TransactionData transaction={transaction} result={result} />
           <div className='mt-5 flex flex-col gap-2 sm:flex-row'>
-            <Button
-              variant='secondary'
-              className='flex-1'
-              leadingIcon={PenLinear}
-              onClick={() => onEdit(transaction)}
-            >
-              Editar
-            </Button>
+            {/* As duas pontas da transferência mudam juntas: só apagar e refazer. */}
+            {isPlatformTransfer(transaction) ? null : (
+              <Button
+                variant='secondary'
+                className='flex-1'
+                leadingIcon={PenLinear}
+                onClick={() => onEdit(transaction)}
+              >
+                Editar
+              </Button>
+            )}
             <Button
               variant='danger'
               className='flex-1'

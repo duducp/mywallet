@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { deleteTransaction } from '@/lib/transactions-data';
 import { fmtDate } from '@/lib/format';
-import { kindLabel } from '@/lib/transaction';
-import type { Transaction } from '@/lib/wallet';
+import { transactionLabel } from '@/lib/transaction';
+import { isPlatformTransfer, type Transaction } from '@/lib/wallet';
 import { useToast } from '@/components/ui/toast';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
@@ -21,7 +21,7 @@ export function DeleteTransactionDialog({ transaction, onClose, onDeleted }: {
     if (!transaction || deleting) return;
     setApagando(true);
     try {
-      await deleteTransaction(transaction.id);
+      await deleteTransaction(transaction.id, transaction.transferencia_id);
     } catch (e) {
       show('Erro ao apagar: ' + (e as Error).message, 'erro');
       return;
@@ -36,7 +36,7 @@ export function DeleteTransactionDialog({ transaction, onClose, onDeleted }: {
     <ConfirmDialog
       isOpen={!!transaction}
       title={`Apagar lançamento #${transaction?.numero ?? '-'}?`}
-      description={transaction ? `${kindLabel(transaction.tipo)} de ${transaction.simbolo} em ${fmtDate(transaction.data)}. Não dá para desfazer.` : null}
+      description={transaction ? `${transactionLabel(transaction)} de ${transaction.simbolo} em ${fmtDate(transaction.data)}. ${isPlatformTransfer(transaction) ? 'Apaga a saída e a entrada da transferência. ' : ''}Não dá para desfazer.` : null}
       actionLabel='Apagar'
       loadingLabel='Apagando'
       loading={deleting}

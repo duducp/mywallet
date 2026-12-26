@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { clearFinanceCache } from '@/lib/finance-cache';
 import { normalizeTransaction, type Quote, type Transaction } from '@/lib/wallet';
 
 // Busca TODOS os lançamentos (em páginas), porque o saldo depende do histórico inteiro.
@@ -35,17 +36,39 @@ export type TransactionInput = Omit<Transaction, 'id' | 'numero' | 'created_at' 
   coingecko_id?: string | null;
 };
 
-/** Cria o lançamento ou, com `id`, atualiza o existente. */
-export async function saveTransaction(record: TransactionInput, id?: string): Promise<void> {
-  const { error } = id
-    ? await supabase.from('lancamentos').update(record).eq('id', id)
-    : await supabase.from('lancamentos').insert(record);
-  if (error) throw new Error(error.message);
+type WriteError = { code?: string; message: string };
+
+/** `conta` e `transferencia_id` só existem depois de scripts/crypto-account.sql. */
+const isMissingColumn = (e: WriteError) => e.code === '42703' || e.code === 'PGRST204';
+
+// Lançamento pago por uma conta também muda o dinheiro: os dois lados precisam
+// buscar de novo, e o realtime não alcança telas desmontadas.
+async function write(operation: PromiseLike<{ error: WriteError | null }>): Promise<void> {
+  const { error } = await operation;
+  if (error) {
+    throw new Error(isMissingColumn(error)
+      ? 'Falta preparar o banco: rode scripts/crypto-account.sql no Supabase para usar conta e transferência em cripto.'
+      : error.message);
+  }
+  clearFinanceCache();
 }
 
-export async function deleteTransaction(id: string): Promise<void> {
-  const { error } = await supabase.from('lancamentos').delete().eq('id', id);
-  if (error) throw new Error(error.message);
+/**
+ * Cria os lançamentos numa única inserção: troca e transferência gravam as
+ * duas pontas ou nenhuma.
+ */
+export function createTransactions(records: TransactionInput[]): Promise<void> {
+  return write(supabase.from('lancamentos').insert(records));
+}
+
+export function updateTransaction(id: string, record: TransactionInput): Promise<void> {
+  return write(supabase.from('lancamentos').update(record).eq('id', id));
+}
+
+/** Apaga o lançamento; numa transferência, apaga as duas pontas. */
+export function deleteTransaction(id: string, transferId?: string | null): Promise<void> {
+  const rows = supabase.from('lancamentos').delete();
+  return write(transferId ? rows.eq('transferencia_id', transferId) : rows.eq('id', id));
 }
 
 /** O cache global de preços já tem esse ativo? */

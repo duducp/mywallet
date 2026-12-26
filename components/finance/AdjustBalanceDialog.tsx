@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { saveFinancialEntry } from '@/lib/finance-data';
-import { parseNumber } from '@/lib/util';
+import { parseMoney } from '@/lib/util';
 import { today } from '@/lib/format';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -10,7 +10,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Money } from '@/components/ui/money';
 import { LoadingLabel } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
-import DateField from '@/components/ui/DateField';
+import { LabeledDateField } from '@/components/ui/form-layout';
 
 /** Ajusta o saldo de uma conta com uma entrada/saída de categoria “Ajuste”. */
 export function AdjustBalanceDialog({ account, currentBalance, onClose, onAdjusted }: {
@@ -24,19 +24,22 @@ export function AdjustBalanceDialog({ account, currentBalance, onClose, onAdjust
   const [date, setDate] = useState(today());
   const [saving, setSalvando] = useState(false);
   const [error, setErro] = useState('');
+  const [dateError, setDateError] = useState('');
 
   useEffect(() => {
     setReal('');
     setDate(today());
     setErro('');
+    setDateError('');
   }, [account]);
 
-  const target = parseNumber(real);
+  const target = parseMoney(real);
   const difference = target == null ? null : Number((target - currentBalance).toFixed(2));
   const adjustment = difference != null && Math.abs(difference) >= 0.01 ? difference : null;
 
   async function save() {
     if (!account || !adjustment || saving) return;
+    if (!date) { setDateError('Informe uma data válida (dd/mm/aaaa).'); return; }
     setSalvando(true);
     setErro('');
     try {
@@ -46,7 +49,7 @@ export function AdjustBalanceDialog({ account, currentBalance, onClose, onAdjust
         amount: Number(Math.abs(adjustment).toFixed(2)),
         category: 'adjustment',
         account,
-        occurred_on: date || today(),
+        occurred_on: date,
       });
     } catch (e) {
       setErro((e as Error).message);
@@ -79,10 +82,12 @@ export function AdjustBalanceDialog({ account, currentBalance, onClose, onAdjust
               isInvalid={!!error}
               errorMessage={error || undefined}
             />
-            <div>
-              <span className='mb-1 block text-body-2-medium text-text-secondary'>Data do ajuste</span>
-              <DateField value={date} onChange={setDate} />
-            </div>
+            <LabeledDateField
+              label='Data do ajuste'
+              value={date}
+              onChange={(iso) => { setDate(iso); setDateError(''); }}
+              error={dateError || undefined}
+            />
           </div>
 
           <p className='mt-3 rounded-xl bg-background-tertiary-default px-3 py-2 text-body-2-regular text-text-secondary'>

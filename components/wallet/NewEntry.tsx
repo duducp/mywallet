@@ -1,12 +1,11 @@
 'use client';
 
-import { useCallback, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { WadOfMoneyLinear, WalletLinear } from 'solar-icon-set';
 import { returnDestination } from '@/lib/return-to';
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { DiscardConfirm } from '@/components/ui/discard-confirm';
+import { useExitGuard } from '@/components/ui/use-exit-guard';
 import TransactionForm from '@/components/wallet/TransactionForm';
 import EntryForm from '@/components/finance/EntryForm';
 
@@ -25,15 +24,9 @@ export default function NewEntry() {
   // faz sentido também no desktop.
   const cameFromWallet = !!de && de.startsWith('/wallet');
 
-  const [dirty, setSujo] = useState(false);
-  const [pending, setPendente] = useState<(() => void) | null>(null);
-
-  // Toda saída (voltar, cancelar ou trocar de aba) passa por aqui: com dados
-  // preenchidos, pergunta antes de descartá-los.
-  const requestExit = useCallback((action: () => void) => {
-    if (!dirty) { action(); return; }
-    setPendente(() => action);
-  }, [dirty]);
+  const { setDirty, requestExit, dialog } = useExitGuard(
+    tab === 'money' ? 'Descartar movimentação?' : 'Descartar lançamento?',
+  );
 
   const defaultDestination = tab === 'money' ? '/wallet?tab=money' : '/';
   const exit = () => requestExit(() => router.push(returnDestination(de, defaultDestination)));
@@ -41,16 +34,16 @@ export default function NewEntry() {
   function switchTab(newItem: Tab) {
     if (newItem === tab) return;
     requestExit(() => {
-      setSujo(false);
+      setDirty(false);
       const nextItem = new URLSearchParams(params.toString());
       if (newItem === 'crypto') nextItem.set('tab', 'crypto');
       else nextItem.delete('tab');
+      // Valem só para o formulário que está saindo (`type` existe nos dois).
+      for (const key of ['type', 'direction', 'symbol', 'platform']) nextItem.delete(key);
       const search = nextItem.toString();
       router.replace(`/new${search ? `?${search}` : ''}`, { scroll: false });
     });
   }
-
-  const confirming = pending != null;
 
   return (
     <div className='pb-4'>
@@ -76,21 +69,12 @@ export default function NewEntry() {
       </div>
 
       {tab === 'money' ? (
-        <EntryForm hideHeader onDirtyChange={setSujo} onExit={exit} />
+        <EntryForm hideHeader onDirtyChange={setDirty} onExit={exit} />
       ) : (
-        <TransactionForm hideHeader onDirtyChange={setSujo} onExit={exit} />
+        <TransactionForm hideHeader onDirtyChange={setDirty} onExit={exit} />
       )}
 
-      <DiscardConfirm
-        isOpen={confirming}
-        title={tab === 'money' ? 'Descartar movimentação?' : 'Descartar lançamento?'}
-        onContinue={() => setPendente(null)}
-        onDiscard={() => {
-          const action = pending;
-          setPendente(null);
-          action?.();
-        }}
-      />
+      {dialog}
     </div>
   );
 }

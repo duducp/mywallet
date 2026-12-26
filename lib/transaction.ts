@@ -1,3 +1,5 @@
+import type { Transaction } from '@/lib/wallet';
+
 // Rótulo e estilo do tipo de lançamento. Compartilhado pelas listas, detalhes e
 // relacionados para não divergir entre telas.
 export function kindLabel(t: string) {
@@ -11,3 +13,14 @@ export function kindBadge(t: string) {
       ? 'bg-state-success-base text-state-success-text'
       : 'bg-background-tertiary-error text-text-error-primary';
 }
+
+type Labeled = Pick<Transaction, 'tipo' | 'transferencia_id'>;
+
+/** Como kindLabel, mas a transferência entre plataformas não vira “Venda”/“Compra”. */
+export function transactionLabel(l: Labeled) {
+  if (!l.transferencia_id) return kindLabel(l.tipo);
+  return l.tipo === 'venda' ? 'Enviado' : 'Recebido';
+}
+
+export const transactionBadge = (l: Labeled) =>
+  l.transferencia_id ? 'bg-background-tertiary-default text-text-secondary' : kindBadge(l.tipo);

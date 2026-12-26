@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { isCaixinha, type FinancialEntry } from '@/lib/finance';
+import { isCaixinha, isCryptoMove, type FinancialEntry } from '@/lib/finance';
 import { entryTone } from '@/lib/money-entry';
 import { cx } from '@/utils/cx';
 import {
@@ -21,6 +21,7 @@ import {
   RefreshCircleLinear,
   TagLinear,
   TransferHorizontalLinear,
+  WalletLinear,
   WalletMoneyLinear,
 } from 'solar-icon-set';
 import type { EntryKind, EntryType } from '@/lib/finance';
@@ -68,9 +69,9 @@ export function entryTypeIcon(type: EntryKind): FinanceIcon {
   return type === 'income' ? ArrowRightUpLinear : ArrowRightDownLinear;
 }
 
-/** Ícone da movimentação em círculo, com a caixinha no cofre. */
+/** Ícone da movimentação em círculo, com a caixinha no cofre e a cripto na carteira. */
 export function EntryIcon({ entry }: { entry: Pick<FinancialEntry, 'type' | 'category'> }) {
-  const IconComponent = isCaixinha(entry) ? Safe2Linear : entryTypeIcon(entry.type);
+  const IconComponent = isCaixinha(entry) ? Safe2Linear : isCryptoMove(entry) ? WalletLinear : entryTypeIcon(entry.type);
   return (
     <span
       className={cx('grid size-9 shrink-0 place-items-center rounded-full bg-background-tertiary-default', entryTone(entry))}

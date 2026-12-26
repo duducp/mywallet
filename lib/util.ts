@@ -7,6 +7,19 @@ export function canonicalPlatform(name: string, existingValues: string[]): strin
   return same ?? clean;
 }
 
+/**
+ * Símbolo do ativo a partir do que foi digitado: aceita o nome (“bitcoin”) dos
+ * ativos do catálogo e dos que a pessoa já tem.
+ */
+export function resolveSymbol(text: string, known: { simbolo: string; nome: string }[]): string {
+  const upper = text.trim().toUpperCase();
+  if (!upper || COINS[upper] || known.some((asset) => asset.simbolo === upper)) return upper;
+  const name = foldText(text.trim());
+  return Object.keys(COINS).find((symbol) => foldText(COINS[symbol].name) === name)
+    ?? known.find((asset) => foldText(asset.nome) === name)?.simbolo
+    ?? upper;
+}
+
 // Lê um número digitado em formato brasileiro: aceita vírgula (3,5), ponto (3.5) e milhar (1.234,56).
 export function parseNumber(v: string): number | null {
   const s = v.trim();
@@ -14,6 +27,15 @@ export function parseNumber(v: string): number | null {
   const normal = s.includes(',') ? s.split('.').join('').replace(',', '.') : s;
   const n = Number(normal);
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Valor em reais: aqui “1.500” é mil e quinhentos. Em quantidade de cripto o
+ * mesmo texto é 1,5, por isso `parseNumber` continua lendo o ponto como decimal.
+ */
+export function parseMoney(v: string): number | null {
+  const s = v.trim();
+  return /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s) ? Number(s.split('.').join('')) : parseNumber(s);
 }
 
 // Mostra um número no campo com vírgula decimal e sem zeros sobrando.

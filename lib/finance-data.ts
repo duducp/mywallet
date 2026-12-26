@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import type { FinancialEntry } from '@/lib/finance';
+import { cryptoCashEntry, type FinancialEntry } from '@/lib/finance';
 import { clearFinanceCache } from '@/lib/finance-cache';
 
 const normalize = (row: Record<string, unknown>): FinancialEntry => ({
@@ -8,8 +8,41 @@ const normalize = (row: Record<string, unknown>): FinancialEntry => ({
   amount: Number(row.amount),
 });
 
-// O resumo do mês precisa do histórico completo, então busca em páginas.
+// Compras e vendas de cripto pagas ou recebidas por uma conta em reais.
+async function fetchCryptoCash(client: SupabaseClient): Promise<FinancialEntry[]> {
+  const entries: FinancialEntry[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await client
+      .from('lancamentos').select('id, tipo, simbolo, conta, data, valor, taxa, created_at')
+      .not('conta', 'is', null)
+      .order('id', { ascending: true })
+      .range(de, de + 999);
+    // Coluna ausente: scripts/crypto-account.sql ainda não rodou, então nada tem conta.
+    if (error?.code === '42703') return [];
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) {
+      const entry = cryptoCashEntry({ ...row, valor: Number(row.valor), taxa: Number(row.taxa ?? 0) });
+      if (entry) entries.push(entry);
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return entries;
+}
+
+/**
+ * Todas as movimentações, da mais recente para a mais antiga: as gravadas e as
+ * derivadas dos lançamentos de cripto com conta.
+ */
 export async function fetchFinancialEntries(client: SupabaseClient = supabase): Promise<FinancialEntry[]> {
+  const [saved, crypto] = await Promise.all([fetchSavedEntries(client), fetchCryptoCash(client)]);
+  if (!crypto.length) return saved;
+  return [...saved, ...crypto].sort(
+    (a, b) => b.occurred_on.localeCompare(a.occurred_on) || b.created_at.localeCompare(a.created_at),
+  );
+}
+
+// O resumo do mês precisa do histórico completo, então busca em páginas.
+async function fetchSavedEntries(client: SupabaseClient): Promise<FinancialEntry[]> {
   const allItems: FinancialEntry[] = [];
   for (let de = 0; ; de += 1000) {
     const { data, error } = await client
@@ -36,9 +69,11 @@ export async function fetchFinancialEntry(id: string, client: SupabaseClient = s
 export async function fetchFinancialAccounts(client: SupabaseClient = supabase): Promise<string[]> {
   const { data, error } = await client
     .from('financial_entries').select('account, account_to')
-    .limit(500);
+    .order('created_at', { ascending: false })
+    .limit(1000);
   if (error) throw new Error(error.message);
-  const accounts = (data ?? [])
+  const crypto = await fetchCryptoCash(client).catch(() => []);
+  const accounts = [...(data ?? []), ...crypto]
     .flatMap((row) => [row.account, row.account_to])
     .filter((account): account is string => typeof account === 'string' && account.trim() !== '');
   return [...new Set(accounts)].sort((a, b) => a.localeCompare(b, 'pt-BR'));

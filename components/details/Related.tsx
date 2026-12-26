@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { AltArrowRightLinear, MoneyBagLinear, WalletLinear } from 'solar-icon-set';
 import type { Transaction } from '@/lib/wallet';
 import { transactionTotal, type Position } from '@/lib/wallet';
-import { kindBadge, kindLabel } from '@/lib/transaction';
+import { transactionBadge, transactionLabel } from '@/lib/transaction';
 import { fmtDate } from '@/lib/format';
 import { MaskedValue } from '@/components/ui/masked-value';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -37,8 +37,8 @@ function TransactionRow({ transaction, de }: { transaction: Transaction; de?: st
       className='flex items-center justify-between gap-3 rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2.5 outline-none transition-colors hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring'
     >
       <span className='flex min-w-0 items-center gap-2.5'>
-        <Badge className={kindBadge(transaction.tipo)}>
-          {kindLabel(transaction.tipo)}
+        <Badge className={transactionBadge(transaction)}>
+          {transactionLabel(transaction)}
         </Badge>
         <span className='min-w-0'>
           <span className='block truncate text-body-2-medium text-text-primary'>

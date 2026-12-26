@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  BillListLinear,
   CalendarLinear,
   CardLinear,
   DollarMinimalisticLinear,
@@ -12,73 +11,48 @@ import {
   TagLinear,
   TransferHorizontalLinear,
 } from 'solar-icon-set';
-import { PIGGY_BANK_CATEGORY, categoriesOf, categoryLabel, monthKey, type EntryKind, type EntryType } from '@/lib/finance';
+import { categoriesOf, categoryLabel, monthKey } from '@/lib/finance';
 import { fetchFinancialAccounts, fetchFinancialEntry, saveFinancialEntry } from '@/lib/finance-data';
-import { parseNumber, toFieldValue, onlyNumbers } from '@/lib/util';
-import { today, fmtDate } from '@/lib/format';
+import {
+  emptyEntryDraft, entryDraftOf, MAX_DESCRIPTION, resolveEntry, withEntryType, type EntryDraft, type EntryFormType,
+} from '@/lib/entry-form';
+import { onlyNumbers } from '@/lib/util';
+import { fmtDate } from '@/lib/format';
 import { brandsFor, brandOptions } from '@/lib/brands';
 import { returnDestination } from '@/lib/return-to';
+import { useFormCheck } from '@/lib/use-form-check';
 import { useSession } from '@/lib/useSession';
-import { cx } from '@/utils/cx';
+import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
+import { ChoiceChips } from '@/components/ui/choice-chips';
+import { ErrorAlert } from '@/components/ui/error-alert';
 import { PageHeader } from '@/components/ui/page-header';
 import { Surface } from '@/components/ui/surface';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { FilterSelect, type FilterOption } from '@/components/ui/filter-select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Money } from '@/components/ui/money';
-import { Stat } from '@/components/ui/stat';
 import { useToast } from '@/components/ui/toast';
 import { categoryIcon, entryTypeIcon } from '@/components/finance/icons';
-import { FormActions, useDirtyNotice, LabeledDateField, FormLayout, SummaryLine, SectionTitle } from '@/components/ui/form-layout';
+import { FormLayout, FormSkeleton, FormSummary, LabeledDateField, SectionTitle, SummaryLine, useDirtyNotice } from '@/components/ui/form-layout';
 
-const MAX_DESCRIPTION = 120;
+/** O que muda de texto entre os modos; `savings` separa guardar de resgatar. */
+type Mode = 'income' | 'expense' | 'transfer' | 'deposit' | 'withdraw';
 
-type FormType = EntryKind | 'savings';
-type SavingsDirection = 'guardar' | 'resgatar';
+const COPY: Record<Mode, { name: string; total: string; save: string; amountHint: string; example: string }> = {
+  income: { name: 'Entrada', total: 'Total a receber', save: 'Salvar entrada', amountHint: 'Dinheiro que entrou na conta.', example: 'Salário de novembro' },
+  expense: { name: 'Saída', total: 'Total a pagar', save: 'Salvar saída', amountHint: 'Dinheiro que saiu da conta.', example: 'Mercado da semana' },
+  transfer: { name: 'Transferência', total: 'Valor transferido', save: 'Salvar transferência', amountHint: 'Muda de conta sem entrar em entradas ou saídas.', example: 'Transferência para a poupança' },
+  deposit: { name: 'Caixinha', total: 'Valor guardado', save: 'Salvar na caixinha', amountHint: 'Sai do saldo disponível e fica guardado.', example: 'Caixinha Viagem' },
+  withdraw: { name: 'Resgate da caixinha', total: 'Valor resgatado', save: 'Salvar resgate', amountHint: 'Volta ao saldo disponível.', example: 'Caixinha Viagem' },
+};
 
-// Categorias fixas: um chip selecionado, sem texto livre que possa virar vazio.
-function CategoryPicker({ type, value, onChange, error }: {
-  type: EntryType;
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-}) {
-  return (
-    <div role='group' aria-label='Categoria' aria-describedby={error ? 'category-error' : undefined}>
-      <p className='text-body-medium text-text-primary'>Categoria</p>
-      <div className='mt-1.5 flex flex-wrap gap-1.5'>
-        {categoriesOf(type).map((category) => {
-          const active = category.value === value;
-          const IconComponent = categoryIcon(type, category.value);
-          return (
-            <button
-              key={category.value}
-              type='button'
-              aria-pressed={active}
-              onClick={() => onChange(category.value)}
-              className={cx(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-caption-1-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-                active
-                  ? 'border-accent-200 bg-accent-50 text-accent-700 dark:border-accent-800 dark:bg-accent-900/60 dark:text-accent-300'
-                  : 'border-border-button-default text-text-secondary hover:bg-background-tertiary-hover hover:text-text-primary',
-              )}
-            >
-              <IconComponent className='size-3.5' aria-hidden />
-              {category.label}
-            </button>
-          );
-        })}
-      </div>
-      {error ? <p id='category-error' className='mt-1.5 text-caption-1-regular text-text-error-primary'>{error}</p> : null}
-    </div>
-  );
-}
+const DEFAULT_DESTINATION = '/wallet?tab=money';
 
+/** Cadastro e edição de dinheiro. As regras ficam em lib/entry-form.ts. */
 export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExit }: {
   id?: string;
   hideHeader?: boolean;
-  /** Avisa o pai que há dados preenchidos (guarda de saída em /nova). */
+  /** Avisa o pai que há dados não salvos (useExitGuard). */
   onDirtyChange?: (dirty: boolean) => void;
   /** Saída pedida pelo pai (com confirmação); sem ela, navega direto. */
   onExit?: () => void;
@@ -89,51 +63,42 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
   const { show } = useToast();
 
   const de = params.get('from');
-  const backTo = returnDestination(de, '/wallet?tab=money');
-  const defaultDestination = '/wallet?tab=money';
+  const backTo = returnDestination(de, DEFAULT_DESTINATION);
 
-  const [formType, setFormType] = useState<FormType>(() => {
-    const t = params.get('type');
-    if (t === 'savings') return 'savings';
-    return t === 'income' || t === 'transfer' ? t : 'expense';
-  });
-  const [savingsDirection, setSavingsDirection] = useState<SavingsDirection>(
-    () => (params.get('direction') === 'withdraw' ? 'resgatar' : 'guardar'),
-  );
-  const type: EntryKind = formType === 'savings'
-    ? (savingsDirection === 'guardar' ? 'expense' : 'income')
-    : formType;
-  const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState('');
-  const [account, setAccount] = useState('');
-  const [accountTo, setAccountTo] = useState('');
-  const [occurredOn, setOccurredOn] = useState(today());
-  const [accounts, setContas] = useState<string[]>([]);
+  const [draft, setDraft] = useState<EntryDraft>(() => emptyEntryDraft(params));
+  // O que a tela trouxe preenchido não conta como dado digitado.
+  const [initial, setInitial] = useState(draft);
+  const [accounts, setAccounts] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(!!id);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   // Contas já usadas primeiro; depois o catálogo de bancos e fintechs.
   const accountOptions = useMemo<FilterOption[]>(() => brandOptions(accounts, brandsFor('account')), [accounts]);
-  const [saving, setSaving] = useState(false);
-  const [loading, setCarregando] = useState(!!id);
-  const [errors, setErrors] = useState<{ amount?: string; category?: string; account?: string; accountTo?: string }>({});
-
-  // Saída pedida pelo pai (a data padrão e o tipo inicial não contam).
-  const dirty = Boolean(
-    description.trim() || amount.trim() || category || account.trim() || accountTo.trim() ||
-    occurredOn !== today(),
+  const { type, isTransfer, piggyBank, amount, account, accountTo, errors, record } = useMemo(
+    () => resolveEntry(draft, accounts),
+    [draft, accounts],
   );
+  const { formRef, shown, check, reset } = useFormCheck(errors);
+
+  // Numa edição, trocar o tipo é uma alteração; num cadastro, não há o que perder.
+  const dirty = (Object.keys(draft) as (keyof EntryDraft)[])
+    .some((key) => (id || (key !== 'formType' && key !== 'withdrawing')) && draft[key] !== initial[key]);
   useDirtyNotice(dirty, onDirtyChange);
+
+  const change = (patch: Partial<EntryDraft>) => setDraft((current) => ({ ...current, ...patch }));
 
   const exit = () => {
     if (onExit) { onExit(); return; }
     router.push(backTo);
   };
 
-  // Sugestões de conta: só as que já foram usadas, sem carregar a lista inteira.
+  // Só sugestões: sem elas o campo de conta continua livre.
   useEffect(() => {
     let alive = true;
     fetchFinancialAccounts()
-      .then((list) => { if (alive) setContas(list); })
+      .then((list) => { if (alive) setAccounts(list); })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
@@ -142,7 +107,8 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
   useEffect(() => {
     if (!id) return;
     let alive = true;
-    setCarregando(true);
+    setLoading(true);
+    setLoadError('');
     fetchFinancialEntry(id)
       .then((original) => {
         if (!alive) return;
@@ -151,136 +117,56 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
           router.replace(backTo);
           return;
         }
-        if (original.category === 'savings') {
-          setFormType('savings');
-          setSavingsDirection(original.type === 'income' ? 'resgatar' : 'guardar');
-        } else {
-          setFormType(original.type);
-        }
-        setDescription(original.description);
-        setAmount(toFieldValue(original.amount));
-        setCategory(original.category);
-        setAccount(original.account ?? '');
-        setAccountTo(original.account_to ?? '');
-        setOccurredOn(original.occurred_on);
-        setCarregando(false);
+        setDraft(entryDraftOf(original));
+        setInitial(entryDraftOf(original));
+        setLoading(false);
       })
       .catch((e: Error) => {
         if (!alive) return;
-        setCarregando(false);
-        show('Erro ao carregar: ' + e.message, 'erro');
+        // Sem os dados originais, salvar gravaria um formulário vazio por cima.
+        setLoadError(e.message);
+        setLoading(false);
       });
     return () => { alive = false; };
-  }, [id, show, router, backTo]);
-
-  function switchKind(next: FormType) {
-    setFormType(next);
-    setCategory(next === 'savings' ? 'savings' : '');
-    setErrors({});
-    if (next === 'savings') setSavingsDirection('guardar');
-  }
+  }, [id, show, router, backTo, attempt]);
 
   async function save() {
-    if (saving) return;
-    const value = parseNumber(amount);
-    const isTransfer = formType === 'transfer';
-    const piggyBank = formType === 'savings';
-    const typeDb: EntryKind = piggyBank
-      ? (savingsDirection === 'guardar' ? 'expense' : 'income')
-      : formType;
-    const nextItems: typeof errors = {};
-    if (!value || value <= 0) nextItems.amount = 'Informe um valor maior que zero.';
-    if (isTransfer) {
-      if (!account.trim()) nextItems.account = 'Informe a conta de origem.';
-      if (!accountTo.trim()) nextItems.accountTo = 'Informe a conta de destino.';
-      else if (account.trim() && account.trim() === accountTo.trim()) nextItems.accountTo = 'Escolha uma conta diferente da origem.';
-    } else if (piggyBank) {
-      if (!account.trim()) nextItems.account = 'Informe a conta.';
-    } else if (!category.trim()) {
-      nextItems.category = 'Escolha uma categoria.';
-    }
-    setErrors(nextItems);
-    if (Object.keys(nextItems).length) return;
-
+    if (saving || !check() || !record) return;
     setSaving(true);
-    // Transferência e caixinha usam códigos fixos; a categoria não se aplica.
-    const savedCategory = isTransfer ? 'transfer' : piggyBank ? PIGGY_BANK_CATEGORY : category;
-    const payloadData = {
-      type: typeDb,
-      // O banco exige descrição; em branco, vale o nome da categoria.
-      description: description.trim() || categoryLabel(typeDb, savedCategory),
-      amount: Number((value ?? 0).toFixed(2)),
-      category: savedCategory,
-      account: account.trim() || null,
-      account_to: isTransfer ? accountTo.trim() : null,
-      occurred_on: occurredOn || today(),
-    };
     try {
-      await saveFinancialEntry(payloadData, id);
+      await saveFinancialEntry(record, id);
     } catch (e) {
       show('Erro ao salvar: ' + (e as Error).message, 'erro');
-      return;
-    } finally {
       setSaving(false);
+      return;
     }
     show(id ? 'Movimentação atualizada.' : 'Movimentação salva.', 'sucesso');
-    router.push(de ? backTo : `${defaultDestination}&month=${monthKey(payloadData.occurred_on)}`);
+    router.push(de ? backTo : `${DEFAULT_DESTINATION}&month=${monthKey(record.occurred_on)}`);
   }
 
-  if (!ready || (id && loading)) return <Skeleton className='h-64 rounded-3xl' />;
+  if (!ready || loading) return <FormSkeleton />;
 
-  const entryValue = type === 'income';
-  const isTransfer = formType === 'transfer';
-  const piggyBank = formType === 'savings';
-  const TypeIcon = piggyBank ? Safe2Linear : entryTypeIcon(type);
-  const CategoryIcon = categoryIcon(entryValue ? 'income' : 'expense', category);
-  const value = parseNumber(amount);
-  const total = value != null && value > 0 ? (entryValue || isTransfer || piggyBank ? value : -value) : null;
-  const totalTone = isTransfer || piggyBank ? 'neutro' : entryValue ? 'sucesso' : 'erro';
-  const totalLabel = isTransfer
-    ? 'Valor transferido'
-    : piggyBank
-      ? entryValue
-        ? 'Valor resgatado'
-        : 'Valor guardado'
-      : entryValue
-        ? 'Total a receber'
-        : 'Total a pagar';
-  const saveText = id
-      ? 'Salvar alterações'
-      : isTransfer
-        ? 'Salvar transferência'
-        : piggyBank
-          ? entryValue
-            ? 'Salvar resgate'
-            : 'Salvar na caixinha'
-          : entryValue
-            ? 'Salvar entrada'
-            : 'Salvar saída';
+  const mode: Mode = draft.formType === 'savings' ? (draft.withdrawing ? 'withdraw' : 'deposit') : draft.formType;
+  const copy = COPY[mode];
+  const categoryType = type === 'income' ? 'income' : 'expense';
+  const toSomeone = mode === 'expense' && draft.category === 'transfer';
+  const neutral = isTransfer || piggyBank;
+  const total = (
+    <Money
+      value={amount > 0 ? (mode === 'expense' ? -amount : amount) : null}
+      tone={neutral ? 'neutro' : type === 'income' ? 'sucesso' : 'erro'}
+    />
+  );
 
-  const example = isTransfer
-    ? 'Transferência para a poupança'
-    : piggyBank
-      ? 'Caixinha Viagem'
-      : entryValue
-        ? 'Salário de novembro'
-        : category === 'transfer'
-          ? 'Pix para Maria'
-          : 'Mercado da semana';
-  const descriptionField = (
-    <Input
-      label='Descrição (opcional)'
-      leadingIcon={NotesLinear}
-      value={description}
-      onChange={setDescription}
-      maxLength={MAX_DESCRIPTION}
-      autoComplete='off'
-      placeholder={example}
-      hint={
-        !isTransfer && !piggyBank && !entryValue && category === 'transfer'
-          ? 'Inclua o nome de quem recebeu.'
-          : 'Em branco, usa o nome da categoria.'
-      }
+  const accountField = (props: { label: string; hint: string; placeholder?: string }) => (
+    <FilterSelect
+      placeholder='Nubank'
+      {...props}
+      icon={CardLinear}
+      value={draft.account}
+      onChange={(next) => change({ account: next })}
+      options={accountOptions}
+      error={shown.account}
     />
   );
 
@@ -296,210 +182,136 @@ export default function EntryForm({ id, hideHeader = false, onDirtyChange, onExi
         />
       )}
 
-      <FormLayout>
-        <div className='space-y-4'>
-          <Surface className='p-5'>
-            <SegmentedControl
-              label='Tipo de movimentação'
-              value={formType}
-              onChange={switchKind}
-              className='mb-5 max-[359px]:grid max-[359px]:grid-cols-2 max-[359px]:gap-1'
-              expand
-              options={[
-                { value: 'income', label: 'Entrada' },
-                { value: 'expense', label: 'Saída' },
-                { value: 'transfer', label: 'Transf.', ariaText: 'Transferir' },
-                { value: 'savings', label: 'Caixinha' },
-              ]}
-            />
-            <div className='grid gap-4'>
+      {loadError ? (
+        <ErrorAlert className='flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3'>
+          <span>{loadError}</span>
+          <Button variant='secondary' size='small' onClick={() => setAttempt((n) => n + 1)}>Tentar de novo</Button>
+        </ErrorAlert>
+      ) : (
+        <FormLayout>
+          <div ref={formRef} className='space-y-4'>
+            <Surface className='p-5'>
+              <SegmentedControl<EntryFormType>
+                label='Tipo de movimentação'
+                value={draft.formType}
+                onChange={(next) => { setDraft(withEntryType(draft, next)); reset(); }}
+                className='mb-5 max-[359px]:grid max-[359px]:grid-cols-2 max-[359px]:gap-1'
+                expand
+                options={[
+                  { value: 'income', label: 'Entrada' },
+                  { value: 'expense', label: 'Saída' },
+                  { value: 'transfer', label: 'Transf.', ariaText: 'Transferir' },
+                  { value: 'savings', label: 'Caixinha' },
+                ]}
+              />
               <Input
                 label={isTransfer ? 'Valor transferido (R$)' : 'Valor (R$)'}
                 leadingIcon={DollarMinimalisticLinear}
-                value={amount}
-                onChange={(v) => {
-                  setAmount(onlyNumbers(v));
-                  if (errors.amount) setErrors((current) => ({ ...current, amount: undefined }));
-                }}
+                value={draft.amount}
+                onChange={(next) => change({ amount: onlyNumbers(next) })}
                 inputMode='decimal'
                 autoComplete='off'
                 placeholder='0,00'
-                isInvalid={!!errors.amount}
-                errorMessage={errors.amount}
-                hint={
-                  isTransfer
-                    ? 'Muda de conta sem entrar em entradas ou saídas.'
-                    : piggyBank
-                      ? savingsDirection === 'guardar'
-                        ? 'Sai do saldo disponível e fica guardado.'
-                        : 'Volta ao saldo disponível.'
-                      : entryValue
-                        ? 'Dinheiro que entrou na conta.'
-                        : 'Dinheiro que saiu da conta.'
-                }
+                isInvalid={!!shown.amount}
+                errorMessage={shown.amount}
+                hint={copy.amountHint}
               />
-            </div>
-          </Surface>
+            </Surface>
 
-          {piggyBank ? (
             <Surface className='p-5'>
-              <SectionTitle icon={Safe2Linear}>Caixinha e data</SectionTitle>
-              <p className='mt-1 text-caption-1-regular text-text-tertiary'>
-                É um lançamento só: guardar tira do saldo disponível; resgatar devolve.
-              </p>
+              <SectionTitle icon={piggyBank ? Safe2Linear : isTransfer ? TransferHorizontalLinear : TagLinear}>
+                {piggyBank ? 'Caixinha e data' : isTransfer ? 'Contas e data' : 'Classificação e data'}
+              </SectionTitle>
               <div className='mt-4 grid gap-4'>
-                <SegmentedControl
-                  label='Movimento da caixinha'
-                  value={savingsDirection}
-                  onChange={(value) => setSavingsDirection(value === 'resgatar' ? 'resgatar' : 'guardar')}
-                  expand
-                  options={[
-                    { value: 'guardar', label: 'Guardar' },
-                    { value: 'resgatar', label: 'Resgatar' },
-                  ]}
+                {piggyBank ? (
+                  <>
+                    <SegmentedControl
+                      label='Movimento da caixinha'
+                      value={draft.withdrawing ? 'withdraw' : 'deposit'}
+                      onChange={(value) => change({ withdrawing: value === 'withdraw' })}
+                      expand
+                      options={[
+                        { value: 'deposit', label: 'Guardar' },
+                        { value: 'withdraw', label: 'Resgatar' },
+                      ]}
+                    />
+                    {accountField(draft.withdrawing
+                      ? { label: 'Para', hint: 'Conta que recebe o resgate.' }
+                      : { label: 'De', hint: 'Conta de onde o dinheiro saiu.' })}
+                  </>
+                ) : isTransfer ? (
+                  <div className='grid gap-4 sm:grid-cols-2'>
+                    {accountField({ label: 'De', hint: 'Conta de origem.' })}
+                    <FilterSelect
+                      label='Para'
+                      icon={CardLinear}
+                      value={draft.accountTo}
+                      onChange={(next) => change({ accountTo: next })}
+                      options={accountOptions}
+                      placeholder='Poupança'
+                      hint='Conta de destino.'
+                      error={shown.accountTo}
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <ChoiceChips
+                      label='Categoria'
+                      value={draft.category}
+                      options={categoriesOf(categoryType).map((category) => ({
+                        ...category, icon: categoryIcon(categoryType, category.value),
+                      }))}
+                      onChange={(category) => change({ category })}
+                      error={shown.category}
+                    />
+                    {accountField({ label: 'Conta', hint: 'De onde o dinheiro saiu ou entrou.', placeholder: 'Opcional' })}
+                  </>
+                )}
+                <LabeledDateField
+                  value={draft.occurredOn}
+                  onChange={(occurredOn) => change({ occurredOn })}
+                  error={shown.occurredOn}
                 />
-                <FilterSelect
-                  label={savingsDirection === 'guardar' ? 'De' : 'Para'}
-                  icon={CardLinear}
-                  value={account}
-                  onChange={(next) => {
-                    setAccount(next);
-                    if (errors.account) setErrors((current) => ({ ...current, account: undefined }));
-                  }}
-                  options={accountOptions}
-                  placeholder='Nubank'
-                  hint={savingsDirection === 'guardar' ? 'Conta de onde o dinheiro saiu.' : 'Conta que recebe o resgate.'}
-                  error={errors.account}
+                <Input
+                  label='Descrição (opcional)'
+                  leadingIcon={NotesLinear}
+                  value={draft.description}
+                  onChange={(description) => change({ description })}
+                  maxLength={MAX_DESCRIPTION}
+                  autoComplete='off'
+                  placeholder={toSomeone ? 'Pix para Maria' : copy.example}
+                  hint={toSomeone ? 'Inclua o nome de quem recebeu.' : 'Em branco, usa o nome da categoria.'}
                 />
-                <LabeledDateField value={occurredOn} onChange={setOccurredOn} />
-                {descriptionField}
               </div>
             </Surface>
-          ) : isTransfer ? (
-            <Surface className='p-5'>
-              <SectionTitle icon={TransferHorizontalLinear}>Contas e data</SectionTitle>
-              <div className='mt-4 grid gap-4'>
-                <div className='grid gap-4 sm:grid-cols-2'>
-                  <FilterSelect
-                    label='De'
-                    icon={CardLinear}
-                    value={account}
-                    onChange={(next) => {
-                      setAccount(next);
-                      if (errors.account) setErrors((current) => ({ ...current, account: undefined }));
-                    }}
-                    options={accountOptions}
-                    placeholder='Nubank'
-                    hint='Conta de origem.'
-                    error={errors.account}
-                  />
-                  <FilterSelect
-                    label='Para'
-                    icon={CardLinear}
-                    value={accountTo}
-                    onChange={(next) => {
-                      setAccountTo(next);
-                      if (errors.accountTo) setErrors((current) => ({ ...current, accountTo: undefined }));
-                    }}
-                    options={accountOptions}
-                    placeholder='Poupança'
-                    hint='Conta de destino.'
-                    error={errors.accountTo}
-                  />
-                </div>
-                <LabeledDateField value={occurredOn} onChange={setOccurredOn} />
-                {descriptionField}
-              </div>
-            </Surface>
-          ) : (
-            <Surface className='p-5'>
-              <SectionTitle icon={TagLinear}>Classificação e data</SectionTitle>
-              <div className='mt-4 grid gap-4'>
-                <CategoryPicker
-                  type={entryValue ? 'income' : 'expense'}
-                  value={category}
-                  error={errors.category}
-                  onChange={(next) => {
-                    setCategory(next);
-                    if (errors.category) setErrors((current) => ({ ...current, category: undefined }));
-                  }}
-                />
-                <FilterSelect
-                  label='Conta'
-                  icon={CardLinear}
-                  value={account}
-                  onChange={setAccount}
-                  options={accountOptions}
-                  placeholder='Opcional'
-                  hint='De onde o dinheiro saiu ou entrou.'
-                />
-                <LabeledDateField value={occurredOn} onChange={setOccurredOn} />
-                {descriptionField}
-              </div>
-            </Surface>
-          )}
-        </div>
-
-        <Surface className='p-5 lg:sticky lg:top-6'>
-          <SectionTitle icon={BillListLinear}>Resumo</SectionTitle>
-          <div className='mt-4 space-y-3'>
-            <SummaryLine icon={TypeIcon} label='Tipo'>
-              <span className={isTransfer || piggyBank ? 'text-text-secondary' : entryValue ? 'text-state-success-text' : 'text-text-error-primary'}>
-                {isTransfer
-                  ? 'Transferência'
-                  : piggyBank
-                    ? entryValue
-                      ? 'Resgate da caixinha'
-                      : 'Caixinha'
-                    : entryValue
-                      ? 'Entrada'
-                      : 'Saída'}
-              </span>
-            </SummaryLine>
-            {piggyBank ? (
-              <SummaryLine icon={CardLinear} label='Conta'>
-                {account.trim() || '—'}
-              </SummaryLine>
-            ) : isTransfer ? (
-              <>
-                <SummaryLine icon={CardLinear} label='De'>
-                  {account.trim() || '—'}
-                </SummaryLine>
-                <SummaryLine icon={CardLinear} label='Para'>
-                  {accountTo.trim() || '—'}
-                </SummaryLine>
-              </>
-            ) : (
-              <>
-                <SummaryLine icon={CategoryIcon} label='Categoria'>
-                  {category ? categoryLabel(type, category) : '—'}
-                </SummaryLine>
-                <SummaryLine icon={CardLinear} label='Conta'>
-                  {account.trim() || '—'}
-                </SummaryLine>
-              </>
-            )}
-            <SummaryLine icon={CalendarLinear} label='Data'>
-              {occurredOn ? fmtDate(occurredOn) : '—'}
-            </SummaryLine>
-            <div className='border-t border-separator-border pt-3'>
-              <Stat
-                label={totalLabel}
-                value={<Money value={total} tone={totalTone} />}
-              />
-            </div>
           </div>
 
-          <FormActions
+          <FormSummary
             saving={saving}
-            saveLabel={saveText}
+            saveLabel={id ? 'Salvar alterações' : copy.save}
             onSave={save}
             onCancel={exit}
-            totalLabel={totalLabel}
-            total={<Money value={total} tone={totalTone} />}
-          />
-        </Surface>
-      </FormLayout>
+            totalLabel={copy.total}
+            total={total}
+          >
+            <SummaryLine icon={piggyBank ? Safe2Linear : entryTypeIcon(type)} label='Tipo'>
+              <span className={neutral ? 'text-text-secondary' : type === 'income' ? 'text-state-success-text' : 'text-text-error-primary'}>
+                {copy.name}
+              </span>
+            </SummaryLine>
+            {neutral ? null : (
+              <SummaryLine icon={categoryIcon(categoryType, draft.category)} label='Categoria'>
+                {draft.category ? categoryLabel(type, draft.category) : '—'}
+              </SummaryLine>
+            )}
+            <SummaryLine icon={CardLinear} label={isTransfer ? 'De' : 'Conta'}>{account || '—'}</SummaryLine>
+            {isTransfer ? <SummaryLine icon={CardLinear} label='Para'>{accountTo || '—'}</SummaryLine> : null}
+            <SummaryLine icon={CalendarLinear} label='Data'>
+              {draft.occurredOn ? fmtDate(draft.occurredOn) : '—'}
+            </SummaryLine>
+          </FormSummary>
+        </FormLayout>
+      )}
     </div>
   );
 }

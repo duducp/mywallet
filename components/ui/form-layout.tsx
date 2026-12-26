@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, type ComponentType, type ReactNode } from 'react';
-import { CalendarLinear } from 'solar-icon-set';
+import { useEffect, useId, type ComponentType, type ReactNode } from 'react';
+import { BillListLinear, CalendarLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { Button } from '@/components/base/buttons/button';
+import { Stat } from '@/components/ui/stat';
+import { Surface } from '@/components/ui/surface';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingLabel } from '@/components/ui/spinner';
 import DateField from '@/components/ui/DateField';
@@ -37,22 +39,31 @@ export function SectionTitle({ icon: IconComponent, children }: { icon: IconComp
   );
 }
 
-/** Campo de data com rótulo e ícone de calendário. */
-export function LabeledDateField({ label = 'Data', value, onChange, className }: {
+/** Campo de data com rótulo, ícone de calendário e erro. */
+export function LabeledDateField({ label = 'Data', value, onChange, error, className }: {
   label?: string;
   value: string;
   onChange: (iso: string) => void;
+  error?: string;
   className?: string;
 }) {
+  const id = useId();
   return (
     <div className={className}>
-      <span className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
+      <label htmlFor={id} className='mb-1 flex items-center gap-1.5 text-body-2-medium text-text-secondary'>
         <CalendarLinear className='size-4 text-foreground-icon-quaternary' aria-hidden />
         {label}
-      </span>
-      <DateField value={value} onChange={onChange} />
+      </label>
+      <DateField id={id} value={value} onChange={onChange} isInvalid={!!error} describedBy={error ? `${id}-error` : undefined} />
+      <FieldError id={`${id}-error`}>{error}</FieldError>
     </div>
   );
+}
+
+/** Erro abaixo de um campo que não é o `Input` (que já mostra o seu). */
+export function FieldError({ id, children }: { id?: string; children?: ReactNode }) {
+  if (!children) return null;
+  return <p id={id} className='mt-1 text-caption-1-regular text-text-error-primary'>{children}</p>;
 }
 
 /** Linha do resumo com ícone: mantém o texto como informação principal. */
@@ -74,10 +85,13 @@ export function SummaryLine({ icon: IconComponent, label, children, className }:
 }
 
 /**
- * Salvar/Cancelar no card Resumo (desktop) e a barra fixa com o total e
- * Salvar no mobile, que some com o teclado aberto (classe form-bar).
+ * Card Resumo com Salvar/Cancelar no desktop. No mobile o resumo repetiria os
+ * campos logo acima, então fica só a barra fixa com o total e Salvar, que some
+ * com o teclado aberto (classe form-bar).
  */
-export function FormActions({ saving, saveLabel, saveIcon, onSave, onCancel, totalLabel, total }: {
+export function FormSummary({ children, saving, saveLabel, saveIcon, onSave, onCancel, totalLabel, total, note }: {
+  /** Linhas do resumo, só no desktop. */
+  children: ReactNode;
   saving: boolean;
   saveLabel: ReactNode;
   saveIcon?: IconComponent;
@@ -85,21 +99,33 @@ export function FormActions({ saving, saveLabel, saveIcon, onSave, onCancel, tot
   onCancel: () => void;
   totalLabel: string;
   total: ReactNode;
+  /** Linha curta abaixo do total na barra do mobile. */
+  note?: ReactNode;
 }) {
   return (
     <>
-      <div className='mt-5 hidden flex-col gap-2 lg:flex'>
-        <Button onClick={onSave} disabled={saving} leadingIcon={saveIcon} className='w-full'>
-          <LoadingLabel loading={saving} text='Salvando'>{saveLabel}</LoadingLabel>
-        </Button>
-        <Button variant='secondary' onClick={onCancel} disabled={saving} className='w-full'>Cancelar</Button>
-      </div>
+      <Surface className='hidden p-5 lg:sticky lg:top-6 lg:block'>
+        <SectionTitle icon={BillListLinear}>Resumo</SectionTitle>
+        <div className='mt-4 space-y-3'>
+          {children}
+          <div className='border-t border-separator-border pt-3'>
+            <Stat label={totalLabel} value={<span className='tabular-nums'>{total}</span>} />
+          </div>
+        </div>
+        <div className='mt-5 flex flex-col gap-2'>
+          <Button onClick={onSave} disabled={saving} leadingIcon={saveIcon} className='w-full'>
+            <LoadingLabel loading={saving} text='Salvando'>{saveLabel}</LoadingLabel>
+          </Button>
+          <Button variant='secondary' onClick={onCancel} disabled={saving} className='w-full'>Cancelar</Button>
+        </div>
+      </Surface>
 
       <div className='form-bar fixed inset-x-0 bottom-[var(--vv-keyboard,0px)] z-30 border-t border-separator-border bg-background-primary-default/95 px-4 pb-[calc(var(--spacing)*3_+_env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden'>
         <div className='mx-auto flex max-w-[560px] items-center gap-3'>
           <div className='min-w-0 flex-1'>
             <p className='text-caption-1-medium text-text-tertiary'>{totalLabel}</p>
-            <p className='text-title-3-semibold tabular-nums text-text-primary'>{total}</p>
+            <p className='truncate text-title-3-semibold tabular-nums text-text-primary'>{total}</p>
+            {note ? <p className='truncate text-caption-1-regular text-text-tertiary'>{note}</p> : null}
           </div>
           <Button onClick={onSave} disabled={saving}>
             <LoadingLabel loading={saving} text='Salvando'>Salvar</LoadingLabel>
@@ -110,7 +136,7 @@ export function FormActions({ saving, saveLabel, saveIcon, onSave, onCancel, tot
   );
 }
 
-/** Avisa o pai (guarda de saída em /nova) quando há dados não salvos. */
+/** Avisa o pai (guarda de saída, useExitGuard) quando há dados não salvos. */
 export function useDirtyNotice(dirty: boolean, onDirtyChange?: (dirty: boolean) => void) {
   useEffect(() => {
     onDirtyChange?.(dirty);

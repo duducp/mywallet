@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { isCaixinha, type FinancialEntry } from '@/lib/finance';
+import { isInternalMove, type FinancialEntry } from '@/lib/finance';
 import { today } from '@/lib/format';
 import { NetWorthChart } from '@/components/wallet/NetWorthChart';
 import { MaskedValue } from '@/components/ui/masked-value';
@@ -36,10 +36,10 @@ export function BalanceLineChart({ entries, month }: { entries: FinancialEntry[]
         if (entry.type === 'transfer' || entry.occurred_on !== itemKey) continue;
         if (entry.type === 'income') {
           balance += entry.amount;
-          if (!isCaixinha(entry)) incomes += entry.amount;
+          if (!isInternalMove(entry)) incomes += entry.amount;
         } else {
           balance -= entry.amount;
-          if (!isCaixinha(entry)) expenses += entry.amount;
+          if (!isInternalMove(entry)) expenses += entry.amount;
         }
       }
       points.push({ day, balance });

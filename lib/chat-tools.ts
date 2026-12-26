@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Transaction } from '@/lib/wallet';
 import { fetchQuotes, fetchTransactions } from '@/lib/transactions-data';
-import { calculateWallet, validPurchase, sortTransactions, EPS } from '@/lib/wallet';
+import { calculateWallet, isPlatformTransfer, isSale, validPurchase, sortTransactions, EPS } from '@/lib/wallet';
 import {
   accountBalances, PIGGY_BANK_CATEGORY, piggyBankBalance, cashBalance, categoriesOf, categoryLabel, summaryOf,
   type EntryType, type FinancialEntry,
@@ -232,9 +232,12 @@ export async function execute(sb: SupabaseClient, uid: string, name: string, inp
       const moneyBalance = money?.global.saldo ?? 0;
       const piggyBankTotal = money?.global.caixinha ?? 0;
       const recentItems = sortTransactions(ls).reverse().slice(0, 40).map((l) => ({
-        numero: l.numero, tipo: l.tipo, simbolo: l.simbolo, plataforma: l.plataforma, data: l.data,
+        numero: l.numero,
+        tipo: isPlatformTransfer(l) ? (l.tipo === 'venda' ? 'transferencia_enviada' : 'transferencia_recebida') : l.tipo,
+        simbolo: l.simbolo, plataforma: l.plataforma, data: l.data,
         quantidade: l.quantidade, valor: l.valor, taxa: l.taxa, cotacao: l.cotacao,
-        resultado: l.tipo === 'venda' ? result.get(l.id) ?? null : undefined,
+        ...(l.conta ? { conta: l.conta } : {}),
+        resultado: isSale(l) ? result.get(l.id) ?? null : undefined,
       }));
       return {
         text: JSON.stringify({

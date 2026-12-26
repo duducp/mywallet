@@ -44,7 +44,8 @@ export const EXPENSE_CATEGORIES: CategoryOption[] = [
   { value: 'shopping', label: 'Compras' },
   { value: 'bills', label: 'Contas' },
   { value: 'taxes', label: 'Impostos' },
-  { value: 'transfer', label: 'Transferência' },
+  // “Transferência” é o tipo que move dinheiro entre as contas da própria pessoa.
+  { value: 'transfer', label: 'Pix para alguém' },
   { value: 'adjustment', label: 'Ajuste' },
   { value: 'other', label: 'Outros' },
 ];
@@ -58,6 +59,54 @@ export const PIGGY_BANK_CATEGORY = 'savings';
 export function isCaixinha(entry: Pick<FinancialEntry, 'category'>): boolean {
   return entry.category === PIGGY_BANK_CATEGORY;
 }
+
+/** Código da movimentação derivada de uma compra ou venda de cripto. */
+export const CRYPTO_CATEGORY = 'crypto';
+
+export function isCryptoMove(entry: Pick<FinancialEntry, 'category'>): boolean {
+  return entry.category === CRYPTO_CATEGORY;
+}
+
+/**
+ * Dinheiro que só mudou de forma (caixinha ou cripto): mexe no saldo da conta,
+ * mas não é receita nem despesa.
+ */
+export const isInternalMove = (entry: Pick<FinancialEntry, 'category'>) => isCaixinha(entry) || isCryptoMove(entry);
+
+const CRYPTO_ENTRY_PREFIX = 'crypto:';
+
+/**
+ * Efeito em reais de um lançamento de cripto pago ou recebido por uma conta.
+ * É derivado, não gravado: editar ou apagar o lançamento corrige o saldo junto.
+ */
+export function cryptoCashEntry(move: {
+  id: string;
+  tipo: string;
+  simbolo: string;
+  conta?: string | null;
+  data: string;
+  valor: number;
+  taxa: number;
+  created_at: string;
+}): FinancialEntry | null {
+  const account = move.conta?.trim();
+  if (!account || (move.tipo !== 'compra' && move.tipo !== 'venda')) return null;
+  const isPurchase = move.tipo === 'compra';
+  return {
+    id: CRYPTO_ENTRY_PREFIX + move.id,
+    type: isPurchase ? 'expense' : 'income',
+    description: `${isPurchase ? 'Compra' : 'Venda'} de ${move.simbolo}`,
+    category: CRYPTO_CATEGORY,
+    account,
+    account_to: null,
+    amount: isPurchase ? move.valor + move.taxa : move.valor - move.taxa,
+    occurred_on: move.data,
+    created_at: move.created_at,
+  };
+}
+
+/** Id do lançamento de cripto que originou a movimentação derivada. */
+export const transactionIdOf = (entry: Pick<FinancialEntry, 'id'>) => entry.id.slice(CRYPTO_ENTRY_PREFIX.length);
 
 /** Quanto está guardado na caixinha (guardado − resgatado). */
 export function piggyBankBalance(entries: FinancialEntry[]): number {
@@ -90,6 +139,7 @@ export function categoryLabel(type: EntryKind, value: string): string {
   if (value === PIGGY_BANK_CATEGORY) {
     return type === 'income' ? 'Resgate da caixinha' : 'Caixinha';
   }
+  if (value === CRYPTO_CATEGORY) return type === 'income' ? 'Venda de cripto' : 'Compra de cripto';
   const found = categoriesOf(type).find((c) => c.value === value);
   return found?.label ?? value;
 }
@@ -124,8 +174,8 @@ export function summaryOf(entries: FinancialEntry[], month?: string): FinanceSum
   for (const entry of entries) {
     if (!inMonth(entry, month)) continue;
     // Transferência não é receita nem despesa: o dinheiro só muda de conta.
-    // Caixinha também fica fora do resumo: o dinheiro só está guardado.
-    if (isCaixinha(entry)) continue;
+    // Caixinha e cripto também ficam fora: o dinheiro só mudou de forma.
+    if (isInternalMove(entry)) continue;
     if (entry.type === 'income') income += entry.amount;
     else if (entry.type === 'expense') expense += entry.amount;
   }
@@ -205,8 +255,8 @@ export function accountBalances(entries: FinancialEntry[]): AccountBalance[] {
 export type CategoryTotal = { label: string; value: number };
 
 /**
- * Saídas somadas por categoria (rótulo pt-BR), da maior para a menor. A
- * caixinha fica fora, como no resumo: o dinheiro só está guardado.
+ * Saídas somadas por categoria (rótulo pt-BR), da maior para a menor.
+ * Caixinha e cripto ficam fora, como no resumo.
  */
 export function expenseByCategory(
   entries: FinancialEntry[],
@@ -214,7 +264,7 @@ export function expenseByCategory(
 ): CategoryTotal[] {
   const totals = new Map<string, number>();
   for (const entry of entries) {
-    if (entry.type !== 'expense' || isCaixinha(entry) || !include(entry)) continue;
+    if (entry.type !== 'expense' || isInternalMove(entry) || !include(entry)) continue;
     const label = categoryLabel('expense', entry.category);
     totals.set(label, (totals.get(label) ?? 0) + entry.amount);
   }

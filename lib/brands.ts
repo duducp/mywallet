@@ -75,6 +75,22 @@ export function brandByName(name: string): Brand | undefined {
 }
 
 /**
+ * Grafia única de uma conta: a que a pessoa já usa, senão a do catálogo.
+ * Assim “nubank”, “Nubank” e “Nu” não viram três contas.
+ */
+export function canonicalAccount(name: string, used: string[]): string {
+  const clean = name.trim().split(/\s+/).join(' ');
+  if (used.includes(clean)) return clean;
+  const key = brandKey(clean);
+  if (!key) return clean;
+  const catalogName = brandByName(clean)?.name;
+  return used.find((account) => brandKey(account) === key)
+    ?? used.find((account) => catalogName && brandByName(account)?.name === catalogName)
+    ?? catalogName
+    ?? clean;
+}
+
+/**
  * Opções de um campo de marca (conta ou plataforma): o que a pessoa já usou
  * primeiro, depois o catálogo, sem repetir a mesma marca com grafias
  * diferentes (a chave é `brandKey`).

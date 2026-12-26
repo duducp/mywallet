@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { LightbulbLinear } from 'solar-icon-set';
 import type { Transaction } from '@/lib/wallet';
-import { transactionTotal, type Position } from '@/lib/wallet';
+import { isPlatformTransfer, isPurchase, isSale, transactionTotal, type Position } from '@/lib/wallet';
 import { useValues } from '@/lib/privacy';
 import { Money } from '@/components/ui/money';
 import { MaskedValue } from '@/components/ui/masked-value';
@@ -134,8 +134,8 @@ export function InsightsLancamento({ transaction, transactions, positionItem }: 
   const ofAsset = transactions.filter(
     (l) => l.simbolo === transaction.simbolo && l.plataforma === transaction.plataforma,
   );
-  const purchases = ofAsset.filter((l) => l.tipo === 'compra').length;
-  const sales = ofAsset.filter((l) => l.tipo === 'venda').length;
+  const purchases = ofAsset.filter(isPurchase).length;
+  const sales = ofAsset.filter(isSale).length;
   const share = positionItem && positionItem.cost > 0
     ? (transactionTotal(transaction) / positionItem.cost) * 100
     : null;
@@ -162,7 +162,7 @@ export function InsightsLancamento({ transaction, transactions, positionItem }: 
     ),
   });
 
-  if (positionItem?.quote != null && transaction.cotacao > 0 && transaction.tipo !== 'venda') {
+  if (positionItem?.quote != null && transaction.cotacao > 0 && transaction.tipo !== 'venda' && !isPlatformTransfer(transaction)) {
     const variation = ((positionItem.quote - transaction.cotacao) / transaction.cotacao) * 100;
     insights.push({
       text: (

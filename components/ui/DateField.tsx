@@ -27,7 +27,14 @@ function mask(v: string): string {
   return `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}`;
 }
 
-export default function DateField({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+export default function DateField({ value, onChange, id, isInvalid = false, describedBy }: {
+  value: string;
+  onChange: (iso: string) => void;
+  id?: string;
+  /** Erro vindo do formulário; a data impossível já é marcada aqui. */
+  isInvalid?: boolean;
+  describedBy?: string;
+}) {
   const [text, setTexto] = useState(toText(value));
 
   // se o valor mudar por fora (carregar, limpar), atualiza o texto
@@ -36,12 +43,15 @@ export default function DateField({ value, onChange }: { value: string; onChange
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
-  const invalid = text.length === 10 && toISO(text) == null;
+  const invalid = isInvalid || (text.length === 10 && toISO(text) == null);
 
   return (
     <div className='relative'>
       <input
         className={cx('h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 pr-11 text-body-regular text-text-primary outline-none ring-2 ring-inset ring-transparent transition placeholder:text-text-placeholder focus-visible:ring-border-focus-ring', invalid ? 'ring-border-error-default' : '')}
+        id={id}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         type='text'
         inputMode='numeric'
         autoComplete='off'

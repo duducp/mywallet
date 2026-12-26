@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { EPS, transactionTotal, type Transaction, type Position } from '@/lib/wallet';
+import { EPS, isSale, transactionTotal, type Transaction, type Position } from '@/lib/wallet';
 import { matchesSearch } from '@/lib/util';
-import { kindLabel } from '@/lib/transaction';
+import { transactionLabel } from '@/lib/transaction';
 import type { WalletFilter } from '@/components/wallet/filters-dialog';
 
 export type SortSection = 'posicoes' | 'lancamentos';
@@ -72,14 +72,14 @@ export function useWalletList(transactions: Transaction[], positions: Position[]
         case 'data': return l.data;
         case 'numero': return l.numero ?? null;
         case 'valor': return transactionTotal(l);
-        case 'resultado': return l.tipo === 'venda' ? (result.get(l.id) ?? null) : null;
+        case 'resultado': return isSale(l) ? (result.get(l.id) ?? null) : null;
         case 'cotacao': return l.cotacao;
         default: return l.quantidade;
       }
     };
     return transactions
       .filter((l) => matchesAssetPlatform(l.simbolo, l.plataforma) && (!filter.de || l.data >= filter.de) && (!filter.until || l.data <= filter.until))
-      .filter((l) => matchesSearch(search, [l.nome, l.simbolo, l.plataforma, kindLabel(l.tipo)]))
+      .filter((l) => matchesSearch(search, [l.nome, l.simbolo, l.plataforma, transactionLabel(l), l.conta]))
       .sort((a, b) =>
         compare(itemKey(a), itemKey(b), transactionOrder.dir) ||
         compare(a.data, b.data, 'desc') ||

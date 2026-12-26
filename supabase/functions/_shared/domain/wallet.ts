@@ -17,7 +17,16 @@ export type Transaction = {
   taxa: number;
   cotacao: number;
   created_at: string;
+  /** Conta em reais que pagou a compra ou recebeu a venda; vazio não mexe no dinheiro. */
+  conta?: string | null;
+  /** Liga a saída e a entrada de uma transferência entre plataformas. */
+  transferencia_id?: string | null;
 };
+
+/** Metade de uma transferência entre plataformas: muda o ativo de lugar, sem lucro. */
+export const isPlatformTransfer = (l: Pick<Transaction, 'transferencia_id'>) => Boolean(l.transferencia_id);
+export const isPurchase = (l: Pick<Transaction, 'tipo' | 'transferencia_id'>) => l.tipo === 'compra' && !isPlatformTransfer(l);
+export const isSale = (l: Pick<Transaction, 'tipo' | 'transferencia_id'>) => l.tipo === 'venda' && !isPlatformTransfer(l);
 
 export type Quote = {
   simbolo: string;
@@ -63,13 +72,19 @@ export function walletSummary(positions: Position[]) {
   return { atual: current, invested, naoReal: unrealized, pct: invested ? (unrealized / invested) * 100 : 0 };
 }
 
+// No mesmo dia: o que entra, depois as transferências e por último as vendas,
+// para o ativo comprado hoje poder ser transferido e vendido hoje.
+const dayRank = (l: Transaction) => (isPlatformTransfer(l) ? 1 : l.tipo === 'venda' ? 2 : 0);
+
 // Ordem cronológica: data, compras antes de vendas no mesmo dia, depois ordem de criação.
 // É a mesma ordem usada pela trava de saldo no banco.
 export function sortTransactions(ls: Transaction[]): Transaction[] {
   return [...ls].sort((a, b) => {
     if (a.data !== b.data) return a.data < b.data ? -1 : 1;
-    if (a.tipo !== b.tipo) return (a.tipo === 'venda' ? 1 : 0) - (b.tipo === 'venda' ? 1 : 0);
+    if (dayRank(a) !== dayRank(b)) return dayRank(a) - dayRank(b);
     if (a.created_at !== b.created_at) return a.created_at < b.created_at ? -1 : 1;
+    // As duas metades nascem juntas: a saída vem antes para levar o custo.
+    if (isPlatformTransfer(a) && a.tipo !== b.tipo) return a.tipo === 'venda' ? -1 : 1;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 }
@@ -83,6 +98,8 @@ export function calculateWallet(ls: Transaction[], quotes: Quote[]) {
   const quote = new Map(quotes.map((c) => [c.simbolo.toUpperCase(), c.cotacao] as [string, number]));
   const map = new Map<string, { symbol: string; name: string; platform: string; balance: number; cost: number; realized: number }>();
   const result = new Map<string, number>();
+  // Custo que cada transferência tirou da origem, para entrar igual no destino.
+  const movedCost = new Map<string, number>();
 
   for (const l of sortTransactions(ls)) {
     const k = JSON.stringify([l.simbolo, l.plataforma]);
@@ -94,14 +111,18 @@ export function calculateWallet(ls: Transaction[], quotes: Quote[]) {
     p.name = l.nome;
     if (l.tipo !== 'venda') {
       p.balance += l.quantidade;
-      p.cost += transactionTotal(l);
+      p.cost += (l.transferencia_id ? movedCost.get(l.transferencia_id) : undefined) ?? transactionTotal(l);
     } else {
       const average = p.balance > EPS ? p.cost / p.balance : 0;
       const coveredQty = Math.min(l.quantidade, Math.max(p.balance, 0));
       const soldCost = coveredQty * average;
-      const profit = transactionTotal(l) - soldCost;
-      p.realized += profit;
-      result.set(l.id, profit);
+      if (l.transferencia_id) {
+        movedCost.set(l.transferencia_id, soldCost);
+      } else {
+        const profit = transactionTotal(l) - soldCost;
+        p.realized += profit;
+        result.set(l.id, profit);
+      }
       p.balance -= l.quantidade;
       p.cost -= soldCost;
     }

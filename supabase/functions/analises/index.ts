@@ -1,5 +1,5 @@
 import { calculateWallet, EPS, normalizeTransaction, walletSummary, type Quote, type Transaction } from '../_shared/domain/wallet.ts';
-import { categoryLabel, currentMonth, isCaixinha, monthKey, monthLabel, shiftMonth } from '../_shared/domain/finance.ts';
+import { categoryLabel, cryptoCashEntry, currentMonth, isInternalMove, monthKey, monthLabel, shiftMonth } from '../_shared/domain/finance.ts';
 import { COINS } from '../_shared/domain/coins.ts';
 import { market, resolveId } from '../_shared/coingecko.ts';
 import { admin, getAppSecret } from '../_shared/supabase.ts';
@@ -103,6 +103,31 @@ type MoneyRow = {
   description: string;
 };
 
+/** Compras e vendas de cripto pagas ou recebidas por uma conta em reais. */
+async function cryptoCashRows(userId: string): Promise<MoneyRow[]> {
+  const rows: MoneyRow[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await admin
+      .from('lancamentos')
+      .select('id, tipo, simbolo, conta, data, valor, taxa, created_at')
+      .eq('user_id', userId)
+      .not('conta', 'is', null)
+      .order('id', { ascending: true })
+      .range(de, de + 999);
+    if (error) {
+      // 42703: scripts/crypto-account.sql ainda não rodou, então nada tem conta.
+      if (error.code !== '42703') console.error('analise cripto em conta:', error.message);
+      return rows;
+    }
+    for (const row of data ?? []) {
+      const entry = cryptoCashEntry({ ...row, valor: Number(row.valor), taxa: Number(row.taxa ?? 0) });
+      if (entry) rows.push(entry);
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+}
+
 /**
  * Retrato do dinheiro do usuário: mês atual, mês anterior, categorias de saída
  * e saldo por conta. Transferências só movem saldo entre contas.
@@ -124,6 +149,7 @@ async function userMoney(userId: string) {
     rows.push(...((data ?? []) as MoneyRow[]));
     if (!data || data.length < 1000) break;
   }
+  rows.push(...await cryptoCashRows(userId));
   if (!rows.length) return null;
 
   const now = new Date();
@@ -143,9 +169,10 @@ async function userMoney(userId: string) {
   };
 
   for (const row of rows) {
-    // Caixinha só guarda dinheiro: fica fora de entradas, saídas e categorias,
-    // como no resumo do app (summaryOf). O saldo por conta ainda a desconta.
-    const piggyBank = isCaixinha(row);
+    // Caixinha e cripto só mudam o dinheiro de forma: ficam fora de entradas,
+    // saídas e categorias, como no resumo do app (summaryOf). O saldo por conta
+    // ainda as desconta.
+    const internalMove = isInternalMove(row);
     const month = monthKey(row.occurred_on);
     const apiKey = row.type === 'income' ? 'income' : row.type === 'expense' ? 'expense' : 'transfer';
     const value = Number(row.amount) || 0;
@@ -157,7 +184,7 @@ async function userMoney(userId: string) {
     }
 
     addTo(accounts, row.account, apiKey === 'income' ? value : -value);
-    if (piggyBank) continue;
+    if (internalMove) continue;
 
     const record = sums.get(month) ?? { incomes: 0, expenses: 0 };
     if (apiKey === 'income') record.incomes += value;

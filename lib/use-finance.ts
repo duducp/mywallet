@@ -6,7 +6,11 @@ import { fetchFinancialEntries } from '@/lib/finance-data';
 import { financeCacheFresco, readFinanceCache, writeFinanceCache } from '@/lib/finance-cache';
 import { useRemoteLoad } from '@/lib/use-remote-load';
 
-const MONEY_TABLES = [{ table: 'financial_entries', onlyUser: true }];
+// Compra ou venda de cripto com conta também muda o saldo em dinheiro.
+const MONEY_TABLES = [
+  { table: 'financial_entries', onlyUser: true },
+  { table: 'lancamentos', onlyUser: true },
+];
 
 // Movimentações financeiras: busca, cache, realtime e recarga manual.
 // `silencioso` evita toast em telas que só usam o saldo (ex.: Home).

@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
+import { AltArrowRightLinear, PenLinear, TrashBinTrashLinear } from 'solar-icon-set';
 import { updateFinancialEntryDescription } from '@/lib/finance-data';
-import { categoryLabel, type FinancialEntry } from '@/lib/finance';
+import { categoryLabel, isCryptoMove, transactionIdOf, type FinancialEntry } from '@/lib/finance';
 import { entryBadge, accountText, entryLabel, entryAmount } from '@/lib/money-entry';
 import { withReturn } from '@/lib/return-to';
 import { fmtDate, fmtDateTime } from '@/lib/format';
@@ -69,13 +69,15 @@ export function EntryDialog({ entry, num, returnTo, onClose, onUpdated }: {
   }
 
   const isTransfer = entry?.type === 'transfer';
+  // Derivada de um lançamento de cripto: só muda por lá.
+  const fromCrypto = !!entry && isCryptoMove(entry);
 
   return (
     <>
       <Dialog
         isOpen={!!entry && !deleteTarget}
         onClose={onClose}
-        title={entry ? `Movimentação #${num ?? '-'}` : 'Movimentação'}
+        title={entry && !fromCrypto ? `Movimentação #${num ?? '-'}` : 'Movimentação'}
       >
         {entry ? (
           <>
@@ -115,10 +117,10 @@ export function EntryDialog({ entry, num, returnTo, onClose, onUpdated }: {
                   <p className='truncate text-body-medium text-text-primary'>{entry.description}</p>
                 )}
                 <p className='mt-0.5 truncate text-caption-1-regular text-text-tertiary'>
-                  #{num ?? '-'} · {categoryLabel(entry.type, entry.category)} · {accountText(entry)}
+                  {fromCrypto ? '' : `#${num ?? '-'} · `}{categoryLabel(entry.type, entry.category)} · {accountText(entry)}
                 </p>
               </div>
-              {!editing ? (
+              {!editing && !fromCrypto ? (
                 <IconButton icon={PenLinear} label='Editar descrição' onClick={() => setEditando(true)} />
               ) : null}
               <Badge className={entryBadge(entry)}>
@@ -147,7 +149,16 @@ export function EntryDialog({ entry, num, returnTo, onClose, onUpdated }: {
               </DataField>
             </dl>
 
-            <div className='mt-5 flex flex-col gap-2 sm:flex-row'>
+            {fromCrypto ? (
+              <Button
+                variant='secondary'
+                className='mt-5 w-full'
+                trailingIcon={AltArrowRightLinear}
+                onClick={() => router.push(withReturn(`/details?type=transaction&id=${encodeURIComponent(transactionIdOf(entry))}`, returnTo))}
+              >
+                Ver lançamento de cripto
+              </Button>
+            ) : <div className='mt-5 flex flex-col gap-2 sm:flex-row'>
               <Button
                 variant='secondary'
                 className='flex-1'
@@ -164,7 +175,7 @@ export function EntryDialog({ entry, num, returnTo, onClose, onUpdated }: {
               >
                 Apagar
               </Button>
-            </div>
+            </div>}
           </>
         ) : null}
       </Dialog>

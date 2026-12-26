@@ -2,8 +2,8 @@
 
 import { cx } from '@/utils/cx';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { transactionTotal, type Position } from '@/lib/wallet';
-import { kindBadge, kindLabel } from '@/lib/transaction';
+import { isPlatformTransfer, isSale, transactionTotal, type Position } from '@/lib/wallet';
+import { transactionBadge, transactionLabel } from '@/lib/transaction';
 import type { Transaction } from '@/lib/wallet';
 import { useValues } from '@/lib/privacy';
 import { Money, Delta, DeltaPill } from '@/components/ui/money';
@@ -28,8 +28,8 @@ export function TransactionData({ transaction, result, fullPage = false }: {
             {transaction.simbolo} · {transaction.plataforma}
           </p>
         </div>
-        <Badge className={kindBadge(transaction.tipo)}>
-          {kindLabel(transaction.tipo)}
+        <Badge className={transactionBadge(transaction)}>
+          {transactionLabel(transaction)}
         </Badge>
       </div>
 
@@ -39,12 +39,21 @@ export function TransactionData({ transaction, result, fullPage = false }: {
       )}>
         <DataField label='Data'>{fmtDate(transaction.data)}</DataField>
         <DataField label='Quantidade'><MaskedValue kind='qtd' value={transaction.quantidade} /></DataField>
-        <DataField label='Cotação'>{v.marketBrl(transaction.cotacao)}</DataField>
-        <DataField label='Valor bruto'><MaskedValue kind='brl' value={transaction.valor} /></DataField>
-        <DataField label='Taxa'><MaskedValue kind='brl' value={transaction.taxa} /></DataField>
-        <DataField label='Total efetivo'><MaskedValue kind='brl' value={transactionTotal(transaction)} /></DataField>
-        {transaction.tipo === 'venda' ? (
+        {isPlatformTransfer(transaction) ? (
+          <DataField label='Custo que acompanha'><MaskedValue kind='brl' value={transaction.valor} /></DataField>
+        ) : (
+          <>
+            <DataField label='Cotação'>{v.marketBrl(transaction.cotacao)}</DataField>
+            <DataField label='Valor bruto'><MaskedValue kind='brl' value={transaction.valor} /></DataField>
+            <DataField label='Taxa'><MaskedValue kind='brl' value={transaction.taxa} /></DataField>
+            <DataField label='Total efetivo'><MaskedValue kind='brl' value={transactionTotal(transaction)} /></DataField>
+          </>
+        )}
+        {isSale(transaction) ? (
           <DataField label='Resultado'><Money value={result} /></DataField>
+        ) : null}
+        {transaction.conta ? (
+          <DataField label={transaction.tipo === 'compra' ? 'Pago com a conta' : 'Recebido na conta'}>{transaction.conta}</DataField>
         ) : null}
         <DataField label='Registrado em'>
           {fmtDateTime(transaction.created_at)}

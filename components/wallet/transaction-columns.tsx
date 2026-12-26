@@ -1,8 +1,8 @@
 'use client';
 
-import { transactionTotal } from '@/lib/wallet';
+import { isSale, transactionTotal } from '@/lib/wallet';
 import type { Transaction } from '@/lib/wallet';
-import { kindBadge, kindLabel } from '@/lib/transaction';
+import { transactionBadge, transactionLabel } from '@/lib/transaction';
 import { fmtDate } from '@/lib/format';
 import { useValues } from '@/lib/privacy';
 import type { Column } from '@/components/ui/data-view';
@@ -41,8 +41,8 @@ export function useTransactionColumns(result: Map<string, number>): Column<Trans
       itemKey: 'tipo',
       title: 'Tipo',
       render: (l) => (
-        <Badge className={kindBadge(l.tipo)}>
-          {kindLabel(l.tipo)}
+        <Badge className={transactionBadge(l)}>
+          {transactionLabel(l)}
         </Badge>
       ),
     },
@@ -65,7 +65,7 @@ export function useTransactionColumns(result: Map<string, number>): Column<Trans
       alignment: 'direita',
       render: (l) => {
         const r = result.get(l.id) ?? null;
-        return l.tipo === 'venda' && r != null ? <Money value={r} /> : '-';
+        return isSale(l) && r != null ? <Money value={r} /> : '-';
       },
     },
   ];

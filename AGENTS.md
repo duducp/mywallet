@@ -83,7 +83,8 @@ components/
                  use-precos-destaque, use-analise-salva, PricesDialog,
                  AnalysisDialog e FinanceOverview (sobre
                  home-summary-card)
-  wallet/        Carteira (/wallet), TransactionForm, NewEntry (/new
+  wallet/        Carteira (/wallet), TransactionForm (com transaction-fields e
+                 transaction-summary), NewEntry (/new
                  com as abas Dinheiro | Cripto), NetWorthCard (+ hook
                  use-serie-patrimonio), CryptoSummary, CryptoDistribution, NetWorthChart,
                  AssistantTips, AssetList, Sparkline, use-lista-carteira
@@ -109,7 +110,8 @@ components/
                  stat, money (+ changeTone), badge, alerta-erro, icone-destaque,
                  cabecalho-cartao, cabecalho-lista (ListHeader, FiltersButton,
                  NewButton, ActiveFilters, EmptyFiltered), formulario (esqueleto
-                 das telas de cadastro), dialogo-confirmar, confirmar-descarte,
+                 das telas de cadastro), choice-chips, use-exit-guard,
+                 dialogo-confirmar, confirmar-descarte,
                  chip-alternar, chip-filtro, select-nativo, segmented-control,
                  data-view, dialog, empty-state, skeleton, spinner
                  (+ LoadingLabel), toast, campo-dado, composition-donut,
@@ -121,6 +123,9 @@ lib/
   finance-data.ts  leitura paginada e escrita de `financial_entries` (toda
                  escrita limpa o cache)
   formato.ts     brl, fmtQty, fmtDate, datas/horas e dia local (`hoje`)
+  transaction-form.ts / entry-form.ts  regras puras dos formulários de cripto
+                 e de dinheiro: rascunho → erros por campo e linhas a gravar
+  use-form-check.ts  mostra os erros ao salvar e foca o primeiro campo inválido
   movimentacao.ts  rótulo, estilo e valor exibido de uma movimentação
   brands.ts      bancos, fintechs e exchanges oferecidos em Conta/Plataforma
                  (nome, apelidos, slug da logo em `public/brands`) e brandOptions
@@ -368,7 +373,7 @@ protegendo por `user_id`.
   (`scripts/transfers.sql`); `amount` é sempre positivo e o sinal vem do tipo.
   `category` usa códigos em inglês com rótulo pt-BR em `lib/finance.ts`
   (salário, freelance, moradia, alimentação…) e é escolhida em chips fixos, sem
-  texto livre; na saída, a categoria `transfer` (“Transferência”) registra
+  texto livre; na saída, a categoria `transfer` (“Pix para alguém”) registra
   dinheiro enviado a outra pessoa e entra nas despesas — não confundir com o
   `type = transfer` entre contas. A caixinha é um modo próprio do formulário
   (**Caixinha**, com **Guardar**/**Resgatar**): um lançamento só, gravado como
@@ -422,12 +427,36 @@ protegendo por `user_id`.
   volta para `/wallet?tab=money&month=...` ou para a origem em `from`.
   Apagar pede confirmação no próprio `EntryDialog`
 - `/new` é a página única de cadastro, com as abas **Dinheiro** (entrada/saída/
-  transferência, a padrão) e **Cripto** (compra, venda, ganho, em
+  transferência, a padrão) e **Cripto** (compra, venda, troca, transferência, ganho, em
   `?tab=crypto`); os dois formulários são renderizados sem o cabeçalho interno
   (`hideHeader`). Trocar de aba usa `router.replace`, preservando `from`.
   Com dados preenchidos, voltar/cancelar/trocar de aba abre o
-  `DiscardConfirm` (“Os dados preenchidos ainda não foram salvos…”); a data
-  padrão e o tipo inicial não contam como preenchimento
+  `DiscardConfirm` (`useExitGuard`, também nas telas de edição); o que a tela
+  trouxe preenchido (data padrão, tipo, ativo da URL) não conta
+- Regra de formulário não fica no componente: entra em `lib/transaction-form.ts`
+  ou `lib/entry-form.ts`. Erro é sempre por campo, e salvar com erro foca o
+  primeiro campo inválido. Data incompleta é erro, nunca vira hoje
+- Em reais, leia com `parseMoney` (“1.500” é mil e quinhentos); em quantidade de
+  cripto, com `parseNumber` (“1.500” é 1,5). Conta passa por `canonicalAccount`,
+  plataforma por `canonicalPlatform` e ativo por `resolveSymbol` (“bitcoin” → BTC)
+- Dos três números de cripto, só o que faltar é calculado; número digitado nunca
+  é sobrescrito, e os três juntos precisam bater (tolerância de 1%)
+- Os tipos de cripto são compra, venda, **troca**, **transferência** e ganho.
+  Troca grava uma `venda` e uma `compra` normais pelo mesmo valor (inclusive para
+  comprar com USDT). Transferência entre plataformas grava o mesmo par ligado por
+  `transferencia_id`: `calculateWallet` leva o custo junto, sem lucro; use
+  `isPurchase`/`isSale` para não contá-la como compra ou venda. Ela não é
+  editável, e apagar remove as duas pontas
+- Saldo negativo é bloqueado no formulário pelo histórico inteiro, na data
+  escolhida, inclusive ao editar uma compra que uma venda posterior já usou
+- **Conta em cripto** (opcional): `lancamentos.conta` diz de onde saiu ou onde
+  entrou o dinheiro. O efeito é derivado por `cryptoCashEntry` dentro de
+  `fetchFinancialEntries` (categoria `crypto`, id `crypto:<id>`), nunca gravado em
+  `financial_entries`. Muda o saldo da conta e o disponível, mas fica fora de
+  entradas/saídas como a caixinha (`isInternalMove`); no Extrato é somente
+  leitura e leva ao lançamento. Sem conta, o dinheiro não muda
+- Rode `scripts/crypto-account.sql` no Supabase antes do deploy: sem ele, compra,
+  venda, troca e ganho sem conta funcionam; conta e transferência falham ao salvar
 - No lançamento de cripto, **Cripto (símbolo)** lista o catálogo conhecido de
   ativos (símbolo + nome, com o ícone do ativo no campo e nas opções) e o que a
   pessoa já usou; **Plataforma** usa a mesma lista filtrável, com as exchanges
@@ -436,8 +465,8 @@ protegendo por `user_id`.
   já usa primeiro); os dois campos aceitam texto livre para ativos e
   plataformas fora da lista
 - As duas telas de cadastro seguem o mesmo esqueleto: cards de seção na coluna
-  esquerda, card **Resumo** sticky na direita (com o total) e barra fixa no
-  mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
+  esquerda e `FormSummary`, que é o card **Resumo** sticky no desktop e só a
+  barra fixa com o total no mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
   dinheiro em `components/finance/icons.tsx`
 - A Home mostra patrimônio → **Seu mês** (`FinanceOverview`: saldo, entradas e
   saídas, com “Ver dinheiro”) → dicas. Os valores obedecem ao olho (`Money`)
