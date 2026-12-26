@@ -96,7 +96,8 @@ components/
                  icons (ícone de categoria e EntryIcon),
                  colunas-movimentacoes, cartao-movimentacao, AccountsCard,
                  PiggyBankCard, BalanceLineChart, AccountDetailDialog,
-                 AdjustBalanceDialog
+                 AdjustBalanceDialog, RecurringCard (“Todo mês”), AmountDialog
+                 (limite e valor mensal), expense-comparison
   analysis/      seções de /analysis (AnalysisNumbers, Overview, AnalysisAssets,
                  AssetCard, MoneyCard, destaques) e hooks
                  (use-gerar-analise, use-secao-visivel)
@@ -115,7 +116,8 @@ components/
                  chip-alternar, chip-filtro, select-nativo, segmented-control,
                  data-view, dialog, empty-state, skeleton, spinner
                  (+ LoadingLabel), toast, campo-dado, composition-donut,
-                 nav-secoes, CryptoIcon, DateField, texto-rico
+                 nav-secoes, CryptoIcon, DateField, texto-rico, summary-head
+                 (topo dos cards de resumo da Carteira)
 lib/
   supabase.ts    cliente do browser e cliente descartável de verificação
                  (confere a senha atual sem trocar a sessão AAL2)
@@ -276,6 +278,8 @@ protegendo por `user_id`.
   (ações persistentes usam `duracao: null`)
 - Carregamento com `Skeleton`/`Spinner`, não com texto solto; toda ação
   assíncrona desabilita o botão e mostra `Spinner`
+- Controle com menos de 36px no mobile usa `touch-height` (cresce o controle) ou
+  `touch-area` (só a área de toque), de `app/globals.css`
 - No mobile, ações de ícone usam `IconButton` (sem borda, área de toque
   generosa); o root usa 18px para textos/controles maiores
 - Navegação tem barra de progresso (`NextTopLoader` no layout), `app/loading.tsx`
@@ -318,12 +322,14 @@ protegendo por `user_id`.
   `?tab=crypto&section=transactions|distribution` para o voltar dos detalhes e
   da edição cair na mesma seção (allowlist em `lib/return-to.ts`)
 - No topo de **Cripto**, `CryptoSummary` mostra valor de mercado, não realizado,
-  investido, realizado e, quando houver, o movimento do mês
+  investido, realizado e, quando houver, o movimento do mês. Os cards de resumo
+  da Carteira são compactos (`SummaryHead` + `Stat compact`): no mobile a lista
+  precisa aparecer sem rolar
 - Cada número tem um lugar: investido e realizado ficam só em Cripto; o Início
   mostra apenas uma linha “Resultado em cripto”, que leva para lá
-- O **Início** em `/` é `components/home/HomeScreen.tsx`: saudação, ações rápidas
-  (“Novo lançamento”, “Ver carteira”), faixa de cotações, “Atualizado em”, card
-  de patrimônio, dicas do assistente e alertas de preço
+- O **Início** em `/` é `components/home/HomeScreen.tsx`, nesta ordem: saudação,
+  patrimônio, **Seu mês**, faixa de cotações com “Atualizado em” e dicas do
+  assistente; os alertas de preço ficam no cabeçalho
 - O card de patrimônio mostra o **patrimônio total** = valor de mercado das
   posições cripto + saldo acumulado de `financial_entries`, com a quebra
   “Cripto · Dinheiro”. Tem seletor de período (24h, 7, 30, 90 dias e total) e
@@ -338,8 +344,11 @@ protegendo por `user_id`.
   por 10 min no cliente
 - Os períodos não alteram os cálculos de posição: “Investido” e “Realizado”
   (em Cripto) vêm de `calculateWallet`
-- A variação mostrada no período é a diferença de patrimônio entre o primeiro e
-  o último ponto (inclui aportes e vendas do período)
+- A mudança no período aparece separada: **Mercado** (`marketChange`, só efeito
+  de preço) e **Entrou/Saiu** (o resto: aportes, salário, gastos). Não volte a
+  mostrar um percentual sobre a diferença total: aporte não é rendimento
+- Moeda comprada antes da primeira amostra de preço usa o primeiro preço
+  conhecido, para o gráfico não começar em zero
 - "Seus ativos" (`AssetList`, na Carteira) usa a mesma lista de posições,
   com chips de plataforma (dados reais), sparkline de 7 dias quando há série e
   acesso ao Dialog de detalhes; o desktop mantém saldo, preço médio e resultado.
@@ -410,15 +419,32 @@ protegendo por `user_id`.
   número do chip “Dinheiro” do Início, do “Total disponível” em Contas e do fim
   da linha em Categorias; não use `summaryOf(entries).balance` como saldo, pois
   ele ignora a caixinha. O que foi lançado sem conta aparece como **Sem conta**
-- **Extrato**: busca, chips de tipo, diálogo de filtros (conta, categoria e
-  ordem) e a `DataView`. Sem busca a lista é a do mês; com busca varre o
+- **Extrato**: no mobile vem agrupado por dia, com o total quando há mais de uma
+  movimentação, e a busca abre pela lupa. Tem busca, chips de tipo, diálogo de
+  filtros (conta, categoria e ordem) e a `DataView`. Sem busca a lista é a do mês; com busca varre o
   histórico inteiro (até 100 resultados). A busca (`matchesSearch` em
   `lib/util.ts`) ignora acento e caixa e também existe em Lançamentos
 - **Contas**: saldo por conta com rosca, detalhe em diálogo (“Ver movimentações”
-  abre o Extrato filtrado) e o card Caixinha. **Categorias**: saídas do mês por
-  categoria e a linha do saldo disponível
-- Clicar numa movimentação abre `EntryDialog` (editar, apagar e mudar a
-  descrição); `/finance` redireciona para a aba, preservando `?month=`
+  abre o Extrato filtrado), o card Caixinha e **Todo mês**, com as
+  repetições. **Categorias**: saídas do mês por categoria (tocar abre o Extrato
+  filtrado), o limite de cada uma e a linha do saldo disponível
+- **Limite por categoria** e **repetição mensal** usam `category_budgets` e
+  `recurring_entries` (`scripts/planning.sql`). Regras em `lib/planning.ts`,
+  acesso em `lib/planning-data.ts`, hook em `lib/use-planning.ts`. Sem as
+  tabelas, `fetchPlanning` devolve `null` e o app esconde as duas funções
+- Não há cron para a repetição: `useFinancialEntries` chama a RPC
+  `post_recurring_entries` antes de ler, no máximo uma vez por dia. Ela trava a
+  linha e avança `next_on` na mesma transação, então dois aparelhos não duplicam
+  e apagar um lançamento gerado não o recria. Dia 31 cai no último dia dos meses
+  curtos
+- Rode `scripts/planning.sql` depois de `scripts/finance.sql` e
+  `scripts/transfers.sql`, antes do deploy
+- A comparação de saídas do mês atual usa o mês anterior **até o mesmo dia**
+  (`compareExpenses`)
+- Clicar numa movimentação abre `EntryDialog` (editar, apagar, repetir com a
+  data de hoje em `/new?tab=money&repeat=<id>` e mudar a descrição); `/finance` redireciona para a aba, preservando `?month=`
+- Num lançamento novo, a conta vem com a última usada e as categorias por
+  frequência de uso (`lib/entry-habits.ts`, `fetchEntryHabits`)
 - No formulário o valor vem primeiro e a **descrição é opcional**: em branco,
   grava o nome da categoria (o banco exige de 1 a 120 caracteres)
 - `/finance/new` (aceita `?type=income|expense`) apenas redireciona para
@@ -469,7 +495,8 @@ protegendo por `user_id`.
   barra fixa com o total no mobile; os ícones vêm de `solar-icon-set`, com o mapa de categorias do
   dinheiro em `components/finance/icons.tsx`
 - A Home mostra patrimônio → **Seu mês** (`FinanceOverview`: saldo, entradas e
-  saídas, com “Ver dinheiro”) → dicas. Os valores obedecem ao olho (`Money`)
+  saídas, comparação com o mês anterior e limites estourados, com “Ver
+  dinheiro”) → cotações → dicas. Os valores obedecem ao olho (`Money`)
 - O assistente registra entradas, saídas e transferências de dinheiro; consultar
   a carteira devolve também saldo por conta, transferências recentes e o
   patrimônio total (cripto + dinheiro)
@@ -507,7 +534,8 @@ protegendo por `user_id`.
 - Layout da página: faixa de números no topo (cripto hoje, não realizado, risco
   e dinheiro do mês), **Panorama** com resumo + destaques + alertas em lista,
   **Ativos** com filtro por sugestão e ordenação (peso/resultado/30 dias) e
-  cenários recolhíveis em `<details>`, **Dinheiro** em duas colunas no desktop.
+  “Números e cenários” recolhido em `<details>` (à vista ficam sugestão, valor,
+  resultado e motivo), **Dinheiro** em duas colunas no desktop.
   O aviso legal é nota de rodapé, fora da navegação lateral
 - Os **destaques** são calculados na função (nunca pela IA): no dinheiro, maior
   categoria, categoria que mais cresceu, variação de entradas/saídas vs mês
@@ -624,8 +652,9 @@ protegendo por `user_id`.
 - Durante o arraste, `Esc` cancela e restaura a largura anterior. Estreitar a
   janela reaplica o teto de 40% só na exibição; a largura salva não é
   sobrescrita e volta ao normal quando a janela cresce
-- O Assistente fica num botão flutuante acima da barra (mobile), fora do menu,
-  e em `/assistant` em tela cheia
+- No mobile o Assistente abre pelo ícone do `PageHeader` (fora dos formulários,
+  com `assistant={false}`); não há botão flutuante, que cobria valores das
+  listas. Em `/assistant` ele abre em tela cheia
 - “Ver carteira” nos cards do assistente vai para `/wallet`; “Novo lançamento”
   abre `/new`; ambos fecham o painel flutuante ao navegar. Ao salvar um
   lançamento a navegação vai para `/wallet`; cancelar volta para a origem em
