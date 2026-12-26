@@ -9,9 +9,17 @@ const cache = createMemoryCache<Planning>(60_000);
 export const readPlanningCache = cache.read;
 
 let postedOn = '';
+// Muda a cada limpeza. Resposta pedida antes dela pode ser de outra conta (ou
+// anterior a uma gravação) e não pode entrar no cache.
+let generation = 0;
+
+const invalidate = () => {
+  generation += 1;
+  cache.clear();
+};
 
 export const clearPlanningCache = () => {
-  cache.clear();
+  invalidate();
   postedOn = '';
 };
 
@@ -22,10 +30,12 @@ const MISSING = new Set(['42P01', '42883', 'PGRST202', 'PGRST205']);
 /** Limites e repetições; `null` quando o banco ainda não tem as tabelas. */
 export async function fetchPlanning(): Promise<Planning | null> {
   if (cache.fresh()) return cache.read();
+  const started = generation;
   const [budgets, recurring] = await Promise.all([
     supabase.from('category_budgets').select('category, amount'),
     supabase.from('recurring_entries').select('*').order('next_on', { ascending: true }),
   ]);
+  if (started !== generation) return fetchPlanning();
   const error = budgets.error ?? recurring.error;
   if (error) {
     if (MISSING.has(error.code)) return null;
@@ -46,11 +56,12 @@ export async function fetchPlanning(): Promise<Planning | null> {
 export async function postRecurringEntries(): Promise<void> {
   const day = today();
   if (postedOn === day) return;
+  const started = generation;
   try {
     const { data, error } = await supabase.rpc('post_recurring_entries', { p_today: day });
-    if (error && !MISSING.has(error.code)) return;
+    if (started !== generation || (error && !MISSING.has(error.code))) return;
     postedOn = day;
-    if (data) cache.clear();
+    if (data) invalidate();
   } catch {
     // Sem rede: fica para a próxima carga.
   }
@@ -59,7 +70,7 @@ export async function postRecurringEntries(): Promise<void> {
 async function write(operation: PromiseLike<{ error: { message: string } | null }>) {
   const { error } = await operation;
   if (error) throw new Error(error.message);
-  cache.clear();
+  invalidate();
 }
 
 export const saveBudget = (category: string, amount: number) =>
