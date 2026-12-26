@@ -43,33 +43,15 @@ export function AssetCard({ a }: { a: AssetAnalysis }) {
         </div>
       </div>
 
-      <div className='mt-3 grid grid-cols-3 gap-x-3 gap-y-2 border-y border-separator-border py-3 text-caption-1-regular'>
-        <div>
-          <p className='text-text-tertiary'>Sua posição</p>
-          <p className='text-body-2-medium tabular-nums text-text-primary'><MaskedValue kind='qtd' value={a.saldo} /> {a.simbolo}</p>
-        </div>
-        <div>
-          <p className='text-text-tertiary'>Valor atual</p>
-          <p className='text-body-2-medium tabular-nums text-text-primary'><MaskedValue kind='brl' value={a.valorAtual} /></p>
-        </div>
-        <div className='text-right'>
-          <p className='text-text-tertiary'>Resultado</p>
-          <p className='text-body-2-medium tabular-nums'><Pct value={a.lucroPct} user /></p>
-        </div>
+      <div className='mt-3 flex items-baseline justify-between gap-3 text-body-2-medium tabular-nums'>
+        <span className='text-text-primary'><MaskedValue kind='brl' value={a.valorAtual} /></span>
+        <Pct value={a.lucroPct} user />
       </div>
-
-      <div className='mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-caption-1-regular'>
-        <div><p className='text-text-tertiary'>Preço atual</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.marketBrl(a.precoAtual)}</p></div>
-        <div><p className='text-text-tertiary'>Preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'><MaskedValue kind='brl' value={a.precoMedio} /></p></div>
-        <div><p className='text-text-tertiary'>Peso</p><p className='text-body-2-medium tabular-nums text-text-primary'><MaskedValue kind='pct' value={a.peso} sign={false} decimals={1} /></p></div>
-        <div><p className='text-text-tertiary'>7 dias</p><p className='text-body-2-medium'><Pct value={a.variacao7d} /></p></div>
-        <div><p className='text-text-tertiary'>30 dias</p><p className='text-body-2-medium'><Pct value={a.variacao30d} /></p></div>
-        <div><p className='text-text-tertiary'>RSI (14)</p><p className='text-body-2-medium tabular-nums text-text-primary'>{a.rsi14 != null ? a.rsi14.toFixed(0) : '—'}</p></div>
-      </div>
+      <p className='mt-1.5 text-caption-1-regular text-text-secondary'>{a.motivo}</p>
 
       <details className='group mt-3 border-t border-separator-border pt-3'>
-        <summary className='flex cursor-pointer list-none items-center justify-between gap-2 text-caption-1-semibold text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'>
-          <span>Cenários e leitura</span>
+        <summary className='touch-area flex cursor-pointer list-none items-center justify-between gap-2 text-caption-1-semibold text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'>
+          <span>Números e cenários</span>
           <span className='flex items-center gap-2 text-text-tertiary'>
             <span className='text-caption-1-regular'>{a.confianca}% de confiança</span>
             <AltArrowDownLinear size={14} className='transition-transform group-open:rotate-180' aria-hidden />
@@ -77,6 +59,16 @@ export function AssetCard({ a }: { a: AssetAnalysis }) {
         </summary>
 
         <div className='mt-3 flex flex-col gap-2'>
+          <div className='grid grid-cols-3 gap-x-3 gap-y-2 text-caption-1-regular'>
+            <div><p className='text-text-tertiary'>Sua posição</p><p className='text-body-2-medium tabular-nums text-text-primary'><MaskedValue kind='qtd' value={a.saldo} /> {a.simbolo}</p></div>
+            <div><p className='text-text-tertiary'>Preço atual</p><p className='text-body-2-medium tabular-nums text-text-primary'>{v.marketBrl(a.precoAtual)}</p></div>
+            <div><p className='text-text-tertiary'>Preço médio</p><p className='text-body-2-medium tabular-nums text-text-primary'><MaskedValue kind='brl' value={a.precoMedio} /></p></div>
+            <div><p className='text-text-tertiary'>Peso</p><p className='text-body-2-medium tabular-nums text-text-primary'><MaskedValue kind='pct' value={a.peso} sign={false} decimals={1} /></p></div>
+            <div><p className='text-text-tertiary'>7 dias</p><p className='text-body-2-medium'><Pct value={a.variacao7d} /></p></div>
+            <div><p className='text-text-tertiary'>30 dias</p><p className='text-body-2-medium'><Pct value={a.variacao30d} /></p></div>
+            <div><p className='text-text-tertiary'>RSI (14)</p><p className='text-body-2-medium tabular-nums text-text-primary'>{a.rsi14 != null ? a.rsi14.toFixed(0) : '—'}</p></div>
+          </div>
+
           <div className='grid grid-cols-2 gap-2'>
             <div className='rounded-xl border border-border-button-default bg-background-primary-default p-2.5'>
               <p className='text-caption-1-regular text-text-tertiary'>Suporte</p>
@@ -97,11 +89,6 @@ export function AssetCard({ a }: { a: AssetAnalysis }) {
               <p className='text-caption-1-semibold text-text-error-primary'>Cenário de risco</p>
               <p className='mt-1 text-caption-1-regular text-text-secondary'>{a.cenario_negativo}</p>
             </div>
-          </div>
-
-          <div>
-            <p className='text-caption-1-regular text-text-tertiary'>Leitura</p>
-            <p className='mt-0.5 text-caption-1-regular text-text-secondary'>{a.motivo}</p>
           </div>
 
           <div className='h-1.5 overflow-hidden rounded-full bg-background-tertiary-default'>

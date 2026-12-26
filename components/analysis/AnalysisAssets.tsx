@@ -34,7 +34,7 @@ export function AnalysisAssets({ assets }: { assets: AssetAnalysis[] }) {
         </div>
         <select
           aria-label='Ordenar ativos'
-          className='h-9 rounded-full border border-border-button-default bg-background-primary-default px-3 text-caption-1-semibold text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+          className='touch-height h-9 rounded-full border border-border-button-default bg-background-primary-default px-3 text-caption-1-semibold text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
           value={order}
           onChange={(e) => setOrdem(e.target.value === 'resultado' ? 'resultado' : e.target.value === 'variacao' ? 'variacao' : 'peso')}
         >
