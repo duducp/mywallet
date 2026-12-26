@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AddCircleLinear, BillListLinear, CardLinear } from 'solar-icon-set';
 import { useFinancialEntries } from '@/lib/use-finance';
 import { accountBalances, cashBalance, categoryLabel, currentMonth, isCryptoMove, monthKey, type EntryKind, type FinancialEntry } from '@/lib/finance';
-import { fmtDate } from '@/lib/format';
+import { dayTitle, fmtDate } from '@/lib/format';
+import { isNeutralEntry, entryAmount } from '@/lib/money-entry';
+import { usePlanning } from '@/lib/use-planning';
 import { matchesSearch } from '@/lib/util';
 import { withReturn } from '@/lib/return-to';
 import { Button } from '@/components/base/buttons/button';
@@ -17,6 +19,7 @@ import { DataView } from '@/components/ui/data-view';
 import { EntryDialog } from '@/components/finance/EntryDialog';
 import { EntryCard } from '@/components/finance/entry-card';
 import { AccountsCard } from '@/components/finance/AccountsCard';
+import { RecurringCard } from '@/components/finance/RecurringCard';
 import { PiggyBankCard } from '@/components/finance/PiggyBankCard';
 import { AccountDetailDialog } from '@/components/finance/AccountDetailDialog';
 import { AdjustBalanceDialog } from '@/components/finance/AdjustBalanceDialog';
@@ -25,7 +28,9 @@ import { SearchField } from '@/components/ui/search-field';
 import { ToggleChip } from '@/components/ui/toggle-chip';
 import { CategoriesCard } from '@/components/finance/CategoriesCard';
 import { FilterChip } from '@/components/ui/filter-chip';
-import { FiltersButton, NewButton, ListHeader, countLabel, ActiveFilters, EmptyFiltered } from '@/components/ui/list-header';
+import { cx } from '@/utils/cx';
+import { Money } from '@/components/ui/money';
+import { FiltersButton, NewButton, SearchToggle, ListHeader, countLabel, ActiveFilters, EmptyFiltered } from '@/components/ui/list-header';
 import { MonthSummary } from '@/components/finance/MonthSummary';
 import { MoneyFiltersDialog, type MoneyOrder } from '@/components/finance/money-filters-dialog';
 
@@ -41,10 +46,19 @@ const TYPE_FILTERS: { value: Filter; label: string }[] = [
 // Sem busca a lista é só do mês; com busca ela varre o histórico inteiro.
 const MAX_VISIBLE = 100;
 
+/** Saldo do dia; transferência, caixinha e cripto só mudam o dinheiro de lugar. */
+function DayTotal({ entries }: { entries: FinancialEntry[] }) {
+  const flow = entries.filter((e) => !isNeutralEntry(e));
+  // Com um item só, o total repetiria o valor da linha.
+  if (flow.length < 2) return null;
+  return <Money value={flow.reduce((sum, e) => sum + entryAmount(e).value, 0)} tone='neutro' className='tabular-nums' />;
+}
+
 export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const { entries, loading, loadError, reload } = useFinancialEntries();
+  const { planning, reload: reloadPlanning } = usePlanning();
   const [filter, setFiltro] = useState<Filter>('all');
   const [section, setSection] = useState<Section>('entries');
   const [search, setSearch] = useState('');
@@ -52,6 +66,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const [account, setConta] = useState('');
   const [order, setOrdem] = useState<MoneyOrder>('recentes');
   const [filtersOpen, setFiltrosAbertos] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [accountDetail, setDetalheConta] = useState<string | null>(null);
   const [adjustAccount, setAjusteConta] = useState<string | null>(null);
   const [openEntry, setAberta] = useState<FinancialEntry | null>(null);
@@ -82,6 +97,17 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
   const filterCount = [account, category].filter(Boolean).length;
   const hasFilter = filterCount > 0 || filter !== 'all' || searching;
   const clearFilters = () => { setFiltro('all'); setConta(''); setCategory(''); setSearch(''); };
+
+  // Recolher também limpa: uma busca escondida deixaria a lista incompleta.
+  const toggleSearch = () => { if (searchOpen) setSearch(''); setSearchOpen(!searchOpen); };
+
+  function openCategory(label: string) {
+    clearFilters();
+    // “Outros” e “Ajuste” existem nos dois tipos; aqui interessam só as saídas.
+    setFiltro('expense');
+    setCategory(label);
+    setSection('entries');
+  }
 
   const matchingEntries = useMemo(() => {
     const list = entries
@@ -146,7 +172,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
             value={section}
             onChange={setSection}
             expand
-            className='mb-4'
+            className='mb-3 lg:mb-4'
             options={[
               { value: 'entries', label: 'Extrato' },
               { value: 'accounts', label: 'Contas' },
@@ -166,10 +192,19 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
                 />
               )}
               <PiggyBankCard entries={entries} />
+              <RecurringCard items={planning?.recurring ?? []} onChanged={() => void reloadPlanning()} />
             </>
           ) : null}
 
-          {section === 'categories' ? <CategoriesCard entries={entries} month={month} /> : null}
+          {section === 'categories' ? (
+            <CategoriesCard
+              entries={entries}
+              month={month}
+              budgets={planning?.budgets ?? null}
+              onOpenCategory={openCategory}
+              onBudgetsChanged={() => void reloadPlanning()}
+            />
+          ) : null}
 
           {section === 'entries' ? (
             <section aria-label='Movimentações'>
@@ -178,6 +213,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
                 count={`${countLabel(matchingEntries.length, 'movimentação', 'movimentações')}${searching ? ' no histórico' : ''}`}
                 actions={
                   <>
+                    <SearchToggle label='Buscar movimentações' open={searchOpen} onClick={toggleSearch} />
                     <FiltersButton assets={filterCount} onClick={() => setFiltrosAbertos(true)} />
                     <NewButton label='Nova movimentação' onClick={() => router.push(newEntryHref)} />
                   </>
@@ -189,7 +225,9 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
                 placeholder='Buscar em todos os meses'
                 value={search}
                 onChange={setSearch}
-                className='mb-3'
+                className={cx('mb-3', !searchOpen && 'max-sm:hidden')}
+                key={String(searchOpen)}
+                autoFocus={searchOpen}
               />
 
               <div
@@ -229,6 +267,7 @@ export default function Finance({ embedded = false }: { embedded?: boolean }) {
                   onItemClick={(e) => setAberta(e)}
                   itemLabel={(e) => `Ver detalhes da movimentação #${entryNumbers.get(e.id) ?? '-'} de ${fmtDate(e.occurred_on)}`}
                   card={(e) => <EntryCard entry={e} />}
+                  group={{ key: (e) => e.occurred_on, title: dayTitle, side: (items) => <DayTotal entries={items} /> }}
                 />
               )}
 

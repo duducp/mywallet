@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { MagicStickLinear } from 'solar-icon-set';
 import { refreshData } from '@/lib/refresh';
 import { currentReturn } from '@/lib/return-to';
 import { PrivacyProvider } from '@/lib/privacy';
@@ -11,7 +10,6 @@ import { useAccounts } from '@/lib/accounts';
 import { initials as userInitials } from '@/lib/users';
 import { cx } from '@/utils/cx';
 import { PullToRefresh } from '@/components/shell/pull-to-refresh';
-import { WithTooltip } from '@/components/ui/icon-button';
 import { useToast } from '@/components/ui/toast';
 import { ShellProvider } from '@/components/shell/shell-context';
 import { Sidebar } from '@/components/shell/sidebar';
@@ -177,35 +175,6 @@ export function AppShell({ email, name = '', uid, admin, children }: { email: st
           inert={secondary}
           onSwitchAccount={() => { void switchAccount(); }}
         />
-
-        {!secondary && pathname !== '/assistant' ? (
-          <WithTooltip label='Abrir assistente'>
-            <button
-              type='button'
-              onClick={openChat}
-              onPointerEnter={prewarmChat}
-              onFocus={prewarmChat}
-              onTouchStart={prewarmChat}
-              aria-label='Abrir assistente'
-              className='fixed bottom-[calc(var(--spacing)*19_+_env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-accent-200 bg-accent-50 text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-900/70 dark:text-accent-300 dark:hover:bg-accent-900 lg:hidden'
-            >
-              <MagicStickLinear size={22} aria-hidden />
-            </button>
-          </WithTooltip>
-        ) : null}
-
-        {pathname !== '/assistant' ? (
-          <button
-            type='button'
-            onClick={openChat}
-            onPointerEnter={prewarmChat}
-            onFocus={prewarmChat}
-            className='fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full border border-accent-200 bg-accent-50 px-4 py-3 text-body-2-medium text-accent-700 shadow-lg transition hover:bg-accent-100 dark:border-accent-900 dark:bg-accent-900/70 dark:text-accent-300 dark:hover:bg-accent-900 lg:flex'
-          >
-            <MagicStickLinear size={18} aria-hidden />
-            Assistente
-          </button>
-        ) : null}
 
         {chatOpen && pathname !== '/assistant' ? (
           <>

@@ -15,7 +15,8 @@ import { ListSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { DataView } from '@/components/ui/data-view';
-import { FiltersButton, NewButton, ListHeader, countLabel, ActiveFilters, EmptyFiltered } from '@/components/ui/list-header';
+import { cx } from '@/utils/cx';
+import { FiltersButton, NewButton, SearchToggle, ListHeader, countLabel, ActiveFilters, EmptyFiltered } from '@/components/ui/list-header';
 import { WalletLoadError } from '@/components/wallet/wallet-load-error';
 import { useShell } from '@/components/shell/shell-context';
 import Finance from '@/components/finance/Finance';
@@ -51,6 +52,7 @@ export default function Wallet() {
   const { transactions, posicoes: positions, result, series7d, loading, loadError, load } = useWalletData();
   const [tab, setAba] = useState<Tab>(() => tabFrom(urlTab));
   const [filtersOpen, setFiltrosAbertos] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [deleteTarget, setApagarAlvo] = useState<Transaction | null>(null);
   const [transactionDetail, setDetalheLanc] = useState<Transaction | null>(null);
   const [positionDetail, setDetalhePos] = useState<Position | null>(null);
@@ -84,6 +86,8 @@ export default function Wallet() {
   const hasBalance = positions.some((p) => Math.abs(p.balance) > EPS);
   const noData = loadError && transactions.length === 0;
   const clearList = () => { setFiltro(EMPTY_FILTER); setSearch(''); };
+  // Recolher também limpa: uma busca escondida deixaria a lista incompleta.
+  const toggleSearch = () => { if (searchOpen) setSearch(''); setSearchOpen(!searchOpen); };
   const newTransaction = () => router.push(withReturn('/new?tab=crypto', currentFrom));
 
   const goSell = (symbol: string, platform: string) => {
@@ -221,7 +225,7 @@ export default function Wallet() {
             <ListHeader
               title='Lançamentos'
               count={countLabel(list.length, 'lançamento', 'lançamentos')}
-              actions={<>{actionsFor('lancamentos')}<NewButton label='Novo lançamento' onClick={newTransaction} /></>}
+              actions={<><SearchToggle label='Buscar lançamentos' open={searchOpen} onClick={toggleSearch} />{actionsFor('lancamentos')}<NewButton label='Novo lançamento' onClick={newTransaction} /></>}
             />
 
             <SearchField
@@ -229,7 +233,9 @@ export default function Wallet() {
               placeholder='Buscar por ativo, plataforma ou tipo'
               value={search}
               onChange={setSearch}
-              className='mb-3'
+              className={cx('mb-3', !searchOpen && 'max-sm:hidden')}
+              key={String(searchOpen)}
+              autoFocus={searchOpen}
             />
 
             {list.length === 0 ? (

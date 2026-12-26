@@ -7,7 +7,8 @@ import { Surface } from '@/components/ui/surface';
 import { Stat } from '@/components/ui/stat';
 import { Money } from '@/components/ui/money';
 import { IconButton } from '@/components/ui/icon-button';
-import { CardHeader } from '@/components/ui/card-header';
+import { SummaryHead } from '@/components/ui/summary-head';
+import { ExpenseComparison } from '@/components/finance/expense-comparison';
 
 /**
  * Topo da aba Dinheiro: o saldo disponível (o mesmo número do Início e do total
@@ -22,13 +23,14 @@ export function MonthSummary({ entries, month, onChangeMonth }: {
   const summary = useMemo(() => summaryOf(entries, month), [entries, month]);
 
   return (
-    <Surface className='mb-4 p-4 max-md:p-5 lg:p-5'>
-      <CardHeader icon={WadOfMoneyLinear} title='Dinheiro disponível' />
-      <p className='mt-3 text-title-1-semibold tabular-nums text-text-primary'>
-        <Money value={available} tone={available < 0 ? 'erro' : 'neutro'} />
-      </p>
+    <Surface className='mb-3 p-4 lg:mb-4 lg:p-5'>
+      <SummaryHead
+        icon={WadOfMoneyLinear}
+        title='Dinheiro disponível'
+        value={<Money value={available} tone={available < 0 ? 'erro' : 'neutro'} />}
+      />
 
-      <div className='mt-4 flex items-center justify-between gap-2 border-t border-separator-border pt-3'>
+      <div className='mt-3 flex items-center justify-between gap-2 border-t border-separator-border pt-1.5 lg:mt-4 lg:pt-3'>
         <div className='min-w-0'>
           <p className='truncate text-body-2-medium text-text-primary first-letter:uppercase' aria-live='polite'>{monthLabel(month)}</p>
           {month !== currentMonth() ? (
@@ -47,15 +49,12 @@ export function MonthSummary({ entries, month, onChangeMonth }: {
         </div>
       </div>
 
-      <div className='mt-2 grid grid-cols-2 gap-4 sm:grid-cols-3'>
-        <Stat label='Entradas' value={<Money value={summary.income} tone='sucesso' />} />
-        <Stat label='Saídas' value={<Money value={-summary.expense} tone='erro' />} />
-        <Stat
-          label='Saldo do mês'
-          value={<Money value={summary.balance} />}
-          className='col-span-2 sm:col-span-1'
-        />
+      <div className='mt-1 grid grid-cols-[repeat(3,auto)] justify-between gap-x-3 gap-y-2 lg:grid-cols-3 lg:justify-normal lg:gap-4 lg:mt-2'>
+        <Stat compact label='Entradas' value={<Money value={summary.income} tone='sucesso' />} />
+        <Stat compact label='Saídas' value={<Money value={-summary.expense} tone='erro' />} />
+        <Stat compact label='Saldo do mês' value={<Money value={summary.balance} />} />
       </div>
+      <ExpenseComparison entries={entries} month={month} className='mt-2 text-caption-1-regular text-text-tertiary' />
     </Surface>
   );
 }

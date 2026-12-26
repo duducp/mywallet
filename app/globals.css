@@ -26,6 +26,25 @@ body {
   }
 }
 
+/* Toque confortável no mobile (40px), sem depender da densidade, que encolhe
+ * as alturas. `touch-height` cresce o próprio controle; `touch-area` só
+ * estende a área que responde ao toque, para o desenho continuar compacto. */
+@media (max-width: 1023px) {
+  .touch-height {
+    min-height: 2.25rem;
+  }
+
+  .touch-area {
+    position: relative;
+  }
+
+  .touch-area::after {
+    content: '';
+    position: absolute;
+    inset: -0.375rem 0;
+  }
+}
+
 /* Densidade global: escala a base de espaçamento do Tailwind (--spacing),
  * apertando paddings, gaps e alturas em todo o site sem mexer na tipografia. */
 html[data-density='compacto'] {

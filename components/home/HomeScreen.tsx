@@ -114,6 +114,22 @@ export default function HomeScreen() {
   const money = useMemo(() => cashBalance(moneyEntries), [moneyEntries]);
   const noFinanceData = !financeLoading && moneyEntries.length === 0;
 
+  const market = (
+    <>
+      <TickerPrecos items={ticker} />
+
+      {updatedAt ? (
+        <p
+          className='-mt-2 mb-4 flex items-center justify-end gap-1.5 text-caption-1-regular text-text-tertiary'
+          title={new Date(updatedAt).toLocaleString('pt-BR')}
+        >
+          <RefreshLinear size={12} className='shrink-0' aria-hidden />
+          <span className='tabular-nums'>Atualizado {shortUpdatedAt(updatedAt)}</span>
+        </p>
+      ) : null}
+    </>
+  );
+
   return (
     <div className='pb-4'>
       <PageHeader
@@ -141,18 +157,6 @@ export default function HomeScreen() {
         ) : null}
       />
 
-      <TickerPrecos items={ticker} />
-
-      {updatedAt ? (
-        <p
-          className='-mt-2 mb-4 flex items-center justify-end gap-1.5 text-caption-1-regular text-text-tertiary'
-          title={new Date(updatedAt).toLocaleString('pt-BR')}
-        >
-          <RefreshLinear size={12} className='shrink-0' aria-hidden />
-          <span className='tabular-nums'>Atualizado {shortUpdatedAt(updatedAt)}</span>
-        </p>
-      ) : null}
-
       {loadError && transactions.length === 0 && noFinanceData ? (
         <WalletLoadError onRetry={() => load(true)} />
       ) : loading ? (
@@ -161,14 +165,17 @@ export default function HomeScreen() {
           <SkeletonRows rows={5} />
         </div>
       ) : transactions.length === 0 && noFinanceData ? (
-        <EmptyState
-          icon={AddCircleLinear}
-          title='Sua carteira começa aqui'
-          description='Registre sua primeira compra ou peça ajuda ao assistente para começar.'
-        >
-          <Button onClick={() => router.push('/new')} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
-          <Button variant='secondary' onClick={openChat}>Falar com o assistente</Button>
-        </EmptyState>
+        <>
+          <EmptyState
+            icon={AddCircleLinear}
+            title='Sua carteira começa aqui'
+            description='Registre sua primeira compra ou peça ajuda ao assistente para começar.'
+          >
+            <Button onClick={() => router.push('/new')} leadingIcon={AddCircleLinear}>Novo lançamento</Button>
+            <Button variant='secondary' onClick={openChat}>Falar com o assistente</Button>
+          </EmptyState>
+          {market}
+        </>
       ) : (
         <>
           <NetWorthCard
@@ -185,6 +192,8 @@ export default function HomeScreen() {
           />
 
           <FinanceOverview entries={moneyEntries} loading={financeLoading} />
+
+          {market}
 
           {hasBalance || analysis?.dinheiro ? (
             <AssistantTips

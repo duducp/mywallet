@@ -20,7 +20,6 @@ export function useEntryColumns(entryNumbers: Map<string, number>): Column<Finan
     {
       itemKey: 'descricao',
       title: 'Descrição',
-      main: true,
       render: (e) => (
         <div className='min-w-0'>
           <p className='flex min-w-0 items-center gap-1.5'>

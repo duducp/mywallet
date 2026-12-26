@@ -41,7 +41,7 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
             onClick={() => onChange(o.value)}
             onKeyDown={onKey}
             className={cx(
-              'inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg text-body-2-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+              'touch-area inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg text-body-2-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
               expand ? 'flex-1 px-2' : 'px-3 sm:flex-none',
               active ? 'bg-background-primary-default text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary',
             )}

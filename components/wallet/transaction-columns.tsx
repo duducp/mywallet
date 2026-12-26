@@ -21,7 +21,6 @@ export function useTransactionColumns(result: Map<string, number>): Column<Trans
     {
       itemKey: 'ativo',
       title: 'Ativo',
-      main: true,
       render: (l) => (
         <div className='flex items-center gap-2.5'>
           <CryptoIcon symbol={l.simbolo} />

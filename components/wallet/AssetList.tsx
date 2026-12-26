@@ -52,13 +52,11 @@ function AssetRow({
         <div className='min-w-0'>
           <p className='truncate text-body-2-semibold text-text-primary'>{p.name}</p>
           <p className='flex items-center gap-1 truncate text-caption-1-regular text-text-tertiary'>
-            <span className='truncate'>
+            <span className='flex min-w-0 items-center gap-1'>
               {p.symbol}
-              <span className='hidden items-center gap-1 sm:inline-flex'>
-                <span aria-hidden>·</span>
-                <BrandAvatar name={p.platform} size={13} />
-                {p.platform}
-              </span>
+              <span aria-hidden>·</span>
+              <BrandAvatar name={p.platform} size={13} className='max-sm:hidden' />
+              <span className='truncate'>{p.platform}</span>
             </span>
             {sevenDays != null ? (
               <span

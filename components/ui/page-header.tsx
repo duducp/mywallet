@@ -1,12 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ArrowLeftLinear } from 'solar-icon-set';
+import { ArrowLeftLinear, MagicStickLinear } from 'solar-icon-set';
 import { cx } from '@/utils/cx';
 import { IconButton } from '@/components/ui/icon-button';
+import { useShell } from '@/components/shell/shell-context';
 import { PrivacyButton } from '@/components/ui/privacy-button';
 
-export function PageHeader({ title, subtitle, back, onBack, backOnMobile = true, backOnDesktop = false, actions, privacy = true, className }: {
+export function PageHeader({ title, subtitle, back, onBack, backOnMobile = true, backOnDesktop = false, actions, privacy = true, assistant = true, className }: {
   title: string;
   subtitle?: ReactNode;
   back?: boolean;
@@ -18,8 +19,11 @@ export function PageHeader({ title, subtitle, back, onBack, backOnMobile = true,
   actions?: ReactNode;
   // Use false em telas sem valores exibidos.
   privacy?: boolean;
+  /** Atalho do assistente no mobile; formulários e o próprio chat não têm. */
+  assistant?: boolean;
   className?: string;
 }) {
+  const { openChat } = useShell();
   return (
     <>
       <header
@@ -42,8 +46,11 @@ export function PageHeader({ title, subtitle, back, onBack, backOnMobile = true,
           </div>
         </div>
         <div className='flex shrink-0 items-center gap-1'>
-          {privacy ? <PrivacyButton /> : null}
           {actions}
+          {privacy ? <PrivacyButton /> : null}
+          {assistant ? (
+            <IconButton icon={MagicStickLinear} label='Abrir assistente' onClick={openChat} className='text-accent-600 dark:text-accent-400 lg:hidden' />
+          ) : null}
         </div>
       </header>
     </>

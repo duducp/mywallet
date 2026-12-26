@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AddCircleLinear, FilterLinear } from 'solar-icon-set';
+import { AddCircleLinear, FilterLinear, MagniferLinear } from 'solar-icon-set';
 import { Button } from '@/components/base/buttons/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
@@ -25,21 +25,23 @@ export const countLabel = (n: number, singular: string, plural: string) => `${n}
 /** Abre o diálogo de filtros; mostra quantos estão ativos. */
 export function FiltersButton({ assets, onClick }: { assets: number; onClick: () => void }) {
   return (
-    <Button variant='secondary' size='small' leadingIcon={FilterLinear} onClick={onClick} className='rounded-full'>
+    <Button variant='secondary' size='small' leadingIcon={FilterLinear} onClick={onClick} className='touch-height rounded-full'>
       Filtros{assets > 0 ? ` (${assets})` : ''}
     </Button>
   );
 }
 
-/** “Nova”: ícone no mobile, botão com texto a partir do sm. */
+/** Abre a busca no mobile, onde o campo fica recolhido. */
+export function SearchToggle({ label, open, onClick }: { label: string; open: boolean; onClick: () => void }) {
+  return <IconButton icon={MagniferLinear} label={open ? 'Fechar busca' : label} pressed={open} onClick={onClick} dimension={20} className='sm:hidden' />;
+}
+
+/** “Nova”, só a partir do sm: no mobile o “+” da barra inferior já faz isso. */
 export function NewButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <>
-      <IconButton icon={AddCircleLinear} label={label} onClick={onClick} className='sm:hidden' />
-      <Button size='small' leadingIcon={AddCircleLinear} className='rounded-full max-sm:hidden' onClick={onClick}>
-        Nova
-      </Button>
-    </>
+    <Button size='small' leadingIcon={AddCircleLinear} aria-label={label} className='rounded-full max-sm:hidden' onClick={onClick}>
+      Nova
+    </Button>
   );
 }
 

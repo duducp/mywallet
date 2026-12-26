@@ -37,7 +37,7 @@ export function HomeSummaryCard({ icon, title, subtitle, capitalizedSubtitle, de
             size='small'
             trailingIcon={ArrowRightLinear}
             onClick={() => router.push(destination)}
-            className='shrink-0 rounded-full'
+            className='touch-height shrink-0 rounded-full'
           >
             {actionLabel}
           </Button>

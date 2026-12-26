@@ -115,6 +115,7 @@ function PageHeaderBlock({
 
   return (
     <PageHeader
+      assistant={false}
       title='Assistente'
       subtitle={
         remainingHour != null && remainingHour <= 8
@@ -217,6 +218,7 @@ export default function Chat({
         <div className={cx('flex min-h-0 flex-1 flex-col', width)}>
           {fullPage ? (
             <PageHeader
+              assistant={false}
               title='Assistente'
               subtitle='Lançamentos e carteira'
               back

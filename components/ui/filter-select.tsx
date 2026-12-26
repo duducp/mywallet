@@ -210,7 +210,7 @@ export function FilterSelect({
               key={option.value}
               type='button'
               onClick={() => choose(option)}
-              className='inline-flex items-center gap-1.5 rounded-full border border-border-button-default py-1 pe-2.5 ps-1 text-caption-1-medium text-text-secondary transition-colors hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+              className='touch-height inline-flex items-center gap-1.5 rounded-full border border-border-button-default py-1 pe-2.5 ps-1 text-caption-1-medium text-text-secondary transition-colors hover:bg-background-tertiary-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring'
             >
               {option.coin ? (
                 <CryptoIcon symbol={option.coin} dimension={18} />

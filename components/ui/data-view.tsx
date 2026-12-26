@@ -10,26 +10,37 @@ export type Column<T> = {
   title: string;
   render: (item: T) => ReactNode;
   alignment?: 'esquerda' | 'direita';
-  /** Coluna exibida no topo do card (mobile). */
-  main?: boolean;
 };
 
-export function DataView<T>({ items, columns, itemKey, actions, card, className, onItemClick, itemLabel }: {
+
+export function DataView<T>({ items, columns, itemKey, card, group, className, onItemClick, itemLabel }: {
   items: T[];
   columns: Column<T>[];
   itemKey: (item: T) => string;
-  actions?: (item: T) => ReactNode;
-  /** Card customizado para o mobile. Recebe as ações já montadas. */
-  card?: (item: T, actions: ReactNode) => ReactNode;
+  /** Linha do mobile. */
+  card: (item: T) => ReactNode;
+  /** Separa a lista do mobile em blocos; itens do mesmo bloco vêm em sequência. */
+  group?: {
+    key: (item: T) => string;
+    title: (key: string) => string;
+    side?: (items: T[]) => ReactNode;
+  };
   className?: string;
   /** Abre o detalhe do item ao clicar/teclar. */
   onItemClick?: (item: T) => void;
   /** Rótulo acessível do item clicável. */
   itemLabel?: (item: T) => string;
 }) {
-  const mainItems = columns.filter((c) => c.main);
-  const details = columns.filter((c) => !c.main);
   const clickable = Boolean(onItemClick);
+
+  const sections: { key: string; title?: string; side?: ReactNode; items: T[] }[] = [];
+  for (const item of items) {
+    const key = group?.key(item) ?? '';
+    const last = sections[sections.length - 1];
+    if (last?.key === key) last.items.push(item);
+    else sections.push({ key, title: group?.title(key), items: [item] });
+  }
+  if (group?.side) for (const section of sections) section.side = group.side(section.items);
 
   function onKey(e: KeyboardEvent<HTMLElement>, item: T) {
     if (!onItemClick) return;
@@ -56,7 +67,6 @@ export function DataView<T>({ items, columns, itemKey, actions, card, className,
                     {c.title}
                   </th>
                 ))}
-                {actions ? <th className='w-24 px-4 py-3'><span className='sr-only'>Ações</span></th> : null}
                 {clickable ? <th className='w-10 px-2 py-3'><span className='sr-only'>Detalhes</span></th> : null}
               </tr>
             </thead>
@@ -84,11 +94,6 @@ export function DataView<T>({ items, columns, itemKey, actions, card, className,
                       {c.render(item)}
                     </td>
                   ))}
-                  {actions ? (
-                    <td className='px-4 py-2'>
-                      <div className='flex justify-end gap-1 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100'>{actions(item)}</div>
-                    </td>
-                  ) : null}
                   {clickable ? (
                     <td className='px-2 py-3 text-right'>
                       <AltArrowRightLinear size={16} aria-hidden className='inline-block text-text-tertiary transition-transform group-hover:translate-x-0.5' />
@@ -101,53 +106,34 @@ export function DataView<T>({ items, columns, itemKey, actions, card, className,
         </div>
       </div>
 
-      <div className='grid grid-cols-1 gap-5 md:hidden'>
-        {items.map((item) => {
-          const itemActions = actions ? <div className='mt-4 flex gap-2'>{actions(item)}</div> : null;
-          const common = {
-            key: itemKey(item),
-            onClick: onItemClick ? () => onItemClick(item) : undefined,
-            onKeyDown: onItemClick ? (e: KeyboardEvent<HTMLElement>) => onKey(e, item) : undefined,
-            tabIndex: onItemClick ? 0 : undefined,
-            role: onItemClick ? ('button' as const) : undefined,
-            'aria-haspopup': onItemClick ? ('dialog' as const) : undefined,
-            'aria-label': onItemClick ? itemLabel?.(item) : undefined,
-          };
-          if (card) {
-            return (
-              <div
-                {...common}
-                className={cx(
-                  'rounded-3xl outline-none',
-                  clickable && 'cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-                )}
-              >
-                {card(item, itemActions)}
-              </div>
-            );
-          }
-          return (
-            <div
-              {...common}
-              className={cx(
-                surfaceClass,
-                'p-4',
-                clickable && 'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-              )}
-            >
-              {mainItems.map((c) => <div key={c.itemKey} className='mb-3'>{c.render(item)}</div>)}
-              <dl className='grid grid-cols-2 gap-x-4 gap-y-2.5'>
-                {details.map((c) => (
-                  <div key={c.itemKey} className='min-w-0'>
-                    <dt className='text-caption-1-regular text-text-tertiary'>{c.title}</dt>
-                    <dd className='truncate text-body-2-medium text-text-primary'>{c.render(item)}</dd>
+      <div className='space-y-3 md:hidden'>
+        {sections.map((section) => (
+          <section key={section.key}>
+            {section.title ? (
+              <h3 className='mb-1.5 flex items-baseline justify-between gap-3 px-1 text-caption-1-medium text-text-tertiary'>
+                <span className='first-letter:uppercase'>{section.title}</span>
+                {section.side}
+              </h3>
+            ) : null}
+            <ul className={cx(surfaceClass, 'divide-y divide-separator-border overflow-hidden')}>
+              {section.items.map((item) => (
+                <li key={itemKey(item)}>
+                  <div
+                    onClick={onItemClick ? () => onItemClick(item) : undefined}
+                    onKeyDown={onItemClick ? (e) => onKey(e, item) : undefined}
+                    tabIndex={onItemClick ? 0 : undefined}
+                    role={onItemClick ? 'button' : undefined}
+                    aria-haspopup={onItemClick ? 'dialog' : undefined}
+                    aria-label={onItemClick ? itemLabel?.(item) : undefined}
+                    className={cx(clickable && 'cursor-pointer outline-none transition-colors active:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring')}
+                  >
+                    {card(item)}
                   </div>
-                ))}
-              </dl>
-              {itemActions}
-            </div>
-          );
-        })}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </div>
   );

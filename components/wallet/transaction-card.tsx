@@ -1,7 +1,6 @@
 'use client';
 
 import { cx } from '@/utils/cx';
-import { AltArrowRightLinear } from 'solar-icon-set';
 import { isSale, transactionTotal, type Transaction } from '@/lib/wallet';
 import { transactionBadge, transactionLabel } from '@/lib/transaction';
 import { fmtDate } from '@/lib/format';
@@ -9,7 +8,6 @@ import { Money } from '@/components/ui/money';
 import { MaskedValue } from '@/components/ui/masked-value';
 import CryptoIcon from '@/components/ui/CryptoIcon';
 import { Badge } from '@/components/ui/badge';
-import { surfaceClass } from '@/components/ui/surface';
 
 /**
  * Lançamento na lista do mobile, em linhas curtas para caber mais por tela.
@@ -20,7 +18,7 @@ export function TransactionCard({ transaction, result }: {
   result: number | null;
 }) {
   return (
-    <article className={cx(surfaceClass, 'flex items-center gap-3 p-3')}>
+    <article className='flex items-center gap-3 px-3 py-2.5'>
       <CryptoIcon symbol={transaction.simbolo} />
       <div className='min-w-0 flex-1'>
         <div className='flex items-center justify-between gap-3'>
@@ -44,7 +42,6 @@ export function TransactionCard({ transaction, result }: {
           </p>
         ) : null}
       </div>
-      <AltArrowRightLinear size={16} className='shrink-0 text-text-tertiary' aria-hidden />
     </article>
   );
 }
